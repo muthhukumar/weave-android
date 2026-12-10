@@ -4,29 +4,29 @@ See SPEC.md for the what and why. Each phase ends with `./gradlew weaveCheck` gr
 and a PROGRESS.md update.
 
 ## Phase 0 — Repo and toolchain
-- [ ] git repo, `.gitignore`, Gradle 9.9.3 wrapper, `gradle.properties`
-- [ ] `gradle/libs.versions.toml` with the SPEC toolchain
-- [ ] `build-logic` included build: convention plugins `weave.android.library`, `weave.compose`,
-      `weave.publish`, `weave.explicit-api`
-- [ ] empty modules: foundation, components, lint, testing, themes/{northstar,tide,parcel}, catalog
-- [ ] `weaveCheck` aggregate task (initially: build + lint + unit tests)
-- [ ] GitHub Actions: `weaveCheck` on push/PR; publish to GitHub Packages on tag `v*`
-- [ ] AGENTS.md skeleton (+ CLAUDE.md pointer)
+- [x] git repo, `.gitignore`, Gradle 9.9.3 wrapper, `gradle.properties`
+- [x] `gradle/libs.versions.toml` with the SPEC toolchain
+- [x] `build-logic` included build: convention plugins `weave.android.library` (Compose, explicit API,
+      SDK levels, strict lint, JDK 21 for tests), `weave.publish`, `weave.theme`
+- [x] empty modules: foundation, components, lint, testing, themes/{northstar,tide,parcel}, catalog
+- [x] `weaveCheck` aggregate task (initially: build + lint + unit tests)
+- [x] GitHub Actions: `weaveCheck` on push/PR; publish to GitHub Packages on tag `v*`
+- [x] AGENTS.md skeleton (+ CLAUDE.md pointer)
 
 ## Phase 1 — Foundation and themes
-- [ ] token JSON schema (`tokens/schema.json`) with required roles and derivations
-- [ ] codegen in build-logic: JSON → Kotlin (`generateWeaveTokens`), freshness check
-- [ ] validator: schema, unknown keys, contrast rules, touchMin
-- [ ] foundation: `WeaveColors`, `WeaveType`, `WeaveShapes`, `WeaveSpace`, `WeaveSize`,
-      `WeaveMotion` (+ reduce motion), `WeaveIcons` roles, `WeaveHaptics`, `WeaveTokens`,
-      `WeaveTheme`, `Weave` accessor, M3 bridge, colour cross-fade, fail-loud locals
-- [ ] motion foundation: `WeaveMotion` specs (enter, exit, snappy, gentle, bouncy, drag, color,
-      ambientLoop*, pulse*) and transitions (fadeThrough, expand/collapse, sharedAxis,
-      listItemPlacement, pressFeedback, sheet, numberRoll); per-theme values in token JSON; central
-      reduce motion (*pending approval)
-- [ ] motion registry `tokens/motion.json` (name, kind, purpose, approved, approvedOn)
-- [ ] themes: northstar (from northstar.tokens.json, incl. geist palette), tide (Pool/Foam), parcel (Slate/Paper)
-- [ ] unit tests: contrast, derivations, each theme generates and validates
+- [x] token contract (`TokenSpec.kt`) with required roles and derivations; `tokens/template.tokens.json`
+- [x] codegen in build-logic: JSON → Kotlin (`generateWeaveTokens`) into build/ (never stale)
+- [x] validator: required/unknown keys, contrast rules, touch targets, motion ranges; tests
+- [x] foundation: `WeaveColors`, `WeaveType`, `WeaveShapes`, `WeaveSpace`, `WeaveSize`, `WeaveStyle`,
+      `WeaveMotion` (+ reduce motion), `WeaveHaptics`, `WeaveThemeDefinition`, `WeaveTheme`, `Weave`
+      accessor, M3 bridge, colour cross-fade, fail-loud locals (icon roles moved to Phase 3)
+- [x] motion foundation: `WeaveMotion` specs (enter, exit, snappy, gentle, bouncy, drag, color) and
+      transitions (fadeThrough, expand/collapse, sharedAxis, listItemPlacement, pressFeedback, sheet,
+      numberRoll); per-theme values in token JSON; central reduce motion.
+      ambientLoop and pulse are `proposed` in the registry: previewed in Phase 4, coded only once approved
+- [x] motion registry `tokens/motion.json` (name, kind, purpose, status: named-in-spec / proposed / approved, approvedOn)
+- [x] themes: northstar (from northstar.tokens.json, incl. geist palette), tide (Pool/Foam), parcel (Slate/Paper)
+- [x] unit tests: contrast, derivations, each theme generates and validates
 
 ## Phase 2 — Guardrails
 - [ ] lint checks (raw colour, Material component, MaterialTheme reads, fontSize/TextStyle, dp scale)
@@ -36,7 +36,7 @@ and a PROGRESS.md update.
       (AnimatedVisibility, AnimatedContent, Crossfade, animate*AsState, animateContentSize,
       animateItem, Animatable.animateTo, Transition/InfiniteTransition.animate*); @Suppress of Weave IDs;
       all Weave issues non-suppressible; `weaveAppCheck` for lint.xml/baseline overrides
-- [ ] Konsist: motion registry ↔ WeaveMotion public API, all approved; components animate only via Weave.motion
+- [ ] Konsist: motion registry ↔ @WeaveMotionApi / public motion API (statuses per SPEC); publish blocked until all approved; components animate only via Weave.motion
 - [ ] `@WeaveComponent` annotation + Konsist architecture tests
 - [ ] testing module: theme matrix, Roborazzi rule, font-scale variants
 - [ ] ABI validation + explicit API
@@ -46,6 +46,7 @@ and a PROGRESS.md update.
 
 ## Phase 3 — Components wave 1
 Each: style with token-derived defaults, preview, screenshot test, catalog entry, KDoc.
+- [ ] `WeaveIcons` roles (add, close, back, check, more, search, delete, edit, chevron, …) with a default set; themes override
 - [ ] Text, Icon, Divider, Spacer helpers
 - [ ] Button (primary / secondary / text / danger), IconButton, Fab
 - [ ] TextField, Switch, Checkbox, Chip, Segmented

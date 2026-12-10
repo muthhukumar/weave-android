@@ -1,0 +1,102 @@
+{
+  "$comment": "Tide Wave: black ink, one wave of colour, a black cat with glint eyes. Pool = dark, Foam = warm paper. Ported from Tide core/designsystem Tokens.kt and Type.kt.",
+  "name": "tide",
+  "displayName": "Tide",
+  "modes": {"pool": {"dark": true}, "foam": {"dark": false}},
+  "defaultModes": {"dark": "pool", "light": "foam"},
+  "fonts": {
+    "serif": {
+      "resource": "instrument_serif_regular",
+      "italicResource": "instrument_serif_italic",
+      "weights": [400]
+    },
+    "sans": {
+      "resource": "geist_variable",
+      "variable": true,
+      "weights": [400, 500, 600]
+    },
+    "mono": {
+      "resource": "geist_mono_variable",
+      "variable": true,
+      "weights": [400, 500, 600]
+    }
+  },
+  "color": {
+    "background": {"pool": "#0A0B0B", "foam": "#F2EEE4"},
+    "surface": {"pool": "#111312", "foam": "#EBE6D9"},
+    "surfaceRaised": {"pool": "#151716", "foam": "#FFFFFF"},
+    "surfaceOverlay": {"pool": "#1B1E1D", "foam": "#E2DCCD"},
+    "scrim": {"pool": {"hex": "#000000", "alpha": 0.74}, "foam": {"hex": "#000000", "alpha": 0.74}},
+    "divider": {"pool": "#1D2020", "foam": "#E0DACB"},
+    "border": {"pool": "#2A2E2D", "foam": "#CFC8B8"},
+    "borderStrong": {"pool": "#5F6461", "foam": "#8A8578"},
+    "text": {"pool": "#EDE6D3", "foam": "#0A0B0B"},
+    "textSecondary": {"pool": "#8C918D", "foam": "#5C5F5A"},
+    "textTertiary": {"pool": "#8C918D", "foam": "#5C5F5A"},
+    "accent": {"pool": "#EDE6D3", "foam": "#0A0B0B"},
+    "onAccent": {"pool": "#0A0B0B", "foam": "#F2EEE4"},
+    "accentSubtle": {"pool": "#1B1E1D", "foam": "#E2DCCD"},
+    "danger": {"pool": "#E3876E", "foam": "#A9432B"},
+    "success": {"pool": "#7EBFAD", "foam": "#2C6B5C"},
+    "warning": {"pool": "#D9E36B", "foam": "#6B6400"},
+    "info": {"pool": "#3F8A79", "foam": "#3F8A79"},
+    "focusRing": {"pool": "#D9E36B", "foam": "#2C6B5C"}
+  },
+  "palette": [
+    {"pool": "#7EBFAD", "foam": "#2C6B5C"},
+    {"pool": "#E3876E", "foam": "#A9432B"},
+    {"pool": "#D9E36B", "foam": "#6B6400"},
+    {"pool": "#8FB3E0", "foam": "#2F5F9E"},
+    {"pool": "#C9A0DC", "foam": "#7A4E92"},
+    {"pool": "#E3B76E", "foam": "#8A5A12"},
+    {"pool": "#9CC98A", "foam": "#3F6E30"},
+    {"pool": "#A7A39A", "foam": "#5C5F5A"}
+  ],
+  "type": {
+    "display": {"font": "serif", "size": 66, "lineHeight": 66, "weight": 400, "tabular": true},
+    "headline": {"font": "serif", "size": 34, "lineHeight": 38, "weight": 400, "tabular": true},
+    "title": {"font": "serif", "size": 24, "lineHeight": 28, "weight": 400, "tabular": true},
+    "titleSmall": {"font": "sans", "size": 17, "lineHeight": 24, "weight": 500, "tabular": true},
+    "body": {"font": "sans", "size": 15, "lineHeight": 22, "weight": 500, "tabular": true},
+    "bodyStrong": {"font": "sans", "size": 15, "lineHeight": 22, "weight": 600, "tabular": true},
+    "callout": {"font": "sans", "size": 14, "lineHeight": 20, "weight": 400, "tabular": true},
+    "label": {"font": "mono", "size": 10.5, "lineHeight": 14, "weight": 500, "tracking": 1.68, "tabular": true},
+    "caption": {"font": "sans", "size": 12, "lineHeight": 17, "weight": 400, "tabular": true},
+    "overline": {"font": "mono", "size": 10.5, "lineHeight": 14, "weight": 500, "tracking": 1.68, "tabular": true},
+    "mono": {"font": "mono", "size": 15, "lineHeight": 20, "weight": 400, "tabular": true},
+    "numeral": {"font": "serif", "size": 48, "lineHeight": 52, "weight": 400, "tabular": true}
+  },
+  "shape": {"control": 4, "container": 4, "sheet": 4, "dialog": 4, "pill": 4, "indicator": 2},
+  "space": {"screenGutter": 20, "sectionGap": 24, "rowGap": 8, "sheetInset": 24},
+  "size": {"touchMin": 48, "rowComfortable": 56, "rowCompact": 48, "iconSm": 16, "iconMd": 20, "iconLg": 24},
+  "motion": {
+    "durations": {"instant": 80, "fast": 120, "base": 220, "slow": 320, "deliberate": 480},
+    "easing": {
+      "standard": [0.2, 0, 0, 1],
+      "enter": [0.05, 0.7, 0.1, 1],
+      "exit": [0.3, 0, 0.8, 0.15]
+    },
+    "springs": {
+      "snappy": {"damping": 1, "stiffness": 1500},
+      "gentle": {"damping": 0.82, "stiffness": 400},
+      "bouncy": {"damping": 0.7, "stiffness": 400},
+      "drag": {"damping": 0.8, "stiffness": 1500}
+    },
+    "pressScale": 0.98
+  },
+  "style": {"elevation": "flat"},
+  "extras": {
+    "color": {
+      "tideDeep": {"pool": "#3F8A79", "foam": "#3F8A79"},
+      "glint": {"pool": "#D9E36B", "foam": "#6B6400"},
+      "caustic": {"pool": "#EDE6D3", "foam": "#FFFFFF"},
+      "cat": {"pool": "#050606", "foam": "#050606"},
+      "wave1": {"pool": "#14483C", "foam": "#A9D6C6"},
+      "wave2": {"pool": "#103B32", "foam": "#BFE0D3"},
+      "wave3": {"pool": "#0D3029", "foam": "#D2E8DD"},
+      "wave4": {"pool": "#0A2621", "foam": "#E2ECE2"},
+      "wave5": {"pool": "#08201C", "foam": "#ECE9DC"},
+      "onWaveMuted": {"pool": "#D3E8DF", "foam": {"hex": "#0A0B0B", "alpha": 0.72}}
+    }
+  }
+}

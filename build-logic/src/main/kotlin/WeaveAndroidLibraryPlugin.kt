@@ -3,6 +3,9 @@ import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.artifacts.VersionCatalogsExtension
+import org.gradle.api.tasks.testing.Test
+import org.gradle.jvm.toolchain.JavaLanguageVersion
+import org.gradle.jvm.toolchain.JavaToolchainService
 import org.gradle.kotlin.dsl.configure
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
@@ -37,6 +40,11 @@ class WeaveAndroidLibraryPlugin : Plugin<Project> {
                 warningsAsErrors = true
                 checkDependencies = false
             }
+        }
+        // Robolectric's Android 36 sandbox needs Java 21; the build itself stays on 17.
+        val toolchains = extensions.getByType(JavaToolchainService::class.java)
+        tasks.withType(Test::class.java).configureEach {
+            javaLauncher.set(toolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
         }
         extensions.configure<KotlinAndroidProjectExtension> {
             explicitApi()

@@ -1,0 +1,85 @@
+{
+  "$comment": "Cairn language (Parcel): slate ground, paper-white ink, lichen accent, serif display, hairlines. Slate = dark, Paper = light. Ported from parcel design/Cairn.kt; textTertiary and borderStrong nudged (same hue) to pass WCAG 4.5:1 / 3:1.",
+  "name": "parcel",
+  "displayName": "Parcel",
+  "modes": {"slate": {"dark": true}, "paper": {"dark": false}},
+  "defaultModes": {"dark": "slate", "light": "paper"},
+  "fonts": {"serif": {"system": "serif"}, "sans": {"system": "sans"}, "mono": {"system": "mono"}},
+  "color": {
+    "background": {"slate": "#111315", "paper": "#F3F1EC"},
+    "surface": {"slate": "#171A1C", "paper": "#FBFAF7"},
+    "surfaceRaised": {"slate": "#1D2124", "paper": "#F6F4EF"},
+    "surfaceOverlay": {"slate": "#252A2D", "paper": "#ECE9E2"},
+    "scrim": {"slate": {"hex": "#060708", "alpha": 0.6}, "paper": {"hex": "#F3F1EC", "alpha": 0.6}},
+    "divider": {"slate": {"hex": "#EBE7DF", "alpha": 0.07}, "paper": {"hex": "#23241F", "alpha": 0.08}},
+    "border": {"slate": {"hex": "#EBE7DF", "alpha": 0.12}, "paper": {"hex": "#23241F", "alpha": 0.14}},
+    "borderStrong": {"slate": "#64625D", "paper": "#8B8A82"},
+    "text": {"slate": "#EBE7DF", "paper": "#23241F"},
+    "textSecondary": {"slate": "#B6B2A9", "paper": "#4C4D46"},
+    "textTertiary": {"slate": "#8A8881", "paper": "#6D6D66"},
+    "textDisabled": {"slate": "#5A5853", "paper": "#A9A89F"},
+    "accent": {"slate": "#A7CD9A", "paper": "#4F7D47"},
+    "onAccent": {"slate": "#13200F", "paper": "#FFFFFF"},
+    "accentText": {"slate": "#C5E2BA", "paper": "#3D6A36"},
+    "accentSubtle": {"slate": {"hex": "#A7CD9A", "alpha": 0.13}, "paper": {"hex": "#4F7D47", "alpha": 0.11}},
+    "danger": {"slate": "#E39191", "paper": "#B04848"},
+    "dangerSubtle": {"slate": {"hex": "#E39191", "alpha": 0.13}, "paper": {"hex": "#B04848", "alpha": 0.09}},
+    "success": {"slate": "#A7CD9A", "paper": "#4F7D47"},
+    "warning": {"slate": "#E2BA7B", "paper": "#9C6A1C"},
+    "warningSubtle": {"slate": {"hex": "#E2BA7B", "alpha": 0.13}, "paper": {"hex": "#9C6A1C", "alpha": 0.1}},
+    "info": {"slate": "#91BEDC", "paper": "#2D6C96"},
+    "infoSubtle": {"slate": {"hex": "#91BEDC", "alpha": 0.13}, "paper": {"hex": "#2D6C96", "alpha": 0.09}}
+  },
+  "palette": [
+    {"slate": "#8F8B83", "paper": "#A9A59C"},
+    {"slate": "#A7CD9A", "paper": "#4F7D47"},
+    {"slate": "#E2BA7B", "paper": "#9C6A1C"},
+    {"slate": "#E39191", "paper": "#B04848"},
+    {"slate": "#91BEDC", "paper": "#2D6C96"},
+    {"slate": "#6B6862", "paper": "#8E8A82"},
+    {"slate": "#4A4844", "paper": "#CFCBC2"},
+    {"slate": "#B6B2A9", "paper": "#4C4D46"}
+  ],
+  "type": {
+    "display": {"font": "serif", "size": 30, "lineHeight": 36, "weight": 500, "tracking": -0.3},
+    "headline": {"font": "serif", "size": 24, "lineHeight": 30, "weight": 500, "tracking": -0.24},
+    "title": {"font": "serif", "size": 19, "lineHeight": 24, "weight": 500, "tracking": -0.19},
+    "titleSmall": {"font": "sans", "size": 16, "lineHeight": 22, "weight": 600},
+    "body": {"font": "sans", "size": 14.5, "lineHeight": 22, "weight": 400},
+    "bodyStrong": {"font": "sans", "size": 14.5, "lineHeight": 22, "weight": 500},
+    "callout": {"font": "sans", "size": 13.5, "lineHeight": 20, "weight": 400},
+    "label": {"font": "sans", "size": 12.5, "lineHeight": 17, "weight": 500},
+    "caption": {"font": "sans", "size": 12, "lineHeight": 16, "weight": 400},
+    "overline": {"font": "sans", "size": 10.5, "lineHeight": 14, "weight": 600, "tracking": 1.26},
+    "mono": {"font": "mono", "size": 13, "lineHeight": 18, "weight": 400},
+    "numeral": {"font": "serif", "size": 40, "lineHeight": 44, "weight": 500, "tracking": -0.4}
+  },
+  "shape": {"control": 7, "container": 11, "sheet": 16, "dialog": 16, "pill": "full", "indicator": 7},
+  "space": {"screenGutter": 16, "sectionGap": 24, "rowGap": 8, "sheetInset": 20},
+  "size": {"touchMin": 48, "rowComfortable": 56, "rowCompact": 48, "iconSm": 16, "iconMd": 20, "iconLg": 24},
+  "motion": {
+    "durations": {"instant": 90, "fast": 150, "base": 220, "slow": 300, "deliberate": 420},
+    "easing": {
+      "standard": [0.22, 1, 0.36, 1],
+      "enter": [0.22, 1, 0.36, 1],
+      "exit": [0.4, 0, 1, 1]
+    },
+    "springs": {
+      "snappy": {"damping": 0.9, "stiffness": 700},
+      "gentle": {"damping": 1, "stiffness": 380},
+      "bouncy": {"damping": 0.62, "stiffness": 520},
+      "drag": {"damping": 0.8, "stiffness": 1500}
+    },
+    "pressScale": 0.98
+  },
+  "style": {"elevation": "borders"},
+  "extras": {
+    "color": {
+      "stoneA": {"slate": "#8F8B83", "paper": "#A9A59C"},
+      "stoneB": {"slate": "#6B6862", "paper": "#8E8A82"},
+      "stoneC": {"slate": "#4A4844", "paper": "#CFCBC2"},
+      "topo": {"slate": {"hex": "#DCE4DA", "alpha": 0.086}, "paper": {"hex": "#3C4637", "alpha": 0.07}},
+      "shadow": {"slate": "#000000", "paper": "#23241F"}
+    }
+  }
+}

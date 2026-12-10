@@ -1,0 +1,105 @@
+{
+  "$comment": "Northstar: true-black Night with star gold; Daylight; and the Geist palette (monochrome accent). Ported from northstar/design/tokens/northstar.tokens.json.",
+  "name": "northstar",
+  "displayName": "Northstar",
+  "modes": {
+    "night": {"dark": true},
+    "daylight": {"dark": false},
+    "geistDark": {"dark": true},
+    "geistLight": {"dark": false}
+  },
+  "defaultModes": {"dark": "night", "light": "daylight"},
+  "fonts": {
+    "sans": {
+      "resource": "geist_variable",
+      "variable": true,
+      "weights": [400, 500, 600, 700]
+    },
+    "mono": {
+      "resource": "geist_mono_variable",
+      "variable": true,
+      "weights": [400, 500, 600, 700]
+    }
+  },
+  "color": {
+    "background": {"night": "#000000", "daylight": "#F7F7F5", "geistDark": "#0A0A0A", "geistLight": "#FAFAFA"},
+    "surface": {"night": "#141416", "daylight": "#FFFFFF", "geistDark": "#111111", "geistLight": "#FFFFFF"},
+    "surfaceRaised": {"night": "#1C1C1F", "daylight": "#FFFFFF", "geistDark": "#1A1A1A", "geistLight": "#FFFFFF"},
+    "surfaceOverlay": {"night": "#242428", "daylight": "#FFFFFF", "geistDark": "#1F1F1F", "geistLight": "#FFFFFF"},
+    "scrim": {
+      "night": {"hex": "#000000", "alpha": 0.7},
+      "daylight": {"hex": "#111113", "alpha": 0.4},
+      "geistDark": {"hex": "#000000", "alpha": 0.7},
+      "geistLight": {"hex": "#000000", "alpha": 0.32}
+    },
+    "divider": {"night": "#1E1E22", "daylight": "#EDEDEA", "geistDark": "#1A1A1A", "geistLight": "#F2F2F2"},
+    "border": {"night": "#2A2A2F", "daylight": "#E2E2DE", "geistDark": "#2E2E2E", "geistLight": "#EBEBEB"},
+    "borderStrong": {"night": "#5C5C66", "daylight": "#8E8E88", "geistDark": "#6B6B6B", "geistLight": "#8F8F8F"},
+    "text": {"night": "#EDEDEF", "daylight": "#111113", "geistDark": "#EDEDED", "geistLight": "#171717"},
+    "textSecondary": {"night": "#A1A1AA", "daylight": "#55555D", "geistDark": "#A1A1A1", "geistLight": "#4D4D4D"},
+    "textTertiary": {"night": "#8A8A93", "daylight": "#6B6B73", "geistDark": "#8F8F8F", "geistLight": "#737373"},
+    "textDisabled": {"night": "#4A4A52", "daylight": "#B4B4B0", "geistDark": "#454545", "geistLight": "#C9C9C9"},
+    "accent": {"night": "#F2C14E", "daylight": "#F2C14E", "geistDark": "#EDEDED", "geistLight": "#171717"},
+    "accentPressed": {"night": "#DDAA35", "daylight": "#E0AE3A", "geistDark": "#CCCCCC", "geistLight": "#383838"},
+    "accentSubtle": {"night": "#2A2312", "daylight": "#FCF1D2", "geistDark": "#1F1F1F", "geistLight": "#EBEBEB"},
+    "onAccent": {"night": "#000000", "daylight": "#000000", "geistDark": "#0A0A0A", "geistLight": "#FFFFFF"},
+    "accentText": {"night": "#F2C14E", "daylight": "#8A6100", "geistDark": "#EDEDED", "geistLight": "#171717"},
+    "danger": {"night": "#FF6B5E", "daylight": "#B83025", "geistDark": "#FF6166", "geistLight": "#CB2A2F"},
+    "dangerSubtle": {"night": "#2E1512", "daylight": "#FCE9E7", "geistDark": "#2A1314", "geistLight": "#FFEBEB"},
+    "success": {"night": "#5FD3B0", "daylight": "#138A6C", "geistDark": "#62C073", "geistLight": "#297A3A"},
+    "warning": {"night": "#FFB224", "daylight": "#AA4D00", "geistDark": "#FFB224", "geistLight": "#AA4D00"},
+    "info": {"night": "#7AB8FF", "daylight": "#2463B8", "geistDark": "#52A8FF", "geistLight": "#0068D6"},
+    "infoSubtle": {"night": "#0F1C2E", "daylight": "#E6EFFB", "geistDark": "#0A1D33", "geistLight": "#EBF5FF"},
+    "focusRing": {"night": "#F2C14E", "daylight": "#8A6100", "geistDark": "#52A8FF", "geistLight": "#0068D6"}
+  },
+  "palette": [
+    {"night": "#7AB8FF", "daylight": "#2F7FD9", "geistDark": "#52A8FF", "geistLight": "#0068D6"},
+    {"night": "#5FD3B0", "daylight": "#138A6C", "geistDark": "#0AC7B4", "geistLight": "#067A6E"},
+    {"night": "#B39DFF", "daylight": "#6E54D9", "geistDark": "#BF7AF0", "geistLight": "#7820BC"},
+    {"night": "#FF8FB1", "daylight": "#D6457A", "geistDark": "#F75F8F", "geistLight": "#C41562"},
+    {"night": "#D9B88C", "daylight": "#9A7546", "geistDark": "#F1A10D", "geistLight": "#AA4D00"},
+    {"night": "#9CC98A", "daylight": "#4F8A3C", "geistDark": "#62C073", "geistLight": "#297A3A"},
+    {"night": "#FF8A65", "daylight": "#D4552E", "geistDark": "#FF6166", "geistLight": "#CB2A2F"},
+    {"night": "#9AA4B2", "daylight": "#5E6A7A", "geistDark": "#A1A1A1", "geistLight": "#666666"}
+  ],
+  "type": {
+    "display": {"font": "sans", "size": 34, "lineHeight": 40, "weight": 600, "tracking": -0.7},
+    "headline": {"font": "sans", "size": 28, "lineHeight": 34, "weight": 600, "tracking": -0.5},
+    "title": {"font": "sans", "size": 22, "lineHeight": 28, "weight": 600, "tracking": -0.3},
+    "titleSmall": {"font": "sans", "size": 17, "lineHeight": 24, "weight": 600, "tracking": -0.1},
+    "body": {"font": "sans", "size": 15, "lineHeight": 22, "weight": 400},
+    "bodyStrong": {"font": "sans", "size": 15, "lineHeight": 22, "weight": 500},
+    "callout": {"font": "sans", "size": 14, "lineHeight": 20, "weight": 400},
+    "label": {"font": "sans", "size": 13, "lineHeight": 18, "weight": 400},
+    "caption": {"font": "sans", "size": 12, "lineHeight": 16, "weight": 500, "tracking": 0.1},
+    "overline": {"font": "sans", "size": 11, "lineHeight": 14, "weight": 600, "tracking": 0.9},
+    "mono": {"font": "mono", "size": 14, "lineHeight": 20, "weight": 500},
+    "numeral": {"font": "sans", "size": 48, "lineHeight": 52, "weight": 600, "tracking": -1.2}
+  },
+  "shape": {"control": 10, "container": 14, "sheet": 28, "dialog": 18, "pill": "full", "indicator": 6},
+  "space": {"screenGutter": 16, "sectionGap": 24, "rowGap": 8, "sheetInset": 20},
+  "size": {"touchMin": 48, "rowComfortable": 56, "rowCompact": 48, "iconSm": 16, "iconMd": 20, "iconLg": 24},
+  "motion": {
+    "durations": {"instant": 90, "fast": 150, "base": 220, "slow": 300, "deliberate": 420},
+    "easing": {
+      "standard": [0.2, 0, 0, 1],
+      "enter": [0.05, 0.7, 0.1, 1],
+      "exit": [0.3, 0, 0.8, 0.15]
+    },
+    "springs": {
+      "snappy": {"damping": 0.9, "stiffness": 700},
+      "gentle": {"damping": 1, "stiffness": 380},
+      "bouncy": {"damping": 0.55, "stiffness": 500},
+      "drag": {"damping": 0.8, "stiffness": 1500}
+    },
+    "pressScale": 0.98
+  },
+  "style": {"elevation": "borders"},
+  "extras": {
+    "color": {
+      "priority1": {"night": "#F2C14E", "daylight": "#8A6100", "geistDark": "#FFB224", "geistLight": "#AA4D00"},
+      "priority2": {"night": "#EDEDEF", "daylight": "#111113", "geistDark": "#EDEDED", "geistLight": "#171717"},
+      "priority3": {"night": "#8A8A93", "daylight": "#6B6B73", "geistDark": "#8F8F8F", "geistLight": "#737373"}
+    }
+  }
+}
