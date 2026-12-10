@@ -32,7 +32,7 @@ class WeavePublishPlugin : Plugin<Project> {
                 repositories {
                     maven {
                         name = "GitHubPackages"
-                        url = uri("https://maven.pkg.github.com/muthhukumar/weave")
+                        url = uri("https://maven.pkg.github.com/muthhukumar/weave-android")
                         credentials {
                             username = System.getenv("GITHUB_ACTOR") ?: findProperty("gpr.user") as String?
                             password = System.getenv("GITHUB_TOKEN") ?: findProperty("gpr.key") as String?

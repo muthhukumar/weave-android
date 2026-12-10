@@ -9,7 +9,7 @@ Updated 2026-12-10.
   lint jar packaged into components via lintPublish, `weaveCheck` passing locally, CI workflow written.
 
 ## Not done in Phase 0
-- GitHub repo not created / not pushed (awaiting the user's go-ahead), so CI has not run yet.
+- GitHub repo: muthhukumar/weave-android (private). `weave` is an unrelated RN project — never push there.
 
 ## Next
 - Phase 1: token schema, codegen + validator, foundation types incl. motion vocabulary and

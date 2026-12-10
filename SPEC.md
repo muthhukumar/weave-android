@@ -217,7 +217,7 @@ mentions a Weave ID.
 
 ## Distribution
 
-- Published to **GitHub Packages** (private Maven) from the `weave` repo by CI on tag `v*`.
+- Published to **GitHub Packages** (private Maven) from the `muthhukumar/weave-android` repo (the name `weave` was taken by an unrelated project) by CI on tag `v*`.
 - Apps pin a version via the Weave version catalog. CI in each app needs a `WEAVE_PACKAGES_TOKEN`
   secret (read:packages).
 - Local development: set `weave.local=true` in an app's `local.properties` to substitute the source via
