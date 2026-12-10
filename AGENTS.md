@@ -16,8 +16,8 @@ that; do not suppress, baseline or work around a Weave check.
 
 - Colours, type, shapes, spacing, sizes, icons and **motion** come only from `Weave.*` tokens.
   No colour literals, dp/sp literals off the scale, raw `tween`/`spring`/easings or millisecond literals.
-- Shared components animate only through `Weave.motion`. New motions need the user's approval from the
-  catalog Motion screen before `approved: true` in `tokens/motion.json`.
+- Shared components animate only through `Weave.motion`. A new motion starts as `proposed` in
+  `tokens/motion.json` (catalog preview only). Only the user sets `approved`, from the catalog Motion screen.
 - Token values live in `tokens/<theme>.tokens.json`; Kotlin token files are generated — never edit them.
 - Public API changes are deliberate: update the ABI dump in the same change.
 - Components used by only one app stay in that app.

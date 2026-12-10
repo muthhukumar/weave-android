@@ -1,5 +1,5 @@
 plugins {
-    id("weave.android.library")
+    id("weave.theme")
     id("weave.publish")
 }
 

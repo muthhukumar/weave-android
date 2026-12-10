@@ -12,4 +12,11 @@ dependencies {
     api(libs.roborazzi)
     api(libs.roborazzi.compose)
     api(libs.roborazzi.junit.rule)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+
+    testImplementation(project(":themes:northstar"))
+    testImplementation(project(":themes:tide"))
+    testImplementation(project(":themes:parcel"))
+    testImplementation(libs.junit)
+    testImplementation(libs.androidx.compose.ui.test.manifest)
 }

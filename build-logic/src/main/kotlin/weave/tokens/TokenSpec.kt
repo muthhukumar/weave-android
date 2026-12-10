@@ -1,0 +1,88 @@
+package weave.tokens
+
+/**
+ * The Weave token contract: every key a theme's `tokens/<theme>.tokens.json` may or must contain.
+ * This file is the single source of truth for the token format. The validator, the code generator and
+ * docs/tokens.md all follow it. To add a token role: add it here (with a derivation if it is optional),
+ * add the field to the matching runtime class in :foundation, and regenerate.
+ */
+object TokenSpec {
+    /** Colour roles every mode must set. */
+    val requiredColors = listOf(
+        "background", "surface", "surfaceRaised", "scrim",
+        "divider", "border", "borderStrong",
+        "text", "textSecondary", "textTertiary",
+        "accent", "onAccent",
+        "danger", "success", "warning", "info",
+    )
+
+    /**
+     * Optional colour roles and how each is derived when a theme leaves it out. Order matters: a derivation
+     * may only use required roles or optional roles listed before it.
+     */
+    val derivedColors: List<Pair<String, Derivation>> = listOf(
+        "surfaceOverlay" to Derivation.Copy("surfaceRaised"),
+        "textDisabled" to Derivation.Mix("background", "text", 0.38),
+        "accentText" to Derivation.Copy("accent"),
+        "accentPressed" to Derivation.Mix("accent", "text", 0.16),
+        "accentSubtle" to Derivation.Mix("background", "accent", 0.16),
+        "onDanger" to Derivation.BestContrast("danger"),
+        "dangerSubtle" to Derivation.Mix("background", "danger", 0.14),
+        "successSubtle" to Derivation.Mix("background", "success", 0.14),
+        "warningSubtle" to Derivation.Mix("background", "warning", 0.14),
+        "infoSubtle" to Derivation.Mix("background", "info", 0.14),
+        "focusRing" to Derivation.Copy("accentText"),
+        "selection" to Derivation.Alpha("accent", 0.30),
+    )
+
+    val allColors: List<String> = requiredColors + derivedColors.map { it.first }
+
+    const val PALETTE_SIZE = 8
+
+    /**
+     * Contrast rules, checked in every mode after compositing translucent colours over `background`.
+     * (foreground, ground, minimum ratio). WCAG 2.2: 4.5 for text, 3.0 for UI parts and status colours.
+     */
+    val contrastRules: List<Triple<String, String, Double>> = buildList {
+        for (fg in listOf("text", "textSecondary", "textTertiary")) {
+            for (bg in listOf("background", "surface", "surfaceRaised")) add(Triple(fg, bg, 4.5))
+        }
+        add(Triple("accentText", "background", 4.5))
+        add(Triple("accentText", "surface", 4.5))
+        add(Triple("onAccent", "accent", 4.5))
+        add(Triple("onDanger", "danger", 4.5))
+        for (s in listOf("danger", "success", "warning", "info")) add(Triple(s, "background", 3.0))
+        add(Triple("borderStrong", "background", 3.0))
+        add(Triple("focusRing", "background", 3.0))
+    }
+
+    val typeRoles = listOf(
+        "display", "headline", "title", "titleSmall", "body", "bodyStrong",
+        "callout", "label", "caption", "overline", "mono", "numeral",
+    )
+
+    val shapeRoles = listOf("control", "container", "sheet", "dialog", "pill", "indicator")
+
+    val spaceRoles = listOf("screenGutter", "sectionGap", "rowGap", "sheetInset")
+
+    val sizeRoles = listOf("touchMin", "rowComfortable", "rowCompact", "iconSm", "iconMd", "iconLg")
+
+    val durations = listOf("instant", "fast", "base", "slow", "deliberate")
+    val easings = listOf("standard", "enter", "exit")
+    val springs = listOf("snappy", "gentle", "bouncy", "drag")
+
+    val elevationStyles = listOf("borders", "shadows", "flat")
+
+    val topLevelKeys = setOf(
+        "\$comment", "name", "displayName", "modes", "defaultModes", "fonts", "color", "palette",
+        "type", "shape", "space", "size", "motion", "style", "extras",
+    )
+}
+
+sealed interface Derivation {
+    data class Copy(val from: String) : Derivation
+    /** `base` moved `amount` (0..1) of the way toward `toward`. */
+    data class Mix(val base: String, val toward: String, val amount: Double) : Derivation
+    data class Alpha(val from: String, val alpha: Double) : Derivation
+    data class BestContrast(val on: String) : Derivation
+}

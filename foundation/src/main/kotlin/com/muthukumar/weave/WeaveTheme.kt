@@ -1,0 +1,162 @@
+package com.muthukumar.weave
+
+import android.provider.Settings
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+
+/** One colour mode of a theme, e.g. Northstar's "night" or Tide's "foam". Generated per theme. */
+@Immutable
+public data class WeaveMode(val key: String, val isDark: Boolean, val colors: WeaveColors)
+
+/** Everything a theme defines. Generated from tokens/<theme>.tokens.json; apps never build one by hand. */
+@Immutable
+public data class WeaveThemeDefinition(
+    val name: String,
+    val displayName: String,
+    val modes: List<WeaveMode>,
+    val defaultDark: WeaveMode,
+    val defaultLight: WeaveMode,
+    val type: WeaveType,
+    val shapes: WeaveShapes,
+    val space: WeaveSpace,
+    val size: WeaveSize,
+    val motion: WeaveMotionTokens,
+    val style: WeaveStyle,
+)
+
+private fun missing(what: String): Nothing = error(
+    "Weave.$what was read outside a Weave theme. Wrap the UI in your app's theme, e.g. " +
+        "NorthstarTheme { … } (or WeaveTheme(definition) { … } in tests and previews).",
+)
+
+internal val LocalWeaveTheme = staticCompositionLocalOf<WeaveThemeDefinition> { missing("theme") }
+internal val LocalWeaveMode = staticCompositionLocalOf<WeaveMode> { missing("mode") }
+internal val LocalWeaveColors = staticCompositionLocalOf<WeaveColors> { missing("colors") }
+internal val LocalWeaveType = staticCompositionLocalOf<WeaveType> { missing("type") }
+internal val LocalWeaveShapes = staticCompositionLocalOf<WeaveShapes> { missing("shapes") }
+internal val LocalWeaveSpace = staticCompositionLocalOf<WeaveSpace> { missing("space") }
+internal val LocalWeaveSize = staticCompositionLocalOf<WeaveSize> { missing("size") }
+internal val LocalWeaveMotion = staticCompositionLocalOf<WeaveMotion> { missing("motion") }
+internal val LocalWeaveStyle = staticCompositionLocalOf<WeaveStyle> { missing("style") }
+internal val LocalWeaveHaptics = staticCompositionLocalOf<WeaveHaptics> { missing("haptics") }
+
+/**
+ * The current theme's values. The only way app and component code gets colours, type, shapes,
+ * spacing, sizes, motion and haptics: `Weave.colors.accent`, `Weave.type.body`, `Weave.motion.enter()`.
+ */
+public object Weave {
+    public val colors: WeaveColors @Composable @ReadOnlyComposable get() = LocalWeaveColors.current
+    public val type: WeaveType @Composable @ReadOnlyComposable get() = LocalWeaveType.current
+    public val shapes: WeaveShapes @Composable @ReadOnlyComposable get() = LocalWeaveShapes.current
+    public val space: WeaveSpace @Composable @ReadOnlyComposable get() = LocalWeaveSpace.current
+    public val size: WeaveSize @Composable @ReadOnlyComposable get() = LocalWeaveSize.current
+    public val motion: WeaveMotion @Composable @ReadOnlyComposable get() = LocalWeaveMotion.current
+    public val style: WeaveStyle @Composable @ReadOnlyComposable get() = LocalWeaveStyle.current
+    public val haptics: WeaveHaptics @Composable @ReadOnlyComposable get() = LocalWeaveHaptics.current
+    /** The active mode (key and whether it is dark). */
+    public val mode: WeaveMode @Composable @ReadOnlyComposable get() = LocalWeaveMode.current
+    /** The active theme definition. */
+    public val theme: WeaveThemeDefinition @Composable @ReadOnlyComposable get() = LocalWeaveTheme.current
+}
+
+/** True when the system "Remove animations" setting is on. Previews never reduce. */
+@Composable
+private fun systemReducesMotion(): Boolean {
+    if (LocalInspectionMode.current) return false
+    val context = LocalContext.current
+    return remember(context) {
+        runCatching { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+            .getOrDefault(false)
+    }
+}
+
+/**
+ * Applies a Weave theme. Apps call their generated wrapper (e.g. `NorthstarTheme { }`), which calls this.
+ *
+ * @param mode the colour mode; null follows the system (the theme's default dark or light mode).
+ * @param reduceMotion null follows the system "Remove animations" setting; true/false is an app override.
+ * @param compact list density: compact rows when true.
+ * @param haptics haptics level.
+ */
+@Composable
+public fun WeaveTheme(
+    theme: WeaveThemeDefinition,
+    mode: WeaveMode? = null,
+    reduceMotion: Boolean? = null,
+    compact: Boolean = false,
+    haptics: WeaveHapticsLevel = WeaveHapticsLevel.Full,
+    content: @Composable () -> Unit,
+) {
+    val active = mode ?: if (isSystemInDarkTheme()) theme.defaultDark else theme.defaultLight
+    val reduced = reduceMotion ?: systemReducesMotion()
+    val motion = remember(theme.motion, reduced) { WeaveMotion(theme.motion, reduced) }
+    val colors = animatedColors(active.colors, motion)
+    val scheme = materialBridge(colors, active.isDark)
+    MaterialTheme(colorScheme = scheme) {
+        CompositionLocalProvider(
+            LocalWeaveTheme provides theme,
+            LocalWeaveMode provides active,
+            LocalWeaveColors provides colors,
+            LocalWeaveType provides theme.type,
+            LocalWeaveShapes provides theme.shapes,
+            LocalWeaveSpace provides theme.space,
+            LocalWeaveSize provides theme.size.copy(compact = compact),
+            LocalWeaveMotion provides motion,
+            LocalWeaveStyle provides theme.style,
+            LocalWeaveHaptics provides rememberWeaveHaptics(haptics),
+            LocalTextSelectionColors provides TextSelectionColors(handleColor = colors.accent, backgroundColor = colors.selection),
+            LocalIndication provides ripple(color = colors.text),
+            content = content,
+        )
+    }
+}
+
+/**
+ * Material 3 is plumbing only (date pickers, text selection handles). Its scheme is mapped onto Weave
+ * roles so any stock M3 piece Weave uses internally matches the theme. Apps never read it.
+ */
+private fun materialBridge(c: WeaveColors, dark: Boolean) = (if (dark) darkColorScheme() else lightColorScheme()).copy(
+    primary = c.accent, onPrimary = c.onAccent, primaryContainer = c.accentSubtle, onPrimaryContainer = c.text,
+    secondary = c.accent, onSecondary = c.onAccent, secondaryContainer = c.accentSubtle, onSecondaryContainer = c.text,
+    tertiary = c.info, background = c.background, onBackground = c.text,
+    surface = c.background, onSurface = c.text, surfaceVariant = c.surface, onSurfaceVariant = c.textSecondary,
+    surfaceTint = Color.Transparent, surfaceContainerLowest = c.background, surfaceContainerLow = c.surface,
+    surfaceContainer = c.surface, surfaceContainerHigh = c.surfaceRaised, surfaceContainerHighest = c.surfaceOverlay,
+    outline = c.border, outlineVariant = c.divider, error = c.danger, onError = c.onDanger,
+    errorContainer = c.dangerSubtle, onErrorContainer = c.text, scrim = c.scrim,
+)
+
+/** Colours cross-fade with the `color` motion spec when the mode or theme changes. */
+@Composable
+private fun animatedColors(target: WeaveColors, motion: WeaveMotion): WeaveColors {
+    @Composable
+    fun a(c: Color): Color = animateColorAsState(c, motion.color(), label = "weave-color").value
+    return WeaveColors(
+        background = a(target.background), surface = a(target.surface), surfaceRaised = a(target.surfaceRaised),
+        surfaceOverlay = a(target.surfaceOverlay), scrim = a(target.scrim), divider = a(target.divider),
+        border = a(target.border), borderStrong = a(target.borderStrong), text = a(target.text),
+        textSecondary = a(target.textSecondary), textTertiary = a(target.textTertiary), textDisabled = a(target.textDisabled),
+        accent = a(target.accent), accentPressed = a(target.accentPressed), accentSubtle = a(target.accentSubtle),
+        onAccent = a(target.onAccent), accentText = a(target.accentText), danger = a(target.danger),
+        dangerSubtle = a(target.dangerSubtle), onDanger = a(target.onDanger), success = a(target.success),
+        successSubtle = a(target.successSubtle), warning = a(target.warning), warningSubtle = a(target.warningSubtle),
+        info = a(target.info), infoSubtle = a(target.infoSubtle), focusRing = a(target.focusRing),
+        selection = a(target.selection), palette = target.palette.map { a(it) },
+    )
+}

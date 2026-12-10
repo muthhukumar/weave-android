@@ -1,0 +1,69 @@
+{
+  "$comment": "Starting point for a new app's theme: `./gradlew newTheme --name=<app>` copies this. Neutral values that pass every check. Optional colour roles (surfaceOverlay, textDisabled, accentText, accentPressed, accentSubtle, onDanger, *Subtle, focusRing, selection) are derived when left out.",
+  "name": "template",
+  "displayName": "Template",
+  "modes": {"dark": {"dark": true}, "light": {"dark": false}},
+  "defaultModes": {"dark": "dark", "light": "light"},
+  "fonts": {"sans": {"system": "sans"}, "mono": {"system": "mono"}},
+  "color": {
+    "background": {"dark": "#101012", "light": "#FAFAF9"},
+    "surface": {"dark": "#18181B", "light": "#FFFFFF"},
+    "surfaceRaised": {"dark": "#202024", "light": "#FFFFFF"},
+    "scrim": {"dark": {"hex": "#000000", "alpha": 0.6}, "light": {"hex": "#000000", "alpha": 0.32}},
+    "divider": {"dark": "#232327", "light": "#EEEEEC"},
+    "border": {"dark": "#2E2E33", "light": "#E4E4E1"},
+    "borderStrong": {"dark": "#6B6B73", "light": "#8C8C86"},
+    "text": {"dark": "#EDEDEF", "light": "#18181B"},
+    "textSecondary": {"dark": "#A1A1AA", "light": "#52525B"},
+    "textTertiary": {"dark": "#8A8A93", "light": "#6B6B73"},
+    "accent": {"dark": "#7AA2FF", "light": "#2F5BD3"},
+    "onAccent": {"dark": "#0B1020", "light": "#FFFFFF"},
+    "danger": {"dark": "#FF6B5E", "light": "#C0362C"},
+    "success": {"dark": "#5FD3B0", "light": "#167A5E"},
+    "warning": {"dark": "#FFB224", "light": "#A15C00"},
+    "info": {"dark": "#7AB8FF", "light": "#2463B8"}
+  },
+  "palette": [
+    {"dark": "#7AB8FF", "light": "#2F7FD9"},
+    {"dark": "#5FD3B0", "light": "#138A6C"},
+    {"dark": "#B39DFF", "light": "#6E54D9"},
+    {"dark": "#FF8FB1", "light": "#D6457A"},
+    {"dark": "#D9B88C", "light": "#9A7546"},
+    {"dark": "#9CC98A", "light": "#4F8A3C"},
+    {"dark": "#FF8A65", "light": "#D4552E"},
+    {"dark": "#9AA4B2", "light": "#5E6A7A"}
+  ],
+  "type": {
+    "display": {"font": "sans", "size": 34, "lineHeight": 40, "weight": 600},
+    "headline": {"font": "sans", "size": 28, "lineHeight": 34, "weight": 600},
+    "title": {"font": "sans", "size": 22, "lineHeight": 28, "weight": 600},
+    "titleSmall": {"font": "sans", "size": 17, "lineHeight": 24, "weight": 600},
+    "body": {"font": "sans", "size": 15, "lineHeight": 22, "weight": 400},
+    "bodyStrong": {"font": "sans", "size": 15, "lineHeight": 22, "weight": 500},
+    "callout": {"font": "sans", "size": 14, "lineHeight": 20, "weight": 400},
+    "label": {"font": "sans", "size": 13, "lineHeight": 18, "weight": 500},
+    "caption": {"font": "sans", "size": 12, "lineHeight": 16, "weight": 400},
+    "overline": {"font": "sans", "size": 11, "lineHeight": 14, "weight": 600, "tracking": 0.8},
+    "mono": {"font": "mono", "size": 14, "lineHeight": 20, "weight": 400},
+    "numeral": {"font": "sans", "size": 48, "lineHeight": 52, "weight": 600}
+  },
+  "shape": {"control": 10, "container": 14, "sheet": 24, "dialog": 20, "pill": "full", "indicator": 6},
+  "space": {"screenGutter": 16, "sectionGap": 24, "rowGap": 8, "sheetInset": 20},
+  "size": {"touchMin": 48, "rowComfortable": 56, "rowCompact": 48, "iconSm": 16, "iconMd": 20, "iconLg": 24},
+  "motion": {
+    "durations": {"instant": 90, "fast": 150, "base": 220, "slow": 300, "deliberate": 420},
+    "easing": {
+      "standard": [0.2, 0, 0, 1],
+      "enter": [0.05, 0.7, 0.1, 1],
+      "exit": [0.3, 0, 0.8, 0.15]
+    },
+    "springs": {
+      "snappy": {"damping": 0.9, "stiffness": 700},
+      "gentle": {"damping": 1, "stiffness": 380},
+      "bouncy": {"damping": 0.6, "stiffness": 500},
+      "drag": {"damping": 0.8, "stiffness": 1500}
+    },
+    "pressScale": 0.98
+  },
+  "style": {"elevation": "borders"}
+}

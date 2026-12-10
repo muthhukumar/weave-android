@@ -14,6 +14,8 @@ plugins {
  */
 tasks.register("weaveCheck") {
     group = "verification"
-    description = "Runs every Weave guardrail: build, lint, unit + architecture + screenshot tests."
+    description = "Runs every Weave guardrail: token validation, build, lint, unit + architecture + screenshot tests."
     dependsOn(subprojects.filter { it.buildFile.exists() }.map { "${it.path}:check" })
+    // Token contract, validator and code generator tests (every tokens/*.tokens.json must be valid).
+    dependsOn(gradle.includedBuild("build-logic").task(":test"))
 }

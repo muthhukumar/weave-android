@@ -9,6 +9,7 @@ dependencies {
     compileOnly(libs.kotlin.gradle.plugin)
     compileOnly(libs.compose.compiler.gradle.plugin)
     compileOnly(libs.roborazzi.gradle.plugin)
+    testImplementation(libs.junit)
 }
 
 gradlePlugin {
@@ -16,6 +17,10 @@ gradlePlugin {
         register("weaveAndroidLibrary") {
             id = "weave.android.library"
             implementationClass = "WeaveAndroidLibraryPlugin"
+        }
+        register("weaveTheme") {
+            id = "weave.theme"
+            implementationClass = "WeaveThemePlugin"
         }
         register("weavePublish") {
             id = "weave.publish"

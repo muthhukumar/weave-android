@@ -71,8 +71,11 @@ Apps depend on `components` + exactly one `themes/<app>`.
 
 ### Tokens (the contract every theme fills)
 
-Source of truth is `tokens/<theme>.tokens.json` (DTCG 2025.10 format, like Northstar's existing file),
-with modes (e.g. `dark`, `light`, extra palettes). Kotlin is generated; generated files are never edited.
+Source of truth is `tokens/<theme>.tokens.json`: a flat Weave format (`"background": {"night": "#000000",
+"daylight": "#F7F7F5"}`), chosen over DTCG's nested form because it is far harder to get wrong by hand.
+The contract lives in `build-logic/.../TokenSpec.kt`; `tokens/template.tokens.json` is the starting point
+for a new theme. Each theme has modes (e.g. `night`, `daylight`, extra palettes). Kotlin is generated
+into `build/` on every build, so it is never edited and never stale.
 
 **Colour roles** (every mode must define every required role):
 
@@ -144,8 +147,13 @@ app override) is on, every spec collapses to an instant change or a short fade, 
 transitions become fades. No app or component checks the setting itself.
 
 **Registry.** `tokens/motion.json` lists every public motion with `name`, `kind`, `purpose`,
-`approved` and `approvedOn`. A motion is added only in Weave and only after the user approves it from
-its preview on the catalog app's Motion screen; until then it is `approved: false`.
+`status` and `approvedOn`. Status is one of:
+- `named-in-spec`: named by the user in this spec, look not yet approved; public code allowed;
+- `proposed`: suggested, previewable in the catalog app only, never public API;
+- `approved`: the user approved it from its preview on the catalog Motion screen (date in `approvedOn`).
+
+Only the user moves a motion to `approved`. A motion is added only in Weave. Publishing a release
+requires every motion that has code to be `approved`.
 
 **Custom drawn animation** in an app (Tide's wave, Northstar's star) is allowed in `Canvas`/`drawBehind`
 code, but its timing must come from `Weave.motion` specs (e.g. `rememberInfiniteTransition()
@@ -186,17 +194,20 @@ mentions a Weave ID.
 
 ### For Weave itself
 
-- **Codegen + validator:** token JSON is validated against the schema; missing roles, unknown keys and
-  contrast failures (text ≥ 4.5:1 on its grounds, `borderStrong`/controls ≥ 3:1, `on*` on fills ≥ 4.5:1,
-  `touchMin` ≥ 48dp) fail the build. Generated Kotlin must be fresh (checked).
+- **Codegen + validator:** token JSON is validated against `TokenSpec`; missing roles, unknown keys
+  (with "did you mean"), contrast failures (text ≥ 4.5:1 on its grounds, `borderStrong`/controls ≥ 3:1,
+  `on*` on fills ≥ 4.5:1, status colours ≥ 3:1), `touchMin` ≥ 48dp, rows ≥ `touchMin`, and growing
+  durations fail the build, each with a `Fix:` line. Generated Kotlin lives in `build/`.
 - **Architecture tests (Konsist):** every public `@Composable` in `components`
   - is named `Weave*`, has `modifier: Modifier = Modifier` as its first optional parameter, has KDoc;
   - carries `@WeaveComponent(category, since)`;
   - has a `@Preview`, a screenshot test and a catalog entry;
   - contains no colour literal, no `MaterialTheme.*` read, no dp literal outside tokens;
   - animates only through `Weave.motion` (no raw animation specs, no defaulted animation APIs).
-- **Motion registry test (Konsist):** every public member of `WeaveMotion` (specs and transitions)
-  appears in `tokens/motion.json` with `approved: true`; registry entries without code also fail.
+- **Motion registry test (Konsist):** every `@WeaveMotionApi(name)` declaration, and every public
+  motion API in foundation, has a registry entry with status `named-in-spec` or `approved`; every such
+  entry has code; `proposed` entries have no public code. The publish task fails while any motion with
+  code is not `approved`.
   Every theme's token JSON sets every motion value.
 - **Screenshot tests (Roborazzi):** every component × every theme × light/dark × font scale 1.0/2.0.
 - **ABI check:** public API dump must match; changes are deliberate.
@@ -235,7 +246,7 @@ emulator with before/after screenshots.
 - `./gradlew weaveCheck` passes on CI.
 - Catalog app shows every component in Northstar, Tide and Parcel themes, light and dark, and its
   Motion screen plays every motion in every theme (with reduce motion on and off).
-- Every motion in `tokens/motion.json` is approved by the user.
+- Every motion with code in `tokens/motion.json` has status `approved` (set by the user).
 - Northstar, Tide and Parcel build against a published Weave version with no local design-module
   duplicates of Weave components, and look the same as before (or better, by intent).
 - A fresh model, given only `AGENTS.md`, can add a component with `newComponent` and pass `weaveCheck`.
