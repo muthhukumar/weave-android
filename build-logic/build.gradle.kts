@@ -22,6 +22,10 @@ gradlePlugin {
             id = "weave.theme"
             implementationClass = "WeaveThemePlugin"
         }
+        register("weaveApp") {
+            id = "com.muthukumar.weave.app"
+            implementationClass = "WeaveAppPlugin"
+        }
         register("weavePublish") {
             id = "weave.publish"
             implementationClass = "WeavePublishPlugin"
