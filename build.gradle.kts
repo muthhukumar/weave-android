@@ -16,6 +16,11 @@ tasks.register("weaveCheck") {
     group = "verification"
     description = "Runs every Weave guardrail: token validation, build, lint, unit + architecture + screenshot tests."
     dependsOn(subprojects.filter { it.buildFile.exists() }.map { "${it.path}:check" })
+    // Screenshot tests: verify against the recorded snapshots (record with ./gradlew recordRoborazziDebug).
+    dependsOn(
+        subprojects.filter { it.pluginManager.hasPlugin("io.github.takahirom.roborazzi") }
+            .map { "${it.path}:verifyRoborazziDebug" },
+    )
     // Token contract, validator and code generator tests (every tokens/*.tokens.json must be valid).
     dependsOn(gradle.includedBuild("build-logic").task(":test"))
 }
