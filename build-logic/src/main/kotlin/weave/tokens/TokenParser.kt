@@ -47,7 +47,7 @@ class TokenParser(private val source: String) {
             }
         }
         val motion = parseMotion(root)
-        val elevation = parseStyle(root)
+        val (elevation, icons) = parseStyle(root)
         val extras = parseExtras(root, modeKeys)
 
         if (errors.isEmpty()) checkContrast(colors, modes)
@@ -55,7 +55,7 @@ class TokenParser(private val source: String) {
 
         return ThemeModel(
             name, displayName, modes, defDark, defLight, fonts, colors, palette, type, shapes, space, size,
-            motion, elevation, extras,
+            motion, elevation, icons, extras,
         )
     }
 
@@ -236,12 +236,16 @@ class TokenParser(private val source: String) {
         return MotionDef(durations, easings, springs, press ?: 1.0)
     }
 
-    private fun parseStyle(root: Map<*, *>): String {
-        val s = obj(root, "style", "(top level)") ?: return "borders"
-        unknownKeys("style", s, setOf("elevation"))
+    private fun parseStyle(root: Map<*, *>): Pair<String, String> {
+        val s = obj(root, "style", "(top level)") ?: return "borders" to "default"
+        unknownKeys("style", s, setOf("elevation", "icons"))
         val e = s["elevation"] as? String
         if (e !in TokenSpec.elevationStyles) err("style.elevation", "\"$e\" is not an elevation style", "use one of ${TokenSpec.elevationStyles}")
-        return e ?: "borders"
+        val i = s["icons"] ?: "default"
+        if (i !in TokenSpec.iconSets) {
+            err("style.icons", "\"$i\" is not an icon set", "use \"default\" (Weave's icons) or \"custom\" (define <App>Icons in the theme module)")
+        }
+        return (e ?: "borders") to (i as? String ?: "default")
     }
 
     private fun parseExtras(root: Map<*, *>, modes: List<String>): Map<String, Map<String, Rgba>> {

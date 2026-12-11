@@ -3,6 +3,7 @@ public final class com/muthukumar/weave/Weave {
 	public static final field INSTANCE Lcom/muthukumar/weave/Weave;
 	public final fun getColors (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/WeaveColors;
 	public final fun getHaptics (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/WeaveHaptics;
+	public final fun getIcons (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/WeaveIcons;
 	public final fun getMode (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/WeaveMode;
 	public final fun getMotion (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/WeaveMotion;
 	public final fun getShapes (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/WeaveShapes;
@@ -147,6 +148,91 @@ public final class com/muthukumar/weave/WeaveHapticsLevel : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/WeaveHapticsLevel;
 	public static fun values ()[Lcom/muthukumar/weave/WeaveHapticsLevel;
+}
+
+public final class com/muthukumar/weave/WeaveIcons {
+	public static final field $stable I
+	public static final field Companion Lcom/muthukumar/weave/WeaveIcons$Companion;
+	public fun <init> (Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;)V
+	public final fun component1 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component10 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component11 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component12 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component13 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component14 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component15 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component16 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component17 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component18 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component19 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component2 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component20 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component21 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component22 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component23 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component24 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component25 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component26 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component27 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component28 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component29 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component3 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component30 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component31 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component32 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component33 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component34 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component35 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component4 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component5 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component6 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component7 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component8 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component9 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun copy (Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;)Lcom/muthukumar/weave/WeaveIcons;
+	public static synthetic fun copy$default (Lcom/muthukumar/weave/WeaveIcons;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;IILjava/lang/Object;)Lcom/muthukumar/weave/WeaveIcons;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdd ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getArchive ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getAttach ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getBack ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getCalendar ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getCamera ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getCheck ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getChevron ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getChevronDown ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getClock ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getClose ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getCopy ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getDelete ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getEdit ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getExternal ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getFile ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getGlobe ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getInfo ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getLink ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getLock ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getMenu ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getMic ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getMore ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getPhoto ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getPin ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getRefresh ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getSearch ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getSend ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getSettings ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getShare ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getSort ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getStop ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getThumbsDown ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getThumbsUp ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getWarning ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/muthukumar/weave/WeaveIcons$Companion {
+	public final fun getDefault ()Lcom/muthukumar/weave/WeaveIcons;
 }
 
 public final class com/muthukumar/weave/WeaveListItemMotion {
@@ -379,10 +465,12 @@ public final class com/muthukumar/weave/WeaveStyle {
 
 public final class com/muthukumar/weave/WeaveThemeDefinition {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lcom/muthukumar/weave/WeaveMode;Lcom/muthukumar/weave/WeaveMode;Lcom/muthukumar/weave/WeaveType;Lcom/muthukumar/weave/WeaveShapes;Lcom/muthukumar/weave/WeaveSpace;Lcom/muthukumar/weave/WeaveSize;Lcom/muthukumar/weave/WeaveMotionTokens;Lcom/muthukumar/weave/WeaveStyle;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lcom/muthukumar/weave/WeaveMode;Lcom/muthukumar/weave/WeaveMode;Lcom/muthukumar/weave/WeaveType;Lcom/muthukumar/weave/WeaveShapes;Lcom/muthukumar/weave/WeaveSpace;Lcom/muthukumar/weave/WeaveSize;Lcom/muthukumar/weave/WeaveMotionTokens;Lcom/muthukumar/weave/WeaveStyle;Lcom/muthukumar/weave/WeaveIcons;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lcom/muthukumar/weave/WeaveMode;Lcom/muthukumar/weave/WeaveMode;Lcom/muthukumar/weave/WeaveType;Lcom/muthukumar/weave/WeaveShapes;Lcom/muthukumar/weave/WeaveSpace;Lcom/muthukumar/weave/WeaveSize;Lcom/muthukumar/weave/WeaveMotionTokens;Lcom/muthukumar/weave/WeaveStyle;Lcom/muthukumar/weave/WeaveIcons;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Lcom/muthukumar/weave/WeaveMotionTokens;
 	public final fun component11 ()Lcom/muthukumar/weave/WeaveStyle;
+	public final fun component12 ()Lcom/muthukumar/weave/WeaveIcons;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/util/List;
 	public final fun component4 ()Lcom/muthukumar/weave/WeaveMode;
@@ -391,12 +479,13 @@ public final class com/muthukumar/weave/WeaveThemeDefinition {
 	public final fun component7 ()Lcom/muthukumar/weave/WeaveShapes;
 	public final fun component8 ()Lcom/muthukumar/weave/WeaveSpace;
 	public final fun component9 ()Lcom/muthukumar/weave/WeaveSize;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lcom/muthukumar/weave/WeaveMode;Lcom/muthukumar/weave/WeaveMode;Lcom/muthukumar/weave/WeaveType;Lcom/muthukumar/weave/WeaveShapes;Lcom/muthukumar/weave/WeaveSpace;Lcom/muthukumar/weave/WeaveSize;Lcom/muthukumar/weave/WeaveMotionTokens;Lcom/muthukumar/weave/WeaveStyle;)Lcom/muthukumar/weave/WeaveThemeDefinition;
-	public static synthetic fun copy$default (Lcom/muthukumar/weave/WeaveThemeDefinition;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lcom/muthukumar/weave/WeaveMode;Lcom/muthukumar/weave/WeaveMode;Lcom/muthukumar/weave/WeaveType;Lcom/muthukumar/weave/WeaveShapes;Lcom/muthukumar/weave/WeaveSpace;Lcom/muthukumar/weave/WeaveSize;Lcom/muthukumar/weave/WeaveMotionTokens;Lcom/muthukumar/weave/WeaveStyle;ILjava/lang/Object;)Lcom/muthukumar/weave/WeaveThemeDefinition;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lcom/muthukumar/weave/WeaveMode;Lcom/muthukumar/weave/WeaveMode;Lcom/muthukumar/weave/WeaveType;Lcom/muthukumar/weave/WeaveShapes;Lcom/muthukumar/weave/WeaveSpace;Lcom/muthukumar/weave/WeaveSize;Lcom/muthukumar/weave/WeaveMotionTokens;Lcom/muthukumar/weave/WeaveStyle;Lcom/muthukumar/weave/WeaveIcons;)Lcom/muthukumar/weave/WeaveThemeDefinition;
+	public static synthetic fun copy$default (Lcom/muthukumar/weave/WeaveThemeDefinition;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lcom/muthukumar/weave/WeaveMode;Lcom/muthukumar/weave/WeaveMode;Lcom/muthukumar/weave/WeaveType;Lcom/muthukumar/weave/WeaveShapes;Lcom/muthukumar/weave/WeaveSpace;Lcom/muthukumar/weave/WeaveSize;Lcom/muthukumar/weave/WeaveMotionTokens;Lcom/muthukumar/weave/WeaveStyle;Lcom/muthukumar/weave/WeaveIcons;ILjava/lang/Object;)Lcom/muthukumar/weave/WeaveThemeDefinition;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDefaultDark ()Lcom/muthukumar/weave/WeaveMode;
 	public final fun getDefaultLight ()Lcom/muthukumar/weave/WeaveMode;
 	public final fun getDisplayName ()Ljava/lang/String;
+	public final fun getIcons ()Lcom/muthukumar/weave/WeaveIcons;
 	public final fun getModes ()Ljava/util/List;
 	public final fun getMotion ()Lcom/muthukumar/weave/WeaveMotionTokens;
 	public final fun getName ()Ljava/lang/String;

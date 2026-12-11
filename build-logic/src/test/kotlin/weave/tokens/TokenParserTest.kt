@@ -96,4 +96,21 @@ class TokenParserTest {
         assertTrue(code.contains("public fun TideTheme("))
         assertTrue(code.contains("public data class TideExtraColors("))
     }
+
+    @Test
+    fun customIconsAreWiredToTheThemeModule() {
+        val t = template()
+        t.obj("style")["icons"] = "custom"
+        val m = TokenParser("tokens/template.tokens.json").parse(JsonOutput.toJson(t))
+        val code = KotlinGenerator(m, "com.example", "tokens/template.tokens.json").generate()
+        assertTrue(code, code.contains("icons = TemplateIcons,"))
+        val default = KotlinGenerator(template().let { TokenParser("tokens/template.tokens.json").parse(JsonOutput.toJson(it)) }, "com.example", "x").generate()
+        assertTrue(!default.contains("icons ="))
+    }
+
+    @Test
+    fun unknownIconSetIsReportedWithFix() {
+        val e = errorsFor { it.obj("style")["icons"] = "material" }
+        assertTrue(e.joinToString(), e.any { "style.icons" in it && "Fix:" in it && "custom" in it })
+    }
 }

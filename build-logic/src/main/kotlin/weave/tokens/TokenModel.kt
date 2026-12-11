@@ -93,6 +93,8 @@ data class ThemeModel(
     val size: Map<String, Double>,
     val motion: MotionDef,
     val elevation: String,
+    /** "default" or "custom" ([TokenSpec.iconSets]). */
+    val icons: String,
     /** extra colour name -> mode -> colour. */
     val extraColors: Map<String, Map<String, Rgba>>,
 )

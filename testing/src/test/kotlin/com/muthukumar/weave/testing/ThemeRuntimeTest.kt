@@ -5,6 +5,7 @@ import androidx.compose.animation.core.SpringSpec
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveIcons
 import com.muthukumar.weave.WeaveThemeDefinition
 import com.muthukumar.weave.theme.northstar.NorthstarMode
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
@@ -69,6 +70,27 @@ class ThemeRuntimeTest {
         for (d in defs) {
             assertTrue(d.name, d.modes.any { it.isDark } && d.modes.any { !it.isDark })
             for (m in d.modes) assertEquals("${d.name}/${m.key} palette", 8, m.colors.palette.size)
+        }
+    }
+
+    @Test
+    fun everyThemeProvidesEveryIconRole() {
+        val seen = mutableMapOf<String, WeaveIcons>()
+        compose.setContent {
+            NorthstarTheme { seen["northstar"] = Weave.icons }
+            TideTheme { seen["tide"] = Weave.icons }
+            QuillTheme { seen["quill"] = Weave.icons }
+        }
+        compose.waitForIdle()
+        assertEquals(setOf("northstar", "tide", "quill"), seen.keys)
+        val roles = WeaveIcons::class.java.declaredFields.filter { it.type.name.endsWith("ImageVector") }
+        assertEquals(35, roles.size)
+        for ((theme, icons) in seen) {
+            for (f in roles) {
+                f.isAccessible = true
+                val v = f.get(icons) as androidx.compose.ui.graphics.vector.ImageVector
+                assertTrue("$theme ${f.name} has no paths", v.root.size > 0)
+            }
         }
     }
 }
