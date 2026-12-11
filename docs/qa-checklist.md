@@ -1,0 +1,43 @@
+# Weave — Adversarial UI QA Checklist
+
+**Mindset:** Test like a critical user trying to break the app. Always run on
+`./gradlew :catalog:installRelease` (never debug). Verify every item across **Northstar, Tide, and
+Quill**, in both **Light and Dark modes**, and at **Font Scale 1.0 and 2.0**.
+
+## 1. Ripples, Presses & Borders (Most-Seen Details)
+- [ ] Every clickable component shows **at most one** ripple—never double ripples.
+- [ ] Ripple bounds clip **strictly** to the component's exact corner radius and size (no square
+      ripples on pills/circles/rounded cards).
+- [ ] Ripple color matches the component's content/ink color and is legible in both light & dark mode.
+- [ ] **Zero ripple** on `WeaveSwitch`, `WeaveChip`, `WeaveSegmented`, `WeaveTabs`, `WeaveNavBar`,
+      and calendar/day cells.
+- [ ] Pressing a button scales the **container shape only**—button text and icons stay crisp and
+      full-size.
+- [ ] Inputs (`WeaveTextField`, `WeaveSearchField`, `WeaveDropdownField`) show **one** clean border
+      that smoothly transitions to `focusRing` on focus—never two overlapping borders.
+- [ ] Dialogs, cards, and grouped rows have clean, uniform borders with no corner clipping artifacts.
+
+## 2. Light & Dark Mode Harmony
+- [ ] Adjacent surfaces (`background` vs `surface` vs `surfaceRaised` vs `controlGround`) are
+      clearly distinguishable in **both** light and dark modes (no flat blobs in light mode).
+- [ ] `WeaveSkeleton` shimmer is clearly visible in both light and dark modes in every theme.
+- [ ] Settings sheets, option lists, and cards maintain identical visual separation in light & dark.
+- [ ] Quill matches `~/screenshots`: warm dark grounds, terracotta `#DA7757` brand/focus/
+      avatar, blue interactive state, pill buttons, sentence-case headers, icon-only nav.
+
+## 3. Motion, Scrolling & Navigation
+- [ ] List scrolling is plain, native, and 60fps smooth—zero scroll-triggered item animations.
+- [ ] Screen push/pop uses calm `inPlace` transitions with no sliding, no expanding, and no flash of
+      empty background.
+- [ ] Navigating into a detail screen and pressing Back **restores the exact previous scroll
+      position**.
+- [ ] Rapidly tapping chips, tabs, or segmented controls never leaves two items highlighted at once.
+- [ ] Switching calendar dates or theme modes produces zero white/dark flashes.
+- [ ] Overlays (`WeaveMenu`, `WeaveSheet`, `WeaveDialog`, `WeaveTooltip`) open smoothly from their
+      origin without clipping mid-animation; menu item backgrounds match the menu surface.
+- [ ] Reduce Motion ON: movement snaps cleanly, loops hold still, transitions become a short fade.
+
+## 4. Layout Rhythm & Edge Cases
+- [ ] Horizontal screen gutters and vertical section/item spacing are uniform across all screens.
+- [ ] Long text truncates or wraps gracefully at Font Scale 2.0 without overlapping icons or badges.
+- [ ] FAB clears snackbars; snackbars and bottom sheets clear system gesture navigation bars.
