@@ -59,18 +59,21 @@ Migrate Northstar → Tide → Parcel onto it, upgrading each app to the latest 
   Components: WeaveText, WeaveIcon, WeaveDivider, WeaveImage (painter + `loaded`, fades through; no image
   library dependency), WeaveVisible (nullable value, expand/collapse, keeps the last value while leaving).
 
+- [x] 2026-12-11: Phase 3 complete (waves 1–5): 78 public components across 16 files (Actions, Feedback, Lists,
+  Display, Inputs, Overlays, Navigation, Gestures, Content, Charts, Patterns + base). 42 component tests,
+  304 snapshots (every theme mode; font 1.0, plus 2.0 for text-heavy groups), catalog entry for each.
+  Loops `spin`/`shimmer`/`pulse`/`ambientLoop` added to `Weave.motion`; grid `animateWeaveItem` overload;
+  lint understands the overlay "keep the window while the transition runs" pattern and lazy grids.
+  Architecture rule: `rememberXState()` composables that return a value are not components.
+
 ## In progress
-Nothing half-done. Phase 2 is complete; working tree clean after the last commit.
+Nothing half-done. Phase 3 is complete and committed locally; not pushed.
 
 ## Next
 1. `cd ~/workspace/apps/weave && ./gradlew weaveCheck` — confirm green.
-2. Push and watch CI (first CI run of Phase 2). Risk: Roborazzi snapshots recorded on macOS may differ
-   on Linux beyond the 1% threshold; if so, raise the threshold slightly or record on CI.
-3. Phase 3 (PLAN.md) wave 1 remainder: Button family (Button, IconButton + joined pair, Fab, CopyButton),
-   then ListRow, Group, SectionHeader, Footnote, Card, Badge, Avatar, IconTile. Each via
-   `./gradlew newComponent`. Every component obeys "nothing appears instantly" for its own optional parts;
-   mark self-animated parameters `@WeaveAnimated`. Lint messages already name the planned replacements
-   (WeaveButton, WeaveTabBar, …); keep component names matching them. Grid `animateWeaveItem` is wave 4.
+2. Push (3 local commits) and watch CI. Risk: Roborazzi snapshots recorded on macOS may differ on Linux
+   beyond the 1% threshold; if so, raise the threshold slightly or record on CI.
+3. Quill visual check against the reference screenshots (PLAN Phase 1 open item), now that components exist.
 4. Phase 4: catalog (browser on `catalogEntries`, Motion screen), recipes, `weave` skill, publish 0.1.0
    (also publish build-logic's `com.muthukumar.weave.app` plugin so apps can apply it).
 5. Phases 5–7: migrate Northstar, Tide → 1.0 (Parcel dropped for now).
@@ -82,7 +85,14 @@ Nothing half-done. Phase 2 is complete; working tree clean after the last commit
 - Token format is flat Weave JSON, not DTCG (simpler for any model to edit correctly).
 - Motion registry statuses: `named-in-spec` (code allowed), `proposed` (catalog preview only),
   `approved` (only the user sets it, from the catalog Motion screen). Publishing requires every motion
-  with code to be approved. ambientLoop and pulse are proposed.
+  with code to be approved. Loops (ambientLoop, pulse, spin, shimmer) are named-in-spec (user,
+  2026-12-11); themeReveal and menuOriginScale are proposed.
+- Phase 3 (Claude's calls, review in the catalog): overlays are Weave-drawn in a Dialog/Popup window, not
+  M3 sheets; Date/TimePicker wrap M3 inside WeaveDialog; WeaveImage takes a Painter (no image library);
+  WeaveMarkdown is a small built-in parser (headings, paragraphs, lists, fences, bold/italic/code/links);
+  WeaveThemeReveal snapshots the old theme as a bitmap and grows a circle (cuts under reduce motion);
+  charts draw in left-to-right with `gentle` (snap under reduce motion); WeaveMenu expands from the top
+  until menuOriginScale is approved.
 - Parcel colours nudged to pass WCAG (same hue): textTertiary slate #85827B→#8A8881, paper
   #7A7A72→#6D6D66; borderStrong slate #5A5853→#64625D, paper #A9A89F→#8B8A82.
 - Tide rowCompact 48dp (was 44dp; rows must meet the touch target). Tide palette and borderStrong were
@@ -101,7 +111,8 @@ Nothing half-done. Phase 2 is complete; working tree clean after the last commit
 - Snapshots: `./gradlew recordRoborazziDebug` (record), verify runs in weaveCheck.
 - API dumps: `./gradlew weaveAbiUpdate`. Docs: `./gradlew weaveDocs`.
 - Generators: `./gradlew newComponent --name=X --category=Y`, `./gradlew newTheme --name=x`.
-- Catalog app id: `com.muthukumar.weave.catalog` (placeholder until Phase 4).
+- Catalog app id: `com.muthukumar.weave.catalog`. `catalogEntries` lists every component; the activity is
+  still a placeholder until Phase 4.
 
 ## Known issues / notes
 - `@WeaveAnimated` is checked through lint's PSI of the called method; tested with source stubs. Apps see
@@ -109,13 +120,11 @@ Nothing half-done. Phase 2 is complete; working tree clean after the last commit
   (it has BINARY retention, so it is in the bytecode).
 - Zsh does not word-split `$x` in loops; run `newComponent` once per component, and don't pipe Gradle
   into `head` (it cuts the run short).
-- `components/` has no components yet (Phase 3).
 - Kotlin's built-in `abiValidation` fails on AGP 9 built-in Kotlin ("provider has no value"), so Weave
   uses its own `weaveAbiCheck` built on org.jetbrains.kotlin:abi-tools.
 - Lint's own abort text says "or create a baseline"; that route is blocked by weaveAppCheck in apps.
 - Appearance/change rule gaps: a value chosen by if/when into a local `val` and then passed to UI is not
-  tracked; `long`-typed if/when args are assumed to be colours unless the parameter name says otherwise;
-  lazy grids are not covered yet (no grid `animateWeaveItem`). NavHost rule is tested
+  tracked; `long`-typed if/when args are assumed to be colours unless the parameter name says otherwise. NavHost rule is tested
   with stubs only (navigation is not a dependency yet).
 - In lint tests, TestMode.SUPPRESSIBLE is skipped (Weave issues are non-suppressible by design); lint
   itself reports "Issue … is not allowed to be suppressed" (LintError) on any suppression attempt.
@@ -128,3 +137,5 @@ Nothing half-done. Phase 2 is complete; working tree clean after the last commit
 - Lint is strict (warnings = errors). Version-gated constants need an inline `Build.VERSION.SDK_INT`
   check; lint cannot see through helper functions.
 - `ls` is aliased to eza and hangs in this repo; use /bin/ls.
+- Overlays (sheet, dialog, menu, pickers, option sheet) open their own windows, which Roborazzi's
+  compose capture does not include; they are covered by behaviour tests, their inline parts by snapshots.

@@ -15,6 +15,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 public data class WeaveIcons(
     /** Create something new (plus). */
     val add: ImageVector,
+    /** Decrease or remove one (minus). */
+    val minus: ImageVector,
     /** Close a sheet, dialog or search (x). */
     val close: ImageVector,
     /** Navigate back (arrow left). */

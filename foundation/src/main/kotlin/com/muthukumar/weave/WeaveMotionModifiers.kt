@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -30,6 +31,16 @@ public fun Modifier.pressFeedback(interactionSource: InteractionSource): Modifie
  */
 @WeaveMotionApi("listItemPlacement")
 public fun Modifier.animateWeaveItem(scope: LazyItemScope, motion: WeaveMotion): Modifier {
+    val m = motion.listItemPlacement()
+    return with(scope) { this@animateWeaveItem.animateItem(fadeInSpec = m.fadeIn, placementSpec = m.placement, fadeOutSpec = m.fadeOut) }
+}
+
+/**
+ * Animates a lazy grid item's insert, remove and move with Weave motion. Call inside a `LazyVerticalGrid`'s
+ * `items { }`: `Modifier.animateWeaveItem(this, Weave.motion)`. Use this instead of `Modifier.animateItem()`.
+ */
+@WeaveMotionApi("listItemPlacement")
+public fun Modifier.animateWeaveItem(scope: LazyGridItemScope, motion: WeaveMotion): Modifier {
     val m = motion.listItemPlacement()
     return with(scope) { this@animateWeaveItem.animateItem(fadeInSpec = m.fadeIn, placementSpec = m.placement, fadeOutSpec = m.fadeOut) }
 }

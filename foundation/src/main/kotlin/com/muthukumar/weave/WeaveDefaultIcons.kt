@@ -23,6 +23,7 @@ private fun lucide(name: String, vararg paths: String): ImageVector =
 /** Lucide 0.468.0 at a 1.75 stroke, one vector per role. */
 internal fun weaveDefaultIcons(): WeaveIcons = WeaveIcons(
     add = lucide("plus", "M5 12h14", "M12 5v14"),
+    minus = lucide("minus", "M5 12h14"),
     close = lucide("x", "M18 6 6 18", "m6 6 12 12"),
     back = lucide("arrow-left", "m12 19-7-7 7-7", "M19 12H5"),
     check = lucide("check", "M20 6 9 17l-5-5"),

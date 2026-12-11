@@ -196,5 +196,16 @@ object Stubs {
         """,
     ).indented()
 
-    val all: Array<TestFile> = arrayOf(runtime, window, navigation, graphics, unit, ui, text, layout, basicText, lazy, material3, animationCore, animation, weave)
+    private val lazyGrid = kotlin(
+        """
+        package androidx.compose.foundation.lazy.grid
+        interface LazyGridItemScope
+        interface LazyGridScope {
+            fun items(count: Int, key: ((Int) -> Any)? = null, itemContent: LazyGridItemScope.(Int) -> Unit)
+        }
+        @androidx.compose.runtime.Composable fun LazyVerticalGrid(content: LazyGridScope.() -> Unit) {}
+        """,
+    ).indented()
+
+    val all: Array<TestFile> = arrayOf(runtime, window, navigation, graphics, unit, ui, text, layout, basicText, lazy, lazyGrid, material3, animationCore, animation, weave)
 }
