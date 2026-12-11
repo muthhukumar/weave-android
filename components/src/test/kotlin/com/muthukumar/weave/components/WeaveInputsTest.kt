@@ -22,6 +22,7 @@ import com.muthukumar.weave.WeaveElevation
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -69,8 +70,9 @@ class WeaveInputsTest {
     }
 
     @Test
-    fun segmentedPillStandsApartFromItsTrackInEveryMode() {
-        // The pill is `surface` on a `controlGround` track; under "borders" it also draws the hairline `border`.
+    fun segmentedPillIsAboveItsTrackInEveryMode() {
+        // Raised, never a sunken hole: the pill is lighter than its track, and apart from it by ≥ 1.06:1
+        // (under "borders" the pill's hairline may do the separating).
         fun ratio(a: Color, b: Color): Float {
             val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
             return (hi + 0.05f) / (lo + 0.05f)
@@ -78,11 +80,17 @@ class WeaveInputsTest {
         val failures = TestThemes.all.flatMap { theme ->
             theme.modes.mapNotNull { mode ->
                 val c = mode.colors
-                val tone = ratio(c.surface, c.controlGround)
-                val bordered = theme.style.elevation == WeaveElevation.Borders && ratio(c.border, c.controlGround) >= 1.06f
-                "${theme.name}/${mode.key}: pill ${"%.3f".format(tone)}:1 on its track".takeIf { tone < 1.06f && !bordered }
+                val (pill, track) = segmentedGrounds(c)
+                val tone = ratio(pill, track)
+                val bordered = theme.style.elevation == WeaveElevation.Borders && ratio(c.border, track) >= 1.06f
+                when {
+                    pill.luminance() <= track.luminance() -> "${theme.name}/${mode.key}: pill is not lighter than its track"
+                    tone < 1.06f && !bordered -> "${theme.name}/${mode.key}: pill ${"%.3f".format(tone)}:1 on its track"
+                    else -> null
+                }
             }
         }
+        assertEquals(8, TestThemes.all.sumOf { it.modes.size })
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 

@@ -1,6 +1,5 @@
 package com.muthukumar.weave.catalog
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +61,7 @@ import com.muthukumar.weave.components.WeaveSheet
 import com.muthukumar.weave.components.WeaveSheetPages
 import com.muthukumar.weave.components.WeaveStepper
 import com.muthukumar.weave.components.WeaveSwitch
+import com.muthukumar.weave.components.WeaveTabScreens
 import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.components.WeaveTextField
 import com.muthukumar.weave.components.WeaveThemeReveal
@@ -152,7 +152,7 @@ private fun AppShellDemo(onBack: () -> Unit) {
             },
             bottomBar = { WeaveNavBar(items, tab, { tab = it }) },
         ) {
-            AnimatedContent(tab, transitionSpec = { motion.fadeThrough() }, label = "shell-tab") { shown ->
+            WeaveTabScreens(tab) { shown ->
                 Column(Modifier.fillMaxSize().padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4), verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
                     WeaveText(items[shown].label, style = Weave.type.headline)
                     WeaveText("Focus the field: the nav bar steps out of the keyboard's way.", color = Weave.colors.textSecondary)
@@ -175,6 +175,8 @@ private fun TransitionsDemo(onBack: () -> Unit) {
     WeaveThemeReveal(reveal, Modifier.fillMaxSize()) {
         // The reveal circle shows the switch: colours change at once under it, with no cross-fade.
         WeaveTheme(theme, if (dark) theme.defaultDark else theme.defaultLight, animateColors = false) {
+            // The demo's own mode decides the system bar icons while it is open.
+            SystemBarsFollowMode()
             WeaveScaffold(
                 topBar = {
                     WeaveTopBar(

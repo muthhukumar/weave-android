@@ -43,6 +43,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -57,6 +58,7 @@ import com.muthukumar.weave.LocalWeaveColorDriven
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.WeaveColors
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveEqualWidthRow
 import com.muthukumar.weave.WeaveForEach
@@ -515,21 +517,22 @@ public fun WeaveSegmented(options: List<String>, selected: Int, onSelect: (Int) 
     // One progress drives the pill and the labels: a label is lit by how much of the pill sits under it,
     // so the colour can never lag or lead the pill.
     val pos by animateFloatAsState(selected.toFloat(), motion.gentle(), label = "weave-segmented-pill")
+    val (pillGround, trackGround) = segmentedGrounds(c)
     WeaveSurface(
         modifier
             .fillMaxWidth()
             .height(Weave.size.touchMin - Weave.space.space1)
             .onSizeChanged { width = it.width },
         shape = Weave.shapes.pill,
-        ground = c.controlGround,
+        ground = trackGround,
     ) {
         Box(Modifier.fillMaxSize().padding(Weave.space.space05)) {
-            // surface on controlGround: the token validator keeps them apart in every mode; Raised adds the
-            // hairline under "borders" and the small shadow under "shadows".
+            // The pill always sits above its track (lighter); Raised adds the hairline under "borders" and the
+            // small shadow under "shadows".
             WeaveSurface(
                 Modifier.offset { IntOffset((cell * pos).roundToPx(), 0) }.width(cell - Weave.space.space1).fillMaxHeight(),
                 shape = Weave.shapes.pill,
-                ground = c.surface,
+                ground = pillGround,
                 lift = WeaveLift.Raised,
             ) {}
             WeaveEqualWidthRow(Modifier.fillMaxWidth().fillMaxHeight()) {
@@ -556,6 +559,14 @@ public fun WeaveSegmented(options: List<String>, selected: Int, onSelect: (Int) 
         }
     }
 }
+
+/**
+ * The selected pill and the track of [WeaveSegmented]: of `surface` and `controlGround`, the lighter is the
+ * pill and the darker the track, so the pill always reads as raised in every theme and mode. The token
+ * validator keeps the two at least 1.06:1 apart.
+ */
+internal fun segmentedGrounds(c: WeaveColors): Pair<Color, Color> =
+    if (c.surface.luminance() >= c.controlGround.luminance()) c.surface to c.controlGround else c.controlGround to c.surface
 
 @Preview
 @Composable

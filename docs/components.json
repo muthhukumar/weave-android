@@ -2720,6 +2720,34 @@
         "example": "WeavePreview { WeaveSwitch(checked = true, onCheckedChange = {}) }"
     },
     {
+        "name": "WeaveTabScreens",
+        "category": "Navigation",
+        "since": "0.1.0",
+        "summary": "The screens behind a bottom nav bar: one per tab, switched in place. Each tab keeps its own state\n(scroll position, search text) while another is shown, and draws on the page's `background`. Switching\nfades the new tab in over the old one (`Weave.motion.tabSwitch()`), so the page never empties or flashes.\n\n```\nWeaveScaffold(bottomBar = { WeaveNavBar(items, tab.ordinal, { tab = Tab.entries[it] }) }) {\nWeaveTabScreens(tab) { t -> when (t) { Tab.Home -> HomeScreen(); Tab.Search -> SearchScreen() } }\n}\n```",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigation.kt",
+        "parameters": [
+            {
+                "name": "selected",
+                "type": "T",
+                "default": null,
+                "description": "the tab shown; its `toString()` keys its saved state, so tabs need distinct names\n(an enum is ideal)."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the container."
+            },
+            {
+                "name": "screen",
+                "type": "@Composable (T) -> Unit",
+                "default": null,
+                "description": "the content of one tab."
+            }
+        ],
+        "example": "WeavePreview { WeaveTabScreens(\"Inbox\") { WeaveText(it) } }"
+    },
+    {
         "name": "WeaveTabs",
         "category": "Navigation",
         "since": "0.1.0",
