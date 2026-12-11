@@ -20,7 +20,7 @@ class WeaveRootPlugin : Plugin<Project> {
             group = "weave"
             description = "Creates a component: ./gradlew newComponent --name=Button --category=Actions"
             root.set(layout.projectDirectory)
-            this.version.set(version)
+            this.version.set(version.map { it.removeSuffix("-SNAPSHOT") })
         }
         tasks.register("newTheme", NewThemeTask::class.java) {
             group = "weave"
@@ -37,7 +37,7 @@ abstract class NewComponentTask : DefaultTask() {
 
     @get:Input @get:Optional
     @get:Option(option = "name", description = "Component name in PascalCase, without Weave (Button → WeaveButton).")
-    abstract val name: Property<String>
+    abstract val componentName: Property<String>
 
     @get:Input @get:Optional
     @get:Option(option = "category", description = "One of WeaveCategory: Text, Actions, Inputs, Display, Layout, Feedback, Overlays, Navigation.")
@@ -49,11 +49,11 @@ abstract class NewComponentTask : DefaultTask() {
     fun run() {
         val dir = root.get().asFile
         val changed = try {
-            WeaveGenerators.newComponent(dir, name.orNull, category.orNull, version.get())
+            WeaveGenerators.newComponent(dir, componentName.orNull, category.orNull, version.get())
         } catch (e: GeneratorException) {
             throw GradleException(e.message!!)
         }
-        val component = "Weave" + name.get().removePrefix("Weave")
+        val component = "Weave" + componentName.get().removePrefix("Weave")
         logger.lifecycle(
             """
             |Created $component:
@@ -73,18 +73,18 @@ abstract class NewThemeTask : DefaultTask() {
 
     @get:Input @get:Optional
     @get:Option(option = "name", description = "The app's name in lower case, e.g. atlas.")
-    abstract val name: Property<String>
+    abstract val themeName: Property<String>
 
     init { outputs.upToDateWhen { false } }
 
     @TaskAction
     fun run() {
         val changed = try {
-            WeaveGenerators.newTheme(root.get().asFile, name.orNull)
+            WeaveGenerators.newTheme(root.get().asFile, themeName.orNull)
         } catch (e: GeneratorException) {
             throw GradleException(e.message!!)
         }
-        val n = name.get()
+        val n = themeName.get()
         logger.lifecycle(
             """
             |Created the $n theme:

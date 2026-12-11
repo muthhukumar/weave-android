@@ -22,10 +22,30 @@ that; do not suppress, baseline or work around a Weave check.
 - Public API changes are deliberate: update the ABI dump in the same change.
 - Components used by only one app stay in that app.
 
-## Adding things (Phase 2 lands the generators)
+## Adding things
 
-- Component: `./gradlew newComponent --name=<Name> --category=<category>`, then fill in the generated files.
-- Theme: `./gradlew newTheme --name=<app>`, then edit `tokens/<app>.tokens.json`.
+- Component: `./gradlew newComponent --name=<Name> --category=<Text|Actions|Inputs|Display|Layout|Feedback|Overlays|Navigation>`.
+  Write the component and its KDoc (no TODO may remain), add screenshot tests for its states, then
+  `./gradlew :components:recordRoborazziDebug weaveDocs :components:weaveAbiUpdate` and `./gradlew weaveCheck`.
+- Theme: `./gradlew newTheme --name=<app>`, edit `tokens/<app>.tokens.json`, then
+  `./gradlew :components:recordRoborazziDebug :themes:<app>:weaveAbiUpdate` and `./gradlew weaveCheck`.
+- Previews of Weave components wrap content in `WeavePreview { }` (neutral template theme).
+
+## When weaveCheck fails
+
+Every failure names its fix. The usual ones:
+- Lint `Weave*` issue: use the replacement the message names. Never suppress or baseline it.
+- Architecture test: the component's shape (name, `@WeaveComponent`, KDoc, `modifier`, preview, test, catalog entry).
+- Screenshot verify: if the visual change is intended, `./gradlew recordRoborazziDebug` and review the PNG diff.
+- `weaveAbiCheck`: if the API change is intended, `./gradlew weaveAbiUpdate` and commit `api/*.api`.
+- Docs stale: `./gradlew weaveDocs`.
+- Motion registry: `tokens/motion.json` and `@WeaveMotionApi` disagree; only the user sets `approved`.
+
+## For apps
+
+Apply `id("com.muthukumar.weave.app")` in the app module. It runs `weaveAppCheck` before every build
+(no Weave rule disabled in lint.xml, a baseline or Gradle; no app code in a `com.muthukumar.weave` package)
+and forces lint `abortOnError`. The lint rules come with `weave-components`.
 
 ## Shell note
 

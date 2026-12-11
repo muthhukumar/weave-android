@@ -1,4 +1,4 @@
-# Progress — 2026-12-10
+# Progress — 2026-12-11
 
 ## Goal
 One shared Jetpack Compose design system and component library ("Weave") with a separate theme per app
@@ -16,28 +16,37 @@ Migrate Northstar → Tide → Parcel onto it, upgrading each app to the latest 
   (`Weave.*`, `WeaveTheme`, motion vocabulary, haptics), Northstar/Tide/Parcel/template token files,
   `tokens/motion.json`, docs/tokens.md. Tests: 8 token tests, 4 Robolectric theme tests.
 - [x] Phase 1 results reported to the user, including the decisions below.
+- [x] Phase 2 guardrails (fea13dc … this commit; local, not yet pushed / CI not yet run):
+  - lint (`lint/`): WeaveRawColor, WeaveMaterialComponent, WeaveMaterialThemeRead, WeaveHardcodedType,
+    WeaveOffScaleDp (warning), WeaveRawMotion, WeaveDefaultMotion, WeaveSuppressedCheck. All
+    non-suppressible. 18 lint tests; also verified on the real Compose libraries via a catalog probe.
+    Components run the rules too (`lintChecks`); Weave library packages may use Material internally.
+  - `com.muthukumar.weave.app` plugin: `weaveAppCheck` (lint.xml/baseline/Gradle overrides, `checkOnly`,
+    app code in a Weave package) before preBuild/lint; forces `abortOnError`. The catalog applies it.
+  - `:architecture` (Konsist): component shape rules, motion.json ↔ `@WeaveMotionApi`, docs freshness;
+    fixtures prove each rule fires. `weaveDocs` generates docs/components.md/.json.
+  - `weaveMotionGate`: publish fails while any motion with code is not approved (blocks today, correctly).
+  - `testing`: `weaveVariants` + `weaveSnapshot` (Roborazzi; every mode × font 1.0/2.0, reduced motion);
+    token swatch snapshots; weaveCheck runs `verifyRoborazziDebug`.
+  - `weaveAbiCheck`/`weaveAbiUpdate`: api/<module>.api dumps for all 6 libraries.
+  - `newComponent` / `newTheme` (weave.root plugin) — end-to-end tested: a generated component fails
+    weaveCheck only on its TODO KDoc + the printed steps, then passes; a generated theme compiles everywhere.
+  - Template theme generated into foundation (`com.muthukumar.weave.preview`) + `WeavePreview { }`.
 
 ## In progress
-Nothing half-done. Working tree is clean at 2ce1dda (plus this file).
+Nothing half-done. Phase 2 is complete; working tree clean after the last commit.
 
 ## Next
-1. `cd ~/workspace/apps/weave && ./gradlew weaveCheck` — confirm green before starting.
-2. Phase 2, guardrails (see PLAN.md Phase 2 for the full checklist):
-   - `lint/`: rules for raw colour, direct Material components, MaterialTheme reads, fontSize/TextStyle,
-     off-scale dp (warning); motion rules: raw tween/spring/keyframes/snap/repeatable/
-     infiniteRepeatable/CubicBezierEasing, ms literals in animation calls, AnimatedVisibility/
-     AnimatedContent/Crossfade/animate*AsState/animateContentSize/Modifier.animateItem() without a
-     Weave.motion spec, Animatable.animateTo and Transition/InfiniteTransition.animate*; @Suppress of
-     any Weave ID. Each message names the Weave replacement. Lint tests per rule.
-   - App-side `weaveAppCheck` (fails on lint.xml/baselines that disable Weave issues).
-   - `@WeaveComponent` annotation + Konsist tests: component rules; tokens/motion.json ↔
-     `@WeaveMotionApi` with statuses; components animate only via Weave.motion.
-   - Screenshot harness in `testing/` (Roborazzi, every component × every theme × modes).
-   - ABI validation; docs generator (components.md/.json) with a freshness check;
-     `newComponent` / `newTheme` generators. Fold all into `weaveCheck`.
-3. Phase 3: WeaveIcons roles + ~30 components. Phase 4: catalog (incl. Motion screen where the user
-   approves motions), recipes, `weave` skill, template update, publish 0.1.0.
-4. Phases 5–7: migrate Northstar, Tide, Parcel → 1.0.
+1. `cd ~/workspace/apps/weave && ./gradlew weaveCheck` — confirm green.
+2. Push and watch CI (first CI run of Phase 2). Risk: Roborazzi snapshots recorded on macOS may differ
+   on Linux beyond the 1% threshold; if so, raise the threshold slightly or record on CI.
+3. Phase 3 (PLAN.md): WeaveIcons roles, then components wave 1, each via `./gradlew newComponent`.
+   Lint messages already name the planned replacements (WeaveText, WeaveButton, WeaveTabBar, …);
+   keep component names matching them. Remove `failOnNoDiscoveredTests = false` from components once
+   the first component test exists.
+4. Phase 4: catalog (browser on `catalogEntries`, Motion screen), recipes, `weave` skill, publish 0.1.0
+   (also publish build-logic's `com.muthukumar.weave.app` plugin so apps can apply it).
+5. Phases 5–7: migrate Northstar, Tide, Parcel → 1.0.
 
 ## Decisions
 - Name Weave (Shadow Slave), prefix `Weave`, package `com.muthukumar.weave`.
@@ -52,14 +61,28 @@ Nothing half-done. Working tree is clean at 2ce1dda (plus this file).
 - Tide rowCompact 48dp (was 44dp; rows must meet the touch target). Tide palette and borderStrong were
   chosen by Claude — review at Tide migration. Tide's italic serif wordmark stays local to Tide.
 
+- Phase 2 (Claude's calls, review if you disagree): Gradle-file override check matches only lint's
+  switch-off DSL (`disable`/`ignore`/`informational`/`warning` with a Weave id) and any `checkOnly`;
+  `Color.Transparent`/`Unspecified` allowed; components may not contain any dp literal except 0.dp
+  (stricter than apps, per SPEC); screenshot matrix covers every mode of every theme, not only light/dark.
+
 ## Run / build
 - Everything: `./gradlew weaveCheck` (build-logic tests, strict lint, unit + Robolectric tests).
 - Token tests only: `./gradlew -p build-logic test`.
-- Publish: CI on tag `v*` (`./gradlew publish -Pweave.version=…`).
+- Publish: CI on tag `v*` (`./gradlew publish -Pweave.version=…`); blocked by `weaveMotionGate` until
+  the user approves every motion.
+- Snapshots: `./gradlew recordRoborazziDebug` (record), verify runs in weaveCheck.
+- API dumps: `./gradlew weaveAbiUpdate`. Docs: `./gradlew weaveDocs`.
+- Generators: `./gradlew newComponent --name=X --category=Y`, `./gradlew newTheme --name=x`.
 - Catalog app id: `com.muthukumar.weave.catalog` (placeholder until Phase 4).
 
 ## Known issues / notes
-- `components/` is still a placeholder; the lint registry has no issues yet.
+- `components/` has no components yet (Phase 3).
+- Kotlin's built-in `abiValidation` fails on AGP 9 built-in Kotlin ("provider has no value"), so Weave
+  uses its own `weaveAbiCheck` built on org.jetbrains.kotlin:abi-tools.
+- Lint's own abort text says "or create a baseline"; that route is blocked by weaveAppCheck in apps.
+- In lint tests, TestMode.SUPPRESSIBLE is skipped (Weave issues are non-suppressible by design); lint
+  itself reports "Issue … is not allowed to be suppressed" (LintError) on any suppression attempt.
 - Built-in Kotlin (AGP 9): library modules do not apply org.jetbrains.kotlin.android.
 - `lintPublish(project(":lint")) { isTransitive = false }` — otherwise kotlin-stdlib is published as a
   second jar and the build fails.
