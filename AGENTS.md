@@ -1,82 +1,57 @@
-# Weave — guide for agents and contributors
+# Weave — Repository Guide
 
-Weave is the shared Jetpack Compose design system for the user's Android apps. One component set;
-each app has its own theme. Read SPEC.md (what and why), PLAN.md (phases), PROGRESS.md (where it stands).
+Weave is the shared Jetpack Compose design system for the user's Android apps. Read `SPEC.md`
+(architecture & tokens), `PLAN.md` (current phase), and `docs/qa-checklist.md` (UI quality bar).
 
-## The one command
+## The One Command
 
-```
+```bash
 ./gradlew weaveCheck
 ```
 
-Run it before every commit. CI runs exactly this. If it fails, the message says what to fix — fix
-that; do not suppress, baseline or work around a Weave check.
+Run before every commit. CI runs this exact command. Fix failures at the root—never suppress,
+baseline, or disable a Weave check.
 
-## Rules (all enforced by the build)
+## Module Map
 
-- Colours, type, shapes, spacing, sizes, icons and **motion** come only from `Weave.*` tokens.
-  No colour literals, dp/sp literals off the scale, raw `tween`/`spring`/easings or millisecond literals.
-- **Nothing appears, disappears or changes instantly.** Conditional UI goes in `AnimatedVisibility`
-  (`Weave.motion.expand()`/`collapse()`) or `AnimatedContent` (`Weave.motion.fadeThrough()`), never behind
-  an early `return`; lazy items have a `key` and `Modifier.animateWeaveItem(this, Weave.motion)`; repeated
-  children in a Column/Row use `WeaveForEach(items, key) { }`; state-dependent colours/sizes/alpha go
-  through `animate*AsState(…, Weave.motion.<spec>())`; changing text/numbers/icons through `AnimatedContent`;
-  screens use `WeaveScreens` (the `inPlace` motion; `sharedAxis` is for sibling views inside a screen); overlays use `WeaveDialog`/`WeaveSheet`. Weave components follow this too.
-- A component parameter whose changes the component animates itself (a tint, an icon swap) is marked
-  `@WeaveAnimated`; lint then accepts an `if`/`when` passed straight to it. On a content lambda the
-  component swaps with motion (`WeaveSheetPages`' `page`), it lets callers branch inside the lambda.
-- Overlays keep their window only while their transition runs: `if (state.currentState || state.targetState)
-  Popup { AnimatedVisibility(state, …) }` with a `MutableTransitionState` (lint accepts exactly this pattern).
-- `rememberXState()` composables that return a value are state holders, not components.
-- Shared components animate only through `Weave.motion`. A new motion starts as `proposed` in
-  `tokens/motion.json` (catalog preview only), with a demo in `catalog/…/MotionScreen.kt`. Only the user
-  approves, by running `./gradlew approveMotion --name=<motion>` after reviewing it on the catalog's
-  Motion screen. Never run it yourself.
-- Token values live in `tokens/<theme>.tokens.json`; Kotlin token files are generated — never edit them.
-- Public API changes are deliberate: update the ABI dump in the same change.
-- Components used by only one app stay in that app.
+- `foundation`: tokens, `WeaveTheme`, Layer 0 primitives (`WeaveSurface`, `WeaveInteractive`,
+  `WeaveGroupScope`, `WeaveScreens`), closed motion physics, haptics, icons.
+- `components`: **Tier 1 Core** (~25 everyday components) + packages `lintPublish`.
+- `components-extended`: **Tier 2** opt-in widgets (depends on `components`).
+- `components-data`: **Tier 3** opt-in charts & content blocks (depends on `components`).
+- `themes/<app>`: generated tokens, fonts, icons, and extras per app.
 
-## Adding things
+## Core Rules (Enforced by Build)
 
-- Component: `./gradlew newComponent --name=<Name> --category=<Text|Actions|Inputs|Display|Layout|Feedback|Overlays|Navigation>`.
-  Write the component and its KDoc (no TODO may remain), add screenshot tests for its states, then
-  `./gradlew :components:recordRoborazziDebug weaveDocs :components:weaveAbiUpdate` and `./gradlew weaveCheck`.
-- Theme: `./gradlew newTheme --name=<app>`, edit `tokens/<app>.tokens.json`, then
-  `./gradlew :components:recordRoborazziDebug :themes:<app>:weaveAbiUpdate` and `./gradlew weaveCheck`.
-- Previews of Weave components wrap content in `WeavePreview { }` (neutral template theme).
-- Every component needs a catalog entry in `catalog/…/CatalogEntries.kt` (`newComponent` adds a stub;
-  make it show the component in a realistic state). `CatalogSmokeTest` renders every entry, demo and
-  recipe in every theme. Interactive overlays use `OverlayDemo`.
-- Recipe: a complete screen in `catalog/…/recipes/`, listed in `PatternsScreen.kt`'s `demos` and
-  described in `docs/recipes/README.md`. The catalog is an app, so app-side Weave lint applies to it.
-- Toolchain bump: change `gradle/libs.versions.toml`. It is also the published `weave-catalog` apps
-  build with, so every app moves with it.
+- **Tokens only:** All colors, type, shapes, spacing, sizes, icons, and motion come from `Weave.*`.
+  No raw colors, off-scale dp literals, `MaterialTheme.*` reads, or raw `tween`/`spring`/ms literals.
+- **Layer 0 primitives only:** Components in `components*` never call raw `.clickable()`,
+  `.border()`, or `.background()`. Always compose with `WeaveSurface` and `WeaveInteractive`
+  (`PressScale`, `TonalRipple`, `NoRipple`) so ripples, borders, and `LocalContentColor` stay exact.
+- **Motion discipline:** Use `Weave.motion.*` (Spatial springs for movement/size, zero-overshoot
+  Effects springs for color/opacity). Keep list scrolling native and plain. Never add exit curves.
+- **Navigation:** Screens use `WeaveScreens` (`inPlace` transition) and preserve scroll position on
+  back navigation by default (`keepState = true`).
+- **Generated files:** Never hand-edit generated token Kotlin files in `build/`. Edit
+  `tokens/<theme>.tokens.json` instead.
 
-## When weaveCheck fails
+## Adding Things
 
-Every failure names its fix. The usual ones:
-- Lint `Weave*` issue: use the replacement the message names. Never suppress or baseline it.
-- Architecture test: the component's shape (name, `@WeaveComponent`, KDoc, `modifier`, preview, test, catalog entry).
-- Screenshot verify: if the visual change is intended, `./gradlew recordRoborazziDebug` and review the PNG diff.
-- `weaveAbiCheck`: if the API change is intended, `./gradlew weaveAbiUpdate` and commit `api/*.api`.
-- Docs stale: `./gradlew weaveDocs`.
-- Motion registry: `tokens/motion.json` and `@WeaveMotionApi` disagree; only the user sets `approved`.
+- **Component:** `./gradlew newComponent --name=<Name> --category=<Category>`. Build on Layer 0,
+  add KDoc + `@Preview` (`WeavePreview { }`) + screenshot test + catalog entry, then run:
+  `./gradlew :components:recordRoborazziDebug weaveDocs :components:weaveAbiUpdate weaveCheck`
+- **Theme:** `./gradlew newTheme --name=<app>`, edit `tokens/<app>.tokens.json`, then update
+  snapshots/ABI and run `weaveCheck`.
 
-## For apps
+## Testing on Device
 
-Setup (packages, the `weave-catalog`, `weave.local=true` for building against these sources):
-`docs/using-weave.md`. Screens start from `docs/recipes/`. The `weave` skill is the workflow.
-Apply `alias(libs.plugins.weave.app)` in the app module. It runs `weaveAppCheck` before every build
-(no Weave rule disabled in lint.xml, a baseline or Gradle; no app code in a `com.muthukumar.weave` package)
-and forces lint `abortOnError`. The lint rules come with `weave-components`.
+Always install and review the catalog on a **release build**:
+```bash
+./gradlew :catalog:installRelease
+```
+Run `docs/qa-checklist.md` across Northstar, Tide, and Quill in both light and dark modes before
+marking any UI task complete.
 
-## Catalog app
-
-`./gradlew :catalog:installRelease` installs it. Review motion and scrolling on this build: a debuggable
-Compose app stutters on its own (measured p99 150 ms vs 19 ms). It shows: Components (every component in every mode of the chosen
-theme), Motion (every registry entry with a demo, status and its approve command), Patterns
-(interaction demos and the recipes). The gear icon switches theme, mode, font scale and reduce motion.
-
-## Shell note
+## Shell Note
 
 `ls` is aliased to `eza` on this machine and hangs in this repo; use `/bin/ls`.

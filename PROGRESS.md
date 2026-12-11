@@ -1,235 +1,82 @@
-# Progress — 2026-12-11 (fix pass)
+# Progress — 2026-12-11 (v2 rewrite: Phase A done)
 
 ## Goal
-One shared Jetpack Compose design system and component library ("Weave") with a separate theme per app
-(Northstar, Tide, Parcel; Atlas and Canvas later). It is the foundation for every future Android app,
-which may be built by smaller models, so correct use must be enforced deterministically by the build.
-Migrate Northstar → Tide → Parcel onto it, upgrading each app to the latest stable toolchain.
+One shared Jetpack Compose design system ("Weave") with a theme per app (Northstar, Tide, Quill; Atlas and
+Canvas later). In the user's words: "i want this to be a foundation", built so "the app might be built by a
+smaller model… have enough deterministic things that will ensure all the model big or small use these
+components properly". v2 priority: "consistent ui for better experience. Everything should work harmoniously."
+Full intent in the user's words: INTENT.md. Every issue they have raised: FEEDBACK.md.
+
+## Source of truth for v2
+SPEC.md, PLAN.md, AGENTS.md and docs/qa-checklist.md were written verbatim from the user's handoff
+(/Users/muthu/Downloads/weave_v2_master_handoff.md). The user said its decisions are **final** and override
+anything earlier (including the motion approval gate, the "never instantly" lint rules and the v1 motion
+vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveInteractive`…) and the tier
+modules do not exist yet.
 
 ## Done
-- [x] SPEC.md and PLAN.md approved (motion scope added 2026-12-10).
-- [x] Phase 0 (cb0ebb1, 28c06da): repo github.com/muthhukumar/weave-android (private), toolchain,
-  build-logic, modules, lint jar packaged into components, `weaveCheck`, CI green.
-- [x] Phase 1 (2ce1dda, CI run 48446632704 green): token contract
-  (`build-logic/src/main/kotlin/weave/tokens/TokenSpec.kt`), validator with `Fix:` messages and
-  contrast/touch/motion rules, Kotlin generator (`weave.theme` plugin → build/), foundation runtime
-  (`Weave.*`, `WeaveTheme`, motion vocabulary, haptics), Northstar/Tide/Parcel/template token files,
-  `tokens/motion.json`, docs/tokens.md. Tests: 8 token tests, 4 Robolectric theme tests.
-- [x] Phase 1 results reported to the user, including the decisions below.
-- [x] Phase 2 guardrails (fea13dc … this commit; local, not yet pushed / CI not yet run):
-  - lint (`lint/`): WeaveRawColor, WeaveMaterialComponent, WeaveMaterialThemeRead, WeaveHardcodedType,
-    WeaveOffScaleDp (warning), WeaveRawMotion, WeaveDefaultMotion, WeaveSuppressedCheck. All
-    non-suppressible. 18 lint tests; also verified on the real Compose libraries via a catalog probe.
-    Components run the rules too (`lintChecks`); Weave library packages may use Material internally.
-  - `com.muthukumar.weave.app` plugin: `weaveAppCheck` (lint.xml/baseline/Gradle overrides, `checkOnly`,
-    app code in a Weave package) before preBuild/lint; forces `abortOnError`. The catalog applies it.
-  - `:architecture` (Konsist): component shape rules, motion.json ↔ `@WeaveMotionApi`, docs freshness;
-    fixtures prove each rule fires. `weaveDocs` generates docs/components.md/.json.
-  - `weaveMotionGate`: publish fails while any motion with code is not approved (blocks today, correctly).
-  - `testing`: `weaveVariants` + `weaveSnapshot` (Roborazzi; every mode × font 1.0/2.0, reduced motion);
-    token swatch snapshots; weaveCheck runs `verifyRoborazziDebug`.
-  - `weaveAbiCheck`/`weaveAbiUpdate`: api/<module>.api dumps for all 6 libraries.
-  - `newComponent` / `newTheme` (weave.root plugin) — end-to-end tested: a generated component fails
-    weaveCheck only on its TODO KDoc + the printed steps, then passes; a generated theme compiles everywhere.
-  - Template theme generated into foundation (`com.muthukumar.weave.preview`) + `WeavePreview { }`.
-
-- [x] Phase 2b "nothing appears instantly" (user rule 2026-12-11): SPEC principle; `instant` ≥ 60 ms;
-  lint WeaveInstantAppearance (conditional UI outside AnimatedVisibility/AnimatedContent/Crossfade, once
-  per branch; lazy items and effects exempt) and WeaveListItemMotion (lazy items need key +
-  animateWeaveItem); NavHost without Weave transitions; window Dialog/Popup → WeaveDialog/WeaveSheet.
-  Verified on real Compose via a catalog probe; found and fixed lint's broken argument mapping for compiled
-  composable extensions (`passedParameters` reads names from the Kotlin source).
-
-- [x] User answers 2026-12-11: changes on screen must animate too; reduce motion = short fade; catch loops
-  and early returns. Done: lint WeaveInstantChange (if/when-picked colour/size/alpha/text/icon passed to UI
-  or a modifier; fix message chosen by parameter name), loops + early returns in WeaveInstantAppearance,
-  `WeaveForEach` in foundation (tested: enter, exit-before-removal). Gradle 9.9.4; lint's network
-  "newer version" checks disabled (they broke CI the day 9.9.4 shipped); setup-java v5.
-
-- [x] 2026-12-11: Quill theme from the reference screenshots (`tokens/quill.tokens.json`, fonts in
-  themes/quill, OFL licences in assets). Contract: optional `primary`/`onPrimary` (CTA fill, default
-  accent) and `prose` type role (default body). Survey of 29 Compose apps + screenshots → SPEC
-  "Component inventory"; PLAN Phase 3 split into 5 waves; catalog Patterns/Navigation section in Phase 4.
-
-- [x] 2026-12-11: Parcel dropped for now (theme module, tokens, snapshots, catalog/test deps removed; recover from git history at 751fad5).
-
-- [x] 2026-12-11: Phase 3 wave 1 started. `WeaveIcons` (35 roles, `Weave.icons.*`; Lucide 0.468 default
-  generated by `tools/icons/build.mjs`; tokens `style.icons = default | custom` → theme module's `<App>Icons`).
-  `@WeaveAnimated` parameter marker (foundation) + lint skips WeaveInstantChange for marked parameters.
-  Components: WeaveText, WeaveIcon, WeaveDivider, WeaveImage (painter + `loaded`, fades through; no image
-  library dependency), WeaveVisible (nullable value, expand/collapse, keeps the last value while leaving).
-
-- [x] 2026-12-11: Phase 3 complete (waves 1–5): 78 public components across 16 files (Actions, Feedback, Lists,
-  Display, Inputs, Overlays, Navigation, Gestures, Content, Charts, Patterns + base). 42 component tests,
-  304 snapshots (every theme mode; font 1.0, plus 2.0 for text-heavy groups), catalog entry for each.
-  Loops `spin`/`shimmer`/`pulse`/`ambientLoop` added to `Weave.motion`; grid `animateWeaveItem` overload;
-  lint understands the overlay "keep the window while the transition runs" pattern and lazy grids.
-  Architecture rule: `rememberXState()` composables that return a value are not components.
-
-- [x] 2026-12-11: Phase 3 pushed; CI green (macOS-recorded snapshots also pass on Linux).
-- [x] 2026-12-11: Phase 4 (all but the release). Catalog app: Components (search, every mode of the
-  theme), Motion (live registry from assets, demo per motion, copy-approve command), Patterns (5
-  interaction demos + 6 recipes), settings sheet (theme with reveal, mode, font scale, reduce motion).
-  `CatalogSmokeTest` renders every entry/demo/recipe in every theme; app-side Weave lint runs on the
-  catalog. `./gradlew approveMotion --name=X` (user only). `docs/recipes/`, `docs/using-weave.md`.
-  Publishing: `:version-catalog` → weave-catalog (= gradle/libs.versions.toml, version guard),
-  build-logic → weave-gradle-plugin; CI publishes both on tag. `weave` skill in kit; design-direction and
-  ui-polish archived; template + new-android-app skill start apps on Weave (`weave.local=true` verified:
-  build, Weave lint and weaveAppCheck all enforce in the app). Fixes found on device: FAB lifts above
-  the snackbar, snackbar clears the gesture bar, WeaveCanvas rounded on all corners.
-
-- [x] 2026-12-11: Catalog scrolling (catalog-only, by request; no library change): review on
-  `installRelease` (minified; debug build stutters: p99 150 ms → 19 ms); no collapsing title in the
-  catalog's screens; Components/Patterns are flat lazy lists (a lazy row per entry, `GroupedRow`), so
-  nothing composes or expands while scrolling; pages and tabs keep saved state (scroll, search) through a
-  `SaveableStateHolder`, popped pages forget theirs. Verified on device: back and tab switches return to
-  the same position.
+- [x] v1 Phases 0–4 (to 2c60ec6) and the v1 fix pass. History and v1 notes: `git show 3613ad4:PROGRESS.md`.
+- [x] 2026-12-11 (3613ad4, local, not pushed): screen transition `slideOver` → `inPlace` (fade + 0.97/1.03
+  settle, background ground behind screens); `exit` motion spec removed (enter/gentle instead); Quill palette
+  harmonised (light surfaceRaised, status grounds, success, palette slots). weaveCheck green at that commit.
+- [x] Phase A: snapshot commit 3613ad4; v2 SPEC/PLAN/AGENTS/qa-checklist written (this commit).
+- [x] Global agent rules saved to ~/.claude/CLAUDE.md (handoff Section 3 + adversarial testers + swarm only
+  when the user asks).
 
 ## In progress
-**Fix pass for the user's full issue list (2026-12-11), all uncommitted on main** (on top of local,
-unpushed 3880ed8 and 2c60ec6; the user has not answered whether to push).
-Status: everything below is written. Later the same day: lint errors fixed (reorderable list uses
-`animateWeaveItem`, section header swaps with `AnimatedContent`), `WeaveScreens` got its screenshot and
-in-place tests, snapshots re-recorded (189 PNGs), `foundation`/`components` ABI and docs updated.
-`./gradlew weaveCheck` then passed everything except `:themes:quill:weaveAbiCheck` (QuillExtraColors lost
-brand/controlGround/navSelected/thinking; run `:themes:quill:weaveAbiUpdate` once the Quill colour work
-settles). Release catalog installed on the emulator; the screen move was checked there.
-
-What changed (user decisions: Quill = match the screenshots, screens slide over, exits = reverse of
-enter, press = the shape shrinks and the text stays):
-- Tokens and contract: new core colours `controlGround`, `navSelected`, `onNavSelected`, `brand`; shape
-  `button`; style `headerCase` (upper/sentence) and `navLabels`. Quill restyled from ~/Desktop/screenshots
-  (orange #DA7757 for brand, focus and avatar; blue accent; #0B0B0A/#151514/#20201E/#2F2F2F; 12dp gutter;
-  pill buttons; sentence-case headers; icon-only nav). Northstar light borders, sheets and grounds
-  strengthened. Template light `accentText` darkened.
-- Motion: per-digit `numberRoll(increasing, place)`; slower pulse. (Superseded the same day: the user
-  disliked the exit curve and sliding screens, so `exit()` was REMOVED and `slideOver` became `inPlace`,
-  an in-place fade + very slight settle; leaving things use `enter`/`gentle`; see "Motion rework" below.)
-- Press system (WeaveInternals): `weavePress`, `weaveTap`, `weaveToggle`, `weaveSelect`, `weaveGround`.
-  One ripple clipped to the component's shape in its content colour; only the shape scales; inset
-  borders; `LocalRowShape` (rows in a group are square, and the group clips). No ripple on switches,
-  chips, segmented controls, tabs, nav, calendar or day picker. `selectionColor` means the old choice
-  clears before the new one lights.
-- Components: button, icon button, FAB, list, card, accordion, disclosure, text field and dropdown
-  borders, switch (small, no ripple), stepper and progress `RollingNumber` (new WeaveRolling.kt), new
-  WeaveDatePicker (dialog with month header and WeaveCalendarMonth), sheet (centred title), dialog
-  (equal-width pill buttons), menu (scale from the anchor corner, inset rows), spinner, skeleton,
-  thinking dots, tooltip (long press works on clickables), static WeaveTopBar(largeTitle) (the
-  WeaveTopBarState API was REMOVED), nav bar, tabs, new `WeaveScreens` (slide-over stack that keeps each
-  screen's state and scroll; `keepState` opt-out), swipe/reorder/pull rewritten, avatar solid fill,
-  calendar ink animated (light-mode flash).
-- Catalog: WeaveScreens stack, ScreenFrame demos (canvas, top bar, nav bar, drawer, scaffold), MenuCard
-  for menu items, working pull, tooltip on an icon button, bigger sparkline, settings sheet and settings
-  recipe rhythm, form placeholder, theme gutter everywhere.
-- Checked: no "don't copy the screenshots" rule exists anywhere (code, AGENTS, CLAUDE, SPEC, the skill,
-  memory), so nothing was removed.
-
-### Motion rework (2026-12-11, after the user tried the catalog)
-User: page transitions and going back looked bad (should be in place, not moving), and the exit animation
-is bad (use enter or gentle).
-- `slideOver` is gone; `inPlace(forward)` replaces it (motion.json: named-in-spec, not approved). The old
-  screen clears in a 90 ms blink (enter curve) while the new one fades in (standard curve, base duration)
-  and settles on the gentle spring from 0.97 (open) or 1.03 (back). `WeaveScreens` keeps a ground of the
-  background colour behind the screens, so nothing but a screen is ever seen. Lint's NavHost message and the
-  catalog's Transitions demo use it too. Measured on the emulator (release build): ~8 frames to opaque,
-  no dropped frames besides the one that composes the new screen.
-- The `exit` spec is removed (API, motion.json, SPEC, ABI). Leaving/reverting things use `enter` (menu,
-  tooltip, sheet and scrim, fade-through/shared-axis fades) or `gentle` (collapse, list item fade-out,
-  ripple fade, selection fill). The internal reversed-easing helpers are gone. The theme token
-  `easing.exit` / `WeaveMotionTokens.exitEasing` is now unused; it stays in the token contract until the
-  Quill token work is done (remove it from TokenSpec and every theme file together).
+Nothing half-edited.
 
 ## Next
-0. Finish and verify the fix pass:
-   1. Release catalog is installed on the emulator (fix-pass build). Check every item on the user's lists in Northstar
-      (night, daylight, Geist), Tide and Quill, dark and light:
-      - ripples and presses; screen transitions; menu; tooltip; skeleton;
-      - pull, reorder and swipe; date picker; calendar;
-      - sparkline (the code looks right; confirm it draws);
-      - library chips; settings sheet in light mode;
-      - Quill side by side with ~/Desktop/screenshots (contact sheets in the job tmp may be gone; regenerate).
-   2. Docs: add a consumer rule to AGENTS.md, docs/using-weave.md and the kit weave skill: navigate with
-      `WeaveScreens`, screens keep their scroll, opt out with keepState. Also document headerCase and
-      navLabels in the skill, then run `weaveDocs`.
-   3. Run tests and checks:
-      - `./gradlew lint` (watch for conditional modifiers and unused imports);
-      - `:components:testDebugUnitTest :testing:testDebugUnitTest` (WeaveNavigationTest now uses
-        largeTitle);
-      - `recordRoborazziDebug` (intended change), then `weaveAbiUpdate`;
-      - `./gradlew weaveCheck`.
-   4. Commit locally with the Claude-Session line, then ask the user before pushing.
-1. User: review motions on the catalog's Motion screen (`./gradlew :catalog:installDebug`) and run
-   `./gradlew approveMotion --name=<m>` for each one approved. themeReveal/menuOriginScale are proposed:
-   approve to make them public API (WeaveThemeReveal already ships; see Known issues).
-2. Release 0.1.0: `weave.version=0.1.0` + toml `weave = "0.1.0"`, tag `v0.1.0`; then build the template
-   without `weave.local` to verify a consumer resolves it from GitHub Packages (needs a read:packages token).
-3. Quill visual check against the reference screenshots (PLAN Phase 1 open item), now that components exist.
-4. Uncommitted outside this repo: ~/workspace/kit (weave skill, archived skills, references) and
-   ~/workspace/templates/android-app-template (Weave setup). Review and commit there.
-5. (was Phase 4 remainder): catalog (browser on `catalogEntries`, Motion screen), recipes, `weave` skill, publish 0.1.0
-   (also publish build-logic's `com.muthukumar.weave.app` plugin so apps can apply it).
-5. Phases 5–7: migrate Northstar, Tide → 1.0 (Parcel dropped for now).
+1. `./gradlew weaveCheck` (should be green; only docs changed since 3613ad4).
+2. PLAN.md Phase B, in order: split `:components-extended` / `:components-data`; move Tier 2/3 components with
+   their tests and snapshots; simplify motion (remove motion.json, weaveMotionGate, approveMotion,
+   @WeaveMotionApi, easing.exit; closed spatial/effects springs); remove WeaveInstantAppearance and
+   WeaveInstantChange; scope WeaveListItemMotion to stable keys; add adjacent-surface checks to the token validator.
+3. Phase C: Layer 0 primitives, then wire the ~25 Core components onto them; QA with docs/qa-checklist.md.
+
+How to work (user, 2026-12-11): the v2 rewrite is written directly in the session ("focus on writing it"), not
+orchestrated through subagents. Use a swarm of testing agents only when the user asks for it.
+
+## Open bugs found by the 2026-12-11 test round (fold into Phase C/E/F)
+- HIGH: selection colours fade to `Color.Transparent` (black at alpha 0), so chips, radio, checkbox, calendar,
+  date picker, menu and option-sheet checks flash muddy grey (WeaveInputs.kt:330,382,419; WeaveInternals
+  selectionColor; WeaveOverlays menu/option sheet; WeaveCharts calendar). Fade to the same colour at alpha 0.
+  v2's zero-overshoot effects springs + single-owner selection should cover it.
+- HIGH: WeaveDrawer's scrim (WeaveNavigation.kt ~272) always covers the screen and eats every touch even when
+  closed; the drawer and the App shell demo are dead. (Tier 2, Phase E.)
+- MEDIUM: status bar icons follow the system mode, not the Weave mode (invisible in Quill dark on a light
+  phone); font-scale change makes the settings sheet vanish and re-enter, and overlays ignore the catalog's
+  font scale; menus span the full screen width; rotation loses screen stack, scroll and settings; Quill
+  avatar is teal (SPEC v2: terracotta avatar); swipe-to-delete red band lingers ~1.5 s; Quill dark slider
+  thumb is near-black.
+- LOW: nav label overflows its pill at 2.0x; WeaveSheetPages title swaps before the body; catalog
+  WeaveSnackbarHost empty and WeaveChipRow static; Motion demos (listItemPlacement padding, menuOriginScale
+  white-on-white, spin faint); Copy-link empty pill flash; Detail stat row tight; skeleton shimmer heavy;
+  accessibility tree null root; ghosting when back is pressed mid-transition; Patterns descriptions still say
+  "X axis".
+- Quill items left for the user by the colour pass: dark `danger` as text is 3.4:1 (a `dangerText` role would
+  fix it); light-mode `controlGround` is white, so round buttons vanish on white cards; `WeaveInlineCode`
+  ignores the codeInline extras.
 
 ## Decisions
-- Name Weave (Shadow Slave), prefix `Weave`, package `com.muthukumar.weave`.
-- Distribution: GitHub Packages from muthhukumar/weave-android (`muthhukumar/weave` is an unrelated RN
-  project — never push there). Themes live in this repo.
-- Token format is flat Weave JSON, not DTCG (simpler for any model to edit correctly).
-- Motion registry statuses: `named-in-spec` (code allowed), `proposed` (catalog preview only),
-  `approved` (only the user sets it, from the catalog Motion screen). Publishing requires every motion
-  with code to be approved. Loops (ambientLoop, pulse, spin, shimmer) are named-in-spec (user,
-  2026-12-11); themeReveal and menuOriginScale are proposed.
-- Phase 3 (Claude's calls, review in the catalog): overlays are Weave-drawn in a Dialog/Popup window, not
-  M3 sheets; Date/TimePicker wrap M3 inside WeaveDialog; WeaveImage takes a Painter (no image library);
-  WeaveMarkdown is a small built-in parser (headings, paragraphs, lists, fences, bold/italic/code/links);
-  WeaveThemeReveal snapshots the old theme as a bitmap and grows a circle (cuts under reduce motion);
-  charts draw in left-to-right with `gentle` (snap under reduce motion); WeaveMenu expands from the top
-  until menuOriginScale is approved.
-- Parcel colours nudged to pass WCAG (same hue): textTertiary slate #85827B→#8A8881, paper
-  #7A7A72→#6D6D66; borderStrong slate #5A5853→#64625D, paper #A9A89F→#8B8A82.
-- Tide rowCompact 48dp (was 44dp; rows must meet the touch target). Tide palette and borderStrong were
-  chosen by Claude — review at Tide migration. Tide's italic serif wordmark stays local to Tide.
-
-- Phase 2 (Claude's calls, review if you disagree): Gradle-file override check matches only lint's
-  switch-off DSL (`disable`/`ignore`/`informational`/`warning` with a Weave id) and any `checkOnly`;
-  `Color.Transparent`/`Unspecified` allowed; components may not contain any dp literal except 0.dp
-  (stricter than apps, per SPEC); screenshot matrix covers every mode of every theme, not only light/dark.
+- Name Weave (Shadow Slave), prefix `Weave`, package `com.muthukumar.weave`. Repo
+  github.com/muthhukumar/weave-android (private); `muthhukumar/weave` is an unrelated project — never push there.
+- Distribution: GitHub Packages; themes live in this repo; flat Weave token JSON.
+- v2 decisions: SPEC.md (final, per the user).
+- Quill follows ~/Desktop/screenshots: terracotta #DA7757 for brand/focus/avatar, blue for interactive state.
+- Press: container shape scales, text/icons stay full size. Ripples clip to the component's shape in its
+  content colour; no ripple on switch, chip, segmented, tabs, nav bar, calendar cells.
+- Scrolling is plain native scrolling. Back keeps scroll position by default.
 
 ## Run / build
-- Everything: `./gradlew weaveCheck` (build-logic tests, strict lint, unit + Robolectric tests).
-- Token tests only: `./gradlew -p build-logic test`.
-- Publish: CI on tag `v*` (`./gradlew publish -Pweave.version=…`); blocked by `weaveMotionGate` until
-  the user approves every motion.
-- Snapshots: `./gradlew recordRoborazziDebug` (record), verify runs in weaveCheck.
-- API dumps: `./gradlew weaveAbiUpdate`. Docs: `./gradlew weaveDocs`.
+- Everything: `./gradlew weaveCheck`. Snapshots: `./gradlew recordRoborazziDebug`. API: `./gradlew weaveAbiUpdate`.
+  Docs: `./gradlew weaveDocs`.
+- Catalog: `./gradlew :catalog:installRelease` (review motion on release only). App id `com.muthukumar.weave.catalog`.
 - Generators: `./gradlew newComponent --name=X --category=Y`, `./gradlew newTheme --name=x`.
-- Catalog app id: `com.muthukumar.weave.catalog`. `catalogEntries` lists every component; the activity is
-  still a placeholder until Phase 4.
+- `ls` is aliased to eza and hangs here; use /bin/ls. Don't pipe Gradle into `head`.
 
 ## Known issues / notes
-- `@WeaveAnimated` is checked through lint's PSI of the called method; tested with source stubs. Apps see
-  components as a compiled AAR: confirm on the first migrated app that the annotation is read there too
-  (it has BINARY retention, so it is in the bytecode).
-- Zsh does not word-split `$x` in loops; run `newComponent` once per component, and don't pipe Gradle
-  into `head` (it cuts the run short).
-- Kotlin's built-in `abiValidation` fails on AGP 9 built-in Kotlin ("provider has no value"), so Weave
-  uses its own `weaveAbiCheck` built on org.jetbrains.kotlin:abi-tools.
-- Lint's own abort text says "or create a baseline"; that route is blocked by weaveAppCheck in apps.
-- Appearance/change rule gaps: a value chosen by if/when into a local `val` and then passed to UI is not
-  tracked; `long`-typed if/when args are assumed to be colours unless the parameter name says otherwise. NavHost rule is tested
-  with stubs only (navigation is not a dependency yet).
-- In lint tests, TestMode.SUPPRESSIBLE is skipped (Weave issues are non-suppressible by design); lint
-  itself reports "Issue … is not allowed to be suppressed" (LintError) on any suppression attempt.
-- Built-in Kotlin (AGP 9): library modules do not apply org.jetbrains.kotlin.android.
-- `lintPublish(project(":lint")) { isTransitive = false }` — otherwise kotlin-stdlib is published as a
-  second jar and the build fails.
-- Robolectric on Android 36 needs Java 21: tests run on a JDK 21 toolchain (foojay downloads it); the
-  build stays on JDK 17. Robolectric SDK pinned in testing/src/test/resources/robolectric.properties.
-- `ContentTransform` is built with its constructor (the `using` infix did not resolve on Compose 1.13.1).
-- Lint is strict (warnings = errors). Version-gated constants need an inline `Build.VERSION.SDK_INT`
-  check; lint cannot see through helper functions.
-- `ls` is aliased to eza and hangs in this repo; use /bin/ls.
-- WeaveThemeReveal is public code for `themeReveal`, which is still `proposed`; SPEC says proposed motions
-  have no public code. Either the user approves it, or it moves behind the catalog until then.
-- Overlays (sheet, dialog, menu, pickers, option sheet) open their own windows, which Roborazzi's
-  compose capture does not include; they are covered by behaviour tests, their inline parts by snapshots.
+- 3613ad4 and this commit are local only; nothing pushed since 2c60ec6.
+- v1 technical notes (lint PSI quirks, ABI tooling on AGP 9, Robolectric on JDK 21, lintPublish transitive):
+  `git show 3613ad4:PROGRESS.md`.
+- `.claude/agents/sonnet-worker.md` defines a Sonnet agent (autocompact 400k) for swarm work.

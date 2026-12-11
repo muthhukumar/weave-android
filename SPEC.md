@@ -1,310 +1,201 @@
-# Weave — Spec
+# Weave — Design System Specification (v2)
 
 Weave is the shared Jetpack Compose design system for every Android app in `~/workspace/apps`.
 One component library; each app brings its own theme. Named after the Weave in *Shadow Slave*:
 one underlying fabric, many different forms woven from it.
 
-Status: approved 2026-12-10. Changes to this file need the user's approval.
-
 ## Goals
 
-1. **One component set, many looks.** Northstar, Tide (then Atlas, Canvas and every new app)
-   render the same components; only the theme differs. Quill (from the reference screenshots) is
-   a third theme.
-2. **A foundation for future apps.** A new app is: pick or add a theme, depend on Weave, build screens
-   from Weave components and recipes.
-3. **Safe for any model.** Smaller models will build apps and add components. Every rule that matters
-   is checked by the build, and every failure message names the exact fix. Reading docs is helpful;
-   it is never the only safeguard.
-4. **Grows without breaking.** New tokens and components can be added without editing every theme or
-   breaking existing apps.
-5. **Latest stable toolchain**, pinned in one place and shared by all apps.
+1. **One component set, many looks.** Northstar, Tide, Quill (and future apps like Atlas, Canvas)
+   render the same components; only the theme and Theme DNA differ.
+2. **A foundation for future apps.** Starting a new app means: pick or add a theme, depend on Weave,
+   and build screens from Weave components and recipes.
+3. **Safe for any model.** Smaller models will build apps and add components. Deterministic build
+   checks enforce token usage, architecture, and motion discipline—without forcing mechanical
+   over-animation.
+4. **Grows without breaking.** New tokens use derivations; new components derive defaults from
+   tokens; specialized components live in opt-in modules.
+5. **Visual harmony first.** Consistent spacing, ripples, borders, light/dark surface separation,
+   and calm motion take priority over component count.
 
 ## Non-goals
 
-- Not a recreation of Material 3. Material 3 is used internally as plumbing (ripple, text selection,
-  date picker) and bridged to the theme; apps never call it directly.
-- Not every component in every app. Components used by one app stay in that app (Northstar `TaskRow`,
-  Tide `MoneyText`/`Wave`) until a second app needs them. The inventory below is what a general app
-  needs: what 2+ of the 29 surveyed Compose apps built, plus what the Quill reference screenshots show.
+- Not a recreation of Material 3. Material 3 is used internally as plumbing (text selection, ripple
+  engine, date/time picker internals) and bridged to `WeaveTheme`; apps never call M3 directly.
+- Not every app-specific widget. Single-app components stay in that app until a second app needs them.
 - No View-system (XML) support.
 
-## Users
+## Architecture & Modules
 
-- **App developers** (the user, Claude, smaller models) building screens in an app.
-- **Weave contributors** (same people) adding a component, a token or a theme.
-
-## Toolchain (latest stable on 2026-12-10)
-
-| Tool | Version |
-|---|---|
-| Kotlin | 2.5.0 |
-| Android Gradle Plugin | 9.5.3 |
-| Gradle | 9.9.4 |
-| Compose BOM | 2026.12.00 (Compose 1.13.1, Material 3 1.5.0) |
-| Android Lint API | 32.5.3 (AGP + 23) |
-| Roborazzi / Robolectric | 1.81.0 / 4.18.1 |
-| Konsist | 0.18.1 |
-| KSP | 2.3.15 |
-| JDK | 17 |
-| compileSdk / minSdk | 37.1 / 26 |
-
-Weave publishes its own version catalog (`com.muthukumar.weave:weave-catalog`) so apps take these
-versions from one place.
-
-## Architecture
-
-```
+```text
 weave/
-├── build-logic/        convention plugins; token codegen + validator; generators
-├── tokens/             <theme>.tokens.json per theme + the JSON schema (source of truth)
-├── foundation/         token contract types, WeaveTheme, Weave accessor, motion, haptics, icon roles
-├── components/         shared components; packages the lint checks (lintPublish)
-├── lint/               Android Lint checks for consuming apps
-├── testing/            screenshot harness + theme matrix (published; apps use it for their screens)
-├── themes/<app>/       generated tokens + fonts + icons + extras for one app
-├── catalog/            Android app showing every component in every theme
-├── version-catalog/    publishes gradle/libs.versions.toml as weave-catalog (toolchain + Weave versions)
-└── docs/               generated component index + hand-written guides and recipes
+├── build-logic/          convention plugins, token codegen + validator, generators
+├── tokens/               <theme>.tokens.json per theme + JSON schema (source of truth)
+├── foundation/           tokens, WeaveTheme, Layer 0 primitives, motion physics, haptics, icons
+├── components/           Tier 1 CORE (~25 everyday components) + packages lintPublish
+├── components-extended/  Tier 2 opt-in widgets (pickers, accordion, stepper, composer, gestures)
+├── components-data/      Tier 3 opt-in content & data viz (charts, calendar, markdown, code)
+├── lint/                 Android Lint checks for consuming apps
+├── testing/              Roborazzi screenshot harness + theme matrix
+├── themes/<app>/         generated tokens + fonts + icons + extras for one app
+├── catalog/              Android app showing every component, motion, and pattern in every theme
+├── version-catalog/      publishes gradle/libs.versions.toml as weave-catalog
+└── docs/                 generated component index + hand-written guides and recipes
 ```
 
-Dependency direction: `themes/* → foundation ← components`. Components never depend on a theme.
-Apps depend on `components` + exactly one `themes/<app>`.
+**Dependency direction:**
+- `themes/* → foundation`
+- `components → foundation` (and `lintPublish(project(":lint"))`)
+- `components-extended → components`
+- `components-data → components`
+- Components **never** depend on a theme. Apps depend on `components` (+ optional `extended`/`data`)
+  and exactly one `themes/<app>`.
 
-### Tokens (the contract every theme fills)
+## Layer 0 — Core Primitives (Mandatory Foundation)
 
-Source of truth is `tokens/<theme>.tokens.json`: a flat Weave format (`"background": {"night": "#000000",
-"daylight": "#F7F7F5"}`), chosen over DTCG's nested form because it is far harder to get wrong by hand.
-The contract lives in `build-logic/.../TokenSpec.kt`; `tokens/template.tokens.json` is the starting point
-for a new theme. Each theme has modes (e.g. `night`, `daylight`, extra palettes). Kotlin is generated
-into `build/` on every build, so it is never edited and never stale.
+No component in `components*` may call raw `.clickable()`, `.selectable()`, `.toggleable()`,
+`.border()`, or `.background()` directly. All components build on Layer 0 primitives in `foundation`:
 
-**Colour roles** (every mode must define every required role):
+1. **`WeaveSurface`**:
+   - Owns ground color, shape, clipping, elevation model (per Theme DNA: hairline borders, tonal
+     layers, or shadows), and a **single animated border layer** (resting vs. focused/selected
+     smoothly interpolate—never stack two borders).
+   - Provides `LocalContentColor` and `ProvideTextStyle` automatically so child text/icons inherit
+     the right ink color.
+2. **`WeaveInteractive`** (press & indication contract):
+   - **`PressScale`**: scales the surface container subtly on press while keeping inner text/icons
+     crisp and un-shrunk; clips a single tonal ripple strictly to the surface shape in the
+     surface's content color.
+   - **`TonalRipple`**: shape-clipped ripple with no scale (list rows, icon buttons, menu items).
+   - **`NoRipple`**: for controls with dedicated state motion (switches, segmented controls, chips,
+     tabs, nav items, calendar cells).
+   - Single-owner selection transitions: when switching active chips/tabs, the previous item clears
+     cleanly without double-highlighting.
+3. **`WeaveGroupScope` (`LocalGroupPosition`)**:
+   - Standardizes grouped cards/rows (top, middle, bottom, single) so outer corners clip once,
+     inner corners stay square, and divider rhythm stays uniform across all screens.
+4. **`WeaveScreens`**:
+   - Standard screen stack using `inPlace` transitions. Preserves scroll position and UI state on
+     back navigation by default (`keepState = true`, opt-out per screen).
 
-| Group | Roles |
-|---|---|
-| Ground | `background`, `surface`, `surfaceRaised`, `surfaceOverlay`, `scrim` |
-| Lines | `divider`, `border`, `borderStrong` |
-| Content | `text`, `textSecondary`, `textTertiary`, `textDisabled` |
-| Accent | `accent`, `accentPressed`, `accentSubtle`, `onAccent`, `accentText` (interactive state: switch on, progress, checks, selection) |
-| Primary | `primary`, `onPrimary` (strongest call to action: primary button, FAB, send; default = accent) |
-| Status | `danger`, `dangerSubtle`, `onDanger`, `success`, `successSubtle`, `warning`, `warningSubtle`, `info`, `infoSubtle` |
-| Interaction | `focusRing`, `selection` |
-| Categorical | `palette[8]`: tags, projects, chart series |
+## Tokens & Theme DNA
 
-**Typography roles:** `display`, `headline`, `title`, `titleSmall`, `body`, `bodyStrong`, `callout`,
-`label`, `caption`, `overline`, `mono`, `numeral`.
+Source of truth: `tokens/<theme>.tokens.json` (flat JSON). Generated into `build/` on every build.
 
-**Shape roles:** `control` (buttons, fields), `container` (cards, tiles), `sheet`, `dialog`, `pill`,
-`indicator`. Values are per theme: Tide is square/4dp, Northstar rounded.
+### Semantic Tokens
+- **Grounds:** `background`, `surface`, `surfaceRaised`, `surfaceOverlay`, `controlGround`, `scrim`
+- **Lines:** `divider`, `border`, `borderStrong`
+- **Content:** `text`, `textSecondary`, `textTertiary`, `textDisabled`
+- **Brand & Action:** `brand`, `primary`, `onPrimary`, `accent`, `accentPressed`, `accentSubtle`,
+  `onAccent`, `accentText`, `navSelected`, `onNavSelected`
+- **Status:** `danger`, `dangerSubtle`, `onDanger`, `success`, `successSubtle`, `warning`,
+  `warningSubtle`, `info`, `infoSubtle`
+- **Interaction & Categorical:** `focusRing`, `selection`, `palette[8]`
+- **Typography:** `display`, `headline`, `title`, `titleSmall`, `body`, `bodyStrong`, `prose`,
+  `callout`, `label`, `caption`, `overline`, `mono`, `numeral`
+- **Shapes:** `control`, `button`, `container`, `sheet`, `dialog`, `pill`, `indicator`
+- **Spacing & Size:** 4dp scale `space0..space18`; semantic `screenGutter`, `sectionGap`, `rowGap`,
+  `sheetInset`; `touchMin` (≥ 48dp), `rowHeight`, `icon` (sm/md/lg).
+- **Icons:** 35 roles via `Weave.icons.<role>` (Lucide default; themes may override).
 
-**Spacing:** shared 4dp scale `space0..space18`, plus per-theme semantics: `screenGutter`,
-`sectionGap`, `rowGap`, `sheetInset`.
+### Theme DNA (Visual Personality Flags)
+Allows themes (Northstar, Tide, Quill, future apps) to look genuinely distinct without component
+forks:
+- `elevation`: `borders` | `tonal` | `shadows`
+- `density`: `comfortable` | `compact`
+- `headerCase`: `upper` | `sentence`
+- `navLabels`: `always` | `selectedOnly` | `none`
+- `icons`: `default` | `custom`
 
-**Size:** `touchMin` (≥ 48dp, validated), `rowHeight` (comfortable/compact), `icon` sm/md/lg.
+### Token Validator Rules (Build-Time Errors)
+- Text contrast ≥ 4.5:1 on grounds; `on*` on fills ≥ 4.5:1; controls/status/`borderStrong` ≥ 3:1.
+- **Adjacent-surface separation (Light & Dark):** `surface` vs. `background`, `surfaceRaised` vs.
+  `surface`, and `skeleton` vs. `surface` must meet minimum luminance delta (or have a visible
+  border under `elevation = borders`) in **every** mode so light mode never collapses into a flat
+  blob and skeletons never vanish.
+- `touchMin` ≥ 48dp; `rowHeight` ≥ `touchMin`; `instant` fade ≥ 60ms.
 
-**Motion:** Weave owns all animation, the same way it owns colour. See *Motion* below.
+## Motion (Closed Physics Vocabulary)
 
-**Style flags:** `elevation` = `borders` | `shadows` | `flat`; `density` comfortable/compact.
+Weave owns all animation timing via `Weave.motion.*`. No raw `tween`, `spring`, `keyframes`,
+easings, or millisecond literals outside `foundation`.
 
-**Icons:** a fixed set of icon roles (`add`, `minus`, `close`, `back`, `check`, `more`, `search`, `delete`,
-`edit`, `chevron`, …), read as `Weave.icons.<role>`. The default set is Lucide 0.468 at a 1.75 stroke,
-generated by `tools/icons/build.mjs`; a theme with `"style": {"icons": "custom"}` supplies its own
-`<App>Icons` (usually `WeaveIcons.Default.copy(…)` with its vectors).
+**Philosophy:**
+- **Structural transitions** (screens, sheets, dialogs, popovers, accordions, loading $\rightarrow$
+  content) always animate through Weave transitions.
+- **Scrolling** is always native, plain smooth scrolling—no fancy scroll-triggered item animations.
+- **Micro-states** (presses, toggles, selection, borders) are owned internally by Weave components.
+- **No exit curves:** leaving/reverting uses `enter` or `gentle` settling.
+- **Reduce Motion:** handled centrally in `WeaveTheme`—spatial springs snap, loops hold still, and
+  enter/exit becomes a calm `instant` fade (≥ 60ms).
 
-**Fonts:** each theme module ships its font resources and maps them into the type roles.
+### Closed Vocabulary (in `foundation`, values tuned per theme)
 
-**Extras:** app-only tokens (Tide wave bands, Northstar project colours) live in the theme's
-`extras` and are exposed by that theme module (e.g. `NorthstarExtras`). Components never read extras.
-
-### Motion
-
-Weave owns every animation an app shows. Apps and shared components animate only through
-`Weave.motion.*`; nothing outside Weave picks a duration, easing or spring.
-
-**Nothing appears, disappears or changes instantly** (the user's rule, 2026-12-11). Everything that
-shows up on screen arrives with motion and leaves with motion, and everything already on screen changes
-with motion: conditional UI (`if`/`when`/`?.let`, early returns, loading → content, empty → list), list
-items (lazy or not), screens, dialogs and sheets, content swaps, and changing colours, sizes, alpha,
-text, numbers and icons. Concretely:
-- conditional UI sits inside `AnimatedVisibility` (`Weave.motion.expand()`/`collapse()`) or
-  `AnimatedContent` (`Weave.motion.fadeThrough()`, `numberRoll`, `sharedAxis`); UI never hides behind an
-  early `return`;
-- lazy list items have a stable `key` and `Modifier.animateWeaveItem(this, Weave.motion)`; non-lazy
-  repeated children use `WeaveForEach(items, key) { }` (enters with `expand`, leaves with `collapse`);
-- a colour/size/alpha that depends on state goes through `animate*AsState` with a `Weave.motion` spec;
-  changing text, numbers and icons go through `AnimatedContent` (`fadeThrough`, `numberRoll`);
-- navigation uses Weave screen transitions (`WeaveScreens` / `inPlace`), and a screen keeps its
-  scroll position and state while it is in the back stack (`WeaveScreens` does this; a screen may opt
-  out); dialogs and sheets use `Weave.motion.sheet()`
-  (through `WeaveDialog`/`WeaveSheet`), never a bare window `Dialog`/`Popup`;
-- Weave components follow the same rule for their own optional parts (icons, badges, error text).
-Lint enforces each of these (see Guardrails). Under reduce motion, appearance becomes a short fade
-(the theme's `instant` duration, which must be ≥ 60 ms), never a cut.
-
-**Vocabulary** (in `foundation`, values set per theme in its token JSON):
-
-| Kind | Name | Purpose |
+| Kind | Name | Physics & Purpose |
 |---|---|---|
-| Spec | `enter` | things arriving (decelerate); leaving and reverting use it or `gentle` too, there is no `exit` spec (user, 2026-12-11: the exit curve looked bad, so it was removed) |
-| Spec | `snappy` | small state changes: toggles, checks, selection |
-| Spec | `gentle` | larger layout or position changes |
-| Spec | `bouncy` | playful settle with a small overshoot (used sparingly) |
-| Spec | `drag` | following a finger; release settles |
-| Spec | `color` | colour and theme cross-fades |
-| Spec | `ambientLoop` | slow continuous loops for custom drawing (Tide wave, Northstar star) |
-| Spec | `pulse` | attention loop (loading glyphs, thinking dots) |
-| Spec | `spin` | steady rotation (spinners) |
-| Spec | `shimmer` | highlight sweeping across skeleton placeholders |
-| Transition | `fadeThrough` | swapping whole content (tabs, loading → list) |
-| Transition | `expand` / `collapse` | revealing and hiding sections |
-| Transition | `sharedAxis` (x / y / z) | moving between sibling views (sheet pages, months) |
-| Transition | `inPlace` | opening or leaving a screen in place: the new screen fades in over the old one and settles from a very slightly different size (0.97 opening, 1.03 back); nothing slides, nothing changes size (user, 2026-12-11; replaces `slideOver`, which slid screens across and was disliked) |
-| Transition | `listItemPlacement` | list insert/remove/move (`Modifier.animateItem`) |
-| Transition | `pressFeedback` | press scale/tint on tappable things |
-| Transition | `sheet` | sheet and dialog enter/exit + scrim |
-| Transition | `numberRoll` | each digit rolling on its own when a number changes, higher places a beat later (user, 2026-12-11) |
+| Spatial Spring | `snappy` | Small controls: switches, checkboxes, press scale, segmented pill |
+| Spatial Spring | `gentle` | Larger layout changes: sheets, accordions, screen settle, list reorder |
+| Effects Spring | `enter` | Zero-overshoot opacity/reveal for arriving & departing overlays |
+| Effects Spring | `color` | Zero-overshoot color, border, and theme cross-fades |
+| Loop | `pulse` | Calm attention loop (thinking dots, skeleton shimmer) |
+| Loop | `spin` | Steady rotation (spinners) |
+| Transition | `inPlace(forward)` | Screen push/pop: calm in-place fade + subtle scale settle (0.97 / 1.03) |
+| Transition | `sheet` | Sheet & dialog enter/exit + scrim |
+| Transition | `popover` | Anchored menu & tooltip scale from trigger origin |
+| Transition | `fadeThrough` | Loading $\rightarrow$ content and tab content swaps |
+| Transition | `expandCollapse` | Accordions and revealed form sections |
+| Transition | `numberRoll` | Per-digit vertical roll for steppers and counters |
 
-Specs are typed (`Weave.motion.enter<T>()` returns a `FiniteAnimationSpec<T>`; loops return
-`InfiniteRepeatableSpec<T>`), so they drop into any Compose animation API. Transitions are ready-made
-`EnterTransition`/`ExitTransition`/`ContentTransform`/modifiers.
+*(No `tokens/motion.json` ceremony or publish gate; the closed Kotlin API + Explicit API mode +
+ABI check prevent unauthorized motion additions.)*
 
-Loops (`ambientLoop`, `pulse`, `spin`, `shimmer`) were moved to `named-in-spec` by the user on
-2026-12-11 so Phase 3 could build spinners, skeletons and thinking dots; they still need approval from
-the catalog before a release. Under reduce motion every loop holds still at its start value.
+## Component Tiers
 
-**Reduce motion** is handled once, in `WeaveTheme`: when the system "remove animations" setting (or an
-app override) is on, movement specs snap to their end, loops stop, and every enter/exit/swap becomes a
-short fade (`instant` duration, never 0), so nothing ever pops in. No app or component checks the setting itself.
+### Tier 1 — `:components` (Core, ~25 components — 100% Harmony Gate)
+- **Base:** `WeaveText`, `WeaveIcon`, `WeaveDivider`, `WeaveImage`, `WeaveVisible`
+- **Actions:** `WeaveButton`, `WeaveIconButton`, `WeaveFab`
+- **Inputs:** `WeaveTextField`, `WeaveSearchField`, `WeaveSwitch`, `WeaveCheckbox`, `WeaveRadioList`,
+  `WeaveChip`, `WeaveSegmented`
+- **Lists & Layout:** `WeaveListRow`, `WeaveGroup`, `WeaveSectionHeader`, `WeaveFootnote`, `WeaveCard`
+- **Display & Feedback:** `WeaveBadge`, `WeaveAvatar`, `WeaveProgressBar`, `WeaveSpinner`,
+  `WeaveSkeleton`, `WeaveEmptyState`, `WeaveSnackbar`, `WeaveBanner`
+- **Overlays & Nav:** `WeaveSheet`, `WeaveDialog`, `WeaveMenu`, `WeaveTopBar`, `WeaveNavBar`,
+  `WeaveTabs`, `WeaveScaffold`, `WeaveScreens`
 
-**Registry.** `tokens/motion.json` lists every public motion with `name`, `kind`, `purpose`,
-`status` and `approvedOn`. Status is one of:
-- `named-in-spec`: named by the user in this spec, look not yet approved; public code allowed;
-- `proposed`: suggested, previewable in the catalog app only, never public API;
-- `approved`: the user approved it from its preview on the catalog Motion screen (date in `approvedOn`).
+### Tier 2 — `:components-extended` (Opt-in, fixed/rebuilt after Core is rock-solid)
+`WeaveCopyButton`, `WeaveSlider`, `WeaveStepper`, `WeaveDropdownField`, `WeaveDayPicker`,
+`WeaveSwatchPicker`, `WeaveDatePicker`, `WeaveTimePicker`, `WeaveComposer`, `WeaveOptionSheet`,
+`WeaveProgressRing`, `WeaveThinking`, `WeaveTooltip`, `WeaveDrawer`, `WeaveCanvas`, `WeaveAccordion`,
+`WeaveDisclosureRow`, `WeaveStatRow`, `WeaveMetaChip`, `WeaveThumbnailCard`, `WeaveCarousel`,
+`WeavePageDots`, `WeaveIconTile`, `WeaveOnboardingPage`, `WeaveSwipeActions`, `WeaveReorderableList`,
+`WeavePullToRefresh`.
 
-Only the user moves a motion to `approved`. A motion is added only in Weave. Publishing a release
-requires every motion that has code to be `approved`.
+### Tier 3 — `:components-data` (Opt-in, fixed/rebuilt after Tier 2)
+`WeaveInlineCode`, `WeaveLink`, `WeaveMarkdown`, `WeaveCodeBlock`, `WeaveLineChart`,
+`WeaveBarChart`, `WeaveStackedBar`, `WeaveSparkline`, `WeaveHeatmap`, `WeaveCalendarMonth`.
 
-**Custom drawn animation** in an app (Tide's wave, Northstar's star) is allowed in `Canvas`/`drawBehind`
-code, but its timing must come from `Weave.motion` specs (e.g. `rememberInfiniteTransition()
-.animateFloat(..., Weave.motion.ambientLoop())`).
+## Guardrails (`./gradlew weaveCheck`)
 
-### Growth rules (how the system extends without breaking)
+### App-Side Lint (Published with `:components`, non-suppressible)
+- Raw color literals / `Color.*` $\rightarrow$ `Weave.colors.*`
+- Direct Material 3 / foundation components replaced by Weave $\rightarrow$ `Weave*`
+- `MaterialTheme.*` reads $\rightarrow$ `Weave.*`
+- Hardcoded `fontSize` / `TextStyle(...)` $\rightarrow$ `Weave.type.*`
+- Off-scale dp literals in padding/spacing (warning) $\rightarrow$ `Weave.space.*`
+- Raw `tween`/`spring`/`keyframes`/`snap`/easings/ms literals $\rightarrow$ `Weave.motion.*`
+- Defaulted animation APIs without a `Weave.motion` spec $\rightarrow$ pass `Weave.motion.*`
+- Lazy list `items` without a stable `key` $\rightarrow$ add `key` (no forced scroll animation)
+- Bare `NavHost` without `inPlace` / bare window `Dialog` or `Popup` $\rightarrow$ `WeaveScreens` /
+  `WeaveDialog` / `WeaveSheet`
+- `@Suppress` / `lint.xml` / baseline overrides of Weave IDs $\rightarrow$ error (`weaveAppCheck`)
 
-- A **new token role** is added to the schema with a *derivation* (e.g. `successSubtle =
-  mix(success, background, 0.12)`). Themes that do not set it get the derived value; themes may override.
-  Required roles without derivations can only be added in a major version.
-- A **new component** gets a `<Name>Style` whose defaults are derived from tokens, so every theme
-  supports it immediately. A theme can override the style (`WeaveStyles`) for a different look
-  (e.g. tab bar: pill / underline / floating).
-- Variation ladder, lightest first: tokens → component style → slots → app-local component.
-- Semver. Public API is tracked by an ABI dump; any change to it is visible in review.
+*(Removed from v1: `WeaveInstantAppearance` and `WeaveInstantChange`—these caused mechanical
+over-animation and UI regressions.)*
 
-## Component inventory
-
-Built in waves (PLAN Phase 3). Sources: **A** = number of the 29 surveyed Compose apps in
-`~/workspace/apps` that use or hand-build it (2026-12-11 survey); **Q** = shown in the Quill reference
-screenshots, which also fix its behaviour (scroll, press, open/close). Every component follows the motion
-rule (nothing appears, disappears or changes instantly) and ships in every theme.
-
-| Group | Components | Behaviour that must be built in (from Q unless noted) |
-|---|---|---|
-| Base | `WeaveIcons` roles, `WeaveText`, `WeaveIcon`, `WeaveDivider`, `WeaveImage` (A4) | icons by role; image cross-fades in |
-| Actions | `WeaveButton` primary / secondary (outlined) / tonal / text / danger, full-width and loading (A28); `WeaveIconButton` circular 44dp on a control ground, and joined pairs (A14); `WeaveFab` (A6); `WeaveCopyButton` | press scale; disabled = muted fill; copy flips to "Copied ✓" and back |
-| Inputs | `WeaveTextField` single/multiline/mono, helper and error text (A9 + 17 hand-built); `WeaveSearchField` with clear (A3 + 20); `WeaveSwitch` incl. disabled-on (A15); `WeaveCheckbox` (A4); `WeaveRadioList` / choice rows with check and subtitle (A5); `WeaveChip` + scrolling filter row (A5 + 61); `WeaveSegmented` (A2 + 14); `WeaveSlider` (A14); `WeaveStepper` (A8); `WeaveDropdownField` value + chevron opening a menu or sheet; `WeaveDayPicker` (S M T W T F S); `WeaveSwatchPicker` (colour mode cards); `WeaveDatePicker` / `WeaveTimePicker` wrapping M3 (A8) | focus border blooms to `focusRing`; thumb slides with spring; segmented pill glides; search icon expands into a field |
-| Composer | `WeaveComposer`: pill field, leading add button, inline context chip, trailing mic and a primary circle that morphs voice → send → stop; grows with lines | morphs animate; nav bar hides while typing |
-| Lists & layout | `WeaveListRow` (leading icon, title, subtitle, trailing value / chevron / switch / badge / ring) (A: 235 Row fns); `WeaveGroup` (grouped card stack, 2dp gaps, outer corners only); `WeaveSectionHeader`; `WeaveFootnote` (text under a group); `WeaveCard` and `WeaveThumbnailCard` (preview, title, meta line) (A: 209 Card fns); `WeaveAccordion` (expandable card, rotating chevron); `WeaveDisclosureRow` ("Ran 4 commands ›"); `WeaveStatRow` (2–3 metric columns) (A: 71 Stat fns); `WeaveMetaChip` (date, author); `WeaveCanvas` (rounded-top panel inside the shell); `WeaveForEach`, swipe actions (A3 + 13), reorderable list (A9), pull to refresh (A4), grids with item motion (A6) | accordion height + chevron + progress fill animate together; rows press-scale |
-| Display | `WeaveBadge` neutral / accent / warning / solid ("Pro", "Beta", "Recommended", "3.5× usage") (A22); `WeaveAvatar` initials (A); `WeaveIconTile`; `WeaveInlineCode`; `WeaveLink`; `WeaveMarkdown` / prose block (A11); `WeaveCodeBlock`; `WeaveCarousel` + `WeavePageDots` (A4) | carousel snaps, neighbours shrink and dim; active dot widens |
-| Feedback | `WeaveProgressBar` with track (A9); `WeaveProgressRing` with a number inside (A10); `WeaveSpinner`; `WeaveSkeleton` shimmer (A4); `WeaveThinking` (pulsing dots + rotating verb); `WeaveEmptyState` (A28 Empty fns); `WeaveSnackbar` + undo (A7); `WeaveBanner` (A8); `WeaveTooltip` (A4) | skeleton cross-fades to content; verb swaps with a short vertical slide; bars fill from 0 |
-| Overlays | `WeaveSheet` with handle, header (close/back, title, optional action), drill-in sub-pages inside one sheet (A13 + 130 Sheet fns); `WeaveOptionSheet` (long single-choice list); `WeaveDialog` (title, body, optional checkbox, two pill buttons) (A13); `WeaveMenu` anchored popover with icon rows, dividers, subtitle rows, selected tint + check (A8) | sheet slides up over a scrim, drag to dismiss; sub-page slides sideways while the sheet stays; menus scale from the trigger's corner and back into it; dialog scales in |
-| Navigation | `WeaveTopBar` (circular back, title + subtitle, action cluster) with large title that collapses into the bar on scroll and an optional pinned search (A4); `WeaveNavBar` bottom nav with sliding active pill (A7); `WeaveDrawer` push drawer (~87% width, scrim); `WeaveScaffold` (tab, detail); `WeaveTabs` (A1 + 32 Tab fns); `WeaveVisible` | title fades/slides out as bar title fades in; pill slides between tabs; drawer pushes content |
-| Data viz | `WeaveLineChart` (multi-series, dashed grid, legend) (A14 + 23 Canvas); `WeaveBarChart`; `WeaveStackedBar` + legend rows; `WeaveSparkline` (A3); `WeaveHeatmap` (A4); `WeaveCalendarMonth` (A9) | series draw in; switching data set cross-fades |
-| Patterns | `WeaveOnboardingPage` (illustration, serif title, icon bullets, full-width CTA) (A8); theme switch circular reveal | reveal grows from the tapped control |
-
-## Guardrails (deterministic, enforced by `./gradlew weaveCheck`)
-
-### For apps (shipped with the library; apply automatically to any app depending on Weave)
-
-| Check | Severity | Message points to |
-|---|---|---|
-| Raw colour literal / `Color.Red` in app code | error | `Weave.colors.<role>` |
-| Direct Material 3 / foundation component that Weave replaces (`Button`, `Text`, `Card`, `TextField`, `Switch`, `Scaffold`, …) | error | the `Weave*` replacement |
-| `MaterialTheme.colorScheme` / `.typography` / `.shapes` | error | `Weave.colors/type/shapes` |
-| Hard-coded `fontSize`, `TextStyle(...)` | error | `Weave.type.<role>` |
-| dp literal not on the spacing scale in padding/spacing | warning | `Weave.space.*` |
-| Raw `tween`, `spring`, `keyframes`, `snap`, `repeatable`, `infiniteRepeatable`, `CubicBezierEasing`, or a millisecond literal in an animation call | error | the matching `Weave.motion.<spec>` |
-| `AnimatedVisibility`, `AnimatedContent`, `Crossfade`, `animate*AsState`, `animateContentSize`, `Modifier.animateItem()`, `Animatable.animateTo`, `Transition.animate*`, `InfiniteTransition.animate*` called without a `Weave.motion` spec/transition (Compose's hidden defaults) | error | the `Weave.motion` spec or transition to pass |
-| Colour, size, alpha, text or icon chosen by `if`/`when` and passed straight to UI or a modifier | error | `animate*AsState(…, Weave.motion.<spec>())` or `AnimatedContent` |
-| UI composable emitted by a loop (`for`, `forEach`, `repeat`, `map`) | error | `WeaveForEach(items, key) { }` or a lazy list with `animateWeaveItem` |
-| UI composable shown conditionally (`if`/`when` branch, `?.let`, early return) outside an `AnimatedVisibility`/`AnimatedContent`/`Crossfade` | error | wrap it: `AnimatedVisibility(…, enter = Weave.motion.expand(), exit = Weave.motion.collapse())` or `AnimatedContent(state, transitionSpec = { Weave.motion.fadeThrough() })` |
-| Lazy list `items`/`itemsIndexed` without `key`, or `item`/`items` content without `Modifier.animateWeaveItem` | error | add the key and the modifier |
-| `NavHost` without Weave enter/exit transitions; window `Dialog`/`Popup` | error | `Weave.motion.inPlace(…)` (or `WeaveScreens`); `WeaveDialog`/`WeaveSheet` |
-| `@Suppress`/`@SuppressLint` naming any Weave lint ID | error | fix the call instead; Weave rules cannot be suppressed |
-| Weave API used outside `<App>Theme { }` | runtime error with fix text | wrap in the theme |
-
-Every Weave lint issue is also declared non-suppressible (empty suppress-annotation list), so
-`//noinspection` comments do not switch it off either. `lint.xml` severity overrides and baselines
-are outside what a check can see; the `weave` skill and the app template forbid them, and the
-app-side `weaveAppCheck` task (from the Weave catalog plugin) fails if `lint.xml` or a baseline
-mentions a Weave ID.
-
-### For Weave itself
-
-- **Codegen + validator:** token JSON is validated against `TokenSpec`; missing roles, unknown keys
-  (with "did you mean"), contrast failures (text ≥ 4.5:1 on its grounds, `borderStrong`/controls ≥ 3:1,
-  `on*` on fills ≥ 4.5:1, status colours ≥ 3:1), `touchMin` ≥ 48dp, rows ≥ `touchMin`, and growing
-  durations fail the build, each with a `Fix:` line. Generated Kotlin lives in `build/`.
-- **Architecture tests (Konsist):** every public `@Composable` in `components`
-  - is named `Weave*`, has `modifier: Modifier = Modifier` as its first optional parameter, has KDoc;
-  - carries `@WeaveComponent(category, since)`;
-  - has a `@Preview`, a screenshot test and a catalog entry;
-  - contains no colour literal, no `MaterialTheme.*` read, no dp literal outside tokens;
-  - animates only through `Weave.motion` (no raw animation specs, no defaulted animation APIs).
-- **Motion registry test (Konsist):** every `@WeaveMotionApi(name)` declaration, and every public
-  motion API in foundation, has a registry entry with status `named-in-spec` or `approved`; every such
-  entry has code; `proposed` entries have no public code. The publish task fails while any motion with
-  code is not `approved`.
-  Every theme's token JSON sets every motion value.
-- **Screenshot tests (Roborazzi):** every component × every theme × light/dark × font scale 1.0/2.0.
-- **ABI check:** public API dump must match; changes are deliberate.
-- **Explicit API mode** in `foundation`, `components`, `themes`.
-- **Docs freshness:** `docs/components.md` and `docs/components.json` are generated from annotations +
-  KDoc; stale docs fail the check.
-- **Generators:** `./gradlew newComponent --name=X --category=Y` and `./gradlew newTheme --name=X`
-  create every required file from templates.
-
-## Documentation for models
-
-- `AGENTS.md` (also `CLAUDE.md` → same content): how to use and how to contribute, with the one command.
-- `docs/components.md` / `.json`: generated index: name, category, purpose, parameters, example.
-- `docs/recipes/`: complete reference screens (list, detail, form, settings, empty/loading/error,
-  tabs + sheets) that compile in the catalog app.
-- A `weave` skill in `~/.claude/skills` points any model to the above; the `new-android-app` template
-  is updated to start on Weave.
-
-## Distribution
-
-- Published to **GitHub Packages** (private Maven) from the `muthhukumar/weave-android` repo (the name `weave` was taken by an unrelated project) by CI on tag `v*`.
-- Apps pin a version via the Weave version catalog (`weave-catalog`, which is `gradle/libs.versions.toml`)
-  and apply the `com.muthukumar.weave.app` plugin (build-logic, published as `weave-gradle-plugin`).
-  CI in each app needs a `WEAVE_PACKAGES_TOKEN` secret (read:packages). Setup: `docs/using-weave.md`.
-- Local development: set `weave.local=true` in an app's `local.properties` to substitute the source via
-  `includeBuild("../weave")`, so library edits show up without publishing.
-
-## Migration
-
-Order: **Northstar → Tide**. Parcel is dropped for now (2026-12-11; its theme is in git history before this change); Atlas and Canvas (graqanvas) on need.
-Each migration: upgrade the app toolchain, add Weave, map its theme, replace its design module
-component by component, delete the duplicates, keep its domain components local, verify on the
-emulator with before/after screenshots.
-
-## Acceptance
-
-- `./gradlew weaveCheck` passes on CI.
-- Catalog app shows every component in the Northstar, Tide and Quill themes, light and dark, and its
-  Motion screen plays every motion in every theme (with reduce motion on and off).
-- Every motion with code in `tokens/motion.json` has status `approved` (set by the user).
-- Northstar and Tide build against a published Weave version with no local design-module
-  duplicates of Weave components, and look the same as before (or better, by intent).
-- A fresh model, given only `AGENTS.md`, can add a component with `newComponent` and pass `weaveCheck`.
+### Library-Side Checks (Konsist + Validator + ABI + Roborazzi)
+- **Layer 0 enforcement (Konsist):** Components in `:components*` may not call raw `.clickable()`,
+  `.border()`, or `.background()`—they must use `WeaveSurface` / `WeaveInteractive`.
+- Public composables follow `Weave*` naming, `modifier: Modifier = Modifier`, KDoc, `@WeaveComponent`,
+  preview, screenshot test, and catalog entry.
+- Token validator (WCAG + adjacent-surface light/dark checks).
+- Explicit API mode + `weaveAbiCheck` + `weaveDocs` freshness + Roborazzi snapshots.
