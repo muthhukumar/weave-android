@@ -1,14 +1,13 @@
 package com.muthukumar.weave.catalog
 
 import android.os.Bundle
+import android.widget.TextView
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.compose.foundation.text.BasicText
 
-/** Placeholder; Phase 4 builds the real component browser. */
+/** Placeholder; Phase 4 builds the real component browser (on Weave components, which pass Weave lint). */
 class CatalogActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { BasicText("Weave catalog") }
+        setContentView(TextView(this).apply { text = "Weave catalog" })
     }
 }

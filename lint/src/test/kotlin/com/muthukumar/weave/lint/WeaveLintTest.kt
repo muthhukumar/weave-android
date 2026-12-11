@@ -1,0 +1,207 @@
+package com.muthukumar.weave.lint
+
+import com.android.tools.lint.checks.infrastructure.LintDetectorTest.kotlin
+import com.android.tools.lint.checks.infrastructure.TestLintResult
+import com.android.tools.lint.checks.infrastructure.TestLintTask.lint
+import com.android.tools.lint.checks.infrastructure.TestMode
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class WeaveLintTest {
+    private fun check(source: String): TestLintResult = lint()
+        .files(*Stubs.all, kotlin(source).indented())
+        .issues(*WeaveIssueRegistry.ISSUES.toTypedArray())
+        .allowMissingSdk()
+        // Weave issues are non-suppressible by design, so lint's "can it be suppressed" mode does not apply.
+        .skipTestModes(TestMode.SUPPRESSIBLE)
+        .run()
+
+    private fun app(body: String) = """
+        package com.example.app
+        import androidx.compose.ui.graphics.Color
+        import androidx.compose.ui.unit.dp
+        import androidx.compose.ui.unit.sp
+        import androidx.compose.ui.Modifier
+        import androidx.compose.ui.text.TextStyle
+        import androidx.compose.foundation.layout.*
+        import androidx.compose.foundation.text.BasicText
+        import androidx.compose.foundation.lazy.LazyItemScope
+        import androidx.compose.material3.*
+        import androidx.compose.animation.*
+        import androidx.compose.animation.core.*
+        import com.muthukumar.weave.Weave
+
+        $body
+    """.trimIndent()
+
+    // region colour
+
+    @Test fun `raw colour calls and named colours are errors`() {
+        check(app("""
+            val a = Color(0xFF00FF00)
+            val b = Color(1, 2, 3)
+            val c = Color.Red
+        """)).expectErrorCount(3).expectContains("Weave.colors.<role>").expectContains("Color.Red")
+    }
+
+    @Test fun `transparent and unspecified are allowed`() {
+        check(app("""
+            val a = Color.Transparent
+            val b = Color.Unspecified
+        """)).expectClean()
+    }
+
+    // endregion
+    // region material
+
+    @Test fun `material components point to their Weave replacement`() {
+        check(app("""
+            fun screen() {
+                Text("hi")
+                Button(onClick = {}) {}
+                MaterialTheme {}
+                BasicText("x")
+            }
+        """))
+            .expectContains("Use WeaveText instead")
+            .expectContains("Use WeaveButton instead")
+            .expectContains("NorthstarTheme")
+            .expectErrorCount(4)
+    }
+
+    @Test fun `unmapped material component gets the generic message`() {
+        check(app("fun s() { RadioButton(true) }")).expectContains("./gradlew newComponent").expectErrorCount(1)
+    }
+
+    @Test fun `lowercase material helpers are not components`() {
+        check(app("val s = ButtonDefaults.shape()")).expectClean()
+    }
+
+    @Test fun `MaterialTheme reads are errors`() {
+        check(app("""
+            val a = MaterialTheme.colorScheme.primary
+            val b = MaterialTheme.typography
+        """)).expectContains("Weave.colors.<role>").expectContains("Weave.type.<role>").expectErrorCount(2)
+    }
+
+    // endregion
+    // region type and spacing
+
+    @Test fun `TextStyle and fontSize are errors`() {
+        check(app("""
+            val a = TextStyle()
+            fun s(style: TextStyle) = style.copy(lineHeight = 20.sp)
+        """)).expectContains("Weave.type.<role>").expectContains("lineHeight =").expectErrorCount(2)
+    }
+
+    @Test fun `off-scale padding is a warning naming the nearest step`() {
+        check(app("""
+            val a = Modifier.padding(10.dp)
+            val b = Modifier.padding(horizontal = 13.dp)
+            fun s() { Spacer(Modifier.height(6.dp)) }
+            val c = Arrangement.spacedBy(18.dp)
+        """))
+            .expectWarningCount(4)
+            .expectContains("nearest step Weave.space.space2 (8dp)")
+            .expectContains("Weave.space.space3 (12dp)")
+    }
+
+    @Test fun `on-scale and non-spacing dp are fine`() {
+        check(app("""
+            val a = Modifier.padding(16.dp)
+            val b = Modifier.size(48.dp)
+            val c = Modifier.padding(Weave.space.rowGap)
+            fun s() { Box(Modifier.height(10.dp)) }
+        """)).expectClean()
+    }
+
+    // endregion
+    // region motion
+
+    @Test fun `raw specs, easings and millis literals are errors`() {
+        check(app("""
+            val a = tween<Float>(300)
+            val b = spring<Float>()
+            val c = infiniteRepeatable(Weave.motion.snappy<Float>())
+            val d = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+            val e = FastOutSlowInEasing
+            val f = StartOffset(120)
+        """))
+            .expectErrorCount(6)
+            .expectContains("Weave.motion.enter()")
+            .expectContains("Weave.motion.snappy()")
+            .expectContains("ambientLoop")
+            .expectContains("offsetMillis = 120 is a millisecond literal")
+    }
+
+    @Test fun `animation APIs without a spec are errors`() {
+        check(app("""
+            fun s(t: Transition<Boolean>, anim: Animatable) {
+                AnimatedVisibility(true) {}
+                AnimatedContent(1) {}
+                Crossfade(1) {}
+                animateFloatAsState(1f)
+                Modifier.animateContentSize()
+                t.animateFloat { 1f }
+            }
+            suspend fun m(anim: Animatable) { anim.animateTo(1f) }
+            fun LazyItemScope.row() = Modifier.animateItem()
+        """))
+            .expectErrorCount(8)
+            .expectContains("enter = Weave.motion.expand(), exit = Weave.motion.collapse()")
+            .expectContains("transitionSpec = { Weave.motion.fadeThrough() }")
+            .expectContains("animateWeaveItem")
+    }
+
+    @Test fun `animation APIs with Weave specs are clean`() {
+        check(app("""
+            fun s(t: Transition<Boolean>) {
+                AnimatedVisibility(true, enter = Weave.motion.expand(), exit = Weave.motion.collapse()) {}
+                AnimatedContent(1, transitionSpec = { Weave.motion.fadeThrough() }) {}
+                Crossfade(1, animationSpec = Weave.motion.snappy()) {}
+                animateFloatAsState(1f, Weave.motion.snappy())
+                Modifier.animateContentSize(Weave.motion.gentle())
+                t.animateFloat(transitionSpec = { Weave.motion.snappy() }) { 1f }
+            }
+            suspend fun m(anim: Animatable) { anim.animateTo(1f, Weave.motion.gentle()) }
+        """)).expectClean()
+    }
+
+    // endregion
+    // region suppression
+
+    @Test fun `suppressing a Weave issue is itself an error and does not hide the issue`() {
+        check(app("""
+            @Suppress("WeaveRawColor")
+            val a = Color.Red
+        """))
+            .expectContains("WeaveSuppressedCheck")
+            .expectContains("WeaveRawColor")
+            // Lint itself adds a third: "Issue WeaveRawColor is not allowed to be suppressed".
+            .expectContains("is not allowed to be suppressed")
+            .expectErrorCount(3)
+    }
+
+    @Test fun `noinspection comments do not hide a Weave issue`() {
+        check(app("""
+            //noinspection WeaveRawColor
+            val a = Color.Red
+        """)).expectContains("[WeaveRawColor]").expectContains("is not allowed to be suppressed").expectErrorCount(2)
+    }
+
+    @Test fun `other suppressions are fine`() {
+        check(app("""
+            @Suppress("UNUSED_VARIABLE")
+            val a = 1
+        """)).expectClean()
+    }
+
+    // endregion
+
+    @Test fun `every issue is non-suppressible and has a Weave id`() {
+        for (issue in WeaveIssueRegistry.ISSUES) {
+            assertTrue(issue.id, issue.id.startsWith("Weave"))
+            assertTrue(issue.id, issue.suppressNames?.isEmpty() == true)
+        }
+    }
+}
