@@ -60,6 +60,10 @@ public data class WeaveMotionTokens(
     val pressScale: Float,
 )
 
+/** Size a screen settles from when it opens (just under full) and when back reveals it (just over). */
+private const val IN_PLACE_SCALE_IN = 0.97f
+private const val IN_PLACE_SCALE_BACK = 1.03f
+
 /** Axis for [WeaveMotion.sharedAxis]. */
 public enum class WeaveAxis { X, Y, Z }
 
@@ -94,13 +98,9 @@ public class WeaveMotion internal constructor(
 ) {
     // region specs
 
-    /** Things arriving: decelerates into place. */
+    /** Things arriving: decelerates into place. Also what leaves and reverts use: there is no separate exit spec. */
     @WeaveMotionApi("enter")
     public fun <T> enter(): FiniteAnimationSpec<T> = if (reduced) snap() else tween(t.baseMs, easing = t.enterEasing)
-
-    /** Things leaving: accelerates away, shorter than enter. */
-    @WeaveMotionApi("exit")
-    public fun <T> exit(): FiniteAnimationSpec<T> = if (reduced) snap() else tween(t.fastMs, easing = t.exitEasing)
 
     /** Small state changes: toggles, checks, selection, press. */
     @WeaveMotionApi("snappy")
@@ -139,10 +139,10 @@ public class WeaveMotion internal constructor(
     public fun <T> ambientLoop(): InfiniteRepeatableSpec<T> =
         if (reduced) still() else infiniteRepeatable(tween(t.deliberateMs * 8, easing = t.standardEasing), RepeatMode.Reverse)
 
-    /** Attention loop: loading glyphs, thinking dots. There and back. */
+    /** Attention loop: a slow, even breath there and back (loading glyphs, a live dot). */
     @WeaveMotionApi("pulse")
     public fun <T> pulse(): InfiniteRepeatableSpec<T> =
-        if (reduced) still() else infiniteRepeatable(tween(t.deliberateMs * 2, easing = t.standardEasing), RepeatMode.Reverse)
+        if (reduced) still() else infiniteRepeatable(tween(t.deliberateMs * 4, easing = t.standardEasing), RepeatMode.Reverse)
 
     /** Steady rotation, 0 → 1 turn, for spinners and indeterminate rings. */
     @WeaveMotionApi("spin")
@@ -159,6 +159,7 @@ public class WeaveMotion internal constructor(
 
     private fun quickFadeIn(): EnterTransition = fadeIn(tween(t.instantMs))
     private fun quickFadeOut(): ExitTransition = fadeOut(tween(t.instantMs))
+    private fun <T> enterTween(ms: Int, delay: Int = 0): FiniteAnimationSpec<T> = tween(ms, delayMillis = delay, easing = t.enterEasing)
     private fun sizeTransform(): SizeTransform = SizeTransform(clip = false) { _, _ -> gentle() }
 
     /** Enter + exit with Weave's size transform (never Compose's default spring). */
@@ -176,8 +177,8 @@ public class WeaveMotion internal constructor(
         } else {
             val out = t.baseMs * 3 / 10
             transform(
-                fadeIn(tween(t.baseMs - out, delayMillis = out, easing = t.enterEasing)),
-                fadeOut(tween(out, easing = t.exitEasing)),
+                fadeIn(enterTween(t.baseMs - out, delay = out)),
+                fadeOut(tween(out, easing = t.enterEasing)),
             )
         }
 
@@ -186,10 +187,31 @@ public class WeaveMotion internal constructor(
     public fun expand(): EnterTransition =
         if (reduced) quickFadeIn() else expandVertically(gentle<IntSize>()) + fadeIn(enter())
 
-    /** Hiding a section: shrinks and fades out. For `AnimatedVisibility(exit = …)`. */
+    /** Hiding a section: shrinks and fades away together on the gentle spring. For `AnimatedVisibility(exit = …)`. */
     @WeaveMotionApi("collapse")
     public fun collapse(): ExitTransition =
-        if (reduced) quickFadeOut() else shrinkVertically(gentle<IntSize>()) + fadeOut(exit())
+        if (reduced) quickFadeOut() else shrinkVertically(gentle<IntSize>()) + fadeOut(gentle())
+
+    /**
+     * Opening or leaving a screen without moving it across the display: the old screen drops away in a
+     * blink and the new one fades in where it is, settling from a very slightly different size (opening:
+     * a little smaller; `forward = false`: a little larger, so back is the counterpart, not a rewind).
+     * The old screen clears fast enough that the two never show together as a double exposure, and a
+     * ground of the screens' own colour stays behind them (see `WeaveScreens`), so no other background
+     * flashes. Nothing slides or changes size. Use through `WeaveScreens`, or in
+     * `AnimatedContent(transitionSpec = { Weave.motion.inPlace(forward) })`.
+     */
+    @WeaveMotionApi("inPlace")
+    public fun inPlace(forward: Boolean): ContentTransform {
+        if (reduced) return ContentTransform(quickFadeIn(), quickFadeOut(), 0f, sizeTransform = null)
+        val from = if (forward) IN_PLACE_SCALE_IN else IN_PLACE_SCALE_BACK
+        return ContentTransform(
+            fadeIn(tween(t.baseMs, easing = t.standardEasing)) + scaleIn(gentle(), initialScale = from),
+            fadeOut(tween(t.instantMs, easing = t.enterEasing)),
+            targetContentZIndex = 0f,
+            sizeTransform = null,
+        )
+    }
 
     /**
      * Moving between related screens: X for siblings (forward = next), Y for stacked steps, Z for
@@ -199,8 +221,8 @@ public class WeaveMotion internal constructor(
     public fun sharedAxis(axis: WeaveAxis, forward: Boolean = true): ContentTransform {
         if (reduced) return transform(quickFadeIn(), quickFadeOut())
         val dir = if (forward) 1 else -1
-        val enterFade = fadeIn(tween(t.baseMs, delayMillis = t.baseMs / 4, easing = t.enterEasing))
-        val exitFade = fadeOut(tween(t.baseMs / 3, easing = t.exitEasing))
+        val enterFade = fadeIn(enterTween(t.baseMs, delay = t.baseMs / 4))
+        val exitFade = fadeOut(tween(t.baseMs / 3, easing = t.enterEasing))
         return when (axis) {
             WeaveAxis.X -> transform(
                 slideInHorizontally(tween(t.slowMs, easing = t.standardEasing)) { dir * it / 8 } + enterFade,
@@ -223,7 +245,7 @@ public class WeaveMotion internal constructor(
         if (reduced) {
             WeaveListItemMotion(fadeIn = tween(t.instantMs), placement = null, fadeOut = tween(t.instantMs))
         } else {
-            WeaveListItemMotion(fadeIn = enter(), placement = gentle(), fadeOut = exit())
+            WeaveListItemMotion(fadeIn = enter(), placement = gentle(), fadeOut = gentle())
         }
 
     /** A bottom sheet or dialog sliding up over a fading scrim. */
@@ -233,24 +255,31 @@ public class WeaveMotion internal constructor(
             WeaveSheetMotion(quickFadeIn(), quickFadeOut(), quickFadeIn(), quickFadeOut())
         } else {
             WeaveSheetMotion(
-                enter = slideInVertically(tween(t.slowMs, easing = t.enterEasing)) { it },
-                exit = slideOutVertically(tween(t.baseMs, easing = t.exitEasing)) { it },
-                scrimEnter = fadeIn(tween(t.slowMs, easing = t.standardEasing)),
-                scrimExit = fadeOut(tween(t.baseMs, easing = t.exitEasing)),
+                enter = slideInVertically(enterTween(t.slowMs)) { it },
+                exit = slideOutVertically(enterTween(t.slowMs)) { it },
+                scrimEnter = fadeIn(enterTween(t.slowMs)),
+                scrimExit = fadeOut(enterTween(t.slowMs)),
             )
         }
 
     /**
-     * Digits rolling when a number changes: up when it grew, down when it shrank.
-     * For `AnimatedContent(targetState = n, transitionSpec = { Weave.motion.numberRoll(targetState > initialState) })`.
+     * One digit rolling when a number changes: the old digit moves out (up when the number grew, down when
+     * it shrank) as the new one moves in from the other side, clipped to the digit's box. [place] is the
+     * digit's position from the right (0 = units): higher places start a beat later, so digits roll one
+     * after another. For `AnimatedContent(digit, transitionSpec = { Weave.motion.numberRoll(up, place) })`;
+     * `WeaveNumber` does this per digit.
      */
     @WeaveMotionApi("numberRoll")
-    public fun numberRoll(increasing: Boolean): ContentTransform {
-        if (reduced) return transform(quickFadeIn(), quickFadeOut())
+    public fun numberRoll(increasing: Boolean, place: Int = 0): ContentTransform {
+        if (reduced) return ContentTransform(quickFadeIn(), quickFadeOut(), 0f, SizeTransform(clip = true))
         val d = if (increasing) 1 else -1
-        return transform(
-            slideInVertically(tween(t.baseMs, easing = t.enterEasing)) { d * it } + fadeIn(tween(t.baseMs, easing = t.enterEasing)),
-            slideOutVertically(tween(t.baseMs, easing = t.exitEasing)) { -d * it } + fadeOut(tween(t.fastMs, easing = t.exitEasing)),
+        val delay = place.coerceIn(0, 6) * t.fastMs / 3
+        val roll = tween<IntOffset>(t.slowMs, delayMillis = delay, easing = t.standardEasing)
+        return ContentTransform(
+            slideInVertically(roll) { d * it } + fadeIn(tween(t.slowMs, delayMillis = delay, easing = t.standardEasing)),
+            slideOutVertically(roll) { -d * it } + fadeOut(tween(t.slowMs, delayMillis = delay, easing = t.standardEasing)),
+            0f,
+            SizeTransform(clip = true) { _, _ -> snap() },
         )
     }
 

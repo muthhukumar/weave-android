@@ -86,9 +86,9 @@ class MotionDetector : Detector(), SourceCodeScanner {
                     DEFAULT_ISSUE, node, context.getLocation(node),
                     "`NavHost(…)` without ${missing.joinToString(" and ") { "`$it`" }} uses Compose Navigation's default fade. " +
                         "Read `val motion = Weave.motion` first, then pass " +
-                        "`enterTransition = { motion.sharedAxis(WeaveAxis.X).targetContentEnter }`, " +
-                        "`exitTransition = { motion.sharedAxis(WeaveAxis.X).initialContentExit }`, and the pop transitions " +
-                        "with `forward = false`.",
+                        "`enterTransition = { motion.inPlace(forward = true).targetContentEnter }`, " +
+                        "`exitTransition = { motion.inPlace(forward = true).initialContentExit }`, and the pop transitions " +
+                        "with `forward = false`. Or navigate with `WeaveScreens`, which does this.",
                 )
             }
             return
@@ -130,7 +130,7 @@ class MotionDetector : Detector(), SourceCodeScanner {
             "Weave.motion.spin())`, or `pulse()`, `shimmer()`, `ambientLoop()`."
 
         private val RAW_SPECS = mapOf(
-            "tween" to "Use `Weave.motion.enter()` (arriving), `exit()` (leaving) or `color()` (cross-fades).",
+            "tween" to "Use `Weave.motion.enter()` (arriving and leaving), `gentle()` (layout) or `color()` (cross-fades).",
             "spring" to "Use `Weave.motion.snappy()` (small state changes), `gentle()` (layout), `bouncy()` or `drag()` (following a finger).",
             "snap" to "Reduce motion is handled by Weave; use any `Weave.motion` spec and it snaps when it should.",
             "keyframes" to "Custom choreography is not allowed in apps. Add the motion to Weave as `proposed` in tokens/motion.json.",

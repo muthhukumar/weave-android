@@ -59,4 +59,10 @@ public data class WeaveSize(
 public enum class WeaveElevation { Borders, Shadows, Flat }
 
 @Immutable
-public data class WeaveStyle(val elevation: WeaveElevation)
+public data class WeaveStyle(
+    val elevation: WeaveElevation,
+    /** Section headers in capitals (true) or as written (false). */
+    val uppercaseHeaders: Boolean = true,
+    /** The nav bar shows a label under each icon (true) or icons only (false). */
+    val navLabels: Boolean = true,
+)

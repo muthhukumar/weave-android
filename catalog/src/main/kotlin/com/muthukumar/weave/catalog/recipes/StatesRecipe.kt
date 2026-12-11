@@ -48,7 +48,7 @@ internal fun StatesRecipe(onBack: () -> Unit) {
         }
     }
     WeaveScaffold(topBar = { WeaveTopBar("Inbox", onBack = onBack) }) {
-        Column(Modifier.fillMaxSize().padding(Weave.space.space4), verticalArrangement = Arrangement.spacedBy(Weave.space.space4)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4), verticalArrangement = Arrangement.spacedBy(Weave.space.space4)) {
             WeaveSegmented(LoadState.entries.map { it.name }, state.ordinal, { state = LoadState.entries[it] })
             AnimatedContent(state, Modifier.fillMaxWidth(), transitionSpec = { motion.fadeThrough() }, label = "recipe-states") { shown ->
                 when (shown) {

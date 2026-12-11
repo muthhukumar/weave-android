@@ -1,5 +1,6 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
@@ -335,7 +336,15 @@ public fun WeaveCalendarMonth(
                 EqualWidthRow(Modifier.fillMaxWidth()) {
                     WeaveForEach(week.withIndex().toList(), key = { it.index }) { (_, day) ->
                         val isSelected = day != null && day == selected
-                        val ground by snappyColor(if (isSelected) c.accent else Color.Transparent, "weave-calendar-day")
+                        val ground by selectionColor(isSelected, if (isSelected) c.accent else Color.Transparent, "weave-calendar-day")
+                        val inkTarget = when {
+                            day == null -> Color.Transparent
+                            isSelected -> c.onAccent
+                            day == today -> c.accentText
+                            else -> c.text
+                        }
+                        // The label's colour moves with the circle, so a newly picked day never flashes.
+                        val ink by selectionColor(isSelected, inkTarget, "weave-calendar-ink")
                         val dot by snappyColor(if (day in marked) c.accent else Color.Transparent, "weave-calendar-dot")
                         Column(
                             Modifier.heightIn(min = Weave.size.touchMin).padding(Weave.space.space05),
@@ -343,18 +352,16 @@ public fun WeaveCalendarMonth(
                         ) {
                             Box(
                                 Modifier
-                                    .size(Weave.space.space8)
-                                    .clip(Weave.shapes.pill)
-                                    .background(ground)
-                                    .then(if (day != null) Modifier.weaveTap({ onSelect(day) }) else Modifier),
+                                    .size(Weave.space.space10)
+                                    .then(
+                                        if (day != null) {
+                                            Modifier.weaveSelect(isSelected, { onSelect(day) }, Weave.shapes.pill, ink = Color.Transparent, ground = ground, role = Role.RadioButton)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                val ink = when {
-                                    day == null -> Color.Transparent
-                                    isSelected -> c.onAccent
-                                    day == today -> c.accentText
-                                    else -> c.text
-                                }
                                 WeaveText(day?.dayOfMonth?.toString().orEmpty(), style = Weave.type.callout, color = ink)
                             }
                             Box(Modifier.padding(top = Weave.space.space05).size(Weave.space.space1).clip(Weave.shapes.pill).background(dot))

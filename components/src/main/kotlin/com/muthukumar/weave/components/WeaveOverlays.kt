@@ -1,5 +1,13 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -154,7 +162,7 @@ public fun WeaveSheet(
                         .heightIn(max = maxSheet)
                         .offset { IntOffset(0, drag.value.roundToInt()) }
                         .clip(Weave.shapes.sheet)
-                        .background(Weave.colors.surfaceOverlay)
+                        .background(Weave.colors.surfaceRaised)
                         .draggable(
                             rememberDraggableState { delta -> scope.launch { drag.snapTo((drag.value + delta).coerceAtLeast(0f)) } },
                             Orientation.Vertical,
@@ -171,14 +179,12 @@ public fun WeaveSheet(
                         .imePadding(),
                 ) {
                     Box(Modifier.fillMaxWidth().padding(top = Weave.space.space2), contentAlignment = Alignment.Center) {
-                        Box(Modifier.size(Weave.space.space8, Weave.space.space1).clip(Weave.shapes.pill).background(Weave.colors.borderStrong))
+                        Box(Modifier.size(Weave.space.space8, Weave.space.space1).clip(Weave.shapes.pill).background(Weave.colors.border))
                     }
                     WeaveVisible(title) { text ->
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = Weave.space.space2),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            AnimatedContent(onBack, transitionSpec = { motion.fadeThrough() }, label = "weave-sheet-lead") { back ->
+                        // Close or back at the start, the title centred, the action at the end.
+                        Box(Modifier.fillMaxWidth().padding(horizontal = Weave.space.space2), contentAlignment = Alignment.Center) {
+                            AnimatedContent(onBack, Modifier.align(Alignment.CenterStart), transitionSpec = { motion.fadeThrough() }, label = "weave-sheet-lead") { back ->
                                 WeaveIconButton(
                                     if (back != null) Weave.icons.back else Weave.icons.close,
                                     if (back != null) "Back" else "Close",
@@ -186,8 +192,14 @@ public fun WeaveSheet(
                                     ground = false,
                                 )
                             }
-                            WeaveText(text, Modifier.weight(1f).padding(horizontal = Weave.space.space1), style = Weave.type.title, maxLines = 1)
-                            OptionalSlot(action)
+                            WeaveText(
+                                text,
+                                Modifier.padding(horizontal = Weave.size.touchMin + Weave.space.space1),
+                                style = Weave.type.titleSmall,
+                                maxLines = 1,
+                                textAlign = TextAlign.Center,
+                            )
+                            OptionalSlot(action, Modifier.align(Alignment.CenterEnd))
                         }
                     }
                     Column(Modifier.padding(Weave.space.sheetInset), verticalArrangement = Arrangement.spacedBy(Weave.space.space2), content = content)
@@ -260,10 +272,11 @@ public fun <T : Any> WeaveOptionSheet(
         LazyColumn {
             items(options, key = { it }) { option ->
                 val isSelected = option == selected
+                val check by selectionColor(isSelected, if (isSelected) c.accent else Color.Transparent, "weave-option-check")
                 WeaveListRow(
                     label(option),
                     Modifier.animateWeaveItem(this, motion),
-                    trailing = { WeaveIcon(Weave.icons.check, null, tint = if (isSelected) c.accent else Color.Transparent) },
+                    trailing = { WeaveIcon(Weave.icons.check, null, tint = check) },
                     onClick = { onSelect(option) },
                 )
             }
@@ -279,7 +292,8 @@ private fun WeaveOptionSheetPreview() {
 
 /**
  * A centred dialog over a scrim: title, body text or custom content, an optional "don't ask again"
- * checkbox, and two pill buttons. It rises in with the sheet motion.
+ * checkbox, and two equal buttons (dismiss outlined, confirm filled). It rises in with the sheet motion
+ * and leaves the way it came.
  *
  * @param visible whether it shows.
  * @param onDismiss called on scrim tap, back, or the dismiss button.
@@ -324,14 +338,15 @@ public fun WeaveDialog(
                     .padding(Weave.space.space5),
                 verticalArrangement = Arrangement.spacedBy(Weave.space.space3),
             ) {
-                WeaveText(title, style = Weave.type.title)
-                WeaveVisible(text) { WeaveText(it, color = Weave.colors.textSecondary) }
+                WeaveText(title, style = Weave.type.titleSmall)
+                WeaveVisible(text) { WeaveText(it, style = Weave.type.callout, color = Weave.colors.textSecondary) }
                 OptionalSlot(content)
                 WeaveVisible(checkboxLabel) { WeaveCheckbox(checked, onCheckedChange, label = it) }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Weave.space.space2, Alignment.End)) {
-                    WeaveVisible(dismissText) { WeaveButton(it, onDismiss, kind = WeaveButtonKind.Secondary) }
-                    WeaveVisible(confirmText) {
-                        WeaveButton(it, onConfirm, kind = if (danger) WeaveButtonKind.Danger else WeaveButtonKind.Primary)
+                // Two equal buttons side by side: dismiss outlined, confirm filled.
+                Row(Modifier.fillMaxWidth().padding(top = Weave.space.space2), horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
+                    WeaveVisible(dismissText, Modifier.weight(1f)) { WeaveButton(it, onDismiss, kind = WeaveButtonKind.Secondary, fullWidth = true) }
+                    WeaveVisible(confirmText, Modifier.weight(1f)) {
+                        WeaveButton(it, onConfirm, kind = if (danger) WeaveButtonKind.Danger else WeaveButtonKind.Primary, fullWidth = true)
                     }
                 }
             }
@@ -345,18 +360,30 @@ private fun WeaveDialogPreview() {
     WeavePreview { WeaveDialog(true, {}, "Delete project?", text = "Its 12 tasks go too.", confirmText = "Delete", danger = true) }
 }
 
-/** Below the anchor, end-aligned when there is no room to the right; above it when there is no room below. */
-private object MenuPosition : PopupPositionProvider {
+/**
+ * Below the anchor, end-aligned when there is no room to the right; above it when there is no room below.
+ * Records which corner of the menu touches the anchor, so the menu grows out of (and back into) it.
+ */
+private class MenuPosition : PopupPositionProvider {
+    var origin by mutableStateOf(TransformOrigin(0f, 0f))
+
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
-        val x = if (anchorBounds.left + popupContentSize.width <= windowSize.width) anchorBounds.left else (anchorBounds.right - popupContentSize.width).coerceAtLeast(0)
-        val y = if (anchorBounds.bottom + popupContentSize.height <= windowSize.height) anchorBounds.bottom else (anchorBounds.top - popupContentSize.height).coerceAtLeast(0)
+        val fitsRight = anchorBounds.left + popupContentSize.width <= windowSize.width
+        val fitsBelow = anchorBounds.bottom + popupContentSize.height <= windowSize.height
+        val x = if (fitsRight) anchorBounds.left else (anchorBounds.right - popupContentSize.width).coerceAtLeast(0)
+        val y = if (fitsBelow) anchorBounds.bottom else (anchorBounds.top - popupContentSize.height).coerceAtLeast(0)
+        val o = TransformOrigin(if (fitsRight) 0f else 1f, if (fitsBelow) 0f else 1f)
+        if (o != origin) origin = o
         return IntOffset(x, y)
     }
 }
 
+/** The menu's scale at the start of its enter and the end of its exit (the menuOriginScale preview). */
+private const val MENU_START_SCALE = 0.8f
+
 /**
  * A popover menu anchored to the element it sits next to: put it in the same `Box` as its trigger. It
- * expands in and collapses out (faster). Fill it with [WeaveMenuItem]s and [WeaveDivider]s.
+ * grows out of the corner next to its trigger and shrinks back into it when it closes. Fill it with [WeaveMenuItem]s and [WeaveDivider]s.
  *
  * @param expanded whether it shows.
  * @param onDismiss called on outside tap or back.
@@ -371,18 +398,24 @@ public fun WeaveMenu(expanded: Boolean, onDismiss: () -> Unit, modifier: Modifie
     val motion = Weave.motion
     val shape = Weave.shapes.container
     val shadows = Weave.style.elevation == WeaveElevation.Shadows
+    val position = remember { MenuPosition() }
     if (state.currentState || state.targetState) {
-        Popup(popupPositionProvider = MenuPosition, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
-            AnimatedVisibility(state, enter = motion.expand(), exit = motion.collapse(), label = "weave-menu") {
+        Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
+            // Grows out of the corner touching its trigger and shrinks back into it: never clipped while it moves.
+            val origin = position.origin
+            AnimatedVisibility(
+                state,
+                enter = scaleIn(motion.enter(), MENU_START_SCALE, origin) + fadeIn(motion.enter()),
+                exit = scaleOut(motion.enter(), MENU_START_SCALE, origin) + fadeOut(motion.enter()),
+                label = "weave-menu",
+            ) {
                 Column(
                     modifier
                         .padding(Weave.space.space1)
                         .widthIn(min = Weave.space.space18 * 2 + Weave.space.space14)
                         .then(if (shadows) Modifier.shadow(Weave.space.space2, shape) else Modifier)
-                        .clip(shape)
-                        .background(Weave.colors.surfaceOverlay)
-                        .border(Dp.Hairline, Weave.colors.border, shape)
-                        .padding(vertical = Weave.space.space1),
+                        .weaveGround(shape, Weave.colors.surfaceOverlay, Weave.colors.border)
+                        .padding(Weave.space.space1),
                     content = content,
                 )
             }
@@ -421,13 +454,14 @@ public fun WeaveMenuItem(
 ) {
     val c = Weave.colors
     val ink = if (danger) c.danger else c.text
-    val ground by snappyColor(if (selected) c.accentSubtle else Color.Transparent, "weave-menu-item")
+    val ground by selectionColor(selected, if (selected) c.accentSubtle else Color.Transparent, "weave-menu-item")
+    val check by selectionColor(selected, if (selected) c.accent else Color.Transparent, "weave-menu-check")
+    // Inset, rounded rows: the selected tint and the ripple sit inside the menu's padding, never on its edge.
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = Weave.size.touchMin)
-            .background(ground)
-            .weaveTap(onClick)
+            .weaveTap(onClick, Weave.shapes.control, ink = ink, ground = ground, press = false)
             .padding(horizontal = Weave.space.space3),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Weave.space.space3),
@@ -437,7 +471,7 @@ public fun WeaveMenuItem(
             WeaveText(text, color = ink, maxLines = 1)
             WeaveVisible(subtitle) { WeaveText(it, style = Weave.type.caption, color = c.textSecondary, maxLines = 1) }
         }
-        WeaveIcon(Weave.icons.check, contentDescription = null, tint = if (selected) c.accent else Color.Transparent, size = Weave.size.iconSm)
+        WeaveIcon(Weave.icons.check, contentDescription = null, tint = check, size = Weave.size.iconSm)
     }
 }
 

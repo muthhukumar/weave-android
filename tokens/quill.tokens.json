@@ -1,5 +1,5 @@
 {
-  "$comment": "Quill: warm editorial dark. Sampled from the reference screenshots (2026-12-11): warm near-black shell, tonal steps instead of shadows (shell → canvas → card), white primary CTAs, blue for interactive state, terracotta for focus and the brand mark, serif for display and reading text. Substituted where the screenshots show nothing: light-mode primary (black, the inversion of dark), light status colours, palette slots 5–8, numeral style, motion values (stills cannot show timing; tuned fast and damped, 75–380 ms).",
+  "$comment": "Quill: warm editorial dark, matching the reference screenshots (~/Desktop/screenshots; sampled 2026-12-11): near-black shell #0B0B0A, sheets and the canvas panel #151514, cards, rows and menus #20201E, round controls #2F2F2D, tonal steps instead of shadows, white primary CTAs, blue for interactive state, terracotta for focus and the brand mark, serif for display and reading text. One family (harmonised 2026-12-11, OKLCH): every neutral shares hue 107 (warm, chroma under 0.015) and no role is a pure grey; blue roles share hue 255 (accent, accentSubtle, accentText, info, code ground); brand, focus ring and palette slot 2 are the same terracotta (hue 39); status colours sit at one lightness and chroma step per mode instead of screenshot-sampled outliers (success is a calmer green than the screenshots' diff green, warningSubtle a tint like the other status grounds, not the screenshots' saturated brown chip); palette slots are distinct hues (blue, terracotta, emerald, amber, violet, teal, rose, warm grey) at similar chroma. Light mode: surfaceRaised is a step below the page (wells, tracks, chips and search fields show on the page and on white cards). Substituted where the screenshots show nothing: light-mode primary (black, the inversion of dark), light status colours, palette slots 4–8, numeral style, motion values (stills cannot show timing; tuned fast and damped, 75–380 ms).",
   "name": "quill",
   "displayName": "Quill",
   "modes": {"dark": {"dark": true}, "light": {"dark": false}},
@@ -11,40 +11,47 @@
   },
   "color": {
     "background": {"dark": "#0B0B0A", "light": "#F0EFEB"},
-    "surface": {"dark": "#151514", "light": "#FFFFFF"},
-    "surfaceRaised": {"dark": "#20201E", "light": "#FFFFFF"},
-    "surfaceOverlay": {"dark": "#20201E", "light": "#FFFFFF"},
+    "surface": {"dark": "#20201E", "light": "#FFFFFF"},
+    "surfaceRaised": {"dark": "#151514", "light": "#E9E8E3"},
+    "surfaceOverlay": {"dark": "#262624", "light": "#FFFFFF"},
     "scrim": {"dark": {"hex": "#000000", "alpha": 0.5}, "light": {"hex": "#000000", "alpha": 0.32}},
     "divider": {"dark": "#2A2A27", "light": "#E4E3DE"},
     "border": {"dark": "#3B3B36", "light": "#D9D8D2"},
-    "borderStrong": {"dark": "#85847E", "light": "#807F79"},
+    "borderStrong": {"dark": "#63625C", "light": "#807F79"},
     "text": {"dark": "#F6F6F4", "light": "#0B0B0A"},
     "textSecondary": {"dark": "#C2C1B7", "light": "#4E4D48"},
-    "textTertiary": {"dark": "#98938C", "light": "#6E6D67"},
+    "textTertiary": {"dark": "#95948C", "light": "#66655F"},
     "textDisabled": {"dark": "#6B6A65", "light": "#B2B1AB"},
-    "accent": {"dark": "#2775CE", "light": "#2D72D0"},
-    "accentSubtle": {"dark": "#1F2B33", "light": "#E3EDFA"},
+    "accent": {"dark": "#2775D0", "light": "#2D72D0"},
+    "accentSubtle": {"dark": "#202A36", "light": "#E3EDFA"},
     "onAccent": {"dark": "#FFFFFF", "light": "#FFFFFF"},
     "accentText": {"dark": "#75A6E2", "light": "#1F63BE"},
     "primary": {"dark": "#FFFFFF", "light": "#0B0B0A"},
     "onPrimary": {"dark": "#0B0B0A", "light": "#FFFFFF"},
     "danger": {"dark": "#CF3E3E", "light": "#C2362F"},
     "onDanger": {"dark": "#FFFFFF", "light": "#FFFFFF"},
-    "success": {"dark": "#3CD454", "light": "#1E8A3C"},
+    "success": {"dark": "#4DC477", "light": "#197B41"},
     "warning": {"dark": "#D3961C", "light": "#9A5B00"},
-    "warningSubtle": {"dark": "#331A00", "light": "#FCEFD9"},
+    "dangerSubtle": {"dark": "#331917", "light": "#FFE6E2"},
+    "successSubtle": {"dark": "#132717", "light": "#E0F4E3"},
+    "warningSubtle": {"dark": "#2C1F0B", "light": "#FCEFD9"},
+    "infoSubtle": {"dark": "#202A36", "light": "#E3EDFA"},
     "info": {"dark": "#75A6E2", "light": "#2D6FC4"},
-    "focusRing": {"dark": "#D97452", "light": "#C0603F"}
+    "navSelected": {"dark": "#262624", "light": "#E4E3DE"},
+    "onNavSelected": {"dark": "#F6F6F4", "light": "#0B0B0A"},
+    "controlGround": {"dark": "#2F2F2D", "light": "#FFFFFF"},
+    "brand": {"dark": "#DA7757", "light": "#C0603F"},
+    "focusRing": {"dark": "#DA7757", "light": "#C0603F"}
   },
   "palette": [
     {"dark": "#3C84E4", "light": "#2F74D0"},
-    {"dark": "#DC5C24", "light": "#C24E1A"},
+    {"dark": "#DA7757", "light": "#C0603F"},
     {"dark": "#1C9C6C", "light": "#15835A"},
     {"dark": "#CC8404", "light": "#A86C00"},
-    {"dark": "#9349F2", "light": "#7A35D6"},
-    {"dark": "#4B938C", "light": "#33786F"},
-    {"dark": "#D97452", "light": "#B85A3B"},
-    {"dark": "#98938C", "light": "#6E6D67"}
+    {"dark": "#9769DC", "light": "#7849C1"},
+    {"dark": "#3D9791", "light": "#257B74"},
+    {"dark": "#D2779C", "light": "#B4567E"},
+    {"dark": "#95948C", "light": "#66655F"}
   ],
   "type": {
     "display": {"font": "serif", "size": 30, "lineHeight": 36, "weight": 500, "tracking": -0.4},
@@ -61,8 +68,8 @@
     "numeral": {"font": "sans", "size": 40, "lineHeight": 44, "weight": 500, "tracking": -1, "tabular": true},
     "prose": {"font": "serif", "size": 17, "lineHeight": 26, "weight": 400}
   },
-  "shape": {"control": 12, "container": 16, "sheet": 28, "dialog": 20, "pill": "full", "indicator": 6},
-  "space": {"screenGutter": 16, "sectionGap": 24, "rowGap": 2, "sheetInset": 16},
+  "shape": {"control": 12, "container": 16, "sheet": 28, "dialog": 20, "pill": "full", "indicator": 6, "button": "full"},
+  "space": {"screenGutter": 12, "sectionGap": 24, "rowGap": 2, "sheetInset": 16},
   "size": {"touchMin": 48, "rowComfortable": 56, "rowCompact": 48, "iconSm": 16, "iconMd": 20, "iconLg": 24},
   "motion": {
     "durations": {"instant": 75, "fast": 140, "base": 200, "slow": 260, "deliberate": 380},
@@ -79,17 +86,13 @@
     },
     "pressScale": 0.97
   },
-  "style": {"elevation": "flat"},
+  "style": {"elevation": "flat", "headerCase": "sentence", "navLabels": false},
   "extras": {
     "color": {
-      "brand": {"dark": "#D97452", "light": "#C0603F"},
-      "thinking": {"dark": "#D97452", "light": "#C0603F"},
       "codeInline": {"dark": "#75A6E2", "light": "#1F63BE"},
-      "codeInlineGround": {"dark": "#262838", "light": "#E8EEF8"},
-      "diffAdded": {"dark": "#3CD454", "light": "#1E8A3C"},
-      "chartGrid": {"dark": "#2A2A27", "light": "#E4E3DE"},
-      "controlGround": {"dark": "#2F2F2F", "light": "#FFFFFF"},
-      "navSelected": {"dark": "#262626", "light": "#E4E3DE"}
+      "codeInlineGround": {"dark": "#202C3B", "light": "#E8EEF8"},
+      "diffAdded": {"dark": "#4DC477", "light": "#197B41"},
+      "chartGrid": {"dark": "#2A2A27", "light": "#E4E3DE"}
     }
   }
 }

@@ -1,4 +1,4 @@
-# Progress — 2026-12-11
+# Progress — 2026-12-11 (fix pass)
 
 ## Goal
 One shared Jetpack Compose design system and component library ("Weave") with a separate theme per app
@@ -86,29 +86,78 @@ Migrate Northstar → Tide → Parcel onto it, upgrading each app to the latest 
   the same position.
 
 ## In progress
-User is re-testing the catalog. Then fix the issue list below together (library code).
+**Fix pass for the user's full issue list (2026-12-11), all uncommitted on main** (on top of local,
+unpushed 3880ed8 and 2c60ec6; the user has not answered whether to push).
+Status: everything below is written. Later the same day: lint errors fixed (reorderable list uses
+`animateWeaveItem`, section header swaps with `AnimatedContent`), `WeaveScreens` got its screenshot and
+in-place tests, snapshots re-recorded (189 PNGs), `foundation`/`components` ABI and docs updated.
+`./gradlew weaveCheck` then passed everything except `:themes:quill:weaveAbiCheck` (QuillExtraColors lost
+brand/controlGround/navSelected/thinking; run `:themes:quill:weaveAbiUpdate` once the Quill colour work
+settles). Release catalog installed on the emulator; the screen move was checked there.
+
+What changed (user decisions: Quill = match the screenshots, screens slide over, exits = reverse of
+enter, press = the shape shrinks and the text stays):
+- Tokens and contract: new core colours `controlGround`, `navSelected`, `onNavSelected`, `brand`; shape
+  `button`; style `headerCase` (upper/sentence) and `navLabels`. Quill restyled from ~/Desktop/screenshots
+  (orange #DA7757 for brand, focus and avatar; blue accent; #0B0B0A/#151514/#20201E/#2F2F2F; 12dp gutter;
+  pill buttons; sentence-case headers; icon-only nav). Northstar light borders, sheets and grounds
+  strengthened. Template light `accentText` darkened.
+- Motion: per-digit `numberRoll(increasing, place)`; slower pulse. (Superseded the same day: the user
+  disliked the exit curve and sliding screens, so `exit()` was REMOVED and `slideOver` became `inPlace`,
+  an in-place fade + very slight settle; leaving things use `enter`/`gentle`; see "Motion rework" below.)
+- Press system (WeaveInternals): `weavePress`, `weaveTap`, `weaveToggle`, `weaveSelect`, `weaveGround`.
+  One ripple clipped to the component's shape in its content colour; only the shape scales; inset
+  borders; `LocalRowShape` (rows in a group are square, and the group clips). No ripple on switches,
+  chips, segmented controls, tabs, nav, calendar or day picker. `selectionColor` means the old choice
+  clears before the new one lights.
+- Components: button, icon button, FAB, list, card, accordion, disclosure, text field and dropdown
+  borders, switch (small, no ripple), stepper and progress `RollingNumber` (new WeaveRolling.kt), new
+  WeaveDatePicker (dialog with month header and WeaveCalendarMonth), sheet (centred title), dialog
+  (equal-width pill buttons), menu (scale from the anchor corner, inset rows), spinner, skeleton,
+  thinking dots, tooltip (long press works on clickables), static WeaveTopBar(largeTitle) (the
+  WeaveTopBarState API was REMOVED), nav bar, tabs, new `WeaveScreens` (slide-over stack that keeps each
+  screen's state and scroll; `keepState` opt-out), swipe/reorder/pull rewritten, avatar solid fill,
+  calendar ink animated (light-mode flash).
+- Catalog: WeaveScreens stack, ScreenFrame demos (canvas, top bar, nav bar, drawer, scaffold), MenuCard
+  for menu items, working pull, tooltip on an icon button, bigger sparkline, settings sheet and settings
+  recipe rhythm, form placeholder, theme gutter everywhere.
+- Checked: no "don't copy the screenshots" rule exists anywhere (code, AGENTS, CLAUDE, SPEC, the skill,
+  memory), so nothing was removed.
+
+### Motion rework (2026-12-11, after the user tried the catalog)
+User: page transitions and going back looked bad (should be in place, not moving), and the exit animation
+is bad (use enter or gentle).
+- `slideOver` is gone; `inPlace(forward)` replaces it (motion.json: named-in-spec, not approved). The old
+  screen clears in a 90 ms blink (enter curve) while the new one fades in (standard curve, base duration)
+  and settles on the gentle spring from 0.97 (open) or 1.03 (back). `WeaveScreens` keeps a ground of the
+  background colour behind the screens, so nothing but a screen is ever seen. Lint's NavHost message and the
+  catalog's Transitions demo use it too. Measured on the emulator (release build): ~8 frames to opaque,
+  no dropped frames besides the one that composes the new screen.
+- The `exit` spec is removed (API, motion.json, SPEC, ABI). Leaving/reverting things use `enter` (menu,
+  tooltip, sheet and scrim, fade-through/shared-axis fades) or `gentle` (collapse, list item fade-out,
+  ripple fade, selection fill). The internal reversed-easing helpers are gone. The theme token
+  `easing.exit` / `WeaveMotionTokens.exitEasing` is now unused; it stays in the token contract until the
+  Quill token work is done (remove it from TokenSpec and every theme file together).
 
 ## Next
-0. **User's issue list (2026-12-11), fix together after the re-test.** Library fix already written:
-   `git stash list` → "Library fix for later: WeaveForEach…" (items present at first composition show
-   at once instead of expanding; test included). Issues:
-   - Expand animation looks bad (WeaveForEach/expand: also the stash above).
-   - Two ripples on a button tap; the ripple shape/size doesn't match the control (nav bar and most
-     places); pressing a button also scales its text — only the button should feel pressed.
-   - Top bar: title jumps; the large title should translate up into the bar; UI/border inconsistencies.
-   - Exit animations feel rigid.
-   - numberRoll: each digit should roll on its own, not the whole number at once.
-   - pulse: too fast, bad pattern. Thinking dots: timing and pattern should be playful, not jumpy.
-   - spin: needs a new animation.
-   - Inputs: focus colour and border colour disagree, and both show at the same time.
-   - Scaffold UI issues. Drawer animation does nothing.
-   - Menu: item background differs from the menu; opening animation looks cut off before it finishes.
-   - Dialog and option sheet button borders look bad.
-   - Tooltip shows nothing.
-   - Skeleton not visible in either theme.
-   - Avatar ground invisible in light modes (seen on device).
-   - Scroll position must survive back navigation in apps too: a Weave rule/helper for consumers
-     (a screen may opt out of keeping it). The catalog does it by hand with SaveableStateHolder.
+0. Finish and verify the fix pass:
+   1. Release catalog is installed on the emulator (fix-pass build). Check every item on the user's lists in Northstar
+      (night, daylight, Geist), Tide and Quill, dark and light:
+      - ripples and presses; screen transitions; menu; tooltip; skeleton;
+      - pull, reorder and swipe; date picker; calendar;
+      - sparkline (the code looks right; confirm it draws);
+      - library chips; settings sheet in light mode;
+      - Quill side by side with ~/Desktop/screenshots (contact sheets in the job tmp may be gone; regenerate).
+   2. Docs: add a consumer rule to AGENTS.md, docs/using-weave.md and the kit weave skill: navigate with
+      `WeaveScreens`, screens keep their scroll, opt out with keepState. Also document headerCase and
+      navLabels in the skill, then run `weaveDocs`.
+   3. Run tests and checks:
+      - `./gradlew lint` (watch for conditional modifiers and unused imports);
+      - `:components:testDebugUnitTest :testing:testDebugUnitTest` (WeaveNavigationTest now uses
+        largeTitle);
+      - `recordRoborazziDebug` (intended change), then `weaveAbiUpdate`;
+      - `./gradlew weaveCheck`.
+   4. Commit locally with the Claude-Session line, then ask the user before pushing.
 1. User: review motions on the catalog's Motion screen (`./gradlew :catalog:installDebug`) and run
    `./gradlew approveMotion --name=<m>` for each one approved. themeReveal/menuOriginScale are proposed:
    approve to make them public API (WeaveThemeReveal already ships; see Known issues).

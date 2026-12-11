@@ -134,7 +134,9 @@ text, numbers and icons. Concretely:
   repeated children use `WeaveForEach(items, key) { }` (enters with `expand`, leaves with `collapse`);
 - a colour/size/alpha that depends on state goes through `animate*AsState` with a `Weave.motion` spec;
   changing text, numbers and icons go through `AnimatedContent` (`fadeThrough`, `numberRoll`);
-- navigation uses Weave screen transitions (`sharedAxis`); dialogs and sheets use `Weave.motion.sheet()`
+- navigation uses Weave screen transitions (`WeaveScreens` / `inPlace`), and a screen keeps its
+  scroll position and state while it is in the back stack (`WeaveScreens` does this; a screen may opt
+  out); dialogs and sheets use `Weave.motion.sheet()`
   (through `WeaveDialog`/`WeaveSheet`), never a bare window `Dialog`/`Popup`;
 - Weave components follow the same rule for their own optional parts (icons, badges, error text).
 Lint enforces each of these (see Guardrails). Under reduce motion, appearance becomes a short fade
@@ -144,8 +146,7 @@ Lint enforces each of these (see Guardrails). Under reduce motion, appearance be
 
 | Kind | Name | Purpose |
 |---|---|---|
-| Spec | `enter` | things arriving (decelerate) |
-| Spec | `exit` | things leaving (accelerate, shorter) |
+| Spec | `enter` | things arriving (decelerate); leaving and reverting use it or `gentle` too, there is no `exit` spec (user, 2026-12-11: the exit curve looked bad, so it was removed) |
 | Spec | `snappy` | small state changes: toggles, checks, selection |
 | Spec | `gentle` | larger layout or position changes |
 | Spec | `bouncy` | playful settle with a small overshoot (used sparingly) |
@@ -157,11 +158,12 @@ Lint enforces each of these (see Guardrails). Under reduce motion, appearance be
 | Spec | `shimmer` | highlight sweeping across skeleton placeholders |
 | Transition | `fadeThrough` | swapping whole content (tabs, loading → list) |
 | Transition | `expand` / `collapse` | revealing and hiding sections |
-| Transition | `sharedAxis` (x / y / z) | forward/back navigation between related screens |
+| Transition | `sharedAxis` (x / y / z) | moving between sibling views (sheet pages, months) |
+| Transition | `inPlace` | opening or leaving a screen in place: the new screen fades in over the old one and settles from a very slightly different size (0.97 opening, 1.03 back); nothing slides, nothing changes size (user, 2026-12-11; replaces `slideOver`, which slid screens across and was disliked) |
 | Transition | `listItemPlacement` | list insert/remove/move (`Modifier.animateItem`) |
 | Transition | `pressFeedback` | press scale/tint on tappable things |
 | Transition | `sheet` | sheet and dialog enter/exit + scrim |
-| Transition | `numberRoll` | digits rolling when a number changes |
+| Transition | `numberRoll` | each digit rolling on its own when a number changes, higher places a beat later (user, 2026-12-11) |
 
 Specs are typed (`Weave.motion.enter<T>()` returns a `FiniteAnimationSpec<T>`; loops return
 `InfiniteRepeatableSpec<T>`), so they drop into any Compose animation API. Transitions are ready-made
@@ -215,7 +217,7 @@ rule (nothing appears, disappears or changes instantly) and ships in every theme
 | Lists & layout | `WeaveListRow` (leading icon, title, subtitle, trailing value / chevron / switch / badge / ring) (A: 235 Row fns); `WeaveGroup` (grouped card stack, 2dp gaps, outer corners only); `WeaveSectionHeader`; `WeaveFootnote` (text under a group); `WeaveCard` and `WeaveThumbnailCard` (preview, title, meta line) (A: 209 Card fns); `WeaveAccordion` (expandable card, rotating chevron); `WeaveDisclosureRow` ("Ran 4 commands ›"); `WeaveStatRow` (2–3 metric columns) (A: 71 Stat fns); `WeaveMetaChip` (date, author); `WeaveCanvas` (rounded-top panel inside the shell); `WeaveForEach`, swipe actions (A3 + 13), reorderable list (A9), pull to refresh (A4), grids with item motion (A6) | accordion height + chevron + progress fill animate together; rows press-scale |
 | Display | `WeaveBadge` neutral / accent / warning / solid ("Pro", "Beta", "Recommended", "3.5× usage") (A22); `WeaveAvatar` initials (A); `WeaveIconTile`; `WeaveInlineCode`; `WeaveLink`; `WeaveMarkdown` / prose block (A11); `WeaveCodeBlock`; `WeaveCarousel` + `WeavePageDots` (A4) | carousel snaps, neighbours shrink and dim; active dot widens |
 | Feedback | `WeaveProgressBar` with track (A9); `WeaveProgressRing` with a number inside (A10); `WeaveSpinner`; `WeaveSkeleton` shimmer (A4); `WeaveThinking` (pulsing dots + rotating verb); `WeaveEmptyState` (A28 Empty fns); `WeaveSnackbar` + undo (A7); `WeaveBanner` (A8); `WeaveTooltip` (A4) | skeleton cross-fades to content; verb swaps with a short vertical slide; bars fill from 0 |
-| Overlays | `WeaveSheet` with handle, header (close/back, title, optional action), drill-in sub-pages inside one sheet (A13 + 130 Sheet fns); `WeaveOptionSheet` (long single-choice list); `WeaveDialog` (title, body, optional checkbox, two pill buttons) (A13); `WeaveMenu` anchored popover with icon rows, dividers, subtitle rows, selected tint + check (A8) | sheet slides up over a scrim, drag to dismiss; sub-page slides sideways while the sheet stays; menus scale from the trigger's corner, exit faster than enter; dialog scales in |
+| Overlays | `WeaveSheet` with handle, header (close/back, title, optional action), drill-in sub-pages inside one sheet (A13 + 130 Sheet fns); `WeaveOptionSheet` (long single-choice list); `WeaveDialog` (title, body, optional checkbox, two pill buttons) (A13); `WeaveMenu` anchored popover with icon rows, dividers, subtitle rows, selected tint + check (A8) | sheet slides up over a scrim, drag to dismiss; sub-page slides sideways while the sheet stays; menus scale from the trigger's corner and back into it; dialog scales in |
 | Navigation | `WeaveTopBar` (circular back, title + subtitle, action cluster) with large title that collapses into the bar on scroll and an optional pinned search (A4); `WeaveNavBar` bottom nav with sliding active pill (A7); `WeaveDrawer` push drawer (~87% width, scrim); `WeaveScaffold` (tab, detail); `WeaveTabs` (A1 + 32 Tab fns); `WeaveVisible` | title fades/slides out as bar title fades in; pill slides between tabs; drawer pushes content |
 | Data viz | `WeaveLineChart` (multi-series, dashed grid, legend) (A14 + 23 Canvas); `WeaveBarChart`; `WeaveStackedBar` + legend rows; `WeaveSparkline` (A3); `WeaveHeatmap` (A4); `WeaveCalendarMonth` (A9) | series draw in; switching data set cross-fades |
 | Patterns | `WeaveOnboardingPage` (illustration, serif title, icon bullets, full-width CTA) (A8); theme switch circular reveal | reveal grows from the tapped control |
@@ -237,7 +239,7 @@ rule (nothing appears, disappears or changes instantly) and ships in every theme
 | UI composable emitted by a loop (`for`, `forEach`, `repeat`, `map`) | error | `WeaveForEach(items, key) { }` or a lazy list with `animateWeaveItem` |
 | UI composable shown conditionally (`if`/`when` branch, `?.let`, early return) outside an `AnimatedVisibility`/`AnimatedContent`/`Crossfade` | error | wrap it: `AnimatedVisibility(…, enter = Weave.motion.expand(), exit = Weave.motion.collapse())` or `AnimatedContent(state, transitionSpec = { Weave.motion.fadeThrough() })` |
 | Lazy list `items`/`itemsIndexed` without `key`, or `item`/`items` content without `Modifier.animateWeaveItem` | error | add the key and the modifier |
-| `NavHost` without Weave enter/exit transitions; window `Dialog`/`Popup` | error | `Weave.motion.sharedAxis(…)`; `WeaveDialog`/`WeaveSheet` |
+| `NavHost` without Weave enter/exit transitions; window `Dialog`/`Popup` | error | `Weave.motion.inPlace(…)` (or `WeaveScreens`); `WeaveDialog`/`WeaveSheet` |
 | `@Suppress`/`@SuppressLint` naming any Weave lint ID | error | fix the call instead; Weave rules cannot be suppressed |
 | Weave API used outside `<App>Theme { }` | runtime error with fix text | wrap in the theme |
 

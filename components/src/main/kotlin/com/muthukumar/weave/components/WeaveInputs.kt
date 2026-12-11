@@ -1,5 +1,11 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.ui.draw.rotate
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneOffset
+import java.time.Instant
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -31,11 +37,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -83,7 +86,8 @@ import kotlin.math.roundToInt
 
 /**
  * A text field: optional label above, the field on a control ground, and a helper or error line below.
- * Focus blooms the border to the focus ring; an error turns it and the line below to danger. Helper and
+ * One border: at rest a hairline in the border colour; on focus it grows and turns the focus colour (the
+ * cursor matches it); an error turns it and the line below to danger. Helper and
  * error lines expand in and out.
  *
  * @param value the text.
@@ -149,15 +153,13 @@ public fun WeaveTextField(
             minLines = if (singleLine) 1 else minLines,
             visualTransformation = visualTransformation,
             interactionSource = source,
-            cursorBrush = SolidColor(c.accent),
+            cursorBrush = SolidColor(c.focusRing),
             decorationBox = { inner ->
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = Weave.size.touchMin)
-                        .clip(shape)
-                        .background(c.surface)
-                        .border(borderWidth, borderColor, shape)
+                        .weaveGround(shape, c.surface, borderColor, borderWidth)
                         .padding(horizontal = Weave.space.space3, vertical = Weave.space.space3),
                     verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(Weave.space.space2),
@@ -208,7 +210,13 @@ public fun WeaveSearchField(
     val motion = Weave.motion
     var open by rememberSaveable { mutableStateOf(!collapsible || query.isNotEmpty()) }
     val focus = remember { FocusRequester() }
-    AnimatedContent(open || !collapsible, modifier, transitionSpec = { motion.fadeThrough() }, label = "weave-search") { expanded ->
+    AnimatedContent(
+        open || !collapsible,
+        modifier,
+        transitionSpec = { motion.fadeThrough() using SizeTransform(clip = true) { _, _ -> motion.gentle() } },
+        contentAlignment = Alignment.CenterEnd,
+        label = "weave-search",
+    ) { expanded ->
         if (!expanded) {
             WeaveIconButton(Weave.icons.search, placeholder, onClick = { open = true })
         } else {
@@ -224,7 +232,7 @@ public fun WeaveSearchField(
                     WeaveText(placeholder, color = if (query.isEmpty()) c.textTertiary else Color.Transparent, maxLines = 1)
                     BasicTextField(
                         query, onQueryChange, Modifier.fillMaxWidth().focusRequester(focus),
-                        textStyle = Weave.type.body.copy(color = c.text), singleLine = true, cursorBrush = SolidColor(c.accent),
+                        textStyle = Weave.type.body.copy(color = c.text), singleLine = true, cursorBrush = SolidColor(c.focusRing),
                     )
                 }
                 WeaveVisible(query.takeIf { it.isNotEmpty() || collapsible }) {
@@ -246,7 +254,7 @@ private fun WeaveSearchFieldPreview() {
 
 /**
  * An on/off switch. The thumb slides with a spring and the track colour cross-fades; turning it gives a
- * toggle haptic. A disabled switch keeps showing its state, muted.
+ * toggle haptic. No ripple. A disabled switch keeps showing its state, muted.
  *
  * @param checked whether it is on.
  * @param onCheckedChange called with the new state.
@@ -264,8 +272,8 @@ public fun WeaveSwitch(
     val c = Weave.colors
     val motion = Weave.motion
     val haptics = Weave.haptics
-    val trackH = Weave.space.space6
-    val trackW = Weave.space.space10 + Weave.space.space1
+    val trackH = Weave.space.space5
+    val trackW = Weave.space.space10 - Weave.space.space1
     val thumb = trackH - Weave.space.space1
     val trackTarget = when {
         checked && enabled -> c.accent
@@ -273,12 +281,16 @@ public fun WeaveSwitch(
         else -> c.borderStrong
     }
     val track by snappyColor(trackTarget, "weave-switch-track")
-    val thumbColor by snappyColor(if (checked && enabled) c.onAccent else c.background, "weave-switch-thumb")
+    val thumbColor by snappyColor(if (enabled) c.onAccent else c.background, "weave-switch-thumb")
     val x by animateDpAsState(if (checked) trackW - thumb - Weave.space.space05 else Weave.space.space05, motion.snappy(), label = "weave-switch-x")
     Box(
         modifier
             .size(trackW + Weave.space.space3, Weave.size.touchMin)
-            .toggleable(checked, enabled = enabled, role = Role.Switch) { haptics.toggle(it); onCheckedChange(it) },
+            // No ripple: the thumb sliding across is the feedback.
+            .toggleable(checked, remember { MutableInteractionSource() }, indication = null, enabled = enabled, role = Role.Switch) {
+                haptics.toggle(it)
+                onCheckedChange(it)
+            },
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(trackW, trackH).clip(Weave.shapes.pill).background(track)) {
@@ -320,8 +332,8 @@ public fun WeaveCheckbox(
     Row(
         modifier
             .heightIn(min = Weave.size.touchMin)
-            .toggleable(checked, enabled = enabled, role = Role.Checkbox) { haptics.toggle(it); onCheckedChange(it) }
-            .padding(horizontal = Weave.space.space1),
+            .weaveToggle(checked, { haptics.toggle(it); onCheckedChange(it) }, rowShape(), ink = c.text, enabled = enabled, role = Role.Checkbox, press = false)
+            .padding(horizontal = Weave.space.space2),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Weave.space.space3),
     ) {
@@ -329,7 +341,8 @@ public fun WeaveCheckbox(
             Modifier.size(Weave.size.iconMd).clip(Weave.shapes.indicator).background(fill).border(Weave.space.space05, edge, Weave.shapes.indicator),
             contentAlignment = Alignment.Center,
         ) {
-            WeaveIcon(Weave.icons.check, contentDescription = null, tint = if (checked) c.onAccent else Color.Transparent, size = Weave.size.iconSm)
+            val mark by snappyColor(if (checked) c.onAccent else Color.Transparent, "weave-checkbox-mark")
+            WeaveIcon(Weave.icons.check, contentDescription = null, tint = mark, size = Weave.size.iconSm)
         }
         WeaveVisible(label) { WeaveText(it, color = if (enabled) c.text else c.textDisabled) }
     }
@@ -366,11 +379,12 @@ public fun <T : Any> WeaveRadioList(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Weave.space.space05)) {
         WeaveForEach(options, key = { it }) { option ->
             val isSelected = option == selected
+            val check by selectionColor(isSelected, if (isSelected) c.accent else Color.Transparent, "weave-radio-check")
             WeaveListRow(
                 title = label(option),
                 modifier = Modifier.semantics { this.selected = isSelected },
                 subtitle = subtitle(option),
-                trailing = { WeaveIcon(Weave.icons.check, contentDescription = null, tint = if (isSelected) c.accent else Color.Transparent) },
+                trailing = { WeaveIcon(Weave.icons.check, contentDescription = null, tint = check) },
                 onClick = { onSelect(option) },
             )
         }
@@ -402,17 +416,14 @@ public fun WeaveChip(
     icon: ImageVector? = null,
 ) {
     val c = Weave.colors
-    val ground by snappyColor(if (selected) c.accentSubtle else Color.Transparent, "weave-chip-ground")
-    val edge by snappyColor(if (selected) c.accentSubtle else c.border, "weave-chip-edge")
-    val ink by snappyColor(if (selected) c.accentText else c.textSecondary, "weave-chip-ink")
-    val shape = Weave.shapes.pill
+    val ground by selectionColor(selected, if (selected) c.accentSubtle else Color.Transparent, "weave-chip-ground")
+    val edge by selectionColor(selected, if (selected) c.accentSubtle else c.border, "weave-chip-edge")
+    val ink by selectionColor(selected, if (selected) c.accentText else c.textSecondary, "weave-chip-ink")
     Row(
         modifier
             .heightIn(min = Weave.space.space8)
-            .clip(shape)
-            .background(ground)
-            .border(Dp.Hairline, edge, shape)
-            .selectable(selected, role = Role.Checkbox, onClick = onClick)
+            // No ripple: the fill changing is the feedback (a ripple on top read as a second highlight).
+            .weaveSelect(selected, onClick, Weave.shapes.pill, ink = Color.Transparent, ground = ground, border = edge, role = Role.Checkbox)
             .padding(horizontal = Weave.space.space3),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
@@ -473,7 +484,7 @@ public fun WeaveSegmented(options: List<String>, @WeaveAnimated selected: Int, o
             .fillMaxWidth()
             .height(Weave.size.touchMin - Weave.space.space1)
             .clip(Weave.shapes.pill)
-            .background(c.surfaceRaised)
+            .background(c.controlGround)
             .onSizeChanged { width = it.width }
             .padding(Weave.space.space05),
     ) {
@@ -481,11 +492,12 @@ public fun WeaveSegmented(options: List<String>, @WeaveAnimated selected: Int, o
         EqualWidthRow(Modifier.fillMaxWidth().fillMaxHeight()) {
             WeaveForEach(options.withIndex().toList(), key = { it.index }) { (i, text) ->
                 val isSelected = i == selected
+                val ink by selectionColor(isSelected, if (isSelected) c.accentText else c.textSecondary, "weave-segment-ink")
                 Box(
-                    Modifier.fillMaxHeight().clip(Weave.shapes.pill).selectable(isSelected, role = Role.Tab) { onSelect(i) },
+                    Modifier.fillMaxHeight().weaveSelect(isSelected, { onSelect(i) }, Weave.shapes.pill, ink = Color.Transparent, role = Role.Tab),
                     contentAlignment = Alignment.Center,
                 ) {
-                    WeaveText(text, style = Weave.type.label, color = if (isSelected) c.accentText else c.textSecondary, maxLines = 1)
+                    WeaveText(text, style = Weave.type.label, color = ink, maxLines = 1)
                 }
             }
         }
@@ -567,7 +579,8 @@ private fun WeaveSliderPreview() {
 }
 
 /**
- * A number with minus and plus buttons; the number rolls up or down as it changes. The buttons disable
+ * A number with minus and plus buttons; as it changes each digit rolls on its own (up when it grows,
+ * down when it shrinks), clipped to the number's line. The buttons disable
  * at the ends of [range].
  *
  * @param value the current number.
@@ -592,8 +605,8 @@ public fun WeaveStepper(
             haptics.tick()
             onValueChange((value - step).coerceIn(range))
         }, enabled = value > range.first)
-        AnimatedContent(value, Modifier.width(Weave.space.space10), transitionSpec = { motion.numberRoll(targetState > initialState) }, label = "weave-stepper") { n ->
-            WeaveText("$n", style = Weave.type.numeral, textAlign = TextAlign.Center)
+        Box(Modifier.width(Weave.space.space14), contentAlignment = Alignment.Center) {
+            RollingNumber("$value", style = Weave.type.numeral, color = Weave.colors.text)
         }
         WeaveIconButton(Weave.icons.add, "Increase", onClick = {
             haptics.tick()
@@ -636,11 +649,8 @@ public fun WeaveDropdownField(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = Weave.size.touchMin)
-                .clip(shape)
-                .background(c.surface)
-                .border(Dp.Hairline, c.border, shape)
-                .weaveTap(onClick)
-                .padding(horizontal = Weave.space.space3),
+                .weaveTap(onClick, shape, ink = c.text, ground = c.surface, border = c.border, press = false)
+                .padding(horizontal = Weave.space.space3, vertical = Weave.space.space3),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AnimatedContent(value ?: placeholder, Modifier.weight(1f), transitionSpec = { motion.fadeThrough() }, label = "weave-dropdown") { text ->
@@ -680,20 +690,19 @@ public fun WeaveDayPicker(
     EqualWidthRow(modifier.fillMaxWidth()) {
         WeaveForEach(days, key = { it }) { day ->
             val on = day in selected
-            val ground by snappyColor(if (on) c.accent else c.surfaceRaised, "weave-day-ground")
+            val ground by snappyColor(if (on) c.accent else c.controlGround, "weave-day-ground")
             Box(Modifier.heightIn(min = Weave.size.touchMin), contentAlignment = Alignment.Center) {
+                val ink by snappyColor(if (on) c.onAccent else c.text, "weave-day-ink")
                 Box(
                     Modifier
                         .size(Weave.space.space10)
-                        .clip(Weave.shapes.pill)
-                        .background(ground)
-                        .toggleable(on, role = Role.Checkbox) {
+                        .weaveToggle(on, {
                             haptics.toggle(it)
                             onSelectedChange(if (it) selected + day else selected - day)
-                        },
+                        }, Weave.shapes.pill, ink = Color.Transparent, ground = ground, role = Role.Checkbox),
                     contentAlignment = Alignment.Center,
                 ) {
-                    WeaveText(day.getDisplayName(JavaTextStyle.NARROW, locale), style = Weave.type.label, color = if (on) c.onAccent else c.text)
+                    WeaveText(day.getDisplayName(JavaTextStyle.NARROW, locale), style = Weave.type.label, color = ink)
                 }
             }
         }
@@ -728,19 +737,17 @@ public fun WeaveSwatchPicker(swatches: List<WeaveSwatch>, @WeaveAnimated selecte
     EqualWidthRow(modifier.fillMaxWidth()) {
         WeaveForEach(swatches.withIndex().toList(), key = { it.index }) { (i, swatch) ->
             val isSelected = i == selected
-            val ring by snappyColor(if (isSelected) c.accent else c.border, "weave-swatch-ring")
+            val ring by selectionColor(isSelected, if (isSelected) c.accent else c.borderStrong, "weave-swatch-ring")
             val ringWidth by animateDpAsState(if (isSelected) Weave.space.space05 else Dp.Hairline, motion.snappy(), label = "weave-swatch-width")
             Column(
                 Modifier
                     .padding(Weave.space.space1)
-                    .clip(shape)
-                    .border(ringWidth, ring, shape)
-                    .selectable(isSelected, role = Role.RadioButton) { onSelect(i) }
+                    .weaveSelect(isSelected, { onSelect(i) }, shape, ink = Color.Transparent, ground = c.surface, border = ring, borderWidth = ringWidth, role = Role.RadioButton)
                     .padding(Weave.space.space2),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Weave.space.space2),
             ) {
-                Canvas(Modifier.fillMaxWidth().height(Weave.space.space10)) {
+                Canvas(Modifier.fillMaxWidth().height(Weave.space.space10).clip(Weave.shapes.control)) {
                     val n = swatch.colors.size.coerceAtLeast(1)
                     val w = size.width / n
                     swatch.colors.forEachIndexed { k, color ->
@@ -766,7 +773,8 @@ private fun WeaveSwatchPickerPreview() {
 }
 
 /**
- * A date picker in a [WeaveDialog] (Material 3's calendar, themed by Weave).
+ * A date picker in a [WeaveDialog]: the month name between previous / next buttons over a
+ * [WeaveCalendarMonth]; months slide sideways and the chosen day fills in.
  *
  * @param visible whether the dialog shows.
  * @param onDismiss called when it is dismissed without choosing.
@@ -786,15 +794,31 @@ public fun WeaveDatePicker(
     initialMillis: Long? = null,
     title: String = "Pick a date",
 ) {
-    val state = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
-    WeaveDialog(visible, onDismiss, title, modifier, confirmText = "Done", onConfirm = { onConfirm(state.selectedDateMillis) }) {
-        DatePicker(
-            state,
-            title = null,
-            headline = null,
-            showModeToggle = false,
-            colors = DatePickerDefaults.colors(containerColor = Color.Transparent),
-        )
+    val initial = remember(initialMillis) { initialMillis?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() } }
+    var picked by remember(initial) { mutableStateOf(initial) }
+    var month by remember(initial) { mutableStateOf(YearMonth.from(initial ?: LocalDate.now())) }
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val motion = Weave.motion
+    WeaveDialog(
+        visible, onDismiss, title, modifier, confirmText = "Done",
+        onConfirm = { onConfirm(picked?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()) },
+    ) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // The chevron turned around, so previous and next mirror each other.
+                WeaveIconButton(Weave.icons.chevron, "Previous month", onClick = { month = month.minusMonths(1) }, Modifier.rotate(180f), ground = false)
+                AnimatedContent(month, Modifier.weight(1f), transitionSpec = { motion.fadeThrough() }, label = "weave-date-month") { m ->
+                    WeaveText(
+                        "${m.month.getDisplayName(JavaTextStyle.FULL, locale)} ${m.year}",
+                        Modifier.fillMaxWidth(),
+                        style = Weave.type.titleSmall,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                WeaveIconButton(Weave.icons.chevron, "Next month", onClick = { month = month.plusMonths(1) }, ground = false)
+            }
+            WeaveCalendarMonth(month, Modifier.fillMaxWidth(), selected = picked, onSelect = { picked = it })
+        }
     }
 }
 
@@ -831,7 +855,7 @@ public fun WeaveTimePicker(
 ) {
     val state = rememberTimePickerState(initialHour, initialMinute, is24Hour)
     WeaveDialog(visible, onDismiss, title, modifier, confirmText = "Done", onConfirm = { onConfirm(state.hour, state.minute) }) {
-        TimePicker(state)
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimePicker(state) }
     }
 }
 

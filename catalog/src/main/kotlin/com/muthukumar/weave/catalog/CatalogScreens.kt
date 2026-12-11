@@ -50,37 +50,51 @@ private val fontScales = listOf(0.85f, 1f, 1.3f, 2f)
 @Composable
 internal fun SettingsSheet(visible: Boolean, onDismiss: () -> Unit, settings: CatalogSettings, changer: CatalogChanger) {
     WeaveSheet(visible, onDismiss, title = "Show in") {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
-            WeaveSectionHeader("Theme")
-            WeaveGroup {
-                WeaveRadioList(
-                    catalogThemes.indices.toList(),
-                    settings.themeIndex,
-                    { i -> changer.change { settings.themeIndex = i; settings.modeKey = null } },
-                    { catalogThemes[it].displayName },
+        // One rhythm: the section header brings its own gap above and sits close to its control.
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Weave.space.space4)) {
+            SettingsSection("Theme") {
+                WeaveGroup {
+                    WeaveRadioList(
+                        catalogThemes.indices.toList(),
+                        settings.themeIndex,
+                        { i -> changer.change { settings.themeIndex = i; settings.modeKey = null } },
+                        { catalogThemes[it].displayName },
+                    )
+                }
+            }
+            SettingsSection("Mode") {
+                val modes = listOf<String?>(null) + settings.theme.modes.map { it.key }
+                WeaveSegmented(
+                    modes.map { key -> key?.replaceFirstChar { it.uppercase() } ?: "System" },
+                    modes.indexOf(settings.modeKey).coerceAtLeast(0),
+                    { i -> changer.change { settings.modeKey = modes[i] } },
                 )
             }
-            WeaveSectionHeader("Mode")
-            val modes = listOf<String?>(null) + settings.theme.modes.map { it.key }
-            WeaveSegmented(
-                modes.map { key -> key?.replaceFirstChar { it.uppercase() } ?: "System" },
-                modes.indexOf(settings.modeKey).coerceAtLeast(0),
-                { i -> changer.change { settings.modeKey = modes[i] } },
-            )
-            WeaveSectionHeader("Font scale")
-            WeaveSegmented(
-                fontScales.map { "${it}×" },
-                fontScales.indexOf(settings.fontScale).coerceAtLeast(0),
-                { settings.fontScale = fontScales[it] },
-            )
-            WeaveGroup {
-                WeaveListRow(
-                    "Reduce motion",
-                    subtitle = "Every motion as it plays with the system setting on",
-                    trailing = { WeaveSwitch(settings.reduceMotion, { settings.reduceMotion = it }) },
+            SettingsSection("Font scale") {
+                WeaveSegmented(
+                    fontScales.map { "${it}×" },
+                    fontScales.indexOf(settings.fontScale).coerceAtLeast(0),
+                    { settings.fontScale = fontScales[it] },
                 )
+            }
+            SettingsSection("Motion") {
+                WeaveGroup {
+                    WeaveListRow(
+                        "Reduce motion",
+                        subtitle = "Every motion as it plays with the system setting on",
+                        trailing = { WeaveSwitch(settings.reduceMotion, { settings.reduceMotion = it }) },
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun SettingsSection(title: String, content: @Composable () -> Unit) {
+    Column {
+        WeaveSectionHeader(title)
+        content()
     }
 }
 
@@ -126,13 +140,14 @@ internal fun ComponentsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) 
         topBar = {
             WeaveTopBar(
                 "Components",
+                largeTitle = true,
                 subtitle = "${catalogEntries.size} in Weave",
                 actions = { WeaveIconButton(Weave.icons.settings, "Theme and settings", onSettings) },
                 search = { WeaveSearchField(query, { query = it }, placeholder = "Find a component") },
             )
         },
     ) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(Weave.space.space4)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4)) {
             items(lines, key = { it.key }) { line ->
                 when (line) {
                     is ComponentLine.Header -> WeaveSectionHeader(line.category.name, Modifier.animateWeaveItem(this, motion))
@@ -156,7 +171,7 @@ internal fun ComponentPage(name: String, settings: CatalogSettings, onBack: () -
     val entry = catalogEntries.first { it.name == name }
     WeaveScaffold(topBar = { WeaveTopBar(entry.name, subtitle = entry.category.name, onBack = onBack) }) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Weave.space.space4),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4),
             verticalArrangement = Arrangement.spacedBy(Weave.space.space3),
         ) {
             WeaveCanvas(Modifier.fillMaxWidth()) { Box(Modifier.padding(Weave.space.space4)) { entry.content() } }

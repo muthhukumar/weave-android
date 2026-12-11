@@ -1,5 +1,32 @@
 package com.muthukumar.weave.catalog
 
+import com.muthukumar.weave.components.WeaveIconButton
+import com.muthukumar.weave.components.WeaveGroup
+import com.muthukumar.weave.components.WeaveSnackbarHostState
+import com.muthukumar.weave.components.WeaveFab
+import com.muthukumar.weave.animateWeaveItem
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -32,6 +59,40 @@ private fun OverlayDemo(label: String, overlay: @Composable (open: Boolean, clos
     overlay(open) { open = false }
 }
 
+/**
+ * A small phone screen for screen-level demos (scaffold, bars, drawer): the screen's own ground, rounded,
+ * with the device's system bars taken out so the demo is not padded by the real status bar.
+ */
+@Composable
+private fun ScreenFrame(height: Dp, content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(height)
+            .consumeWindowInsets(WindowInsets.systemBars)
+            .clip(Weave.shapes.container)
+            .background(Weave.colors.background)
+            .border(Dp.Hairline, Weave.colors.border, Weave.shapes.container),
+    ) { content() }
+}
+
+/** A menu-like card to show menu items on, as they sit inside a [WeaveMenu]. */
+@Composable
+private fun MenuCard(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier
+            .width(Weave.space.space18 * 3)
+            .clip(Weave.shapes.container)
+            .background(Weave.colors.surfaceOverlay)
+            .border(Dp.Hairline, Weave.colors.border, Weave.shapes.container)
+            .padding(Weave.space.space1),
+        content = content,
+    )
+}
+
+/** How long the pull-to-refresh demo pretends to load. */
+private const val REFRESH_DEMO_MS = 1_200L
+
 /** Every Weave component. `./gradlew newComponent` adds entries; the Phase 4 browser is built on this list. */
 internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveText", WeaveCategory.Text) { WeaveText("The quick brown fox", style = Weave.type.title) },
@@ -59,7 +120,12 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveBanner", WeaveCategory.Feedback) { WeaveBanner("You're offline.", tone = WeaveTone.Warning, onDismiss = {}) },
     CatalogEntry("WeaveSnackbar", WeaveCategory.Feedback) { WeaveSnackbar("Task deleted", actionLabel = "Undo") },
     CatalogEntry("WeaveSnackbarHost", WeaveCategory.Feedback) { WeaveSnackbarHost(remember { WeaveSnackbarHostState() }) },
-    CatalogEntry("WeaveTooltip", WeaveCategory.Feedback) { WeaveTooltip("Pin to top") { WeaveIcon(Weave.icons.pin, "Pin") } },
+    CatalogEntry("WeaveTooltip", WeaveCategory.Feedback) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
+            WeaveTooltip("Pin to top") { WeaveIconButton(Weave.icons.pin, "Pin", {}) }
+            WeaveText("Long-press the pin", style = Weave.type.caption, color = Weave.colors.textSecondary)
+        }
+    },
     // Lists & layout
     CatalogEntry("WeaveListRow", WeaveCategory.Layout) { WeaveListRow("Notifications", subtitle = "Daily at 9:00", chevron = true, onClick = {}) },
     CatalogEntry("WeaveGroup", WeaveCategory.Layout) { WeaveGroup { WeaveListRow("Account", chevron = true); WeaveListRow("Appearance", value = "System") } },
@@ -77,7 +143,19 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     },
     CatalogEntry("WeaveStatRow", WeaveCategory.Display) { WeaveStatRow(listOf(WeaveStat("Done", "12"), WeaveStat("Streak", "5 d"))) },
     CatalogEntry("WeaveMetaChip", WeaveCategory.Display) { WeaveMetaChip("Dec 11", icon = Weave.icons.calendar) },
-    CatalogEntry("WeaveCanvas", WeaveCategory.Layout) { WeaveCanvas { WeaveText("Panel content") } },
+    CatalogEntry("WeaveCanvas", WeaveCategory.Layout) {
+        // The panel sits on the app's background, under a screen's header.
+        ScreenFrame(Weave.space.space18 * 3) {
+            Column(Modifier.fillMaxSize().padding(top = Weave.space.space8)) {
+                WeaveCanvas(Modifier.fillMaxSize()) {
+                    Column(Modifier.padding(Weave.space.space4), verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
+                        WeaveText("Panel content", style = Weave.type.titleSmall)
+                        WeaveText("Scrolls inside the rounded panel.", style = Weave.type.callout, color = Weave.colors.textSecondary)
+                    }
+                }
+            }
+        }
+    },
     CatalogEntry("WeaveSwipeActions", WeaveCategory.Layout) {
         WeaveSwipeActions(endAction = WeaveSwipeAction(Weave.icons.delete, "Delete") {}) { WeaveListRow("Swipe me") }
     },
@@ -87,7 +165,24 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
             WeaveListRow(item)
         }
     },
-    CatalogEntry("WeavePullToRefresh", WeaveCategory.Layout) { WeavePullToRefresh(refreshing = false, onRefresh = {}) { WeaveText("Pull me") } },
+    CatalogEntry("WeavePullToRefresh", WeaveCategory.Layout) {
+        var refreshing by remember { mutableStateOf(false) }
+        var round by remember { mutableIntStateOf(1) }
+        LaunchedEffect(refreshing) {
+            if (refreshing) {
+                delay(REFRESH_DEMO_MS)
+                round++
+                refreshing = false
+            }
+        }
+        WeavePullToRefresh(refreshing, onRefresh = { refreshing = true }, Modifier.height(Weave.space.space18 * 3)) {
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(listOf("Pull down to refresh", "Refreshed $round×", "Third row"), key = { it }) { row ->
+                    WeaveListRow(row, Modifier.animateWeaveItem(this, Weave.motion))
+                }
+            }
+        }
+    },
     // Display
     CatalogEntry("WeaveBadge", WeaveCategory.Display) { WeaveBadge("Beta", tone = WeaveTone.Accent) },
     CatalogEntry("WeaveAvatar", WeaveCategory.Display) { WeaveAvatar("Ada Lovelace") },
@@ -170,12 +265,30 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
             WeaveMenu(open, { open = false }) { WeaveMenuItem("Rename", { open = false }, icon = Weave.icons.edit) }
         }
     },
-    CatalogEntry("WeaveMenuItem", WeaveCategory.Overlays) { WeaveMenuItem("Sort by date", {}, icon = Weave.icons.sort, selected = true) },
+    CatalogEntry("WeaveMenuItem", WeaveCategory.Overlays) {
+        MenuCard {
+            WeaveMenuItem("Last opened", {}, icon = Weave.icons.clock, selected = true)
+            WeaveMenuItem("Last edited", {}, icon = Weave.icons.edit)
+            WeaveMenuItem("Delete", {}, icon = Weave.icons.delete, danger = true)
+        }
+    },
     // Navigation
-    CatalogEntry("WeaveTopBar", WeaveCategory.Navigation) { WeaveTopBar("Inbox", subtitle = "12 tasks", onBack = {}) },
+    CatalogEntry("WeaveTopBar", WeaveCategory.Navigation) {
+        ScreenFrame(Weave.space.space18 * 2) {
+            WeaveTopBar("Inbox", subtitle = "12 tasks", onBack = {}, actions = { WeaveIconButton(Weave.icons.more, "More", {}) })
+        }
+    },
     CatalogEntry("WeaveNavBar", WeaveCategory.Navigation) {
         var i by remember { mutableIntStateOf(0) }
-        WeaveNavBar(listOf(WeaveNavItem(Weave.icons.check, "Today"), WeaveNavItem(Weave.icons.calendar, "Upcoming")), i, { i = it })
+        ScreenFrame(Weave.space.space18 + Weave.space.space4) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                WeaveNavBar(
+                    listOf(WeaveNavItem(Weave.icons.check, "Today"), WeaveNavItem(Weave.icons.calendar, "Upcoming"), WeaveNavItem(Weave.icons.search, "Search")),
+                    i,
+                    { i = it },
+                )
+            }
+        }
     },
     CatalogEntry("WeaveTabs", WeaveCategory.Navigation) {
         var i by remember { mutableIntStateOf(0) }
@@ -183,16 +296,47 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     },
     CatalogEntry("WeaveDrawer", WeaveCategory.Navigation) {
         var open by remember { mutableStateOf(false) }
-        WeaveDrawer(open, { open = it }, { WeaveText("Projects") }, Modifier.height(Weave.space.space18 * 4)) { WeaveButton("Open drawer", { open = true }) }
+        ScreenFrame(Weave.space.space18 * 5) {
+            WeaveDrawer(
+                open,
+                { open = it },
+                {
+                    WeaveText("Projects", style = Weave.type.titleSmall, modifier = Modifier.padding(bottom = Weave.space.space2))
+                    WeaveListRow("Inbox", onClick = { open = false })
+                    WeaveListRow("Work", onClick = { open = false })
+                    WeaveListRow("Home", onClick = { open = false })
+                },
+            ) {
+                Column(Modifier.fillMaxSize().background(Weave.colors.background).padding(Weave.space.space4), verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
+                    WeaveIconButton(Weave.icons.menu, "Open drawer", { open = true })
+                    WeaveText("Inbox", style = Weave.type.headline)
+                    WeaveText("Tap the menu button: the drawer slides in and pushes this screen aside.", color = Weave.colors.textSecondary)
+                }
+            }
+        }
     },
     CatalogEntry("WeaveScaffold", WeaveCategory.Navigation) {
-        WeaveScaffold(Modifier.height(Weave.space.space18 * 4), topBar = { WeaveTopBar("Today") }) { WeaveText("Content") }
+        ScreenFrame(Weave.space.space18 * 5) {
+            val snackbar = remember { WeaveSnackbarHostState() }
+            val scope = rememberCoroutineScope()
+            WeaveScaffold(
+                topBar = { WeaveTopBar("Today", largeTitle = true) },
+                floatingAction = { WeaveFab(Weave.icons.add, "Add", { scope.launch { snackbar.show("Task added", "Undo") } }) },
+                snackbarHostState = snackbar,
+            ) {
+                Column(Modifier.padding(horizontal = Weave.space.screenGutter)) {
+                    WeaveGroup { WeaveListRow("Plan the week"); WeaveListRow("Call the bank") }
+                }
+            }
+        }
     },
     // Data
     CatalogEntry("WeaveLineChart", WeaveCategory.Display) { WeaveLineChart(listOf(WeaveSeries("Done", listOf(2f, 4f, 3f, 6f)))) },
     CatalogEntry("WeaveBarChart", WeaveCategory.Display) { WeaveBarChart(listOf(3f, 5f, 2f), listOf("M", "T", "W")) },
     CatalogEntry("WeaveStackedBar", WeaveCategory.Display) { WeaveStackedBar(listOf(WeaveSegment("Rent", 1200f), WeaveSegment("Food", 400f))) },
-    CatalogEntry("WeaveSparkline", WeaveCategory.Display) { WeaveSparkline(listOf(1f, 3f, 2f, 5f)) },
+    CatalogEntry("WeaveSparkline", WeaveCategory.Display) {
+        WeaveSparkline(listOf(1f, 3f, 2f, 5f, 4f, 7f, 6f, 9f), Modifier.fillMaxWidth().height(Weave.space.space10))
+    },
     CatalogEntry("WeaveHeatmap", WeaveCategory.Display) { WeaveHeatmap(List(28) { (it % 5) / 4f }, columns = 7) },
     CatalogEntry("WeaveCalendarMonth", WeaveCategory.Display) {
         var day by remember { mutableStateOf(LocalDate.now()) }

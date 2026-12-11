@@ -21,7 +21,7 @@ that; do not suppress, baseline or work around a Weave check.
   an early `return`; lazy items have a `key` and `Modifier.animateWeaveItem(this, Weave.motion)`; repeated
   children in a Column/Row use `WeaveForEach(items, key) { }`; state-dependent colours/sizes/alpha go
   through `animate*AsState(…, Weave.motion.<spec>())`; changing text/numbers/icons through `AnimatedContent`;
-  screens use `sharedAxis`; overlays use `WeaveDialog`/`WeaveSheet`. Weave components follow this too.
+  screens use `WeaveScreens` (the `inPlace` motion; `sharedAxis` is for sibling views inside a screen); overlays use `WeaveDialog`/`WeaveSheet`. Weave components follow this too.
 - A component parameter whose changes the component animates itself (a tint, an icon swap) is marked
   `@WeaveAnimated`; lint then accepts an `if`/`when` passed straight to it. On a content lambda the
   component swaps with motion (`WeaveSheetPages`' `page`), it lets callers branch inside the lambda.

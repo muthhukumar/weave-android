@@ -67,6 +67,14 @@ public data class WeaveColors(
     val focusRing: Color,
     /** Text selection highlight. */
     val selection: Color,
+    /** Ground of round icon buttons and similar small controls. Defaults to [surfaceRaised]. */
+    val controlGround: Color = surfaceRaised,
+    /** Ground behind the selected nav bar destination. Defaults to [accentSubtle]. */
+    val navSelected: Color = accentSubtle,
+    /** Icon and label of the selected nav bar destination. Defaults to [accentText]. */
+    val onNavSelected: Color = accentText,
+    /** The app's signature colour: brand mark, the assistant's thinking indicator. Defaults to [accent]. */
+    val brand: Color = accent,
     /** Eight categorical colours for tags, projects and chart series. Index with [paletteColor]. */
     val palette: List<Color>,
 ) {

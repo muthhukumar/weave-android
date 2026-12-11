@@ -150,7 +150,10 @@ class KotlinGenerator(private val m: ThemeModel, private val packageName: String
         for (s in TokenSpec.springs) appendLine("            $s = ${spring(s)},")
         appendLine("            pressScale = ${f(mo.pressScale)},")
         appendLine("        ),")
-        appendLine("        style = WeaveStyle(elevation = WeaveElevation.${pascal(m.elevation)}),")
+        appendLine(
+            "        style = WeaveStyle(elevation = WeaveElevation.${pascal(m.elevation)}, " +
+                "uppercaseHeaders = ${m.headerCase == "upper"}, navLabels = ${m.navLabels}),",
+        )
         // "custom": the theme module defines `internal val <App>Icons: WeaveIcons`; the compiler names it if missing.
         if (m.icons == "custom") appendLine("        icons = ${app}Icons,")
         appendLine("    )")

@@ -23,11 +23,11 @@ The app then calls the generated wrapper: `<App>Theme { … }` (e.g. `TideTheme(
 | `color` | every colour role → `{"<mode>": "#RRGGBB"}`, or `{"hex": "#RRGGBB", "alpha": 0.7}` for translucent |
 | `palette` | exactly 8 categorical colours (tags, projects, chart series) |
 | `type` | 12 text roles: `font`, `size`, `lineHeight` (sp), `weight`, optional `tracking` (sp), `italic`, `tabular` |
-| `shape` | corner radius (dp, or `"full"`) for control, container, sheet, dialog, pill, indicator |
+| `shape` | corner radius (dp, or `"full"`) for control, container, sheet, dialog, pill, indicator; optional `button` (default: control) |
 | `space` | screenGutter, sectionGap, rowGap, sheetInset (dp); the 4dp scale is shared |
 | `size` | touchMin (≥ 48), row heights (≥ touchMin), icon sizes |
 | `motion` | durations (ms, growing), easings (cubic-bezier), springs (damping, stiffness), pressScale |
-| `style` | `elevation`: borders, shadows or flat; `icons`: `default` (Weave's Lucide set) or `custom` (the theme module defines `internal val <App>Icons: WeaveIcons = WeaveIcons.Default.copy(…)`) |
+| `style` | `elevation`: borders, shadows or flat; `icons`: `default` (Weave's Lucide set) or `custom` (the theme module defines `internal val <App>Icons: WeaveIcons = WeaveIcons.Default.copy(…)`); `headerCase`: `upper` (default) or `sentence` for section headers; `navLabels`: `true` (default) or `false` for an icon-only nav bar |
 | `extras` | app-only colours (`extras.color`), read through `<App>Theme.extras`; shared components never use them |
 
 The full list of roles, which ones are optional and how optional ones are derived lives in
@@ -38,7 +38,8 @@ The full list of roles, which ones are optional and how optional ones are derive
 - Every required role present in every mode; unknown keys rejected (with "did you mean").
 - Contrast, after compositing translucent colours: text, textSecondary, textTertiary ≥ 4.5:1 on
   background, surface and surfaceRaised; accentText ≥ 4.5:1; onAccent on accent and onDanger on danger
-  ≥ 4.5:1; status colours, borderStrong and focusRing ≥ 3:1 on background.
+  ≥ 4.5:1; onNavSelected on navSelected ≥ 4.5:1; status colours, borderStrong, focusRing and brand ≥ 3:1
+  on background.
 - touchMin ≥ 48dp and rows ≥ touchMin; durations grow instant → deliberate.
 
 ## Adding a token role (Weave contributors)
