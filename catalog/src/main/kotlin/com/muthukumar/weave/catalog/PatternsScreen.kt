@@ -192,8 +192,8 @@ private fun TransitionsDemo(onBack: () -> Unit) {
                     Column(Modifier.fillMaxSize().padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4)) {
                         when (shown) {
                             null -> WeaveGroup {
-                                WeaveForEach(sampleTasks, key = { it.id }) { task ->
-                                    WeaveListRow(task.title, chevron = true, onClick = { open = task.id })
+                                sampleTasks.forEach { task ->
+                                    item(task.id) { WeaveListRow(task.title, chevron = true, onClick = { open = task.id }) }
                                 }
                             }
                             else -> {
@@ -259,11 +259,11 @@ private fun OverlaysDemo(onBack: () -> Unit) {
         WeaveSheetPages(pages) { page ->
             when (page) {
                 "Share" -> WeaveGroup {
-                    WeaveListRow("Copy link", onClick = { sheet = false })
-                    WeaveListRow("People with access", value = "3", chevron = true, onClick = { pages = pages + "People" })
+                    item { WeaveListRow("Copy link", onClick = { sheet = false }) }
+                    item { WeaveListRow("People with access", value = "3", chevron = true, onClick = { pages = pages + "People" }) }
                 }
                 else -> WeaveGroup {
-                    WeaveForEach(listOf("Ada", "Grace", "Linus"), key = { it }) { WeaveListRow(it, value = "Can edit") }
+                    listOf("Ada", "Grace", "Linus").forEach { name -> item(name) { WeaveListRow(name, value = "Can edit") } }
                 }
             }
         }
@@ -285,9 +285,9 @@ private fun MicroDemo(onBack: () -> Unit) {
         ) {
             WeaveButton("Press and hold", {}, fullWidth = true)
             WeaveGroup {
-                WeaveListRow("Switch thumb", trailing = { WeaveSwitch(on, { on = it }) })
-                WeaveListRow("Checkbox", trailing = { WeaveCheckbox(check, { check = it }) })
-                WeaveListRow("Stepper", trailing = { WeaveStepper(count, { count = it }) })
+                item { WeaveListRow("Switch thumb", trailing = { WeaveSwitch(on, { on = it }) }) }
+                item { WeaveListRow("Checkbox", trailing = { WeaveCheckbox(check, { check = it }) }) }
+                item { WeaveListRow("Stepper", trailing = { WeaveStepper(count, { count = it }) }) }
             }
             WeaveSegmented(listOf("Day", "Week", "Month"), seg, { seg = it })
             WeaveAccordion("Accordion chevron", open, { open = it }) { WeaveText("The chevron turns as the body grows.") }

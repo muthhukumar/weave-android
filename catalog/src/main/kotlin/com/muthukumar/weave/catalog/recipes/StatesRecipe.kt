@@ -15,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.components.WeaveBanner
 import com.muthukumar.weave.components.WeaveEmptyState
 import com.muthukumar.weave.components.WeaveGroup
@@ -78,8 +77,8 @@ internal fun StatesRecipe(onBack: () -> Unit) {
 @Composable
 private fun TaskRows(loading: Boolean) {
     WeaveGroup {
-        WeaveForEach(sampleTasks.take(4), key = { it.id }) { task ->
-            WeaveSkeleton(loading, Modifier.fillMaxWidth()) { WeaveListRow(task.title, subtitle = task.due) }
+        sampleTasks.take(4).forEach { task ->
+            item(task.id) { WeaveSkeleton(loading, Modifier.fillMaxWidth()) { WeaveListRow(task.title, subtitle = task.due) } }
         }
     }
 }

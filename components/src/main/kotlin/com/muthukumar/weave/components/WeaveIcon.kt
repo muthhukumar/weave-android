@@ -1,7 +1,6 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -17,6 +16,7 @@ import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.animateWeaveColor
 
 /**
  * An icon from the theme's icon roles (`Weave.icons.search`), tinted and sized from tokens. Swapping the
@@ -27,7 +27,7 @@ import com.muthukumar.weave.WeavePreview
  * @param contentDescription what the icon means for screen readers; null when it is decorative
  *   (the text next to it already says it).
  * @param modifier applied to the icon box.
- * @param tint a colour from `Weave.colors`; changes cross-fade.
+ * @param tint a colour from `Weave.colors`; changes cross-fade. By default the ink of the surface it sits on.
  * @param size `Weave.size.iconSm`, `iconMd` or `iconLg`.
  */
 @WeaveComponent(WeaveCategory.Display, since = "0.1.0")
@@ -36,11 +36,11 @@ public fun WeaveIcon(
     icon: ImageVector,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    tint: Color = Weave.colors.text,
+    tint: Color = Weave.contentColor,
     size: Dp = Weave.size.iconMd,
 ) {
     val motion = Weave.motion
-    val animatedTint = animateColorAsState(tint, motion.color(), label = "weave-icon-tint")
+    val animatedTint = animateWeaveColor(tint)
     AnimatedContent(
         targetState = icon,
         modifier = modifier.size(size),

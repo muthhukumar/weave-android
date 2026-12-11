@@ -1,13 +1,8 @@
 package com.muthukumar.weave.components
 
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +19,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,11 +44,18 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import com.muthukumar.weave.LocalWeaveColorDriven
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
+import com.muthukumar.weave.WeaveEqualWidthRow
 import com.muthukumar.weave.WeaveForEach
+import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.animateWeaveColor
+import com.muthukumar.weave.rememberWeaveSelection
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -94,7 +98,7 @@ public fun WeaveSlider(
         if (steps > 0) f = (f * (steps + 1)).roundToInt() / (steps + 1).toFloat()
         onChange(valueRange.start + f * span)
     }
-    val fill by snappyColor(if (enabled) c.accent else c.textDisabled, "weave-slider-fill")
+    val fill by animateWeaveColor(if (enabled) c.accent else c.textDisabled)
     val track = c.surfaceRaised
     val thumbColor = c.background
     val edge = c.border
@@ -164,7 +168,7 @@ public fun WeaveStepper(
             onValueChange((value - step).coerceIn(range))
         }, enabled = value > range.first)
         Box(Modifier.width(Weave.space.space14), contentAlignment = Alignment.Center) {
-            RollingNumber("$value", style = Weave.type.numeral, color = Weave.colors.text)
+            WeaveRollingNumber("$value")
         }
         WeaveIconButton(Weave.icons.add, "Increase", onClick = {
             haptics.tick()
@@ -203,18 +207,25 @@ public fun WeaveDropdownField(
     val shape = Weave.shapes.control
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
         WeaveVisible(label) { WeaveText(it, style = Weave.type.label, color = c.textSecondary) }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = Weave.size.touchMin)
-                .weaveTap(onClick, shape, ink = c.text, ground = c.surface, border = c.border, press = false)
-                .padding(horizontal = Weave.space.space3, vertical = Weave.space.space3),
-            verticalAlignment = Alignment.CenterVertically,
+        WeaveSurface(
+            WeaveAction.Click(onClick),
+            WeaveIndication.TonalRipple,
+            Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin),
+            shape = shape,
+            ground = c.surface,
+            contentColor = c.text,
+            border = c.border,
+            contentAlignment = Alignment.CenterStart,
         ) {
-            AnimatedContent(value ?: placeholder, Modifier.weight(1f), transitionSpec = { motion.fadeThrough() }, label = "weave-dropdown") { text ->
-                WeaveText(text, color = if (value == null) c.textTertiary else c.text, maxLines = 1)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Weave.space.space3, vertical = Weave.space.space3),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AnimatedContent(value ?: placeholder, Modifier.weight(1f), transitionSpec = { motion.fadeThrough() }, label = "weave-dropdown") { text ->
+                    WeaveText(text, color = if (value == null) c.textTertiary else c.text, maxLines = 1)
+                }
+                WeaveIcon(Weave.icons.chevronDown, contentDescription = null, tint = c.textSecondary, size = Weave.size.iconSm)
             }
-            WeaveIcon(Weave.icons.chevronDown, contentDescription = null, tint = c.textSecondary, size = Weave.size.iconSm)
         }
     }
 }
@@ -245,22 +256,24 @@ public fun WeaveDayPicker(
     val haptics = Weave.haptics
     val days = remember(firstDay) { (0L until 7L).map { firstDay.plus(it) } }
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-    EqualWidthRow(modifier.fillMaxWidth()) {
+    WeaveEqualWidthRow(modifier.fillMaxWidth()) {
         WeaveForEach(days, key = { it }) { day ->
             val on = day in selected
-            val ground by snappyColor(if (on) c.accent else c.controlGround, "weave-day-ground")
             Box(Modifier.heightIn(min = Weave.size.touchMin), contentAlignment = Alignment.Center) {
-                val ink by snappyColor(if (on) c.onAccent else c.text, "weave-day-ink")
-                Box(
-                    Modifier
-                        .size(Weave.space.space10)
-                        .weaveToggle(on, {
-                            haptics.toggle(it)
-                            onSelectedChange(if (it) selected + day else selected - day)
-                        }, Weave.shapes.pill, ink = Color.Transparent, ground = ground, role = Role.Checkbox),
+                // NoRipple: the fill changing is the feedback.
+                WeaveSurface(
+                    WeaveAction.Toggle(on, {
+                        haptics.toggle(it)
+                        onSelectedChange(if (it) selected + day else selected - day)
+                    }, Role.Checkbox),
+                    WeaveIndication.NoRipple,
+                    Modifier.size(Weave.space.space10),
+                    shape = Weave.shapes.pill,
+                    ground = if (on) c.accent else c.controlGround,
+                    contentColor = if (on) c.onAccent else c.text,
                     contentAlignment = Alignment.Center,
                 ) {
-                    WeaveText(day.getDisplayName(JavaTextStyle.NARROW, locale), style = Weave.type.label, color = ink)
+                    WeaveText(day.getDisplayName(JavaTextStyle.NARROW, locale), style = Weave.type.label)
                 }
             }
         }
@@ -292,16 +305,24 @@ public fun WeaveSwatchPicker(swatches: List<WeaveSwatch>, selected: Int, onSelec
     val c = Weave.colors
     val motion = Weave.motion
     val shape = Weave.shapes.container
-    EqualWidthRow(modifier.fillMaxWidth()) {
+    val selection = rememberWeaveSelection(selected)
+    WeaveEqualWidthRow(modifier.fillMaxWidth()) {
         WeaveForEach(swatches.withIndex().toList(), key = { it.index }) { (i, swatch) ->
             val isSelected = i == selected
-            val ring by selectionColor(isSelected, if (isSelected) c.accent else c.borderStrong, "weave-swatch-ring")
-            val ringWidth by animateDpAsState(if (isSelected) Weave.space.space05 else Dp.Hairline, motion.snappy(), label = "weave-swatch-width")
+            // One border per card: the ring hands over single-owner; the surface animates its width.
+            CompositionLocalProvider(LocalWeaveColorDriven provides true) {
+            WeaveSurface(
+                WeaveAction.Select(isSelected, { onSelect(i) }, Role.RadioButton),
+                WeaveIndication.NoRipple,
+                Modifier.padding(Weave.space.space1),
+                shape = shape,
+                ground = c.surface,
+                border = selection.color(i, on = c.accent, off = c.borderStrong),
+                borderWidth = if (isSelected) Weave.space.space05 else Dp.Hairline,
+                propagateMinConstraints = true,
+            ) {
             Column(
-                Modifier
-                    .padding(Weave.space.space1)
-                    .weaveSelect(isSelected, { onSelect(i) }, shape, ink = Color.Transparent, ground = c.surface, border = ring, borderWidth = ringWidth, role = Role.RadioButton)
-                    .padding(Weave.space.space2),
+                Modifier.padding(Weave.space.space2),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Weave.space.space2),
             ) {
@@ -313,6 +334,8 @@ public fun WeaveSwatchPicker(swatches: List<WeaveSwatch>, selected: Int, onSelec
                     }
                 }
                 WeaveText(swatch.label, style = Weave.type.caption, maxLines = 1)
+            }
+            }
             }
         }
     }

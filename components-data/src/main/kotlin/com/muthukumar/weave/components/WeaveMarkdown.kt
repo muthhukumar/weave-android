@@ -1,16 +1,12 @@
 package com.muthukumar.weave.components
 
 import android.content.ClipData
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -22,7 +18,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
@@ -37,10 +32,13 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveForEach
+import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.WeaveSurface
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 /**
@@ -52,8 +50,8 @@ import kotlinx.coroutines.launch
 @WeaveComponent(WeaveCategory.Text, since = "0.1.0")
 @Composable
 public fun WeaveInlineCode(text: String, modifier: Modifier = Modifier) {
-    Box(modifier.clip(Weave.shapes.indicator).background(Weave.colors.surfaceRaised).padding(horizontal = Weave.space.space1)) {
-        WeaveText(text, style = Weave.type.mono, maxLines = 1)
+    WeaveSurface(modifier, shape = Weave.shapes.indicator, ground = Weave.colors.surfaceRaised) {
+        WeaveText(text, Modifier.padding(horizontal = Weave.space.space1), style = Weave.type.mono, maxLines = 1)
     }
 }
 
@@ -74,13 +72,15 @@ private fun WeaveInlineCodePreview() {
 @WeaveComponent(WeaveCategory.Text, since = "0.1.0")
 @Composable
 public fun WeaveLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, external: Boolean = false) {
-    Row(
-        modifier.weaveTap(onClick, Weave.shapes.indicator, ink = Weave.colors.accentText).padding(horizontal = Weave.space.space1, vertical = Weave.space.space1),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
-    ) {
-        WeaveText(text, style = Weave.type.label.copy(textDecoration = TextDecoration.Underline), color = Weave.colors.accentText)
-        WeaveVisible(Weave.icons.external.takeIf { external }) { WeaveIcon(it, null, tint = Weave.colors.accentText, size = Weave.size.iconSm) }
+    WeaveSurface(WeaveAction.Click(onClick), WeaveIndication.PressScale, modifier, shape = Weave.shapes.indicator, contentColor = Weave.colors.accentText) {
+        Row(
+            Modifier.padding(horizontal = Weave.space.space1, vertical = Weave.space.space1),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
+        ) {
+            WeaveText(text, style = Weave.type.label.copy(textDecoration = TextDecoration.Underline))
+            WeaveVisible(Weave.icons.external.takeIf { external }) { WeaveIcon(it, null, size = Weave.size.iconSm) }
+        }
     }
 }
 
@@ -101,7 +101,8 @@ private fun WeaveLinkPreview() {
 @WeaveComponent(WeaveCategory.Text, since = "0.1.0")
 @Composable
 public fun WeaveCodeBlock(code: String, modifier: Modifier = Modifier, language: String? = null) {
-    Column(modifier.fillMaxWidth().clip(Weave.shapes.container).background(Weave.colors.surfaceRaised)) {
+    WeaveSurface(modifier.fillMaxWidth(), shape = Weave.shapes.container, ground = Weave.colors.surfaceRaised, propagateMinConstraints = true) {
+    Column {
         Row(Modifier.fillMaxWidth().padding(start = Weave.space.space3), verticalAlignment = Alignment.CenterVertically) {
             WeaveText(language.orEmpty(), Modifier.weight(1f), style = Weave.type.caption, color = Weave.colors.textSecondary)
             CopyAction(code)
@@ -111,6 +112,7 @@ public fun WeaveCodeBlock(code: String, modifier: Modifier = Modifier, language:
             Modifier.horizontalScroll(rememberScrollState()).padding(start = Weave.space.space3, end = Weave.space.space3, bottom = Weave.space.space3),
             style = Weave.type.mono,
         )
+    }
     }
 }
 
@@ -182,14 +184,21 @@ private fun MarkdownBlockView(block: MarkdownBlocks.Block, inline: InlineStyles,
     // Code blocks and text blocks share one view: a code block is mono text on a raised ground.
     val code = block.kind == MarkdownBlocks.Kind.Code
     val indent = if (block.kind == MarkdownBlocks.Kind.Item) Weave.space.space2 else Weave.space.space0
-    BasicText(
-        text,
-        Modifier
-            .fillMaxWidth()
-            .then(if (code) Modifier.clip(Weave.shapes.container).background(Weave.colors.surfaceRaised).padding(Weave.space.space3) else Modifier)
-            .padding(start = indent),
-        style = (if (code) Weave.type.mono else style).copy(color = Weave.colors.text),
-    )
+    val body: @Composable () -> Unit = {
+        BasicText(
+            text,
+            Modifier
+                .fillMaxWidth()
+                .then(if (code) Modifier.padding(Weave.space.space3) else Modifier)
+                .padding(start = indent),
+            style = (if (code) Weave.type.mono else style).copy(color = Weave.colors.text),
+        )
+    }
+    if (code) {
+        WeaveSurface(Modifier.fillMaxWidth(), shape = Weave.shapes.container, ground = Weave.colors.surfaceRaised, propagateMinConstraints = true) { body() }
+    } else {
+        body()
+    }
 }
 
 private class InlineStyles(val codeGround: Color, val link: Color, val mono: androidx.compose.ui.text.font.FontFamily?) {

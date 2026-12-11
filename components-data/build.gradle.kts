@@ -8,7 +8,6 @@ plugins {
 android { namespace = "com.muthukumar.weave.components.data" }
 
 // Shares Core's press/ground/selection building blocks until they move to foundation's Layer 0 (PLAN Phase C).
-kotlin { compilerOptions { optIn.add("com.muthukumar.weave.components.WeaveInternalApi") } }
 
 dependencies {
     api(project(":components"))

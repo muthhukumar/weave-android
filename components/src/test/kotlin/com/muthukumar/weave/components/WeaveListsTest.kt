@@ -21,10 +21,10 @@ class WeaveListsTest {
         Column {
             WeaveSectionHeader("Settings", actionText = "Edit", onAction = {})
             WeaveGroup {
-                WeaveListRow("Notifications", subtitle = "Daily at 9:00", leading = { WeaveIcon(Weave.icons.clock, null) }, chevron = true, onClick = {})
-                WeaveListRow("Sync", trailing = { WeaveSwitch(true, {}) })
-                WeaveListRow("Plan", value = "Pro", trailing = { WeaveBadge("New", tone = WeaveTone.Accent) })
-                WeaveListRow("Archived", enabled = false)
+                item { WeaveListRow("Notifications", subtitle = "Daily at 9:00", leading = { WeaveIcon(Weave.icons.clock, null) }, chevron = true, onClick = {}) }
+                item { WeaveListRow("Sync", trailing = { WeaveSwitch(true, {}) }) }
+                item { WeaveListRow("Plan", value = "Pro", trailing = { WeaveBadge("New", tone = WeaveTone.Accent) }) }
+                item { WeaveListRow("Archived", enabled = false) }
             }
             WeaveFootnote("Notifications arrive at most once an hour.")
         }

@@ -1,10 +1,9 @@
 package com.muthukumar.weave.catalog.recipes
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -28,7 +27,6 @@ import com.muthukumar.weave.components.WeaveSectionHeader
 import com.muthukumar.weave.components.WeaveSlider
 import com.muthukumar.weave.components.WeaveSwitch
 import com.muthukumar.weave.components.WeaveTopBar
-import com.muthukumar.weave.components.WeaveVisible
 
 private val appearances = listOf("System", "Light", "Dark")
 
@@ -56,38 +54,45 @@ internal fun SettingsRecipe(onBack: () -> Unit) {
                 .padding(top = Weave.space.space2, bottom = Weave.space.space6),
         ) {
             WeaveGroup {
-                WeaveListRow("Ada Lovelace", subtitle = "ada@example.com", leading = { WeaveAvatar("Ada Lovelace") }, chevron = true, onClick = {})
+                item { WeaveListRow("Ada Lovelace", subtitle = "ada@example.com", leading = { WeaveAvatar("Ada Lovelace") }, chevron = true, onClick = {}) }
             }
             WeaveSectionHeader("Appearance")
             WeaveGroup {
-                WeaveListRow(
-                    "Theme",
-                    value = appearance,
-                    leading = { WeaveIconTile(Weave.icons.settings) },
-                    chevron = true,
-                    onClick = { appearanceOpen = true },
-                )
-                WeaveListRow("Text size", leading = { WeaveIconTile(Weave.icons.file) })
-                // The slider sits on a row's ground with a row's padding, so the group stays one stack of cards.
-                Box(Modifier.fillMaxWidth().background(Weave.colors.surface).padding(horizontal = Weave.space.space4, vertical = Weave.space.space2)) {
-                    WeaveSlider(textSize, { textSize = it })
+                item {
+                    WeaveListRow(
+                        "Theme",
+                        value = appearance,
+                        leading = { WeaveIconTile(Weave.icons.settings) },
+                        chevron = true,
+                        onClick = { appearanceOpen = true },
+                    )
+                }
+                item { WeaveListRow("Text size", leading = { WeaveIconTile(Weave.icons.file) }) }
+                // The slider takes a row's padding; the group paints its ground, so the group stays one stack of cards.
+                item {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = Weave.space.space4, vertical = Weave.space.space2)) {
+                        WeaveSlider(textSize, { textSize = it })
+                    }
                 }
             }
             WeaveSectionHeader("Notifications")
             WeaveGroup {
-                WeaveListRow(
-                    "Reminders",
-                    leading = { WeaveIconTile(Weave.icons.clock) },
-                    trailing = { WeaveSwitch(notifications, { notifications = it }) },
-                )
-                WeaveVisible(Unit.takeIf { notifications }) {
-                    WeaveListRow("Quiet hours", subtitle = "22:00 – 07:00", trailing = { WeaveSwitch(quiet, { quiet = it }) })
+                item {
+                    WeaveListRow(
+                        "Reminders",
+                        leading = { WeaveIconTile(Weave.icons.clock) },
+                        trailing = { WeaveSwitch(notifications, { notifications = it }) },
+                    )
+                }
+                // A conditional item: the group recomputes the corners when it comes and goes.
+                if (notifications) {
+                    item("quiet") { WeaveListRow("Quiet hours", subtitle = "22:00 – 07:00", trailing = { WeaveSwitch(quiet, { quiet = it }) }) }
                 }
             }
             WeaveSectionHeader("Data")
             WeaveGroup {
-                WeaveListRow("Export", leading = { WeaveIconTile(Weave.icons.share) }, chevron = true, onClick = {})
-                WeaveListRow("Delete account", leading = { WeaveIconTile(Weave.icons.delete, tint = Weave.colors.danger) }, onClick = { confirm = true })
+                item { WeaveListRow("Export", leading = { WeaveIconTile(Weave.icons.share) }, chevron = true, onClick = {}) }
+                item { WeaveListRow("Delete account", leading = { WeaveIconTile(Weave.icons.delete, tint = Weave.colors.danger) }, onClick = { confirm = true }) }
             }
             WeaveFootnote("Version 1.4.0 · Made with Weave", Modifier.padding(top = Weave.space.space4))
         }

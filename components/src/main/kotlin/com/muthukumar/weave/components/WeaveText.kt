@@ -1,6 +1,5 @@
 package com.muthukumar.weave.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -13,6 +12,7 @@ import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.animateWeaveColor
 
 /**
  * Text in one of the theme's type roles. Use it for every piece of text; pick the role with [style]
@@ -22,8 +22,8 @@ import com.muthukumar.weave.WeavePreview
  *
  * @param text the text to show.
  * @param modifier applied to the text layout.
- * @param style a type role from `Weave.type`.
- * @param color a text colour from `Weave.colors`; changes cross-fade.
+ * @param style a type role from `Weave.type`; by default the style of the surface it sits on (`type.body` at the root).
+ * @param color a text colour from `Weave.colors`; changes cross-fade. By default the ink of the surface it sits on.
  * @param maxLines lines before the text is cut with [overflow].
  * @param overflow how text past [maxLines] ends.
  * @param textAlign horizontal alignment; null keeps the style's.
@@ -33,13 +33,13 @@ import com.muthukumar.weave.WeavePreview
 public fun WeaveText(
     text: String,
     modifier: Modifier = Modifier,
-    style: TextStyle = Weave.type.body,
-    color: Color = Weave.colors.text,
+    style: TextStyle = Weave.textStyle,
+    color: Color = Weave.contentColor,
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Ellipsis,
     textAlign: TextAlign? = null,
 ) {
-    val animated = animateColorAsState(color, Weave.motion.color(), label = "weave-text-color")
+    val animated = animateWeaveColor(color)
     BasicText(
         text = text,
         modifier = modifier,

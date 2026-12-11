@@ -341,7 +341,7 @@
         "name": "WeaveCard",
         "category": "Layout",
         "since": "0.1.0",
-        "summary": "A card: content on the surface colour with the theme's container corners, lifted by a border, a\nshadow or nothing, as the theme's elevation style says. Tappable cards press-scale.",
+        "summary": "A card: content on the surface colour with the theme's container corners, lifted by a border, a\nshadow or nothing, as the theme's elevation style says. Tappable cards ripple in the card's shape (no scale).",
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt",
         "parameters": [
             {
@@ -477,7 +477,7 @@
         "name": "WeaveChipRow",
         "category": "Inputs",
         "since": "0.1.0",
-        "summary": "A row of chips that scrolls sideways, padded to the screen gutter (filter rows).",
+        "summary": "A row of chips that scrolls sideways, padded to the screen gutter (filter rows). With [singleChoice] the\nchips are one-of-many: the old chip clears before the new one lights, so two never look selected at once.",
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
         "parameters": [
             {
@@ -487,13 +487,19 @@
                 "description": "applied to the row."
             },
             {
+                "name": "singleChoice",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true when exactly one chip is selected at a time."
+            },
+            {
                 "name": "content",
                 "type": "@Composable RowScope.() -> Unit",
                 "default": null,
                 "description": "the chips."
             }
         ],
-        "example": "WeavePreview { WeaveChipRow { WeaveChip(\"All\", true, {}); WeaveChip(\"Open\", false, {}) } }"
+        "example": "WeavePreview { WeaveChipRow(singleChoice = true) { WeaveChip(\"All\", true, {}); WeaveChip(\"Open\", false, {}) } }"
     },
     {
         "name": "WeaveCodeBlock",
@@ -1061,7 +1067,7 @@
         "name": "WeaveGroup",
         "category": "Layout",
         "since": "0.1.0",
-        "summary": "A grouped stack of rows: each row is its own card, separated by a hairline gap, and only the outer\ncorners are rounded (iOS-style settings groups). Put [WeaveListRow]s inside.",
+        "summary": "A grouped stack of rows on the theme's surface: only the outer corners are rounded, and the rows are\nseparated by a hairline gap (each row its own card, iOS-style settings groups) or by dividers. Declare\neach row with `item { }`; conditional items are fine. Rows inside know their position and draw square.\n\n```\nWeaveGroup {\nitem { WeaveListRow(\"Account\", chevron = true, onClick = openAccount) }\nif (signedIn) item { WeaveListRow(\"Sign out\", onClick = signOut) }\n}\n```",
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt",
         "parameters": [
             {
@@ -1071,13 +1077,25 @@
                 "description": "applied to the group."
             },
             {
+                "name": "separator",
+                "type": "WeaveGroupSeparator",
+                "default": "WeaveGroupSeparator.Gap",
+                "description": "a gap between rows, or hairline dividers."
+            },
+            {
+                "name": "dividerInset",
+                "type": "Dp",
+                "default": "Dp(0f)",
+                "description": "start inset of dividers (to line up with text after leading icons); full width by default."
+            },
+            {
                 "name": "content",
-                "type": "@Composable ColumnScope.() -> Unit",
+                "type": "WeaveGroupScope.() -> Unit",
                 "default": null,
-                "description": "the rows."
+                "description": "the rows, each in `item { }`."
             }
         ],
-        "example": "WeavePreview {\n    WeaveGroup {\n        WeaveListRow(\"Account\", chevron = true)\n        WeaveListRow(\"Appearance\", value = \"System\", chevron = true)\n    }\n}"
+        "example": "WeavePreview {\n    WeaveGroup {\n        item { WeaveListRow(\"Account\", chevron = true) }\n        item { WeaveListRow(\"Appearance\", value = \"System\", chevron = true) }\n    }\n}"
     },
     {
         "name": "WeaveHeatmap",
@@ -1141,8 +1159,8 @@
             {
                 "name": "tint",
                 "type": "Color",
-                "default": "Weave.colors.text",
-                "description": "a colour from `Weave.colors`; changes cross-fade."
+                "default": "Weave.contentColor",
+                "description": "a colour from `Weave.colors`; changes cross-fade. By default the ink of the surface it sits on."
             },
             {
                 "name": "size",
@@ -1401,7 +1419,7 @@
         "name": "WeaveListRow",
         "category": "Layout",
         "since": "0.1.0",
-        "summary": "One row of a list or settings screen: optional leading icon or avatar, a title and subtitle, and a\ntrailing value, chevron or control. A tap ripples across the row in its own shape (square inside a\n[WeaveGroup], whose outer corners clip it; rounded on its own). Inside a group rows sit on the group's\ncards.",
+        "summary": "One row of a list or settings screen: optional leading icon or avatar, a title and subtitle, and a\ntrailing value, chevron or control. A tap ripples across the row (no scale) in its own shape: square inside\na [WeaveGroup], whose outer corners clip it; rounded on its own. Inside a group rows sit on the group's\nsurface.",
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt",
         "parameters": [
             {
@@ -1887,7 +1905,7 @@
         "name": "WeaveRadioList",
         "category": "Inputs",
         "since": "0.1.0",
-        "summary": "A single-choice list: one row per option, with a check on the chosen one and an optional subtitle.\nUse inside a [WeaveGroup] or a sheet.",
+        "summary": "A single-choice list: one row per option, with a check on the chosen one and an optional subtitle.\nThe options form their own group (one item per option); don't wrap it in a [WeaveGroup].",
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
         "parameters": [
             {
@@ -1918,7 +1936,7 @@
                 "name": "modifier",
                 "type": "Modifier",
                 "default": "Modifier",
-                "description": "applied to the column."
+                "description": "applied to the group."
             },
             {
                 "name": "subtitle",
@@ -2751,14 +2769,14 @@
             {
                 "name": "style",
                 "type": "TextStyle",
-                "default": "Weave.type.body",
-                "description": "a type role from `Weave.type`."
+                "default": "Weave.textStyle",
+                "description": "a type role from `Weave.type`; by default the style of the surface it sits on (`type.body` at the root)."
             },
             {
                 "name": "color",
                 "type": "Color",
-                "default": "Weave.colors.text",
-                "description": "a text colour from `Weave.colors`; changes cross-fade."
+                "default": "Weave.contentColor",
+                "description": "a text colour from `Weave.colors`; changes cross-fade. By default the ink of the surface it sits on."
             },
             {
                 "name": "maxLines",

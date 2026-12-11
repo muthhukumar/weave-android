@@ -23,6 +23,11 @@ class WeaveArchitectureTest {
         assertNone(ComponentRules.violations(scope, tests, text("catalog/src/main")))
     }
 
+    @Test fun `components draw grounds, borders and taps only through Layer 0`() {
+        val scope = Konsist.scopeFromDirectories(ComponentRules.MODULES.map { "$it/src/main" })
+        assertNone(ComponentRules.layerZeroViolations(scope))
+    }
+
     @Test fun `component tiers depend only on Core`() {
         val core = ComponentRules.publicComposables(Konsist.scopeFromDirectory("components/src/main")).map { it.name }.toSet()
         val tiers = ComponentRules.MODULES.drop(1).associateWith { m ->

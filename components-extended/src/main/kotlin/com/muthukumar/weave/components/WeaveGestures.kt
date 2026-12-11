@@ -2,7 +2,6 @@ package com.muthukumar.weave.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -19,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,10 +46,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.zIndex
+import com.muthukumar.weave.LocalGroupPosition
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.animateWeaveItem
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -94,13 +96,14 @@ public fun WeaveSwipeActions(
     val armedness = remember { Animatable(0f) }
     LaunchedEffect(armed) { armedness.animateTo(if (armed) 1f else 0f, motion.snappy()) }
     val threshold = width * 0.35f
-    val startColors = startAction?.let { toneColors(it.tone) }
-    val endColors = endAction?.let { toneColors(it.tone) }
+    val startColors = startAction?.tone?.colors()
+    val endColors = endAction?.tone?.colors()
     val iconSize = with(LocalDensity.current) { Weave.size.iconMd.toPx() }
     val gutter = with(LocalDensity.current) { Weave.space.space5.toPx() }
     val startPainter = startAction?.icon?.let { androidx.compose.ui.graphics.vector.rememberVectorPainter(it) }
     val endPainter = endAction?.icon?.let { androidx.compose.ui.graphics.vector.rememberVectorPainter(it) }
-    val ground = LocalRowGround.current.takeIf { it.alpha > 0f } ?: Weave.colors.background
+    // The row slides over its own ground: the group's surface inside a WeaveGroup, the background elsewhere.
+    val ground = if (LocalGroupPosition.current != null) Weave.colors.surface else Weave.colors.background
     Box(
         modifier
             .fillMaxWidth()
@@ -111,18 +114,17 @@ public fun WeaveSwipeActions(
                 val colors = (if (x > 0) startColors else endColors) ?: return@drawBehind
                 val painter = (if (x > 0) startPainter else endPainter) ?: return@drawBehind
                 val a = armedness.value
-                drawRect(lerp(colors.first, colors.second, a))
+                drawRect(lerp(colors.ground, colors.content, a))
                 val s = iconSize * (1f + 0.2f * a)
                 val left = if (x > 0) gutter else size.width - gutter - s
                 translate(left, (size.height - s) / 2) {
-                    with(painter) { draw(androidx.compose.ui.geometry.Size(s, s), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(lerp(colors.second, colors.first, a))) }
+                    with(painter) { draw(androidx.compose.ui.geometry.Size(s, s), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(lerp(colors.content, colors.ground, a))) }
                 }
             },
     ) {
-        Box(
+        WeaveSurface(
             Modifier
                 .offset { IntOffset(offset.value.roundToInt(), 0) }
-                .background(ground)
                 .draggable(
                     rememberDraggableState { delta ->
                         val next = offset.value + delta
@@ -149,6 +151,7 @@ public fun WeaveSwipeActions(
                         }
                     },
                 ),
+            ground = ground,
         ) { content() }
     }
 }

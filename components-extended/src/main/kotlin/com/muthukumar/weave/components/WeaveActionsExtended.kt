@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,9 +20,12 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
+import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.WeaveSurface
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 /**
@@ -53,18 +55,19 @@ public fun WeaveCopyButton(
             copied = false
         }
     }
-    Row(
-        modifier
-            .heightIn(min = Weave.size.touchMin)
-            .weaveTap(onClick = {
-                scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(label, text))) }
-                haptics.confirm()
-                copied = true
-            }, shape = Weave.shapes.control, ink = Weave.colors.textSecondary)
-            .padding(horizontal = Weave.space.space3),
-        verticalAlignment = Alignment.CenterVertically,
+    WeaveSurface(
+        WeaveAction.Click({
+            scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(label, text))) }
+            haptics.confirm()
+            copied = true
+        }),
+        WeaveIndication.PressScale,
+        modifier.heightIn(min = Weave.size.touchMin),
+        shape = Weave.shapes.control,
+        contentColor = Weave.colors.textSecondary,
+        contentAlignment = Alignment.CenterStart,
     ) {
-        AnimatedContent(copied, transitionSpec = { motion.fadeThrough() }, label = "weave-copy") { done ->
+        AnimatedContent(copied, Modifier.padding(horizontal = Weave.space.space3), transitionSpec = { motion.fadeThrough() }, label = "weave-copy") { done ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
                 WeaveIcon(
                     if (done) Weave.icons.check else Weave.icons.copy,

@@ -5,7 +5,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.Color
 
 /**
@@ -16,13 +19,19 @@ import androidx.compose.ui.graphics.Color
  * alpha 0), so selections and borders never flash a muddy grey.
  *
  * [WeaveSurface] already animates its ground, border and content colour with it; call this only for colours
- * a component draws itself (a `Canvas` mark, a switch thumb).
+ * a component draws itself (a `Canvas` mark, a switch thumb). Inside [LocalWeaveColorDriven] it follows the
+ * target exactly.
  */
 @Composable
 public fun animateWeaveColor(target: Color): State<Color> {
     val spec = Weave.motion.color<Color>()
+    val driven = LocalWeaveColorDriven.current
     val anim = remember { Animatable(target, Color.VectorConverter(target.colorSpace)) }
-    LaunchedEffect(target, spec) {
+    LaunchedEffect(target, spec, driven) {
+        if (driven) {
+            anim.snapTo(target)
+            return@LaunchedEffect
+        }
         val from = anim.value
         if (from == target) return@LaunchedEffect
         // Entering from nothing: start from the target itself, invisible.
@@ -32,8 +41,15 @@ public fun animateWeaveColor(target: Color): State<Color> {
         anim.animateTo(to, spec)
         if (target.alpha == 0f) anim.snapTo(target)
     }
-    return anim.asState()
+    return if (driven) rememberUpdatedState(target) else anim.asState()
 }
+
+/**
+ * True inside content whose colours are already animated frame by frame: by a [WeaveSelection], or by the
+ * theme's own cross-fade. [animateWeaveColor] (and so text, icons and surfaces) then follows its target exactly
+ * instead of animating it a second time, which would lag and blur the hand-over.
+ */
+public val LocalWeaveColorDriven: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
 
 /** [a] → [b] by [fraction], with the same alpha-0 rule as [animateWeaveColor]. */
 internal fun lerpWeaveColor(a: Color, b: Color, fraction: Float): Color {

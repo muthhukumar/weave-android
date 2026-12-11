@@ -74,7 +74,7 @@ internal fun FormRecipe(onBack: () -> Unit) {
             }
             WeaveSegmented(listOf("Low", "Normal", "High"), priority, { priority = it })
             WeaveGroup {
-                WeaveListRow("Remind me", subtitle = "At 9:00 on the due date", trailing = { WeaveSwitch(remind, { remind = it }) })
+                item { WeaveListRow("Remind me", subtitle = "At 9:00 on the due date", trailing = { WeaveSwitch(remind, { remind = it }) }) }
             }
             WeaveButton(
                 "Save",

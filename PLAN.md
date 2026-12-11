@@ -30,10 +30,12 @@ Core and the Tier 2/3 `@WeaveInternalApi` callers, deletes the debt and enables 
 `installRelease` QA in every theme and mode plus the Quill screenshot comparison. Blueprint: `docs/layer0-blueprint.md`.
 - [x] **Part 1:** Layer 0 primitives + tests in `:foundation`, `Flat` → `Tonal`, `rememberWeaveScreensState`,
       `WeaveRollingNumber`, `WeaveTone.colors()`, Layer 0 Konsist rule built with fixtures (not enabled yet).
-- [ ] **Promote `WeaveInternals` to Layer 0** in `foundation`: `WeaveSurface`, `WeaveInteractive`
+- [x] **Part 2:** Core and Tier 2/3 on Layer 0; `WeaveInternals`, `@WeaveInternalApi`, opt-in flags and
+      `pressFeedback` deleted; Layer 0 Konsist rule live over all three component modules.
+- [x] **Promote `WeaveInternals` to Layer 0** in `foundation`: `WeaveSurface`, `WeaveInteractive`
       (`PressScale`, `TonalRipple`, `NoRipple`), `WeaveGroupScope` (`LocalGroupPosition`), and
       `WeaveScreens` (default scroll preservation).
-- [ ] **Enable the Konsist Layer 0 rule** (`ComponentRules.layerZeroViolations`, user confirmed) once Core and
+- [x] **Enable the Konsist Layer 0 rule** (`ComponentRules.layerZeroViolations`, user confirmed) once Core and
       Tier 2/3 no longer call raw `.clickable()`, `.border()`, `.background()` and friends.
 - [ ] **Audit & wire all ~25 Core components** onto Layer 0:
   - Ripples: single ripple, exact shape clip, matching ink color; zero ripple on Switch, Chip,

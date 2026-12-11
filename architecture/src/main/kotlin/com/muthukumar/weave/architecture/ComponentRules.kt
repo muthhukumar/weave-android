@@ -47,7 +47,6 @@ object ComponentRules {
         scope.functions(false, false).filter {
             it.isTopLevel && it.hasPublicOrDefaultModifier &&
                 it.hasAnnotationWithName("Composable") && !it.hasAnnotationWithName("Preview") &&
-                !it.hasAnnotationWithName("WeaveInternalApi") &&
                 (it.returnType == null || it.returnType?.name == "Unit")
         }
 

@@ -1,8 +1,5 @@
 package com.muthukumar.weave.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -17,6 +14,7 @@ import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.WeaveSurface
 
 /**
  * A one-pixel horizontal line between rows or sections, full width.
@@ -33,9 +31,8 @@ public fun WeaveDivider(
     inset: Dp = 0.dp,
     color: Color = Weave.colors.divider,
 ) {
-    val animated = animateColorAsState(color, Weave.motion.color(), label = "weave-divider-color")
     val onePixel = with(LocalDensity.current) { 1.toDp() }
-    Box(modifier.padding(start = inset).fillMaxWidth().height(onePixel).background(animated.value))
+    WeaveSurface(modifier.padding(start = inset).fillMaxWidth().height(onePixel), ground = color) {}
 }
 
 @Preview

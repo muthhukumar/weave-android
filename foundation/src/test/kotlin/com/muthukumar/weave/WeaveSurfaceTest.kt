@@ -3,8 +3,11 @@ package com.muthukumar.weave
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,6 +19,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -93,6 +97,53 @@ class WeaveSurfaceTest {
         assertTrue("the colour never became visible", visible.isNotEmpty())
         visible.forEach { assertTrue("passed through $it (target $target)", sameRgb(it, target)) }
         assertTrue("never reached full colour", visible.any { it.alpha > 0.98f })
+    }
+
+    @Test
+    fun drivenColoursFollowTheTargetExactly() {
+        var on by mutableStateOf(false)
+        val seen = mutableListOf<Color>()
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            Themed {
+                CompositionLocalProvider(LocalWeaveColorDriven provides true) {
+                    val color by animateWeaveColor(if (on) light.colors.accent else light.colors.text)
+                    seen += color
+                }
+            }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        on = true
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals(light.colors.accent, seen.last())
+    }
+
+    @Test
+    fun noFlashOnFirstComposition() {
+        val seen = mutableListOf<Color>()
+        compose.mainClock.autoAdvance = false
+        compose.setContent { Themed { val c by animateWeaveColor(light.colors.accent); seen += c } }
+        compose.mainClock.advanceTimeByFrame()
+        assertTrue("first frames: $seen", seen.all { it == light.colors.accent })
+    }
+
+    @Test
+    fun intrinsicSizeIsTheContents() {
+        var surfaceWidth = 0
+        var contentWidth = 0
+        compose.setContent {
+            Themed {
+                androidx.compose.foundation.layout.Column(Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max)) {
+                    WeaveSurface(Modifier.fillMaxWidth().onSizeChanged { surfaceWidth = it.width }, ground = light.colors.surface) {
+                        Box(Modifier.size(73.dp).onSizeChanged { contentWidth = it.width })
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(contentWidth, surfaceWidth)
+        assertEquals(73, contentWidth)
     }
 
     @Test

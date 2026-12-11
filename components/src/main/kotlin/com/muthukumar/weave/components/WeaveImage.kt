@@ -2,13 +2,10 @@ package com.muthukumar.weave.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -18,6 +15,7 @@ import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.WeaveSurface
 
 /**
  * A picture that fades in over a quiet placeholder once it has loaded, instead of popping in. Works with
@@ -44,7 +42,7 @@ public fun WeaveImage(
     shape: Shape = Weave.shapes.container,
 ) {
     val motion = Weave.motion
-    Box(modifier.clip(shape).background(Weave.colors.surface)) {
+    WeaveSurface(modifier, shape = shape, ground = Weave.colors.surface) {
         AnimatedContent(
             targetState = painter.takeIf { loaded },
             modifier = Modifier.matchParentSize(),

@@ -1,8 +1,8 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -10,35 +10,29 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.ProvidableCompositionLocal
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
-import com.muthukumar.weave.WeaveElevation
+import com.muthukumar.weave.WeaveGroupLayout
+import com.muthukumar.weave.WeaveGroupScope
+import com.muthukumar.weave.WeaveGroupSeparator
+import com.muthukumar.weave.WeaveIndication
+import com.muthukumar.weave.WeaveLift
 import com.muthukumar.weave.WeavePreview
-
-/** The ground rows draw on: the surface inside a [WeaveGroup], nothing elsewhere. */
-@WeaveInternalApi
-public val LocalRowGround: ProvidableCompositionLocal<Color> = staticCompositionLocalOf { Color.Transparent }
+import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.weaveItemShape
 
 /**
  * One row of a list or settings screen: optional leading icon or avatar, a title and subtitle, and a
- * trailing value, chevron or control. A tap ripples across the row in its own shape (square inside a
- * [WeaveGroup], whose outer corners clip it; rounded on its own). Inside a group rows sit on the group's
- * cards.
+ * trailing value, chevron or control. A tap ripples across the row (no scale) in its own shape: square inside
+ * a [WeaveGroup], whose outer corners clip it; rounded on its own. Inside a group rows sit on the group's
+ * surface.
  *
  * @param title the main text.
  * @param modifier applied to the row.
@@ -64,31 +58,31 @@ public fun WeaveListRow(
     enabled: Boolean = true,
 ) {
     val titleColor = if (enabled) Weave.colors.text else Weave.colors.textDisabled
-    val ground = LocalRowGround.current
-    val shape = rowShape()
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = Weave.size.rowHeight)
-            .then(
-                if (onClick != null) {
-                    Modifier.weaveTap(onClick, shape, ink = Weave.colors.text, ground = ground, enabled = enabled, press = false)
-                } else {
-                    Modifier.weaveGround(shape, ground)
-                },
-            )
-            .padding(horizontal = Weave.space.space4, vertical = Weave.space.space2),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Weave.space.space3),
-    ) {
-        OptionalSlot(leading)
-        Column(Modifier.weight(1f)) {
-            WeaveText(title, color = titleColor, maxLines = 2)
-            WeaveVisible(subtitle) { WeaveText(it, style = Weave.type.caption, color = Weave.colors.textSecondary, maxLines = 2) }
+    val shape = weaveItemShape()
+    val rowModifier = modifier.fillMaxWidth().heightIn(min = Weave.size.rowHeight)
+    val row: @Composable BoxScope.() -> Unit = {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Weave.space.space4, vertical = Weave.space.space2),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Weave.space.space3),
+        ) {
+            WeaveVisible(leading) { it() }
+            Column(Modifier.weight(1f)) {
+                WeaveText(title, color = titleColor, maxLines = 2)
+                WeaveVisible(subtitle) { WeaveText(it, style = Weave.type.caption, color = Weave.colors.textSecondary, maxLines = 2) }
+            }
+            WeaveVisible(value) { WeaveText(it, style = Weave.type.callout, color = Weave.colors.textSecondary, maxLines = 1) }
+            WeaveVisible(trailing) { it() }
+            WeaveVisible(Weave.icons.chevron.takeIf { chevron }) { WeaveIcon(it, contentDescription = null, tint = Weave.colors.textTertiary, size = Weave.size.iconSm) }
         }
-        WeaveVisible(value) { WeaveText(it, style = Weave.type.callout, color = Weave.colors.textSecondary, maxLines = 1) }
-        OptionalSlot(trailing)
-        WeaveVisible(Weave.icons.chevron.takeIf { chevron }) { WeaveIcon(it, contentDescription = null, tint = Weave.colors.textTertiary, size = Weave.size.iconSm) }
+    }
+    if (onClick != null) {
+        WeaveSurface(
+            WeaveAction.Click(onClick), WeaveIndication.TonalRipple, rowModifier,
+            enabled = enabled, shape = shape, contentColor = Weave.colors.text, contentAlignment = Alignment.CenterStart, content = row,
+        )
+    } else {
+        WeaveSurface(rowModifier, shape = shape, contentColor = Weave.colors.text, contentAlignment = Alignment.CenterStart, content = row)
     }
 }
 
@@ -99,22 +93,31 @@ private fun WeaveListRowPreview() {
 }
 
 /**
- * A grouped stack of rows: each row is its own card, separated by a hairline gap, and only the outer
- * corners are rounded (iOS-style settings groups). Put [WeaveListRow]s inside.
+ * A grouped stack of rows on the theme's surface: only the outer corners are rounded, and the rows are
+ * separated by a hairline gap (each row its own card, iOS-style settings groups) or by dividers. Declare
+ * each row with `item { }`; conditional items are fine. Rows inside know their position and draw square.
+ *
+ * ```
+ * WeaveGroup {
+ *     item { WeaveListRow("Account", chevron = true, onClick = openAccount) }
+ *     if (signedIn) item { WeaveListRow("Sign out", onClick = signOut) }
+ * }
+ * ```
  *
  * @param modifier applied to the group.
- * @param content the rows.
+ * @param separator a gap between rows, or hairline dividers.
+ * @param dividerInset start inset of dividers (to line up with text after leading icons); full width by default.
+ * @param content the rows, each in `item { }`.
  */
 @WeaveComponent(WeaveCategory.Layout, since = "0.1.0")
 @Composable
-public fun WeaveGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    CompositionLocalProvider(LocalRowGround provides Weave.colors.surface, LocalRowShape provides RectangleShape) {
-        Column(
-            modifier.fillMaxWidth().clip(Weave.shapes.container),
-            verticalArrangement = Arrangement.spacedBy(Weave.space.space05),
-            content = content,
-        )
-    }
+public fun WeaveGroup(
+    modifier: Modifier = Modifier,
+    separator: WeaveGroupSeparator = WeaveGroupSeparator.Gap,
+    dividerInset: Dp = Dp(0f),
+    content: WeaveGroupScope.() -> Unit,
+) {
+    WeaveGroupLayout(modifier, separator, dividerInset, content)
 }
 
 @Preview
@@ -122,8 +125,8 @@ public fun WeaveGroup(modifier: Modifier = Modifier, content: @Composable Column
 private fun WeaveGroupPreview() {
     WeavePreview {
         WeaveGroup {
-            WeaveListRow("Account", chevron = true)
-            WeaveListRow("Appearance", value = "System", chevron = true)
+            item { WeaveListRow("Account", chevron = true) }
+            item { WeaveListRow("Appearance", value = "System", chevron = true) }
         }
     }
 }
@@ -166,12 +169,9 @@ public fun WeaveSectionHeader(
 /** The header's action: an underlined accent link (the look of `WeaveLink`, which lives in components-data). */
 @Composable
 private fun SectionAction(text: String, onClick: () -> Unit) {
-    WeaveText(
-        text,
-        Modifier.weaveTap(onClick, Weave.shapes.indicator, ink = Weave.colors.accentText).padding(Weave.space.space1),
-        style = Weave.type.label.copy(textDecoration = TextDecoration.Underline),
-        color = Weave.colors.accentText,
-    )
+    WeaveSurface(WeaveAction.Click(onClick), WeaveIndication.TonalRipple, shape = Weave.shapes.indicator, contentColor = Weave.colors.accentText) {
+        WeaveText(text, Modifier.padding(Weave.space.space1), style = Weave.type.label.copy(textDecoration = TextDecoration.Underline))
+    }
 }
 
 @Preview
@@ -204,28 +204,8 @@ private fun WeaveFootnotePreview() {
 }
 
 /**
- * A card's ground: surface in the container shape, lifted by a shadow or an inset border as the theme's
- * elevation says. Tappable cards press with it (the card shape shrinks, its content does not).
- */
-@WeaveInternalApi
-public fun Modifier.cardGround(onClick: (() -> Unit)? = null): Modifier = composed {
-    val shape = Weave.shapes.container
-    val style = Weave.style.elevation
-    val border = if (style == WeaveElevation.Borders) Weave.colors.border else Color.Transparent
-    this
-        .then(if (style == WeaveElevation.Shadows) Modifier.shadow(Weave.space.space1, shape) else Modifier)
-        .then(
-            if (onClick != null) {
-                Modifier.weaveTap(onClick, shape, ink = Weave.colors.text, ground = Weave.colors.surface, border = border)
-            } else {
-                Modifier.weaveGround(shape, Weave.colors.surface, border)
-            },
-        )
-}
-
-/**
  * A card: content on the surface colour with the theme's container corners, lifted by a border, a
- * shadow or nothing, as the theme's elevation style says. Tappable cards press-scale.
+ * shadow or nothing, as the theme's elevation style says. Tappable cards ripple in the card's shape (no scale).
  *
  * @param modifier applied to the card.
  * @param onClick makes the card tappable.
@@ -238,13 +218,16 @@ public fun WeaveCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier
-            .cardGround(onClick)
-            .padding(Weave.space.space4),
-        verticalArrangement = Arrangement.spacedBy(Weave.space.space2),
-        content = content,
-    )
+    val body: @Composable BoxScope.() -> Unit = {
+        Column(Modifier.padding(Weave.space.space4), verticalArrangement = Arrangement.spacedBy(Weave.space.space2), content = content)
+    }
+    val shape = Weave.shapes.container
+    val ground = Weave.colors.surface
+    if (onClick != null) {
+        WeaveSurface(WeaveAction.Click(onClick), WeaveIndication.TonalRipple, modifier, shape = shape, ground = ground, lift = WeaveLift.Raised, propagateMinConstraints = true, content = body)
+    } else {
+        WeaveSurface(modifier, shape = shape, ground = ground, lift = WeaveLift.Raised, propagateMinConstraints = true, content = body)
+    }
 }
 
 @Preview

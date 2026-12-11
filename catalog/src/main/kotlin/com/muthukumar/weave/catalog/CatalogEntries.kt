@@ -1,52 +1,52 @@
 package com.muthukumar.weave.catalog
 
-import com.muthukumar.weave.components.WeaveIconButton
-import com.muthukumar.weave.components.WeaveRollingNumber
-import com.muthukumar.weave.components.WeaveGroup
-import com.muthukumar.weave.components.WeaveSnackbarHostState
-import com.muthukumar.weave.components.WeaveFab
-import com.muthukumar.weave.animateWeaveItem
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.delay
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.Alignment
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.border
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.animateWeaveItem
 import com.muthukumar.weave.components.*
+import com.muthukumar.weave.components.WeaveFab
+import com.muthukumar.weave.components.WeaveGroup
+import com.muthukumar.weave.components.WeaveIconButton
+import com.muthukumar.weave.components.WeaveRollingNumber
+import com.muthukumar.weave.components.WeaveSnackbarHostState
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 // weave:catalog-imports (newComponent adds imports above this line)
 
 /** One component in the catalog app. */
@@ -136,7 +136,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     },
     // Lists & layout
     CatalogEntry("WeaveListRow", WeaveCategory.Layout) { WeaveListRow("Notifications", subtitle = "Daily at 9:00", chevron = true, onClick = {}) },
-    CatalogEntry("WeaveGroup", WeaveCategory.Layout) { WeaveGroup { WeaveListRow("Account", chevron = true); WeaveListRow("Appearance", value = "System") } },
+    CatalogEntry("WeaveGroup", WeaveCategory.Layout) { WeaveGroup { item { WeaveListRow("Account", chevron = true) }; item { WeaveListRow("Appearance", value = "System") } } },
     CatalogEntry("WeaveSectionHeader", WeaveCategory.Layout) { WeaveSectionHeader("Recent", actionText = "See all", onAction = {}) },
     CatalogEntry("WeaveFootnote", WeaveCategory.Layout) { WeaveFootnote("Notifications arrive at most once an hour.") },
     CatalogEntry("WeaveCard", WeaveCategory.Layout) { WeaveCard { WeaveText("Weekly review", style = Weave.type.title) } },
@@ -333,7 +333,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
                 snackbarHostState = snackbar,
             ) {
                 Column(Modifier.padding(horizontal = Weave.space.screenGutter)) {
-                    WeaveGroup { WeaveListRow("Plan the week"); WeaveListRow("Call the bank") }
+                    WeaveGroup { item { WeaveListRow("Plan the week") }; item { WeaveListRow("Call the bank") } }
                 }
             }
         }
