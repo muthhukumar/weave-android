@@ -99,7 +99,8 @@ WeavePreview { WeaveText("The quick brown fox", style = Weave.type.title) }
 
 ### WeaveButton
 
-A pill or control-shaped button with a label and an optional leading icon. Presses scale down;
+A button with a label and an optional leading icon, in the theme's button shape. Pressing shrinks the
+button's shape (not its label) and spreads a ripple in the label colour;
 disabled buttons get a muted fill; while [loading] the label swaps for a spinner and taps are ignored.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveActions.kt`
@@ -280,7 +281,8 @@ WeavePreview { WeaveComposer("", {}, {}, onVoice = {}, onAdd = {}) }
 
 ### WeaveDatePicker
 
-A date picker in a [WeaveDialog] (Material 3's calendar, themed by Weave).
+A date picker in a [WeaveDialog]: the month name between previous / next buttons over a
+[WeaveCalendarMonth]; months slide sideways and the chosen day fills in.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
 
@@ -412,7 +414,8 @@ WeavePreview { WeaveSlider(0.4f, {}) }
 
 ### WeaveStepper
 
-A number with minus and plus buttons; the number rolls up or down as it changes. The buttons disable
+A number with minus and plus buttons; as it changes each digit rolls on its own (up when it grows,
+down when it shrinks), clipped to the number's line. The buttons disable
 at the ends of [range].
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
@@ -456,7 +459,7 @@ WeavePreview {
 ### WeaveSwitch
 
 An on/off switch. The thumb slides with a spring and the track colour cross-fades; turning it gives a
-toggle haptic. A disabled switch keeps showing its state, muted.
+toggle haptic. No ripple. A disabled switch keeps showing its state, muted.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
 
@@ -474,7 +477,8 @@ WeavePreview { WeaveSwitch(checked = true, onCheckedChange = {}) }
 ### WeaveTextField
 
 A text field: optional label above, the field on a control ground, and a helper or error line below.
-Focus blooms the border to the focus ring; an error turns it and the line below to danger. Helper and
+One border: at rest a hairline in the border colour; on focus it grows and turns the focus colour (the
+cursor matches it); an error turns it and the line below to danger. Helper and
 error lines expand in and out.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
@@ -526,8 +530,8 @@ WeavePreview { WeaveTimePicker(visible = true, onDismiss = {}, onConfirm = { _, 
 
 ### WeaveAvatar
 
-A round avatar: the picture when given, otherwise the person's initials on a colour picked from the
-theme palette by their name (the same name always gets the same colour).
+A round avatar: the picture when given, otherwise the person's initials on a solid colour picked from
+the theme palette by their name (the same name always gets the same colour).
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt`
 
@@ -778,7 +782,8 @@ WeavePreview { WeaveStackedBar(listOf(WeaveSegment("Rent", 1200f), WeaveSegment(
 
 ### WeaveStatRow
 
-Two or three metrics side by side (label, big value, optional caption). A changing value fades through.
+Two or three metrics side by side (label, big value, optional caption). A changing value rolls digit
+by digit.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt`
 
@@ -921,8 +926,9 @@ WeavePreview {
 ### WeaveListRow
 
 One row of a list or settings screen: optional leading icon or avatar, a title and subtitle, and a
-trailing value, chevron or control. Tappable rows press-scale. Inside a [WeaveGroup] rows sit on the
-group's cards.
+trailing value, chevron or control. A tap ripples across the row in its own shape (square inside a
+[WeaveGroup], whose outer corners clip it; rounded on its own). Inside a group rows sit on the group's
+cards.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt`
 
@@ -1010,7 +1016,8 @@ WeavePreview { WeaveReorderableList(listOf("One", "Two"), key = { it }, onMove =
 
 ### WeaveSectionHeader
 
-The heading above a group or section, in the overline style, with an optional action on the right.
+The heading above a group or section, with an optional action on the right: capitals in the overline
+style, or as written in the label style when the theme says so (`style.headerCase`).
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt`
 
@@ -1027,9 +1034,9 @@ WeavePreview { WeaveSectionHeader("Recent", actionText = "See all", onAction = {
 
 ### WeaveSwipeActions
 
-A row that reveals an action when swiped: past the threshold the action's colour fills in with a haptic
-tick, and letting go there triggers it. The row springs back either way (remove the item from the list
-in [WeaveSwipeAction.onTrigger] and the list animates it out).
+A row that reveals an action when swiped: crossing the threshold blends the action's colour in with a
+haptic tick; letting go past it slides the row off and triggers the action (remove the item in
+[WeaveSwipeAction.onTrigger] and the list closes the gap). Letting go before it springs the row back.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveGestures.kt`
 
@@ -1229,8 +1236,9 @@ WeavePreview { WeaveSnackbarHost(remember { WeaveSnackbarHostState() }) }
 
 ### WeaveSpinner
 
-An indeterminate spinner for work of unknown length. Prefer [WeaveSkeleton] for content that is
-loading into a known layout. Holds still under reduce motion.
+An indeterminate spinner for work of unknown length: an arc that turns while its tail chases its
+head, growing and shrinking each turn. Prefer [WeaveSkeleton] for content that is loading into a
+known layout. Holds still under reduce motion.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedback.kt`
 
@@ -1246,8 +1254,9 @@ WeavePreview { WeaveSpinner() }
 
 ### WeaveThinking
 
-The "working on it" indicator for an assistant: three pulsing dots and a verb that changes every few
-seconds ("Thinking", "Reading", …) with a short vertical slide.
+The "working on it" indicator for an assistant: three dots in the brand colour hop one after another
+(each rises, swells and brightens, then settles) and a verb that changes every few seconds
+("Thinking", "Reading", …) with a short vertical slide.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedback.kt`
 
@@ -1282,7 +1291,8 @@ WeavePreview { WeaveTooltip("Pin to top") { WeaveIcon(Weave.icons.pin, "Pin") } 
 ### WeaveDialog
 
 A centred dialog over a scrim: title, body text or custom content, an optional "don't ask again"
-checkbox, and two pill buttons. It rises in with the sheet motion.
+checkbox, and two equal buttons (dismiss outlined, confirm filled). It rises in with the sheet motion
+and leaves the way it came.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveOverlays.kt`
 
@@ -1309,7 +1319,7 @@ WeavePreview { WeaveDialog(true, {}, "Delete project?", text = "Its 12 tasks go 
 ### WeaveMenu
 
 A popover menu anchored to the element it sits next to: put it in the same `Box` as its trigger. It
-expands in and collapses out (faster). Fill it with [WeaveMenuItem]s and [WeaveDivider]s.
+grows out of the corner next to its trigger and shrinks back into it when it closes. Fill it with [WeaveMenuItem]s and [WeaveDivider]s.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveOverlays.kt`
 
@@ -1428,8 +1438,10 @@ WeavePreview { WeaveDrawer(open = false, onOpenChange = {}, drawerContent = { We
 
 ### WeaveNavBar
 
-The bottom navigation bar: icon + label per destination; a pill slides behind the selected one. It
-collapses away while the keyboard is open.
+The bottom navigation bar: a pill slides behind the selected destination. Destinations show icon and
+label, or icons only when the theme says so (`style.navLabels`: then the bar sits on the background
+with no divider, as in Quill). Taps do not ripple: the pill moving is the feedback. It collapses away
+while the keyboard is open.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigation.kt`
 
@@ -1466,9 +1478,42 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 WeavePreview { WeaveScaffold(topBar = { WeaveTopBar("Today") }) { WeaveText("Content") } }
 ```
 
+### WeaveScreens
+
+An app's screens as a stack: shows the last entry of [stack] and moves between screens with the
+`inPlace` motion (the new screen fades in where it is and settles from a very slightly different size;
+back is its calm counterpart). Nothing slides or changes size during the move.
+
+Every screen keeps its saved state while it is in the stack: its scroll position (`rememberLazyListState`,
+`rememberScrollState`), text in fields, anything kept with `rememberSaveable`. Going back lands exactly
+where the user left. A popped screen's state is dropped, so opening it again starts fresh. A screen for
+which [keepState] is false starts fresh every time it is shown again (a form that should reset).
+
+```
+var stack by rememberSaveable { mutableStateOf(listOf<Screen>(Screen.List)) }
+WeaveScreens(stack, onBack = { stack = stack.dropLast(1) }) { screen ->
+when (screen) { Screen.List -> ListScreen(open = { stack = stack + Screen.Detail(it) }) … }
+}
+```
+
+Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigation.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `stack` | `List<T>` | — | the screens, root first; its last entry is shown. Entries must be stable values (data classes, ids). |
+| `modifier` | `Modifier` | `Modifier` | applied to the area the screens fill. |
+| `onBack` | `(() -> Unit)?` | `null` | called on system back while more than one screen is open (pop the stack there). |
+| `keepState` | `(T) -> Boolean` | `{ true }` | whether a screen keeps its state while it is covered; true for every screen by default. |
+| `screen` | `@Composable (T) -> Unit` | — | the content of one screen; give it an opaque ground (a [WeaveScaffold] does). |
+
+```kotlin
+WeavePreview { WeaveScreens(listOf("Inbox", "Task")) { WeaveText(it) } }
+```
+
 ### WeaveTabs
 
-Tabs across the top of a section, equal width, with an underline that slides to the selected tab.
+Tabs across the top of a section, equal width, with an underline that slides to the selected tab (no
+ripple: the underline moving is the feedback).
 Swap the content below with `AnimatedContent(selected, transitionSpec = { Weave.motion.sharedAxis(WeaveAxis.X, forward) })`.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigation.kt`
@@ -1487,8 +1532,8 @@ WeavePreview { WeaveTabs(listOf("Open", "Done"), 0, {}) }
 ### WeaveTopBar
 
 The top of a screen: a round back button, the title (with an optional subtitle) and an action cluster.
-With a [state], the title starts large under the bar and collapses into it on scroll — the large title
-fades and slides out as the bar title fades in. An optional [search] slot stays pinned under it.
+With [largeTitle] the title is set large under the bar instead, for a screen's top level; it stays put
+while the content scrolls (no collapsing). An optional [search] slot sits under it.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigation.kt`
 
@@ -1496,11 +1541,11 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 |---|---|---|---|
 | `title` | `String` | — | the screen title. |
 | `modifier` | `Modifier` | `Modifier` | applied to the bar. |
-| `subtitle` | `String?` | `null` | a line under the bar title. |
+| `subtitle` | `String?` | `null` | a line under the title. |
 | `onBack` | `(() -> Unit)?` | `null` | shows a back button. |
-| `state` | `WeaveTopBarState?` | `null` | a [rememberWeaveTopBarState] for the large collapsing title; null for a plain bar. |
+| `largeTitle` | `Boolean` | `false` | shows the title large under the bar. |
 | `actions` | `@Composable RowScope.() -> Unit` | `{}` | icon buttons at the end. |
-| `search` | `(@Composable () -> Unit)?` | `null` | a pinned slot under the title, usually a [WeaveSearchField]. |
+| `search` | `(@Composable () -> Unit)?` | `null` | a slot under the title, usually a [WeaveSearchField]. |
 
 ```kotlin
 WeavePreview { WeaveTopBar("Inbox", subtitle = "12 tasks", onBack = {}) }

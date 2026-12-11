@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -93,6 +94,7 @@ internal fun MotionScreen(settings: CatalogSettings, onSettings: () -> Unit) {
         topBar = {
             WeaveTopBar(
                 "Motion",
+                largeTitle = true,
                 subtitle = "$waiting of ${motions.size} waiting for approval · ${settings.theme.displayName}",
                 actions = { WeaveIconButton(Weave.icons.settings, "Theme and settings", onSettings) },
             )
@@ -100,7 +102,7 @@ internal fun MotionScreen(settings: CatalogSettings, onSettings: () -> Unit) {
     ) {
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(Weave.space.space4),
+            contentPadding = PaddingValues(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4),
             verticalArrangement = Arrangement.spacedBy(Weave.space.space3),
         ) {
             item(key = "reduce") {
@@ -150,8 +152,7 @@ private fun MotionCard(entry: MotionEntry, modifier: Modifier = Modifier) {
 
 /** Demo per motion name. [Boolean] flips on every tap of Play; loops run on their own. */
 private val motionDemos: Map<String, @Composable (played: Boolean) -> Unit> = mapOf(
-    "enter" to { EnterExitDemo("enter", it) },
-    "exit" to { EnterExitDemo("exit", it) },
+    "enter" to { EnterDemo(it) },
     "snappy" to { SpecDemo("snappy", it) },
     "gentle" to { SpecDemo("gentle", it) },
     "bouncy" to { SpecDemo("bouncy", it) },
@@ -159,6 +160,7 @@ private val motionDemos: Map<String, @Composable (played: Boolean) -> Unit> = ma
     "color" to { ColorDemo(it) },
     "fadeThrough" to { SwapDemo(it, shared = false) },
     "sharedAxis" to { SwapDemo(it, shared = true) },
+    "inPlace" to { ScreenDemo(it) },
     "expand" to { ExpandDemo(it) },
     "collapse" to { ExpandDemo(it) },
     "listItemPlacement" to { ListDemo(it) },
@@ -192,16 +194,13 @@ private fun Dot(modifier: Modifier = Modifier) {
     Box(modifier.size(Weave.space.space8).clip(Weave.shapes.pill).background(Weave.colors.accent))
 }
 
+/** Play moves the dot one way on `enter` and back the other way on the same spec: leaving uses it too. */
 @Composable
-private fun EnterExitDemo(name: String, played: Boolean) {
+private fun EnterDemo(played: Boolean) {
     val motion = Weave.motion
-    // enter: arrives decelerating; exit: leaves accelerating. Play toggles between the two ends.
-    val spec = if (name == "enter") motion.enter<androidx.compose.ui.unit.Dp>() else motion.exit()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val far = maxWidth - Weave.space.space8 - Weave.space.space4
-        val start = if (name == "enter") far else Weave.space.space4
-        val end = if (name == "enter") Weave.space.space4 else far
-        val x by animateDpAsState(if (played) end else start, spec, label = "demo-$name")
+        val x by animateDpAsState(if (played) far else Weave.space.space4, motion.enter(), label = "demo-enter")
         Dot(Modifier.align(Alignment.CenterStart).offset { IntOffset(x.roundToPx(), 0) })
     }
 }
@@ -239,6 +238,33 @@ private fun SwapDemo(played: Boolean, shared: Boolean) {
     ) { second ->
         val title = if (second) "Second screen" else "First screen"
         WeaveCard { WeaveText(title, style = Weave.type.title) }
+    }
+}
+
+/**
+ * Opening a screen and going back: Play opens the second screen, Play again goes back to the first. The two
+ * mini screens have different grounds so the fade and the settle can be told apart.
+ */
+@Composable
+private fun ScreenDemo(played: Boolean) {
+    val motion = Weave.motion
+    AnimatedContent(
+        played,
+        Modifier.fillMaxSize(),
+        transitionSpec = { motion.inPlace(forward = targetState) },
+        label = "demo-screens",
+    ) { second ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(if (second) Weave.colors.surfaceRaised else Weave.colors.background)
+                .padding(Weave.space.space4),
+            verticalArrangement = Arrangement.spacedBy(Weave.space.space2),
+        ) {
+            WeaveText(if (second) "Detail" else "List", style = Weave.type.title)
+            WeaveText(if (second) "Opened in place" else "Tap Play to open", color = Weave.colors.textSecondary)
+            Box(Modifier.fillMaxWidth().height(Weave.space.space3).clip(Weave.shapes.pill).background(Weave.colors.accent.copy(alpha = if (second) 0.6f else 0.3f)))
+        }
     }
 }
 
@@ -308,8 +334,8 @@ private fun RevealDemo(played: Boolean) {
 @Composable
 private fun MenuOriginDemo(played: Boolean) {
     val motion = Weave.motion
-    val scale by animateFloatAsState(if (played) 1f else 0.6f, if (played) motion.enter() else motion.exit(), label = "demo-menu-scale")
-    val alpha by animateFloatAsState(if (played) 1f else 0f, if (played) motion.enter() else motion.exit(), label = "demo-menu-alpha")
+    val scale by animateFloatAsState(if (played) 1f else 0.6f, motion.enter(), label = "demo-menu-scale")
+    val alpha by animateFloatAsState(if (played) 1f else 0f, motion.enter(), label = "demo-menu-alpha")
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
         Column(
             Modifier

@@ -20,8 +20,8 @@ and a PROGRESS.md update.
 - [x] foundation: `WeaveColors`, `WeaveType`, `WeaveShapes`, `WeaveSpace`, `WeaveSize`, `WeaveStyle`,
       `WeaveMotion` (+ reduce motion), `WeaveHaptics`, `WeaveThemeDefinition`, `WeaveTheme`, `Weave`
       accessor, M3 bridge, colour cross-fade, fail-loud locals (icon roles moved to Phase 3)
-- [x] motion foundation: `WeaveMotion` specs (enter, exit, snappy, gentle, bouncy, drag, color) and
-      transitions (fadeThrough, expand/collapse, sharedAxis, listItemPlacement, pressFeedback, sheet,
+- [x] motion foundation: `WeaveMotion` specs (enter, snappy, gentle, bouncy, drag, color; `exit` was removed 2026-12-11) and
+      transitions (fadeThrough, expand/collapse, inPlace for screens, sharedAxis, listItemPlacement, pressFeedback, sheet,
       numberRoll); per-theme values in token JSON; central reduce motion.
       ambientLoop, pulse, spin, shimmer: named-in-spec (user, 2026-12-11); approved from the catalog before release
 - [x] motion registry `tokens/motion.json` (name, kind, purpose, status: named-in-spec / proposed / approved, approvedOn)

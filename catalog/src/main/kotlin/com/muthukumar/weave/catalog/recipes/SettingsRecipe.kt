@@ -1,6 +1,8 @@
 package com.muthukumar.weave.catalog.recipes
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -44,10 +46,14 @@ internal fun SettingsRecipe(onBack: () -> Unit) {
     var confirm by remember { mutableStateOf(false) }
     var wipeBackups by remember { mutableStateOf(false) }
 
-    WeaveScaffold(topBar = { WeaveTopBar("Settings", onBack = onBack) }) {
+    WeaveScaffold(topBar = { WeaveTopBar("Settings", onBack = onBack, largeTitle = true) }) {
+        // One horizontal gutter for everything; vertical rhythm comes from the section headers alone.
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Weave.space.space4),
-            verticalArrangement = Arrangement.spacedBy(Weave.space.space2),
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Weave.space.screenGutter)
+                .padding(top = Weave.space.space2, bottom = Weave.space.space6),
         ) {
             WeaveGroup {
                 WeaveListRow("Ada Lovelace", subtitle = "ada@example.com", leading = { WeaveAvatar("Ada Lovelace") }, chevron = true, onClick = {})
@@ -62,7 +68,10 @@ internal fun SettingsRecipe(onBack: () -> Unit) {
                     onClick = { appearanceOpen = true },
                 )
                 WeaveListRow("Text size", leading = { WeaveIconTile(Weave.icons.file) })
-                WeaveSlider(textSize, { textSize = it }, Modifier.padding(horizontal = Weave.space.space4))
+                // The slider sits on a row's ground with a row's padding, so the group stays one stack of cards.
+                Box(Modifier.fillMaxWidth().background(Weave.colors.surface).padding(horizontal = Weave.space.space4, vertical = Weave.space.space2)) {
+                    WeaveSlider(textSize, { textSize = it })
+                }
             }
             WeaveSectionHeader("Notifications")
             WeaveGroup {
@@ -80,7 +89,7 @@ internal fun SettingsRecipe(onBack: () -> Unit) {
                 WeaveListRow("Export", leading = { WeaveIconTile(Weave.icons.share) }, chevron = true, onClick = {})
                 WeaveListRow("Delete account", leading = { WeaveIconTile(Weave.icons.delete, tint = Weave.colors.danger) }, onClick = { confirm = true })
             }
-            WeaveFootnote("Version 1.4.0 · Made with Weave")
+            WeaveFootnote("Version 1.4.0 · Made with Weave", Modifier.padding(top = Weave.space.space4))
         }
     }
     WeaveOptionSheet(appearanceOpen, { appearanceOpen = false }, "Theme", appearances, appearance, { appearance = it; appearanceOpen = false }, { it })

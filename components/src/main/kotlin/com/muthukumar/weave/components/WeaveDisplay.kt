@@ -1,5 +1,6 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -84,8 +85,8 @@ private fun WeaveBadgePreview() {
 }
 
 /**
- * A round avatar: the picture when given, otherwise the person's initials on a colour picked from the
- * theme palette by their name (the same name always gets the same colour).
+ * A round avatar: the picture when given, otherwise the person's initials on a solid colour picked from
+ * the theme palette by their name (the same name always gets the same colour).
  *
  * @param name the person's or workspace's name; used for the initials and colour.
  * @param modifier applied to the avatar.
@@ -100,13 +101,22 @@ public fun WeaveAvatar(
     size: Dp = Weave.size.touchMin - Weave.space.space1,
     picture: Painter? = null,
 ) {
-    val palette = Weave.colors.palette
-    val ink = palette.getOrElse(abs(name.hashCode()) % palette.size.coerceAtLeast(1)) { Weave.colors.accent }
+    val c = Weave.colors
+    val fill = c.palette.getOrElse(abs(name.hashCode()) % c.palette.size.coerceAtLeast(1)) { c.accent }
+    // Whichever of the theme's text and background colours reads better on the fill.
+    val ink = if (contrast(c.background, fill) >= contrast(c.text, fill)) c.background else c.text
     val initials = name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }
-    Box(modifier.size(size).clip(Weave.shapes.pill).background(Weave.colors.surfaceRaised), contentAlignment = Alignment.Center) {
-        WeaveText(initials, style = Weave.type.label, color = ink)
+    Box(modifier.size(size).clip(Weave.shapes.pill).background(fill), contentAlignment = Alignment.Center) {
+        WeaveText(initials, style = Weave.type.titleSmall, color = ink)
         WeaveVisible(picture) { WeaveImage(it, contentDescription = name, Modifier.fillMaxSize(), shape = Weave.shapes.pill) }
     }
+}
+
+/** WCAG contrast ratio of two opaque colours. */
+private fun contrast(a: Color, b: Color): Float {
+    val la = a.luminance()
+    val lb = b.luminance()
+    return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
 }
 
 @Preview
@@ -173,7 +183,7 @@ private fun WeaveInlineCodePreview() {
 @Composable
 public fun WeaveLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, external: Boolean = false) {
     Row(
-        modifier.clip(Weave.shapes.indicator).weaveTap(onClick, role = Role.Button).padding(vertical = Weave.space.space1),
+        modifier.weaveTap(onClick, Weave.shapes.indicator, ink = Weave.colors.accentText).padding(horizontal = Weave.space.space1, vertical = Weave.space.space1),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
     ) {

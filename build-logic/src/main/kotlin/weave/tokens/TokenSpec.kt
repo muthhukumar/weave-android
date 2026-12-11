@@ -35,6 +35,10 @@ object TokenSpec {
         "infoSubtle" to Derivation.Mix("background", "info", 0.14),
         "focusRing" to Derivation.Copy("accentText"),
         "selection" to Derivation.Alpha("accent", 0.30),
+        "controlGround" to Derivation.Copy("surfaceRaised"),
+        "navSelected" to Derivation.Copy("accentSubtle"),
+        "onNavSelected" to Derivation.Copy("accentText"),
+        "brand" to Derivation.Copy("accent"),
     )
 
     val allColors: List<String> = requiredColors + derivedColors.map { it.first }
@@ -57,6 +61,8 @@ object TokenSpec {
         for (s in listOf("danger", "success", "warning", "info")) add(Triple(s, "background", 3.0))
         add(Triple("borderStrong", "background", 3.0))
         add(Triple("focusRing", "background", 3.0))
+        add(Triple("onNavSelected", "navSelected", 4.5))
+        add(Triple("brand", "background", 3.0))
     }
 
     val requiredTypeRoles = listOf(
@@ -71,7 +77,14 @@ object TokenSpec {
 
     val typeRoles: List<String> = requiredTypeRoles + derivedTypeRoles.map { it.first }
 
-    val shapeRoles = listOf("control", "container", "sheet", "dialog", "pill", "indicator")
+    val requiredShapeRoles = listOf("control", "container", "sheet", "dialog", "pill", "indicator")
+
+    /** Optional shape roles and the role each copies when a theme leaves it out. */
+    val derivedShapeRoles: List<Pair<String, String>> = listOf(
+        "button" to "control",
+    )
+
+    val shapeRoles: List<String> = requiredShapeRoles + derivedShapeRoles.map { it.first }
 
     val spaceRoles = listOf("screenGutter", "sectionGap", "rowGap", "sheetInset")
 
@@ -85,6 +98,9 @@ object TokenSpec {
 
     /** `style.icons`: Weave's default icon set, or the theme module's own `<App>Icons`. */
     val iconSets = listOf("default", "custom")
+
+    /** `style.headerCase`: section headers in capitals (overline look) or as written. */
+    val headerCases = listOf("upper", "sentence")
 
     val topLevelKeys = setOf(
         "\$comment", "name", "displayName", "modes", "defaultModes", "fonts", "color", "palette",

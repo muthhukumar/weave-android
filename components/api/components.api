@@ -153,9 +153,9 @@ public final class com/muthukumar/weave/components/WeaveNavigationKt {
 	public static final fun WeaveDrawer (ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveNavBar (Ljava/util/List;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveScaffold (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lcom/muthukumar/weave/components/WeaveSnackbarHostState;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveScreens (Ljava/util/List;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveTabs (Ljava/util/List;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
-	public static final fun WeaveTopBar (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lcom/muthukumar/weave/components/WeaveTopBarState;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
-	public static final fun rememberWeaveTopBarState (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/components/WeaveTopBarState;
+	public static final fun WeaveTopBar (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveOverlaysKt {
@@ -291,13 +291,6 @@ public final class com/muthukumar/weave/components/WeaveTone : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/components/WeaveTone;
 	public static fun values ()[Lcom/muthukumar/weave/components/WeaveTone;
-}
-
-public final class com/muthukumar/weave/components/WeaveTopBarState {
-	public static final field $stable I
-	public fun <init> ()V
-	public final fun getCollapsedFraction ()F
-	public final fun getNestedScrollConnection ()Landroidx/compose/ui/input/nestedscroll/NestedScrollConnection;
 }
 
 public final class com/muthukumar/weave/components/WeaveVisibleKt {

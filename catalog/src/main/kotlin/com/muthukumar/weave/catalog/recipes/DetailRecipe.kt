@@ -58,7 +58,7 @@ internal fun DetailRecipe(onBack: () -> Unit) {
         },
     ) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Weave.space.space4),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4),
             verticalArrangement = Arrangement.spacedBy(Weave.space.space4),
         ) {
             WeaveText("Kitchen renovation", style = Weave.type.headline)

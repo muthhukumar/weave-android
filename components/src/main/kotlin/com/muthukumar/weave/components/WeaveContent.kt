@@ -1,5 +1,9 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -71,20 +75,20 @@ public fun WeaveComposer(
         else -> "Send"
     }
     val canAct = busy || voice || text.isNotBlank()
-    val circle by snappyColor(if (canAct) c.primary else c.surfaceRaised, "weave-composer-circle")
+    val circle by snappyColor(if (canAct) c.primary else c.controlGround, "weave-composer-circle")
     val circleInk by snappyColor(if (canAct) c.onPrimary else c.textDisabled, "weave-composer-ink")
     Column(
         modifier
             .fillMaxWidth()
             .clip(Weave.shapes.container)
-            .background(c.surfaceRaised)
+            .background(c.surface)
             .animateContentSize(motion.gentle())
             .padding(Weave.space.space2),
         verticalArrangement = Arrangement.spacedBy(Weave.space.space1),
     ) {
         WeaveVisible(contextLabel) { label ->
             Row(
-                Modifier.clip(Weave.shapes.pill).background(c.surface).padding(start = Weave.space.space2),
+                Modifier.clip(Weave.shapes.pill).background(c.controlGround).padding(start = Weave.space.space2),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 WeaveIcon(Weave.icons.file, null, tint = c.textSecondary, size = Weave.size.iconSm)
@@ -98,23 +102,24 @@ public fun WeaveComposer(
                 WeaveText(placeholder, color = if (text.isEmpty()) c.textTertiary else Color.Transparent, maxLines = 1)
                 BasicTextField(
                     text, onTextChange, Modifier.fillMaxWidth(),
-                    textStyle = Weave.type.body.copy(color = c.text), maxLines = 6, cursorBrush = SolidColor(c.accent),
+                    textStyle = Weave.type.body.copy(color = c.text), maxLines = 6, cursorBrush = SolidColor(c.focusRing),
                 )
             }
+            // The whole touch target takes the tap; the press and ripple stay inside the circle.
+            val source = remember { MutableInteractionSource() }
             Box(
                 Modifier
                     .size(Weave.size.touchMin)
-                    .clip(Weave.shapes.pill)
-                    .weaveTap(onClick = {
+                    .clickable(source, indication = null, enabled = canAct, onClickLabel = primaryLabel, role = Role.Button) {
                         when {
                             busy -> onStop()
                             voice -> onVoice?.invoke()
                             else -> onSend()
                         }
-                    }, enabled = canAct, onClickLabel = primaryLabel),
+                    },
                 contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.size(Weave.space.space10).clip(Weave.shapes.pill).background(circle), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(Weave.space.space10).weavePress(source, Weave.shapes.pill, ink = circleInk, ground = circle), contentAlignment = Alignment.Center) {
                     WeaveIcon(primaryIcon, contentDescription = primaryLabel, tint = circleInk, size = Weave.size.iconSm)
                 }
             }

@@ -37,7 +37,8 @@ class TokenParser(private val source: String) {
         val colors = parseColors(root, modeKeys)
         val palette = parsePalette(root, modeKeys)
         val type = parseType(root, fonts.map { it.key })
-        val shapes = parseDpMap(root, "shape", TokenSpec.shapeRoles, allowFull = true)
+        val shapes = parseDpMap(root, "shape", TokenSpec.requiredShapeRoles, allowFull = true, optional = TokenSpec.derivedShapeRoles.map { it.first })
+        for ((role, from) in TokenSpec.derivedShapeRoles) if (role !in shapes) shapes[role] = shapes[from] ?: 0.0
         val space = parseDpMap(root, "space", TokenSpec.spaceRoles, allowFull = false)
         val size = parseDpMap(root, "size", TokenSpec.sizeRoles, allowFull = false)
         size["touchMin"]?.let { touch ->
@@ -47,7 +48,7 @@ class TokenParser(private val source: String) {
             }
         }
         val motion = parseMotion(root)
-        val (elevation, icons) = parseStyle(root)
+        val style = parseStyle(root)
         val extras = parseExtras(root, modeKeys)
 
         if (errors.isEmpty()) checkContrast(colors, modes)
@@ -55,7 +56,7 @@ class TokenParser(private val source: String) {
 
         return ThemeModel(
             name, displayName, modes, defDark, defLight, fonts, colors, palette, type, shapes, space, size,
-            motion, elevation, icons, extras,
+            motion, style.elevation, style.icons, extras, style.headerCase, style.navLabels,
         )
     }
 
@@ -179,13 +180,20 @@ class TokenParser(private val source: String) {
         return out
     }
 
-    private fun parseDpMap(root: Map<*, *>, key: String, roles: List<String>, allowFull: Boolean): Map<String, Double> {
-        val o = obj(root, key, "(top level)") ?: return emptyMap()
-        unknownKeys(key, o, roles.toSet())
+    private fun parseDpMap(
+        root: Map<*, *>,
+        key: String,
+        roles: List<String>,
+        allowFull: Boolean,
+        optional: List<String> = emptyList(),
+    ): MutableMap<String, Double> {
+        val o = obj(root, key, "(top level)") ?: return linkedMapOf()
+        unknownKeys(key, o, (roles + optional).toSet())
         val out = linkedMapOf<String, Double>()
-        for (r in roles) {
+        for (r in roles + optional) {
             val v = o[r]
             when {
+                v == null && r in optional -> Unit
                 v == null -> err("$key.$r", "required value is missing", "add \"$r\": <dp>${if (allowFull) " or \"full\"" else ""}")
                 allowFull && v == "full" -> out[r] = -1.0
                 v is Number && v.toDouble() >= 0 -> out[r] = v.toDouble()
@@ -236,16 +244,22 @@ class TokenParser(private val source: String) {
         return MotionDef(durations, easings, springs, press ?: 1.0)
     }
 
-    private fun parseStyle(root: Map<*, *>): Pair<String, String> {
-        val s = obj(root, "style", "(top level)") ?: return "borders" to "default"
-        unknownKeys("style", s, setOf("elevation", "icons"))
+    private data class StyleDef(val elevation: String, val icons: String, val headerCase: String, val navLabels: Boolean)
+
+    private fun parseStyle(root: Map<*, *>): StyleDef {
+        val s = obj(root, "style", "(top level)") ?: return StyleDef("borders", "default", "upper", true)
+        unknownKeys("style", s, setOf("elevation", "icons", "headerCase", "navLabels"))
         val e = s["elevation"] as? String
         if (e !in TokenSpec.elevationStyles) err("style.elevation", "\"$e\" is not an elevation style", "use one of ${TokenSpec.elevationStyles}")
         val i = s["icons"] ?: "default"
         if (i !in TokenSpec.iconSets) {
             err("style.icons", "\"$i\" is not an icon set", "use \"default\" (Weave's icons) or \"custom\" (define <App>Icons in the theme module)")
         }
-        return (e ?: "borders") to (i as? String ?: "default")
+        val h = s["headerCase"] ?: "upper"
+        if (h !in TokenSpec.headerCases) err("style.headerCase", "\"$h\" is not a header case", "use one of ${TokenSpec.headerCases}")
+        val n = s["navLabels"] ?: true
+        if (n !is Boolean) err("style.navLabels", "\"$n\" is not true or false", "use true (icon and label) or false (icon only)")
+        return StyleDef(e ?: "borders", i as? String ?: "default", h as? String ?: "upper", n as? Boolean ?: true)
     }
 
     private fun parseExtras(root: Map<*, *>, modes: List<String>): Map<String, Map<String, Rgba>> {

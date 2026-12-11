@@ -1,6 +1,5 @@
 package com.muthukumar.weave.catalog
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,7 +12,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -22,12 +20,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Density
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveAxis
 import com.muthukumar.weave.WeaveMode
 import com.muthukumar.weave.WeaveTheme
 import com.muthukumar.weave.WeaveThemeDefinition
 import com.muthukumar.weave.components.WeaveNavBar
 import com.muthukumar.weave.components.WeaveNavItem
+import com.muthukumar.weave.components.WeaveScreens
 import com.muthukumar.weave.components.WeaveScaffold
 import com.muthukumar.weave.components.WeaveThemeReveal
 import com.muthukumar.weave.components.WeaveThemeRevealState
@@ -62,6 +60,8 @@ internal class CatalogSettings {
 
 /** A page pushed over the tabs. Each draws its own top bar with a back button. */
 internal sealed interface CatalogPage {
+    /** The tabs: the root of the stack. */
+    data object Home : CatalogPage
     data class Component(val entry: String) : CatalogPage
     data class Demo(val demo: String) : CatalogPage
 }
@@ -69,27 +69,16 @@ internal sealed interface CatalogPage {
 /** The tabs of the catalog. */
 internal enum class CatalogTab { Components, Motion, Patterns }
 
-/**
- * Back stack and tab; pages slide on the X axis. Each page and tab keeps its saved state (scroll
- * position, search text) in [holder] while it is in the stack, so coming back lands where the user
- * left. A popped page's state is dropped: opening it again starts fresh.
- */
+/** Back stack (root: the tabs) and the selected tab. [WeaveScreens] keeps every open page's state. */
 @Stable
-internal class CatalogNavigation(private val holder: SaveableStateHolder) {
+internal class CatalogNavigation {
     var tab by mutableStateOf(CatalogTab.Components)
-    var stack: List<CatalogPage> by mutableStateOf(emptyList())
+    var stack: List<CatalogPage> by mutableStateOf(listOf(CatalogPage.Home))
     fun push(page: CatalogPage) {
         stack = stack + page
     }
     fun pop() {
-        val top = stack.lastOrNull() ?: return
-        holder.removeState(pageKey(stack.size, top))
-        stack = stack.dropLast(1)
-    }
-
-    companion object {
-        /** Saved-state key of the page at [depth] (1 = first pushed); depth 0 is the tabs. */
-        fun pageKey(depth: Int, page: CatalogPage?): String = "$depth:$page"
+        if (stack.size > 1) stack = stack.dropLast(1)
     }
 }
 
@@ -122,33 +111,23 @@ internal fun CatalogApp() {
 
 @Composable
 private fun CatalogShell(settings: CatalogSettings, changer: CatalogChanger) {
-    val holder = rememberSaveableStateHolder()
-    val nav = remember(holder) { CatalogNavigation(holder) }
-    val motion = Weave.motion
+    val nav = remember { CatalogNavigation() }
     var settingsOpen by remember { mutableStateOf(false) }
-    BackHandler(enabled = nav.stack.isNotEmpty()) { nav.pop() }
-    AnimatedContent(
-        nav.stack,
-        Modifier.fillMaxSize(),
-        transitionSpec = { motion.sharedAxis(WeaveAxis.X, forward = targetState.size >= initialState.size) },
-        contentKey = { it.size to it.lastOrNull() },
-        label = "catalog-pages",
-    ) { stack ->
-        val page = stack.lastOrNull()
-        holder.SaveableStateProvider(CatalogNavigation.pageKey(stack.size, page)) {
-            when (page) {
-                null -> CatalogTabs(nav, holder, settings, onSettings = { settingsOpen = true })
-                is CatalogPage.Component -> ComponentPage(page.entry, settings, onBack = nav::pop)
-                is CatalogPage.Demo -> DemoPage(page.demo, onBack = nav::pop)
-            }
+    // Pages open in place (a soft fade and settle, nothing slides) and every open page keeps its scroll position (WeaveScreens).
+    WeaveScreens(nav.stack, Modifier.fillMaxSize(), onBack = nav::pop) { page ->
+        when (page) {
+            CatalogPage.Home -> CatalogTabs(nav, settings, onSettings = { settingsOpen = true })
+            is CatalogPage.Component -> ComponentPage(page.entry, settings, onBack = nav::pop)
+            is CatalogPage.Demo -> DemoPage(page.demo, onBack = nav::pop)
         }
     }
     SettingsSheet(settingsOpen, onDismiss = { settingsOpen = false }, settings, changer)
 }
 
 @Composable
-private fun CatalogTabs(nav: CatalogNavigation, holder: SaveableStateHolder, settings: CatalogSettings, onSettings: () -> Unit) {
+private fun CatalogTabs(nav: CatalogNavigation, settings: CatalogSettings, onSettings: () -> Unit) {
     val motion = Weave.motion
+    val holder = rememberSaveableStateHolder()
     val items = listOf(
         WeaveNavItem(Weave.icons.menu, "Components"),
         WeaveNavItem(Weave.icons.refresh, "Motion"),

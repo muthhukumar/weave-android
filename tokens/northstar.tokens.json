@@ -24,7 +24,7 @@
   "color": {
     "background": {"night": "#000000", "daylight": "#F7F7F5", "geistDark": "#0A0A0A", "geistLight": "#FAFAFA"},
     "surface": {"night": "#141416", "daylight": "#FFFFFF", "geistDark": "#111111", "geistLight": "#FFFFFF"},
-    "surfaceRaised": {"night": "#1C1C1F", "daylight": "#FFFFFF", "geistDark": "#1A1A1A", "geistLight": "#FFFFFF"},
+    "surfaceRaised": {"night": "#1C1C1F", "daylight": "#F3F3F0", "geistDark": "#1A1A1A", "geistLight": "#F3F3F3"},
     "surfaceOverlay": {"night": "#242428", "daylight": "#FFFFFF", "geistDark": "#1F1F1F", "geistLight": "#FFFFFF"},
     "scrim": {
       "night": {"hex": "#000000", "alpha": 0.7},
@@ -32,18 +32,20 @@
       "geistDark": {"hex": "#000000", "alpha": 0.7},
       "geistLight": {"hex": "#000000", "alpha": 0.32}
     },
-    "divider": {"night": "#1E1E22", "daylight": "#EDEDEA", "geistDark": "#1A1A1A", "geistLight": "#F2F2F2"},
-    "border": {"night": "#2A2A2F", "daylight": "#E2E2DE", "geistDark": "#2E2E2E", "geistLight": "#EBEBEB"},
+    "divider": {"night": "#1E1E22", "daylight": "#E6E6E2", "geistDark": "#1A1A1A", "geistLight": "#E8E8E8"},
+    "border": {"night": "#2A2A2F", "daylight": "#D6D6D1", "geistDark": "#2E2E2E", "geistLight": "#D9D9D9"},
     "borderStrong": {"night": "#5C5C66", "daylight": "#8E8E88", "geistDark": "#6B6B6B", "geistLight": "#8F8F8F"},
     "text": {"night": "#EDEDEF", "daylight": "#111113", "geistDark": "#EDEDED", "geistLight": "#171717"},
     "textSecondary": {"night": "#A1A1AA", "daylight": "#55555D", "geistDark": "#A1A1A1", "geistLight": "#4D4D4D"},
-    "textTertiary": {"night": "#8A8A93", "daylight": "#6B6B73", "geistDark": "#8F8F8F", "geistLight": "#737373"},
+    "textTertiary": {"night": "#8A8A93", "daylight": "#6B6B73", "geistDark": "#8F8F8F", "geistLight": "#6B6B6B"},
     "textDisabled": {"night": "#4A4A52", "daylight": "#B4B4B0", "geistDark": "#454545", "geistLight": "#C9C9C9"},
     "accent": {"night": "#F2C14E", "daylight": "#F2C14E", "geistDark": "#EDEDED", "geistLight": "#171717"},
     "accentPressed": {"night": "#DDAA35", "daylight": "#E0AE3A", "geistDark": "#CCCCCC", "geistLight": "#383838"},
     "accentSubtle": {"night": "#2A2312", "daylight": "#FCF1D2", "geistDark": "#1F1F1F", "geistLight": "#EBEBEB"},
     "onAccent": {"night": "#000000", "daylight": "#000000", "geistDark": "#0A0A0A", "geistLight": "#FFFFFF"},
     "accentText": {"night": "#F2C14E", "daylight": "#8A6100", "geistDark": "#EDEDED", "geistLight": "#171717"},
+    "brand": {"night": "#F2C14E", "daylight": "#8A6100", "geistDark": "#EDEDED", "geistLight": "#171717"},
+    "controlGround": {"night": "#1C1C1F", "daylight": "#EAEAE6", "geistDark": "#1A1A1A", "geistLight": "#EBEBEB"},
     "danger": {"night": "#FF6B5E", "daylight": "#B83025", "geistDark": "#FF6166", "geistLight": "#CB2A2F"},
     "dangerSubtle": {"night": "#2E1512", "daylight": "#FCE9E7", "geistDark": "#2A1314", "geistLight": "#FFEBEB"},
     "success": {"night": "#5FD3B0", "daylight": "#138A6C", "geistDark": "#62C073", "geistLight": "#297A3A"},
@@ -99,7 +101,7 @@
     "color": {
       "priority1": {"night": "#F2C14E", "daylight": "#8A6100", "geistDark": "#FFB224", "geistLight": "#AA4D00"},
       "priority2": {"night": "#EDEDEF", "daylight": "#111113", "geistDark": "#EDEDED", "geistLight": "#171717"},
-      "priority3": {"night": "#8A8A93", "daylight": "#6B6B73", "geistDark": "#8F8F8F", "geistLight": "#737373"}
+      "priority3": {"night": "#8A8A93", "daylight": "#6B6B73", "geistDark": "#8F8F8F", "geistLight": "#6B6B6B"}
     }
   }
 }

@@ -97,6 +97,10 @@ data class ThemeModel(
     val icons: String,
     /** extra colour name -> mode -> colour. */
     val extraColors: Map<String, Map<String, Rgba>>,
+    /** "upper" or "sentence" ([TokenSpec.headerCases]). */
+    val headerCase: String = "upper",
+    /** Nav bar shows labels under icons. */
+    val navLabels: Boolean = true,
 )
 
 class TokenException(val errors: List<String>) : RuntimeException(errors.joinToString("\n"))

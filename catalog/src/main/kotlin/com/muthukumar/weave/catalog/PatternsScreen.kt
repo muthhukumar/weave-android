@@ -26,7 +26,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveAxis
 import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.WeaveTheme
 import com.muthukumar.weave.animateWeaveItem
@@ -93,6 +92,7 @@ internal fun PatternsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) {
         topBar = {
             WeaveTopBar(
                 "Patterns",
+                largeTitle = true,
                 subtitle = "Interaction demos and copyable recipes",
                 actions = { WeaveIconButton(Weave.icons.settings, "Theme and settings", onSettings) },
             )
@@ -104,7 +104,7 @@ internal fun PatternsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) {
             val title = if (recipe) "Recipes · catalog/…/recipes" else "Interaction"
             listOf(title to null) + demos.filter { it.recipe == recipe }.map { it.name to it }
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(Weave.space.space4)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4)) {
             items(lines, key = { it.first }) { (name, demo) ->
                 when (demo) {
                     null -> WeaveSectionHeader(name, Modifier.animateWeaveItem(this, motion))
@@ -150,7 +150,7 @@ private fun AppShellDemo(onBack: () -> Unit) {
             bottomBar = { WeaveNavBar(items, tab, { tab = it }) },
         ) {
             AnimatedContent(tab, transitionSpec = { motion.fadeThrough() }, label = "shell-tab") { shown ->
-                Column(Modifier.fillMaxSize().padding(Weave.space.space4), verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
+                Column(Modifier.fillMaxSize().padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4), verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
                     WeaveText(items[shown].label, style = Weave.type.headline)
                     WeaveText("Focus the field: the nav bar steps out of the keyboard's way.", color = Weave.colors.textSecondary)
                     WeaveTextField(note, { note = it }, placeholder = "Type something")
@@ -186,10 +186,10 @@ private fun TransitionsDemo(onBack: () -> Unit) {
             ) {
                 AnimatedContent(
                     open,
-                    transitionSpec = { motion.sharedAxis(WeaveAxis.X, forward = targetState != null) },
+                    transitionSpec = { motion.inPlace(forward = targetState != null) },
                     label = "transitions",
                 ) { shown ->
-                    Column(Modifier.fillMaxSize().padding(Weave.space.space4)) {
+                    Column(Modifier.fillMaxSize().padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4)) {
                         when (shown) {
                             null -> WeaveGroup {
                                 WeaveForEach(sampleTasks, key = { it.id }) { task ->
@@ -239,7 +239,7 @@ private fun OverlaysDemo(onBack: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf(false) }
     WeaveScaffold(topBar = { WeaveTopBar("Overlays", onBack = onBack) }) {
-        Column(Modifier.fillMaxSize().padding(Weave.space.space4), verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4), verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
             WeaveButton("Sheet with a sub-page", { pages = listOf("Share"); sheet = true }, fullWidth = true)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
                 Box {
@@ -280,7 +280,7 @@ private fun MicroDemo(onBack: () -> Unit) {
     var count by remember { mutableIntStateOf(2) }
     WeaveScaffold(topBar = { WeaveTopBar("Micro-interactions", onBack = onBack) }) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Weave.space.space4),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4),
             verticalArrangement = Arrangement.spacedBy(Weave.space.space3),
         ) {
             WeaveButton("Press and hold", {}, fullWidth = true)

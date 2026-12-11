@@ -1,5 +1,14 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -138,9 +147,7 @@ public fun WeaveProgressRing(
             drawArc(color, -90f, 360f * shown.value, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
         }
         WeaveVisible(percent.takeIf { showNumber }) { value ->
-            AnimatedContent(value, transitionSpec = { motion.numberRoll(targetState > initialState) }, label = "weave-ring-number") { n ->
-                WeaveText("$n%", style = Weave.type.caption, color = Weave.colors.text)
-            }
+            RollingNumber("$value%", style = Weave.type.caption, color = Weave.colors.text)
         }
     }
 }
@@ -152,8 +159,9 @@ private fun WeaveProgressRingPreview() {
 }
 
 /**
- * An indeterminate spinner for work of unknown length. Prefer [WeaveSkeleton] for content that is
- * loading into a known layout. Holds still under reduce motion.
+ * An indeterminate spinner for work of unknown length: an arc that turns while its tail chases its
+ * head, growing and shrinking each turn. Prefer [WeaveSkeleton] for content that is loading into a
+ * known layout. Holds still under reduce motion.
  *
  * @param modifier applied to the spinner.
  * @param color the arc colour.
@@ -168,16 +176,27 @@ public fun WeaveSpinner(
 ) {
     val turn by rememberInfiniteTransition(label = "weave-spinner")
         .animateFloat(0f, 1f, Weave.motion.spin(), label = "weave-spinner-turn")
+    val track = color.copy(alpha = color.alpha * 0.18f)
     Canvas(modifier.size(size).semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate }) {
-        val stroke = this.size.minDimension / 8f
+        val stroke = this.size.minDimension / 9f
         val inset = stroke / 2
-        drawArc(
-            color, turn * 360f, 270f, false, Offset(inset, inset),
-            this.size.copy(width = this.size.width - stroke, height = this.size.height - stroke),
-            style = Stroke(stroke, cap = StrokeCap.Round),
-        )
+        val arc = this.size.copy(width = this.size.width - stroke, height = this.size.height - stroke)
+        // The head runs ahead in the first half of the loop and the tail catches up in the second, so the arc
+        // stretches then shrinks. The base turns 450° per loop: with the tail's 270°, every loop ends where
+        // the next begins, so the wrap never jumps.
+        val head = ARC * ease((turn * 2f).coerceAtMost(1f))
+        val tail = ARC * ease((turn * 2f - 1f).coerceAtLeast(0f))
+        drawArc(track, 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(stroke))
+        drawArc(color, turn * 450f + tail - 90f, head - tail + MIN_ARC, false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
     }
 }
+
+/** How far the spinner's head runs ahead of its tail, and the shortest the arc gets (degrees). */
+private const val ARC = 270f
+private const val MIN_ARC = 14f
+
+/** Smooth in-out over 0..1, for the spinner's head and tail. */
+private fun ease(t: Float): Float = t * t * (3f - 2f * t)
 
 @Preview
 @Composable
@@ -203,8 +222,9 @@ public fun WeaveSkeleton(
     content: @Composable () -> Unit,
 ) {
     val motion = Weave.motion
-    val base = Weave.colors.surfaceRaised
-    val highlight = Weave.colors.surface
+    // Tints of the text colour: visible on any ground, in every mode.
+    val base = Weave.colors.text.copy(alpha = 0.09f)
+    val highlight = Weave.colors.text.copy(alpha = 0.17f)
     val sweep by rememberInfiniteTransition(label = "weave-skeleton")
         .animateFloat(0f, 1f, motion.shimmer(), label = "weave-skeleton-sweep")
     Box(modifier) {
@@ -218,7 +238,9 @@ public fun WeaveSkeleton(
         ) {
             Box(
                 Modifier
+                    .fillMaxSize()
                     .clip(shape)
+                    .background(Weave.colors.surface)
                     .drawBehind {
                         drawRect(base)
                         val x = size.width * (sweep * 3f - 1f)
@@ -236,8 +258,9 @@ private fun WeaveSkeletonPreview() {
 }
 
 /**
- * The "working on it" indicator for an assistant: three pulsing dots and a verb that changes every few
- * seconds ("Thinking", "Reading", …) with a short vertical slide.
+ * The "working on it" indicator for an assistant: three dots in the brand colour hop one after another
+ * (each rises, swells and brightens, then settles) and a verb that changes every few seconds
+ * ("Thinking", "Reading", …) with a short vertical slide.
  *
  * @param modifier applied to the row.
  * @param verbs the words to cycle through; one word stays put.
@@ -249,8 +272,9 @@ public fun WeaveThinking(
     verbs: List<String> = listOf("Thinking"),
 ) {
     val motion = Weave.motion
+    // One linear clock per cycle; each dot takes its hop at its own moment within it.
     val phase by rememberInfiniteTransition(label = "weave-thinking")
-        .animateFloat(0f, 1f, motion.pulse(), label = "weave-thinking-pulse")
+        .animateFloat(0f, 1f, motion.spin(), label = "weave-thinking-phase")
     var index by remember { mutableIntStateOf(0) }
     LaunchedEffect(verbs) {
         index = 0
@@ -259,19 +283,32 @@ public fun WeaveThinking(
             index = (index + 1) % verbs.size
         }
     }
-    val dot = Weave.colors.textSecondary
+    val dot = Weave.colors.brand
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
-        Canvas(Modifier.size(Weave.space.space8, Weave.space.space2)) {
-            val r = size.height / 2
+        Canvas(Modifier.size(Weave.space.space8, Weave.space.space4)) {
+            val r = size.width / 11f
+            val gap = (size.width - 6 * r) / 2f
             for (i in 0 until 3) {
-                val a = 0.3f + 0.7f * (1f - kotlin.math.abs(((phase + i / 3f) % 1f) * 2f - 1f))
-                drawCircle(dot.copy(alpha = a), r, Offset(r + i * (size.width - 2 * r) / 2f, r))
+                val hop = hop(phase - i * 0.16f)
+                val x = r + i * (2 * r + gap)
+                val y = size.height - r - hop * (size.height - 2 * r)
+                drawCircle(dot.copy(alpha = 0.45f + 0.55f * hop), r * (1f + 0.25f * hop), Offset(x, y))
             }
         }
         AnimatedContent(verbs.getOrElse(index) { "" }, transitionSpec = { motion.sharedAxis(WeaveAxis.Y) }, label = "weave-thinking-verb") { verb ->
-            WeaveText(verb, style = Weave.type.callout, color = Weave.colors.textSecondary)
+            WeaveText(verb, style = Weave.type.callout, color = Weave.colors.brand)
         }
     }
+}
+
+/**
+ * A dot's hop at clock position [t]: rises and falls in the first half of the cycle (a smooth arc), rests
+ * in the second, so the three dots take turns like a wave.
+ */
+private fun hop(t: Float): Float {
+    val local = t.mod(1f)
+    if (local >= 0.5f) return 0f
+    return kotlin.math.sin(local * 2f * kotlin.math.PI.toFloat()).coerceAtLeast(0f)
 }
 
 /** How long each verb of [WeaveThinking] stays: a reading pause, not motion. */
@@ -478,7 +515,10 @@ public fun WeaveSnackbar(
     ) {
         WeaveText(message, Modifier.weight(1f, fill = false).padding(end = Weave.space.space3), style = Weave.type.callout, color = Weave.colors.background)
         WeaveVisible(actionLabel) { label ->
-            Box(Modifier.heightIn(min = Weave.size.touchMin).clip(Weave.shapes.control).weaveTap(onAction).padding(horizontal = Weave.space.space3), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.heightIn(min = Weave.size.touchMin).weaveTap(onAction, Weave.shapes.control, ink = Weave.colors.background).padding(horizontal = Weave.space.space3),
+                contentAlignment = Alignment.Center,
+            ) {
                 WeaveText(label, style = Weave.type.label, color = Weave.colors.background)
             }
         }
@@ -511,12 +551,47 @@ public fun WeaveTooltip(text: String, modifier: Modifier = Modifier, content: @C
             state.targetState = false
         }
     }
-    Box(modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { haptics.pickUp(); state.targetState = true }) }) {
+    // Watches the long-press before the content's own taps see it (an icon button's click would otherwise
+    // take the gesture), and swallows the release once the tooltip shows so the button does not fire.
+    Box(
+        modifier.pointerInput(Unit) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val released = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                    while (true) {
+                        val e = awaitPointerEvent(PointerEventPass.Initial)
+                        val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!c.pressed || (c.position - down.position).getDistance() > viewConfiguration.touchSlop) break
+                    }
+                }
+                if (released == null) {
+                    haptics.pickUp()
+                    state.targetState = true
+                    while (true) {
+                        val e = awaitPointerEvent(PointerEventPass.Initial)
+                        e.changes.forEach { it.consume() }
+                        if (e.changes.none { it.pressed }) break
+                    }
+                }
+            }
+        },
+    ) {
         content()
         if (state.currentState || state.targetState) {
             Popup(popupPositionProvider = AboveAnchor, properties = PopupProperties(focusable = false)) {
-                AnimatedVisibility(state, enter = motion.expand(), exit = motion.collapse(), label = "weave-tooltip") {
-                    Box(Modifier.clip(Weave.shapes.indicator).background(Weave.colors.text).padding(horizontal = Weave.space.space2, vertical = Weave.space.space1)) {
+                AnimatedVisibility(
+                    state,
+                    enter = scaleIn(motion.enter(), 0.8f, TransformOrigin(0.5f, 1f)) + fadeIn(motion.enter()),
+                    exit = scaleOut(motion.enter(), 0.8f, TransformOrigin(0.5f, 1f)) + fadeOut(motion.enter()),
+                    label = "weave-tooltip",
+                ) {
+                    Box(
+                        Modifier
+                            .padding(bottom = Weave.space.space1)
+                            .clip(Weave.shapes.indicator)
+                            .background(Weave.colors.text)
+                            .padding(horizontal = Weave.space.space2, vertical = Weave.space.space1),
+                    ) {
                         WeaveText(text, style = Weave.type.caption, color = Weave.colors.background)
                     }
                 }

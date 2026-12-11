@@ -1,17 +1,27 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,7 +43,7 @@ class WeaveNavigationTest {
     fun bars() = compose.weaveSnapshot("WeaveTopBar", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
         Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
             WeaveTopBar("Inbox", subtitle = "12 tasks", onBack = {}, actions = { WeaveIconButton(Weave.icons.more, "More", {}) })
-            WeaveTopBar("Today", state = rememberWeaveTopBarState(), search = { WeaveSearchField("", {}) })
+            WeaveTopBar("Today", largeTitle = true, search = { WeaveSearchField("", {}) })
             WeaveTabs(listOf("Open", "Done"), 1, {})
             WeaveNavBar(navItems, 0, {})
         }
@@ -58,5 +68,47 @@ class WeaveNavigationTest {
         }
         compose.onNodeWithText("Search").performClick()
         assertEquals(2, selected)
+    }
+
+    @Test
+    fun screens() = compose.weaveSnapshot("WeaveScreens", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
+        WeaveScreens(listOf("Inbox", "Task"), Modifier.height(Weave.space.space18 * 2)) { WeaveText(it) }
+    }
+
+    /** Opening a screen and going back happen in place: at no frame is a screen moved across the display. */
+    @Test
+    fun screensChangeInPlace() {
+        var stack by mutableStateOf(listOf("List"))
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveScreens(stack, Modifier.fillMaxSize()) { name -> Box(Modifier.fillMaxSize().testTag(name)) { WeaveText(name) } }
+            }
+        }
+        compose.mainClock.advanceTimeBy(1000)
+        val width = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
+
+        fun stayedInPlace(tag: String) {
+            val box = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+            assertTrue("$tag moved to ${box.left}..${box.right} of $width", box.left in -0.05f * width..0.05f * width && box.right in 0.95f * width..1.05f * width)
+        }
+
+        compose.runOnIdle { stack = listOf("List", "Detail"); Snapshot.sendApplyNotifications() }
+        repeat(30) {
+            compose.mainClock.advanceTimeByFrame()
+            stayedInPlace("Detail")
+        }
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onNodeWithTag("Detail").assertExists()
+        compose.onNodeWithTag("List").assertDoesNotExist()
+
+        compose.runOnIdle { stack = listOf("List"); Snapshot.sendApplyNotifications() }
+        repeat(30) {
+            compose.mainClock.advanceTimeByFrame()
+            stayedInPlace("List")
+        }
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onNodeWithTag("List").assertExists()
+        compose.onNodeWithTag("Detail").assertDoesNotExist()
     }
 }

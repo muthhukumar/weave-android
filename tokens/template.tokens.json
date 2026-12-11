@@ -18,6 +18,7 @@
     "textTertiary": {"dark": "#8A8A93", "light": "#6B6B73"},
     "accent": {"dark": "#7AA2FF", "light": "#2F5BD3"},
     "onAccent": {"dark": "#0B1020", "light": "#FFFFFF"},
+    "accentText": {"dark": "#7AA2FF", "light": "#2A52C2"},
     "danger": {"dark": "#FF6B5E", "light": "#C0362C"},
     "success": {"dark": "#5FD3B0", "light": "#167A5E"},
     "warning": {"dark": "#FFB224", "light": "#A15C00"},

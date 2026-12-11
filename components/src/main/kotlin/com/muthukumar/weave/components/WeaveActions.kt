@@ -1,5 +1,8 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
 import android.content.ClipData
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
@@ -60,7 +63,8 @@ public enum class WeaveButtonKind {
 }
 
 /**
- * A pill or control-shaped button with a label and an optional leading icon. Presses scale down;
+ * A button with a label and an optional leading icon, in the theme's button shape. Pressing shrinks the
+ * button's shape (not its label) and spreads a ripple in the label colour;
  * disabled buttons get a muted fill; while [loading] the label swaps for a spinner and taps are ignored.
  *
  * @param text the label, a short verb ("Save", "Delete project").
@@ -91,7 +95,7 @@ public fun WeaveButton(
     val outline: Color
     when (kind) {
         WeaveButtonKind.Primary -> { fill = c.primary; content = c.onPrimary; outline = Color.Transparent }
-        WeaveButtonKind.Secondary -> { fill = Color.Transparent; content = c.text; outline = c.borderStrong }
+        WeaveButtonKind.Secondary -> { fill = Color.Transparent; content = c.text; outline = c.border }
         WeaveButtonKind.Tonal -> { fill = c.accentSubtle; content = c.accentText; outline = Color.Transparent }
         WeaveButtonKind.Text -> { fill = Color.Transparent; content = c.accentText; outline = Color.Transparent }
         WeaveButtonKind.Danger -> { fill = c.danger; content = c.onDanger; outline = Color.Transparent }
@@ -100,15 +104,11 @@ public fun WeaveButton(
     val fillColor by snappyColor(if (enabled || !solid) fill else c.surfaceRaised, "weave-button-fill")
     val contentColor by snappyColor(if (enabled) content else c.textDisabled, "weave-button-content")
     val outlineColor by snappyColor(if (enabled || outline == Color.Transparent) outline else c.border, "weave-button-outline")
-    val shape = Weave.shapes.control
     Box(
         modifier
             .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
             .heightIn(min = Weave.size.touchMin)
-            .clip(shape)
-            .background(fillColor, shape)
-            .border(Dp.Hairline, outlineColor, shape)
-            .weaveTap(onClick, enabled = enabled && !loading)
+            .weaveTap(onClick, Weave.shapes.button, ink = contentColor, ground = fillColor, border = outlineColor, enabled = enabled && !loading)
             .padding(horizontal = Weave.space.space5),
         contentAlignment = Alignment.Center,
     ) {
@@ -155,16 +155,20 @@ public fun WeaveIconButton(
     ground: Boolean = true,
 ) {
     val c = Weave.colors
-    val groundColor by snappyColor(if (ground) c.surfaceRaised else Color.Transparent, "weave-iconbutton-ground")
+    val groundColor by snappyColor(if (ground) c.controlGround else Color.Transparent, "weave-iconbutton-ground")
     val iconColor by snappyColor(if (enabled) tint else c.textDisabled, "weave-iconbutton-tint")
+    val source = remember { MutableInteractionSource() }
+    // The whole touch target takes the tap; the press and ripple stay inside the visible circle.
     Box(
         modifier
             .size(Weave.size.touchMin)
-            .clip(Weave.shapes.pill)
-            .weaveTap(onClick, enabled = enabled, onClickLabel = contentDescription),
+            .clickable(source, indication = null, enabled = enabled, onClickLabel = contentDescription, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(Weave.size.touchMin - Weave.space.space1).background(groundColor, Weave.shapes.pill), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(Weave.size.touchMin - Weave.space.space1).weavePress(source, Weave.shapes.pill, ink = iconColor, ground = groundColor),
+            contentAlignment = Alignment.Center,
+        ) {
             WeaveIcon(icon, contentDescription, tint = iconColor)
         }
     }
@@ -192,7 +196,7 @@ public data class WeaveIconAction(val icon: ImageVector, val contentDescription:
 @Composable
 public fun WeaveIconButtonPair(first: WeaveIconAction, second: WeaveIconAction, modifier: Modifier = Modifier) {
     Row(
-        modifier.clip(Weave.shapes.pill).background(Weave.colors.surfaceRaised, Weave.shapes.pill),
+        modifier.clip(Weave.shapes.pill).background(Weave.colors.controlGround, Weave.shapes.pill),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         WeaveIconButton(first.icon, first.contentDescription, first.onClick, ground = false)
@@ -237,9 +241,7 @@ public fun WeaveFab(
         modifier
             .heightIn(min = Weave.space.space14)
             .shadow(lift, shape)
-            .clip(shape)
-            .background(Weave.colors.primary, shape)
-            .weaveTap(onClick, onClickLabel = contentDescription)
+            .weaveTap(onClick, shape, ink = Weave.colors.onPrimary, ground = Weave.colors.primary, onClickLabel = contentDescription)
             .padding(horizontal = Weave.space.space4),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Weave.space.space2),
@@ -287,12 +289,11 @@ public fun WeaveCopyButton(
     Row(
         modifier
             .heightIn(min = Weave.size.touchMin)
-            .clip(Weave.shapes.control)
             .weaveTap(onClick = {
                 scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(label, text))) }
                 haptics.confirm()
                 copied = true
-            })
+            }, shape = Weave.shapes.control, ink = Weave.colors.textSecondary)
             .padding(horizontal = Weave.space.space3),
         verticalAlignment = Alignment.CenterVertically,
     ) {

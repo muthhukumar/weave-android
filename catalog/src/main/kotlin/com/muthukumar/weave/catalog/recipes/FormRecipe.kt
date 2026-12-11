@@ -62,12 +62,12 @@ internal fun FormRecipe(onBack: () -> Unit) {
 
     WeaveScaffold(topBar = { WeaveTopBar("New task", onBack = onBack) }, snackbarHostState = snackbar) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Weave.space.space4),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4),
             verticalArrangement = Arrangement.spacedBy(Weave.space.space4),
         ) {
             WeaveTextField(title, { title = it; touched = true }, label = "Title", placeholder = "What needs doing?", error = titleError)
             WeaveTextField(notes, { notes = it }, label = "Notes", singleLine = false, minLines = 3, helper = "Optional")
-            WeaveDropdownField(dateText ?: "", { dateOpen = true }, label = "Due", placeholder = "No date")
+            WeaveDropdownField(dateText, { dateOpen = true }, label = "Due", placeholder = "No date")
             WeaveDropdownField(repeat, { repeatOpen = true }, label = "Repeat")
             WeaveVisible(repeat.takeIf { it == "Weekly" }) {
                 WeaveDayPicker(days, { days = it })

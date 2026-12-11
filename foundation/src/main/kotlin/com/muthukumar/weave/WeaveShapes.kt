@@ -18,4 +18,6 @@ public data class WeaveShapes(
     val pill: CornerBasedShape,
     /** Selection indicators (tab underline/pill, segmented thumb). */
     val indicator: CornerBasedShape,
+    /** Buttons. Defaults to [control]. */
+    val button: CornerBasedShape = control,
 )

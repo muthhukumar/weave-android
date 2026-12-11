@@ -1,25 +1,17 @@
 public final class com/muthukumar/weave/theme/quill/QuillExtraColors {
 	public static final field $stable I
-	public synthetic fun <init> (JJJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-0d7_KjU ()J
 	public final fun component2-0d7_KjU ()J
 	public final fun component3-0d7_KjU ()J
 	public final fun component4-0d7_KjU ()J
-	public final fun component5-0d7_KjU ()J
-	public final fun component6-0d7_KjU ()J
-	public final fun component7-0d7_KjU ()J
-	public final fun component8-0d7_KjU ()J
-	public final fun copy-FD3wquc (JJJJJJJJ)Lcom/muthukumar/weave/theme/quill/QuillExtraColors;
-	public static synthetic fun copy-FD3wquc$default (Lcom/muthukumar/weave/theme/quill/QuillExtraColors;JJJJJJJJILjava/lang/Object;)Lcom/muthukumar/weave/theme/quill/QuillExtraColors;
+	public final fun copy-jRlVdoo (JJJJ)Lcom/muthukumar/weave/theme/quill/QuillExtraColors;
+	public static synthetic fun copy-jRlVdoo$default (Lcom/muthukumar/weave/theme/quill/QuillExtraColors;JJJJILjava/lang/Object;)Lcom/muthukumar/weave/theme/quill/QuillExtraColors;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getBrand-0d7_KjU ()J
 	public final fun getChartGrid-0d7_KjU ()J
 	public final fun getCodeInline-0d7_KjU ()J
 	public final fun getCodeInlineGround-0d7_KjU ()J
-	public final fun getControlGround-0d7_KjU ()J
 	public final fun getDiffAdded-0d7_KjU ()J
-	public final fun getNavSelected-0d7_KjU ()J
-	public final fun getThinking-0d7_KjU ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

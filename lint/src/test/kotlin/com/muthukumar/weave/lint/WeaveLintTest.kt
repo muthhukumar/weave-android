@@ -314,7 +314,7 @@ class WeaveLintTest {
                 Dialog({}) {}
             }
         """))
-            .expectContains("sharedAxis(WeaveAxis.X).targetContentEnter")
+            .expectContains("inPlace(forward = true).targetContentEnter")
             .expectContains("WeaveDialog or WeaveSheet")
             .expectErrorCount(2)
     }

@@ -1,5 +1,12 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.navigationBars
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -63,52 +70,17 @@ import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.WeavePreview
 
 /**
- * Scroll state of a [WeaveTopBar] with a large title: the title collapses into the bar as the content
- * scrolls up, and comes back when it is pulled down at the top. Connect it to the scrolling content with
- * `Modifier.nestedScroll(state.nestedScrollConnection)`.
- */
-@Stable
-public class WeaveTopBarState {
-    internal var offset: Float by mutableFloatStateOf(0f)
-    internal var limit: Float by mutableFloatStateOf(0f)
-
-    /** 0 = large title fully shown, 1 = collapsed into the bar. */
-    public val collapsedFraction: Float get() = if (limit == 0f) 0f else (offset / limit).coerceIn(0f, 1f)
-
-    /** Pass to `Modifier.nestedScroll(…)` on the screen's scrolling content. */
-    public val nestedScrollConnection: NestedScrollConnection = object : NestedScrollConnection {
-        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-            if (available.y >= 0f) return Offset.Zero
-            val before = offset
-            offset = (offset + available.y).coerceIn(limit, 0f)
-            return Offset(0f, offset - before)
-        }
-
-        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-            if (available.y <= 0f) return Offset.Zero
-            val before = offset
-            offset = (offset + available.y).coerceIn(limit, 0f)
-            return Offset(0f, offset - before)
-        }
-    }
-}
-
-/** Remembers a [WeaveTopBarState]. */
-@Composable
-public fun rememberWeaveTopBarState(): WeaveTopBarState = remember { WeaveTopBarState() }
-
-/**
  * The top of a screen: a round back button, the title (with an optional subtitle) and an action cluster.
- * With a [state], the title starts large under the bar and collapses into it on scroll — the large title
- * fades and slides out as the bar title fades in. An optional [search] slot stays pinned under it.
+ * With [largeTitle] the title is set large under the bar instead, for a screen's top level; it stays put
+ * while the content scrolls (no collapsing). An optional [search] slot sits under it.
  *
  * @param title the screen title.
  * @param modifier applied to the bar.
- * @param subtitle a line under the bar title.
+ * @param subtitle a line under the title.
  * @param onBack shows a back button.
- * @param state a [rememberWeaveTopBarState] for the large collapsing title; null for a plain bar.
+ * @param largeTitle shows the title large under the bar.
  * @param actions icon buttons at the end.
- * @param search a pinned slot under the title, usually a [WeaveSearchField].
+ * @param search a slot under the title, usually a [WeaveSearchField].
  */
 @WeaveComponent(WeaveCategory.Navigation, since = "0.1.0")
 @Composable
@@ -117,40 +89,31 @@ public fun WeaveTopBar(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
-    state: WeaveTopBarState? = null,
+    largeTitle: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
     search: (@Composable () -> Unit)? = null,
 ) {
-    val fraction = state?.collapsedFraction ?: 1f
     Column(modifier.fillMaxWidth().background(Weave.colors.background).statusBarsPadding()) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin + Weave.space.space2).padding(horizontal = Weave.space.space1),
+            Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin + Weave.space.space2).padding(horizontal = Weave.space.space2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             WeaveVisible(onBack) { WeaveIconButton(Weave.icons.back, "Back", it) }
-            Column(Modifier.weight(1f).padding(horizontal = Weave.space.space3).graphicsLayer { alpha = fraction }) {
-                WeaveText(title, Modifier.semantics { heading() }, style = Weave.type.titleSmall, maxLines = 1)
-                WeaveVisible(subtitle) { WeaveText(it, style = Weave.type.caption, color = Weave.colors.textSecondary, maxLines = 1) }
+            Column(Modifier.weight(1f).padding(horizontal = Weave.space.space2)) {
+                WeaveVisible(title.takeIf { !largeTitle }) {
+                    WeaveText(it, Modifier.semantics { heading() }, style = Weave.type.titleSmall, maxLines = 1)
+                }
+                WeaveVisible(subtitle.takeIf { !largeTitle }) {
+                    WeaveText(it, style = Weave.type.caption, color = Weave.colors.textSecondary, maxLines = 1)
+                }
             }
             Row(verticalAlignment = Alignment.CenterVertically, content = actions)
         }
-        WeaveVisible(state) { s ->
-            WeaveText(
-                title,
-                Modifier
-                    .fillMaxWidth()
-                    .clipToBounds()
-                    .layout { measurable, constraints ->
-                        val p = measurable.measure(constraints)
-                        if (s.limit != -p.height.toFloat()) s.limit = -p.height.toFloat()
-                        val h = (p.height + s.offset).toInt().coerceAtLeast(0)
-                        layout(p.width, h) { p.place(0, s.offset.toInt()) }
-                    }
-                    .graphicsLayer { alpha = 1f - s.collapsedFraction }
-                    .padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space2),
-                style = Weave.type.headline,
-                maxLines = 2,
-            )
+        WeaveVisible(title.takeIf { largeTitle }) {
+            Column(Modifier.fillMaxWidth().padding(start = Weave.space.space4, end = Weave.space.space4, bottom = Weave.space.space2)) {
+                WeaveText(it, Modifier.semantics { heading() }, style = Weave.type.headline, maxLines = 2)
+                WeaveVisible(subtitle) { sub -> WeaveText(sub, style = Weave.type.callout, color = Weave.colors.textSecondary, maxLines = 1) }
+            }
         }
         OptionalSlot(search, Modifier.padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space2))
     }
@@ -167,8 +130,10 @@ private fun WeaveTopBarPreview() {
 public data class WeaveNavItem(val icon: ImageVector, val label: String)
 
 /**
- * The bottom navigation bar: icon + label per destination; a pill slides behind the selected one. It
- * collapses away while the keyboard is open.
+ * The bottom navigation bar: a pill slides behind the selected destination. Destinations show icon and
+ * label, or icons only when the theme says so (`style.navLabels`: then the bar sits on the background
+ * with no divider, as in Quill). Taps do not ripple: the pill moving is the feedback. It collapses away
+ * while the keyboard is open.
  *
  * @param items the destinations, three to five.
  * @param selected the selected index.
@@ -186,26 +151,37 @@ public fun WeaveNavBar(items: List<WeaveNavItem>, @WeaveAnimated selected: Int, 
     var width by remember { mutableIntStateOf(0) }
     val cell: Dp = with(density) { (width / items.size.coerceAtLeast(1)).toDp() }
     val x by animateDpAsState(cell * selected, motion.gentle(), label = "weave-navbar-pill")
-    val pillInset = Weave.space.space2
+    val labels = Weave.style.navLabels
+    // The pill: the whole cell (inset) with labels; a fixed rounded square around the icon without.
+    val pillWidth = if (labels) cell - Weave.space.space4 else Weave.space.space14 + Weave.space.space2
+    val pillHeight = if (labels) Weave.space.space14 else Weave.space.space10 + Weave.space.space1
+    val pillShape = if (labels) Weave.shapes.pill else Weave.shapes.container
+    val barHeight = if (labels) Weave.space.space14 + Weave.space.space2 else Weave.space.space14
     AnimatedVisibility(!WindowInsets.isImeVisible, modifier, enter = motion.expand(), exit = motion.collapse(), label = "weave-navbar") {
-        Column(Modifier.fillMaxWidth().background(c.surface).navigationBarsPadding()) {
-            WeaveDivider()
-            Box(Modifier.fillMaxWidth().height(Weave.space.space14 + Weave.space.space2).onSizeChanged { width = it.width }) {
+        Column(Modifier.fillMaxWidth().background(if (labels) c.surface else c.background).navigationBarsPadding()) {
+            WeaveVisible(Unit.takeIf { labels }) { WeaveDivider() }
+            Box(Modifier.fillMaxWidth().height(barHeight).onSizeChanged { width = it.width }, contentAlignment = Alignment.CenterStart) {
                 Box(
-                    Modifier.offset { IntOffset((x + pillInset).roundToPx(), 0) }.width(cell - Weave.space.space4).fillMaxHeight()
-                        .padding(vertical = Weave.space.space1).clip(Weave.shapes.pill).background(c.accentSubtle),
+                    Modifier
+                        .offset { IntOffset((x + (cell - pillWidth) / 2).roundToPx(), 0) }
+                        .size(pillWidth, pillHeight)
+                        .clip(pillShape)
+                        .background(c.navSelected),
                 )
                 EqualWidthRow(Modifier.fillMaxSize()) {
                     WeaveForEach(items.withIndex().toList(), key = { it.index }) { (i, item) ->
                         val isSelected = i == selected
-                        val ink = if (isSelected) c.accentText else c.textSecondary
+                        val ink by snappyColor(if (isSelected) c.onNavSelected else c.textSecondary, "weave-navbar-ink")
                         Column(
-                            Modifier.fillMaxHeight().selectable(isSelected, role = Role.Tab) { haptics.tick(); onSelect(i) },
+                            Modifier
+                                .fillMaxHeight()
+                                .selectable(isSelected, remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { haptics.tick(); onSelect(i) }
+                                .semantics { contentDescription = item.label },
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
                             WeaveIcon(item.icon, contentDescription = null, tint = ink)
-                            WeaveText(item.label, style = Weave.type.caption, color = ink, maxLines = 1)
+                            WeaveVisible(item.label.takeIf { labels }) { WeaveText(it, style = Weave.type.caption, color = ink, maxLines = 1) }
                         }
                     }
                 }
@@ -223,7 +199,8 @@ private fun WeaveNavBarPreview() {
 }
 
 /**
- * Tabs across the top of a section, equal width, with an underline that slides to the selected tab.
+ * Tabs across the top of a section, equal width, with an underline that slides to the selected tab (no
+ * ripple: the underline moving is the feedback).
  * Swap the content below with `AnimatedContent(selected, transitionSpec = { Weave.motion.sharedAxis(WeaveAxis.X, forward) })`.
  *
  * @param tabs the tab labels.
@@ -244,8 +221,14 @@ public fun WeaveTabs(tabs: List<String>, @WeaveAnimated selected: Int, onSelect:
         EqualWidthRow(Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin)) {
             WeaveForEach(tabs.withIndex().toList(), key = { it.index }) { (i, text) ->
                 val isSelected = i == selected
-                Box(Modifier.heightIn(min = Weave.size.touchMin).selectable(isSelected, role = Role.Tab) { onSelect(i) }, contentAlignment = Alignment.Center) {
-                    WeaveText(text, style = Weave.type.label, color = if (isSelected) c.text else c.textSecondary, maxLines = 1)
+                val ink by snappyColor(if (isSelected) c.text else c.textSecondary, "weave-tab-ink")
+                Box(
+                    Modifier
+                        .heightIn(min = Weave.size.touchMin)
+                        .selectable(isSelected, remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { onSelect(i) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    WeaveText(text, style = Weave.type.label, color = ink, maxLines = 1)
                 }
             }
         }
@@ -300,7 +283,7 @@ public fun WeaveDrawer(
                 .width(drawerWidth)
                 .fillMaxHeight()
                 .graphicsLayer { translationX = -drawerWidth.toPx() * (1f - progress) }
-                .background(Weave.colors.surface)
+                .background(Weave.colors.surfaceRaised)
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(Weave.space.space4),
@@ -313,6 +296,78 @@ public fun WeaveDrawer(
 @Composable
 private fun WeaveDrawerPreview() {
     WeavePreview { WeaveDrawer(open = false, onOpenChange = {}, drawerContent = { WeaveText("Projects") }) { WeaveText("Screen") } }
+}
+
+/**
+ * An app's screens as a stack: shows the last entry of [stack] and moves between screens with the
+ * `inPlace` motion (the new screen fades in where it is and settles from a very slightly different size;
+ * back is its calm counterpart). Nothing slides or changes size during the move.
+ *
+ * Every screen keeps its saved state while it is in the stack: its scroll position (`rememberLazyListState`,
+ * `rememberScrollState`), text in fields, anything kept with `rememberSaveable`. Going back lands exactly
+ * where the user left. A popped screen's state is dropped, so opening it again starts fresh. A screen for
+ * which [keepState] is false starts fresh every time it is shown again (a form that should reset).
+ *
+ * ```
+ * var stack by rememberSaveable { mutableStateOf(listOf<Screen>(Screen.List)) }
+ * WeaveScreens(stack, onBack = { stack = stack.dropLast(1) }) { screen ->
+ *     when (screen) { Screen.List -> ListScreen(open = { stack = stack + Screen.Detail(it) }) … }
+ * }
+ * ```
+ *
+ * @param stack the screens, root first; its last entry is shown. Entries must be stable values (data classes, ids).
+ * @param modifier applied to the area the screens fill.
+ * @param onBack called on system back while more than one screen is open (pop the stack there).
+ * @param keepState whether a screen keeps its state while it is covered; true for every screen by default.
+ * @param screen the content of one screen; give it an opaque ground (a [WeaveScaffold] does).
+ */
+@WeaveComponent(WeaveCategory.Navigation, since = "0.1.0")
+@Composable
+public fun <T : Any> WeaveScreens(
+    stack: List<T>,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    keepState: (T) -> Boolean = { true },
+    @WeaveAnimated screen: @Composable (T) -> Unit,
+) {
+    val motion = Weave.motion
+    val holder = rememberSaveableStateHolder()
+    // Popped screens forget their state; covered screens that should not keep it forget it too.
+    val previous = remember { mutableListOf<T>().apply { addAll(stack) } }
+    val keep by rememberUpdatedState(keepState)
+    SideEffect {
+        previous.forEachIndexed { i, entry ->
+            val popped = i >= stack.size || stack[i] != entry
+            val covered = !popped && i < stack.lastIndex && !keep(entry)
+            if (popped || covered) holder.removeState(screenKey(i, entry))
+        }
+        previous.clear()
+        previous.addAll(stack)
+    }
+    BackHandler(enabled = onBack != null && stack.size > 1) { onBack?.invoke() }
+    // The ground behind the screens is the screens' own, so nothing but a screen is ever seen in the move.
+    Box(modifier.background(Weave.colors.background)) {
+        AnimatedContent(
+            stack,
+            Modifier.fillMaxSize(),
+            transitionSpec = { motion.inPlace(forward = targetState.size >= initialState.size) },
+            contentKey = { it.size to it.lastOrNull() },
+            label = "weave-screens",
+        ) { s ->
+            Box(Modifier.fillMaxSize().background(Weave.colors.background)) {
+                WeaveVisible(s.lastOrNull()) { entry -> holder.SaveableStateProvider(screenKey(s.lastIndex, entry)) { screen(entry) } }
+            }
+        }
+    }
+}
+
+/** The saved-state key of the screen at [index]: the same entry at another depth is another screen. */
+private fun screenKey(index: Int, entry: Any): String = "$index:${entry.hashCode()}:$entry"
+
+@Preview
+@Composable
+private fun WeaveScreensPreview() {
+    WeavePreview { WeaveScreens(listOf("Inbox", "Task")) { WeaveText(it) } }
 }
 
 /**

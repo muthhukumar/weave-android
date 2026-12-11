@@ -1,10 +1,15 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
@@ -62,9 +67,9 @@ public data class WeaveSwipeAction(
 )
 
 /**
- * A row that reveals an action when swiped: past the threshold the action's colour fills in with a haptic
- * tick, and letting go there triggers it. The row springs back either way (remove the item from the list
- * in [WeaveSwipeAction.onTrigger] and the list animates it out).
+ * A row that reveals an action when swiped: crossing the threshold blends the action's colour in with a
+ * haptic tick; letting go past it slides the row off and triggers the action (remove the item in
+ * [WeaveSwipeAction.onTrigger] and the list closes the gap). Letting go before it springs the row back.
  *
  * @param modifier applied to the row.
  * @param startAction revealed by swiping towards the end (e.g. archive).
@@ -85,6 +90,9 @@ public fun WeaveSwipeActions(
     val scope = rememberCoroutineScope()
     var width by remember { mutableFloatStateOf(1f) }
     var armed by remember { mutableStateOf(false) }
+    // 0 → 1 as the row crosses the threshold: the colours and icon blend instead of switching.
+    val armedness = remember { Animatable(0f) }
+    LaunchedEffect(armed) { armedness.animateTo(if (armed) 1f else 0f, motion.snappy()) }
     val threshold = width * 0.35f
     val startColors = startAction?.let { toneColors(it.tone) }
     val endColors = endAction?.let { toneColors(it.tone) }
@@ -102,11 +110,12 @@ public fun WeaveSwipeActions(
                 val x = offset.value
                 val colors = (if (x > 0) startColors else endColors) ?: return@drawBehind
                 val painter = (if (x > 0) startPainter else endPainter) ?: return@drawBehind
-                val past = abs(x) >= threshold
-                drawRect(if (past) colors.second else colors.first)
-                val left = if (x > 0) gutter else size.width - gutter - iconSize
-                translate(left, (size.height - iconSize) / 2) {
-                    with(painter) { draw(androidx.compose.ui.geometry.Size(iconSize, iconSize), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(if (past) colors.first else colors.second)) }
+                val a = armedness.value
+                drawRect(lerp(colors.first, colors.second, a))
+                val s = iconSize * (1f + 0.2f * a)
+                val left = if (x > 0) gutter else size.width - gutter - s
+                translate(left, (size.height - s) / 2) {
+                    with(painter) { draw(androidx.compose.ui.geometry.Size(s, s), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(lerp(colors.second, colors.first, a))) }
                 }
             },
     ) {
@@ -123,14 +132,21 @@ public fun WeaveSwipeActions(
                         if (nowArmed != armed) { armed = nowArmed; haptics.threshold() }
                     },
                     Orientation.Horizontal,
-                    onDragStopped = {
+                    onDragStopped = { velocity ->
                         val x = offset.value
                         if (abs(x) >= threshold) {
+                            // Off the edge the way it was going, then the action (which usually removes the row).
                             haptics.confirm()
+                            offset.animateTo(sign(x) * width, motion.drag(), initialVelocity = velocity)
                             (if (sign(x) > 0) startAction else endAction)?.onTrigger?.invoke()
+                            armed = false
+                            // Still here after the list had time to remove it: glide back.
+                            armedness.animateTo(0f, motion.enter())
+                            offset.animateTo(0f, motion.gentle())
+                        } else {
+                            armed = false
+                            offset.animateTo(0f, motion.drag(), initialVelocity = velocity)
                         }
-                        armed = false
-                        offset.animateTo(0f, motion.drag())
                     },
                 ),
         ) { content() }
@@ -169,38 +185,58 @@ public fun <T : Any> WeaveReorderableList(
     var dragOffset by remember { mutableFloatStateOf(0f) }
     val currentItems by rememberUpdatedState(items)
     val move by rememberUpdatedState(onMove)
+    val lift = remember { Animatable(0f) }
+    LaunchedEffect(draggedKey != null) { lift.animateTo(if (draggedKey != null) 1f else 0f, motion.snappy()) }
+    val liftPx = with(LocalDensity.current) { Weave.space.space2.toPx() }
+    val shape = Weave.shapes.control
+    fun drop() {
+        if (draggedKey != null) haptics.gestureEnd()
+        draggedKey = null
+        dragOffset = 0f
+    }
     LazyColumn(
+        // The gesture is read before the list's own scrolling (Initial pass): after the long press the
+        // lifted row owns the finger, and scrolling is off until it is dropped.
         modifier.pointerInput(Unit) {
-            detectDragGesturesAfterLongPress(
-                onDragStart = { at ->
-                    listState.layoutInfo.visibleItemsInfo.firstOrNull { at.y.toInt() in it.offset..(it.offset + it.size) }?.let {
-                        draggedKey = it.key
-                        dragOffset = 0f
-                        haptics.pickUp()
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val moved = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                    while (true) {
+                        val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                        if (!c.pressed || (c.position - down.position).getDistance() > viewConfiguration.touchSlop) break
                     }
-                },
-                onDrag = { change, amount ->
-                    change.consume()
-                    dragOffset += amount.y
+                }
+                if (moved != null) return@awaitEachGesture
+                val start = listState.layoutInfo.visibleItemsInfo.firstOrNull { down.position.y.toInt() in it.offset..(it.offset + it.size) }
+                    ?: return@awaitEachGesture
+                draggedKey = start.key
+                dragOffset = 0f
+                haptics.pickUp()
+                var last = down.position
+                while (true) {
+                    val e = awaitPointerEvent(PointerEventPass.Initial)
+                    val c = e.changes.firstOrNull { it.id == down.id }
+                    e.changes.forEach { it.consume() }
+                    if (c == null || !c.pressed) break
+                    dragOffset += c.position.y - last.y
+                    last = c.position
                     val info = listState.layoutInfo.visibleItemsInfo
-                    val dragged = info.firstOrNull { it.key == draggedKey } ?: return@detectDragGesturesAfterLongPress
+                    val dragged = info.firstOrNull { it.key == draggedKey } ?: continue
                     val center = dragged.offset + dragOffset + dragged.size / 2
-                    val target = info.firstOrNull { it.key != draggedKey && center.toInt() in it.offset..(it.offset + it.size) }
-                    if (target != null) {
-                        val from = currentItems.indexOfFirst { key(it) == draggedKey }
-                        val to = currentItems.indexOfFirst { key(it) == target.key }
-                        if (from >= 0 && to >= 0) {
-                            dragOffset += (dragged.offset - target.offset).toFloat()
-                            haptics.tick()
-                            move(from, to)
-                        }
+                    val target = info.firstOrNull { it.key != draggedKey && center.toInt() in it.offset..(it.offset + it.size) } ?: continue
+                    val from = currentItems.indexOfFirst { key(it) == draggedKey }
+                    val to = currentItems.indexOfFirst { key(it) == target.key }
+                    if (from >= 0 && to >= 0) {
+                        dragOffset += (dragged.offset - target.offset).toFloat()
+                        haptics.tick()
+                        move(from, to)
                     }
-                },
-                onDragEnd = { draggedKey = null; dragOffset = 0f; haptics.gestureEnd() },
-                onDragCancel = { draggedKey = null; dragOffset = 0f },
-            )
+                }
+                drop()
+            }
         },
         state = listState,
+        userScrollEnabled = draggedKey == null,
     ) {
         itemsIndexed(items, key = { _, item -> key(item) }) { _, item ->
             val dragging = key(item) == draggedKey
@@ -208,8 +244,16 @@ public fun <T : Any> WeaveReorderableList(
             Box(
                 Modifier
                     .zIndex(layer)
-                    .graphicsLayer { translationY = if (dragging) dragOffset else 0f }
-                    .animateWeaveItem(this, motion),
+                    .graphicsLayer {
+                        translationY = if (dragging) dragOffset else 0f
+                        val l = if (dragging) lift.value else 0f
+                        scaleX = 1f + 0.02f * l
+                        scaleY = 1f + 0.02f * l
+                        shadowElevation = liftPx * l
+                        this.shape = shape
+                    }
+                    // The lifted row follows the finger exactly; only the others glide.
+                    .then(if (dragging) Modifier else Modifier.animateWeaveItem(this, motion)),
             ) { itemContent(item, dragging) }
         }
     }
@@ -243,6 +287,7 @@ public fun WeavePullToRefresh(
     val threshold = with(LocalDensity.current) { (Weave.space.space18).toPx() }
     var pull by remember { mutableFloatStateOf(0f) }
     val refresh by rememberUpdatedState(onRefresh)
+    val isRefreshing by rememberUpdatedState(refreshing)
     LaunchedEffect(refreshing) {
         val target = if (refreshing) threshold else 0f
         animate(pull, target, animationSpec = motion.gentle()) { v, _ -> pull = v }
@@ -272,7 +317,8 @@ public fun WeavePullToRefresh(
                 if (pull <= 0f) return Velocity.Zero
                 if (pull >= threshold) {
                     refresh()
-                    animate(pull, threshold, animationSpec = motion.gentle()) { v, _ -> pull = v }
+                    withFrameNanos { } // let the app start refreshing; if it does not, the spinner goes away
+                    animate(pull, if (isRefreshing) threshold else 0f, animationSpec = motion.gentle()) { v, _ -> pull = v }
                 } else {
                     animate(pull, 0f, animationSpec = motion.gentle()) { v, _ -> pull = v }
                 }
