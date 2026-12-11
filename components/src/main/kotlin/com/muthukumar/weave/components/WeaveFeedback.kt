@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
@@ -134,6 +135,9 @@ private fun WeaveSpinnerPreview() {
     WeavePreview { WeaveSpinner() }
 }
 
+/** How far the shimmer's highlight moves from the skeleton fill toward the text colour. */
+private const val SKELETON_HIGHLIGHT = 0.09f
+
 /**
  * A loading placeholder that keeps the final layout: [content] is laid out underneath and covered by a
  * shimmering block while [loading]; when loading ends the block fades away to reveal it.
@@ -152,9 +156,9 @@ public fun WeaveSkeleton(
     content: @Composable () -> Unit,
 ) {
     val motion = Weave.motion
-    // Tints of the text colour: visible on any ground, in every mode.
-    val base = Weave.colors.text.copy(alpha = 0.09f)
-    val highlight = Weave.colors.text.copy(alpha = 0.17f)
+    // The theme's skeleton fill (validated against background and surface); the sweep is a touch closer to text.
+    val base = Weave.colors.skeleton
+    val highlight = lerp(base, Weave.colors.text, SKELETON_HIGHLIGHT)
     val sweep by rememberInfiniteTransition(label = "weave-skeleton")
         .animateFloat(0f, 1f, motion.shimmer(), label = "weave-skeleton-sweep")
     Box(modifier) {
@@ -170,9 +174,8 @@ public fun WeaveSkeleton(
                 Modifier
                     .fillMaxSize()
                     .clip(shape)
-                    .background(Weave.colors.surface)
+                    .background(base)
                     .drawBehind {
-                        drawRect(base)
                         val x = size.width * (sweep * 3f - 1f)
                         drawRect(Brush.linearGradient(listOf(base, highlight, base), Offset(x - size.width, 0f), Offset(x, 0f)))
                     },

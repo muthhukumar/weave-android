@@ -51,7 +51,11 @@ class TokenParser(private val source: String) {
         val style = parseStyle(root)
         val extras = parseExtras(root, modeKeys)
 
-        if (errors.isEmpty()) checkContrast(colors, modes)
+        // Colour checks need every role in every mode; they report alongside other errors so one fix pass sees all.
+        if (TokenSpec.allColors.all { it in colors } && modes.isNotEmpty()) {
+            checkContrast(colors, modes)
+            checkSurfaces(colors, modes, style.elevation)
+        }
         if (errors.isNotEmpty()) throw TokenException(errors.toList())
 
         return ThemeModel(
@@ -246,7 +250,18 @@ class TokenParser(private val source: String) {
             if (stiffness == null || stiffness <= 0) {
                 err("motion.springs.$k", "needs a positive \"stiffness\" (effects springs have no damping: it is always 1.0)", "e.g. {\"stiffness\": 700}")
                 SpringDef(1.0, 700.0)
-            } else SpringDef(1.0, stiffness)
+            } else {
+                val range = TokenSpec.effectsStiffness
+                if (stiffness !in range) {
+                    val ms = (4.74 / kotlin.math.sqrt(stiffness) * 1000).toInt()
+                    err(
+                        "motion.springs.$k",
+                        "stiffness ${stiffness.toInt()} settles in about $ms ms; fades must settle in 120–260 ms",
+                        "use a stiffness between ${range.start.toInt()} (slowest) and ${range.endInclusive.toInt()} (quickest), e.g. 700",
+                    )
+                }
+                SpringDef(1.0, stiffness)
+            }
         }
         val press = (m["pressScale"] as? Number)?.toDouble()
         if (press == null || press !in 0.85..1.0) err("motion.pressScale", "\"${m["pressScale"]}\" is out of range", "use 0.85–1.0 (1.0 = no press scale)")
@@ -298,6 +313,85 @@ class TokenParser(private val source: String) {
                         "make $fg ${if (mode.dark) "lighter" else "darker"} in mode \"${mode.key}\" (or adjust $ground)",
                     )
                 }
+            }
+        }
+    }
+
+    /**
+     * Adjacent-surface separation, so light mode never collapses into one flat blob, dark elevation never
+     * inverts, and controls and skeletons are always visible (SPEC › Token Validator Rules).
+     * - `flat`/`shadows`: each surface tier differs from the one below by [TokenSpec.TIER_MIN]; in dark
+     *   modes a higher tier is never darker than the one below.
+     * - `borders`: `surface` may match `background` only if `border` separates from both by
+     *   [TokenSpec.BORDER_MIN]; `surfaceRaised` must still differ from `surface` by [TokenSpec.TIER_MIN].
+     * - Every theme: `controlGround` differs from `background` and `surface` by [TokenSpec.TIER_MIN];
+     *   `skeleton` (composited over `surface`, where placeholders are drawn) by [TokenSpec.SKELETON_MIN].
+     */
+    private fun checkSurfaces(colors: Map<String, Map<String, Rgba>>, modes: List<Mode>, elevation: String) {
+        for (mode in modes) {
+            val bg = colors.getValue("background").getValue(mode.key)
+            fun c(role: String) = colors.getValue(role).getValue(mode.key).over(bg)
+            val m = "mode \"${mode.key}\" (${if (mode.dark) "dark" else "light"})"
+            fun separate(lower: String, a: Rgba, upper: String, b: Rgba, min: Double, fix: String) {
+                val ratio = Rgba.contrast(a, b)
+                if (ratio < min - 1e-9) {
+                    err(
+                        "color.$upper ($m)",
+                        "$upper ${b.hex()} vs $lower ${a.hex()}: contrast ${"%.3f".format(ratio)}:1 is below $min:1, so they read as one ground",
+                        fix,
+                    )
+                }
+            }
+            val away = if (mode.dark) "lighter" else "darker"
+            val tiers = TokenSpec.surfaceTiers
+            if (elevation == "borders") {
+                val s = c("surface")
+                if (Rgba.contrast(bg, s) < TokenSpec.TIER_MIN - 1e-9) {
+                    val border = c("border")
+                    for ((role, ground) in listOf("background" to bg, "surface" to s)) {
+                        separate(
+                            role, ground, "border", border, TokenSpec.BORDER_MIN,
+                            "surface matches background, so under elevation \"borders\" the border is all that separates them: " +
+                                "make border $away in $m, or set surface apart from background by ${TokenSpec.TIER_MIN}:1",
+                        )
+                    }
+                }
+                separate(
+                    "surface", s, "surfaceRaised", c("surfaceRaised"), TokenSpec.TIER_MIN,
+                    "make surfaceRaised $away than surface in $m so grouped and selected rows don't merge into one flat blob",
+                )
+            } else {
+                for ((lower, upper) in tiers.zipWithNext()) {
+                    val a = c(lower)
+                    val b = c(upper)
+                    separate(
+                        lower, a, upper, b, TokenSpec.TIER_MIN,
+                        "under elevation \"$elevation\" layers are told apart by tone alone: make $upper ${if (mode.dark) "lighter" else "lighter or darker"} " +
+                            "than $lower in $m (or switch the theme to elevation \"borders\")",
+                    )
+                    if (mode.dark && b.luminance() < a.luminance() - 1e-9) {
+                        err(
+                            "color.$upper ($m)",
+                            "$upper ${b.hex()} is darker than $lower ${a.hex()}: dark elevation is inverted (higher layers must be lighter or equal)",
+                            "make $upper at least as light as $lower in $m",
+                        )
+                    }
+                }
+            }
+            val control = c("controlGround")
+            for (role in listOf("background", "surface")) {
+                separate(
+                    role, c(role), "controlGround", control, TokenSpec.TIER_MIN,
+                    "make controlGround $away than $role in $m (or set it explicitly; it defaults to surfaceRaised) so round buttons and fields show on it",
+                )
+            }
+            val skeleton = colors.getValue("skeleton").getValue(mode.key).over(c("surface"))
+            for (role in listOf("background", "surface")) {
+                separate(
+                    role, c(role), "skeleton", skeleton, TokenSpec.SKELETON_MIN,
+                    "make skeleton $away than $role in $m so loading placeholders stay visible (it defaults to 17% text over surface; " +
+                        "set \"skeleton\" in the theme to override)",
+                )
             }
         }
     }

@@ -23,9 +23,9 @@
   },
   "color": {
     "background": {"pool": "#0A0B0B", "foam": "#F2EEE4"},
-    "surface": {"pool": "#111312", "foam": "#EBE6D9"},
-    "surfaceRaised": {"pool": "#151716", "foam": "#FFFFFF"},
-    "surfaceOverlay": {"pool": "#1B1E1D", "foam": "#E2DCCD"},
+    "surface": {"pool": "#121413", "foam": "#EBE6D9"},
+    "surfaceRaised": {"pool": "#191B1A", "foam": "#FFFFFF"},
+    "surfaceOverlay": {"pool": "#1E2120", "foam": "#E2DCCD"},
     "scrim": {"pool": {"hex": "#000000", "alpha": 0.74}, "foam": {"hex": "#000000", "alpha": 0.74}},
     "divider": {"pool": "#1D2020", "foam": "#E0DACB"},
     "border": {"pool": "#2A2E2D", "foam": "#CFC8B8"},

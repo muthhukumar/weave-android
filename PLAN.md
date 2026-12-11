@@ -20,7 +20,7 @@ then graduate Tier 2/3.
       closed Spatial/Effects spring vocabulary in `foundation`.
 - [x] **Trim harmful lint rules:** remove `WeaveInstantAppearance` and `WeaveInstantChange` (and
       their tests). Scope `WeaveListItemMotion` to require stable `key`s only.
-- [ ] **Upgrade Token Validator:** add adjacent-surface luminance/border separation checks for both
+- [x] **Upgrade Token Validator:** add adjacent-surface luminance/border separation checks for both
       light and dark modes (`background` vs `surface`, `surface` vs `surfaceRaised`, `skeleton` vs
       `surface`). Fix any Northstar/Tide/Quill light/dark token failures exposed by this check.
 
