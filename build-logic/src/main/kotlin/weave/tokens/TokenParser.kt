@@ -200,6 +200,10 @@ class TokenParser(private val source: String) {
             if (v == null || v !in 0..2000) err("motion.durations.$k", "\"${d[k]}\" is not a duration", "use milliseconds, 0–2000")
             v ?: 0
         }
+        // Under reduce motion every appearance is an `instant` fade; 0 would make things pop in.
+        if (durations.getValue("instant") in 0 until 60) {
+            err("motion.durations.instant", "${durations.getValue("instant")} ms makes reduce-motion fades instant cuts", "use at least 60 (nothing may appear instantly)")
+        }
         val ordered = TokenSpec.durations.map { durations.getValue(it) }
         if (ordered != ordered.sorted()) err("motion.durations", "durations must grow: instant ≤ fast ≤ base ≤ slow ≤ deliberate", "reorder the values")
         val e = obj(m, "easing", "motion") ?: emptyMap<Any, Any>()

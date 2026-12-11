@@ -83,6 +83,12 @@ class TokenParserTest {
     }
 
     @Test
+    fun instantDurationCannotBeACut() {
+        val errors = errorsFor { it.obj("motion").obj("durations")["instant"] = 0 }
+        assertTrue(errors.toString(), errors.any { "motion.durations.instant" in it && "at least 60" in it })
+    }
+
+    @Test
     fun generatorEmitsThemeApi() {
         val m = TokenParser("tokens/tide.tokens.json").parse(tokensDir.resolve("tide.tokens.json").readText())
         val code = KotlinGenerator(m, "com.muthukumar.weave.theme.tide", "tokens/tide.tokens.json").generate()

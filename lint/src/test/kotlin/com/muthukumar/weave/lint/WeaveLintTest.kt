@@ -29,7 +29,12 @@ class WeaveLintTest {
         import androidx.compose.material3.*
         import androidx.compose.animation.*
         import androidx.compose.animation.core.*
+        import androidx.compose.foundation.lazy.*
+        import androidx.compose.runtime.*
+        import androidx.compose.ui.window.Dialog
+        import androidx.navigation.compose.NavHost
         import com.muthukumar.weave.Weave
+        import com.muthukumar.weave.animateWeaveItem
 
         $body
     """.trimIndent()
@@ -173,6 +178,62 @@ class WeaveLintTest {
             }
             suspend fun m(anim: Animatable) { anim.animateTo(1f, Weave.motion.gentle()) }
         """)).expectClean()
+    }
+
+    // endregion
+    // region nothing appears instantly
+
+    @Test fun `conditional UI is an error, once per branch`() {
+        check(app("""
+            @Composable fun s(loading: Boolean, error: String?, state: Int) {
+                if (loading) { Box(Modifier); Box(Modifier) } else Box(Modifier)
+                error?.let { Box(Modifier) }
+                when (state) { 1 -> Box(Modifier); else -> {} }
+            }
+        """))
+            .expectContains("WeaveInstantAppearance")
+            .expectContains("Weave.motion.expand()")
+            .expectErrorCount(4) // then-branch, else-branch, ?.let, when branch
+    }
+
+    @Test fun `conditional UI inside an animated container or lazy item is fine`() {
+        check(app("""
+            @Composable fun s(loading: Boolean, n: Int) {
+                AnimatedVisibility(loading, enter = Weave.motion.expand(), exit = Weave.motion.collapse()) { Box(Modifier) }
+                AnimatedContent(loading, transitionSpec = { Weave.motion.fadeThrough() }) { l -> if (l) Box(Modifier) else Box(Modifier) }
+                if (loading) LaunchedEffect(Unit) {}
+                LazyColumn {
+                    items(n, key = { it }) { i -> if (i > 0) Box(Modifier.animateWeaveItem(this, Weave.motion)) }
+                }
+                Box(if (loading) Modifier else Modifier)
+            }
+        """)).expectClean()
+    }
+
+    @Test fun `lazy items need a key and animateWeaveItem`() {
+        check(app("""
+            @Composable fun s(n: Int) {
+                LazyColumn {
+                    items(n) { Box(Modifier) }
+                    item { Box(Modifier) }
+                }
+            }
+        """))
+            .expectContains("without key")
+            .expectContains("animateWeaveItem(this, Weave.motion)")
+            .expectErrorCount(3) // items: key + modifier; item: modifier
+    }
+
+    @Test fun `NavHost without transitions and window Dialog are errors`() {
+        check(app("""
+            @Composable fun s() {
+                NavHost("home") {}
+                Dialog({}) {}
+            }
+        """))
+            .expectContains("sharedAxis(WeaveAxis.X).targetContentEnter")
+            .expectContains("WeaveDialog or WeaveSheet")
+            .expectErrorCount(2)
     }
 
     // endregion
