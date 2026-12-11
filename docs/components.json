@@ -1,1 +1,196 @@
-[]
+[
+    {
+        "name": "WeaveDivider",
+        "category": "Layout",
+        "since": "0.1.0",
+        "summary": "A one-pixel horizontal line between rows or sections, full width.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDivider.kt",
+        "parameters": [
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the line."
+            },
+            {
+                "name": "inset",
+                "type": "Dp",
+                "default": "0.dp",
+                "description": "space before the line starts, e.g. to line up with row text past a leading icon\n(a `Weave.space` step)."
+            },
+            {
+                "name": "color",
+                "type": "Color",
+                "default": "Weave.colors.divider",
+                "description": "`Weave.colors.divider`, or `border` for a stronger line; changes cross-fade."
+            }
+        ],
+        "example": "WeavePreview { WeaveDivider() }"
+    },
+    {
+        "name": "WeaveIcon",
+        "category": "Display",
+        "since": "0.1.0",
+        "summary": "An icon from the theme's icon roles (`Weave.icons.search`), tinted and sized from tokens. Swapping the\nicon fades through and a changing tint cross-fades, so `WeaveIcon(if (done) Weave.icons.check else …)`\nneeds no extra animation.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveIcon.kt",
+        "parameters": [
+            {
+                "name": "icon",
+                "type": "ImageVector",
+                "default": null,
+                "description": "a role from `Weave.icons`; changes fade through."
+            },
+            {
+                "name": "contentDescription",
+                "type": "String?",
+                "default": null,
+                "description": "what the icon means for screen readers; null when it is decorative\n(the text next to it already says it)."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the icon box."
+            },
+            {
+                "name": "tint",
+                "type": "Color",
+                "default": "Weave.colors.text",
+                "description": "a colour from `Weave.colors`; changes cross-fade."
+            },
+            {
+                "name": "size",
+                "type": "Dp",
+                "default": "Weave.size.iconMd",
+                "description": "`Weave.size.iconSm`, `iconMd` or `iconLg`."
+            }
+        ],
+        "example": "WeavePreview { WeaveIcon(Weave.icons.search, contentDescription = \"Search\") }"
+    },
+    {
+        "name": "WeaveImage",
+        "category": "Display",
+        "since": "0.1.0",
+        "summary": "A picture that fades in over a quiet placeholder once it has loaded, instead of popping in. Works with\nany painter: `painterResource(…)`, or an image loader's painter with [loaded] tied to its state, e.g.\nCoil: `val p = rememberAsyncImagePainter(url)` and `loaded = p.state.collectAsState().value is Success`.\nGive it a size through [modifier] (`size`, `aspectRatio`, `fillMaxWidth().height(…)`); it does not size\nitself from the picture.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveImage.kt",
+        "parameters": [
+            {
+                "name": "painter",
+                "type": "Painter",
+                "default": null,
+                "description": "the picture; pass a remembered painter. A different painter fades through."
+            },
+            {
+                "name": "contentDescription",
+                "type": "String?",
+                "default": null,
+                "description": "what the picture shows for screen readers; null when it is decorative."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "sizes and places the image."
+            },
+            {
+                "name": "loaded",
+                "type": "Boolean",
+                "default": "true",
+                "description": "false shows the placeholder; becoming true fades the picture in."
+            },
+            {
+                "name": "contentScale",
+                "type": "ContentScale",
+                "default": "ContentScale.Crop",
+                "description": "how the picture fills the box."
+            },
+            {
+                "name": "shape",
+                "type": "Shape",
+                "default": "Weave.shapes.container",
+                "description": "the clip, from `Weave.shapes`."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveImage(rememberVectorPainter(Weave.icons.photo), contentDescription = null, Modifier.size(Weave.size.touchMin))\n}"
+    },
+    {
+        "name": "WeaveText",
+        "category": "Text",
+        "since": "0.1.0",
+        "summary": "Text in one of the theme's type roles. Use it for every piece of text; pick the role with [style]\n(`Weave.type.title`, `Weave.type.caption`, …) and the colour with [color] (`Weave.colors.textSecondary`).\nA changing colour cross-fades. Changing the words does not animate here: wrap a changing value in\n`AnimatedContent(transitionSpec = { Weave.motion.fadeThrough() })`.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveText.kt",
+        "parameters": [
+            {
+                "name": "text",
+                "type": "String",
+                "default": null,
+                "description": "the text to show."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the text layout."
+            },
+            {
+                "name": "style",
+                "type": "TextStyle",
+                "default": "Weave.type.body",
+                "description": "a type role from `Weave.type`."
+            },
+            {
+                "name": "color",
+                "type": "Color",
+                "default": "Weave.colors.text",
+                "description": "a text colour from `Weave.colors`; changes cross-fade."
+            },
+            {
+                "name": "maxLines",
+                "type": "Int",
+                "default": "Int.MAX_VALUE",
+                "description": "lines before the text is cut with [overflow]."
+            },
+            {
+                "name": "overflow",
+                "type": "TextOverflow",
+                "default": "TextOverflow.Ellipsis",
+                "description": "how text past [maxLines] ends."
+            },
+            {
+                "name": "textAlign",
+                "type": "TextAlign?",
+                "default": "null",
+                "description": "horizontal alignment; null keeps the style's."
+            }
+        ],
+        "example": "WeavePreview { WeaveText(\"The quick brown fox\", style = Weave.type.title) }"
+    },
+    {
+        "name": "WeaveVisible",
+        "category": "Layout",
+        "since": "0.1.0",
+        "summary": "Shows [content] for a value that may be missing, with motion: it expands in when [value] becomes\nnon-null and collapses out when it becomes null, still showing the last value while it leaves.\nUse it instead of `value?.let { … }` for optional UI (an error line, a subtitle, a badge).",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveVisible.kt",
+        "parameters": [
+            {
+                "name": "value",
+                "type": "T?",
+                "default": null,
+                "description": "the value to show; null hides the content."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the animated container."
+            },
+            {
+                "name": "content",
+                "type": "@Composable (T) -> Unit",
+                "default": null,
+                "description": "the UI for the value."
+            }
+        ],
+        "example": "WeavePreview { WeaveVisible(\"Shown while the value is set\") { WeaveText(it) } }"
+    }
+]

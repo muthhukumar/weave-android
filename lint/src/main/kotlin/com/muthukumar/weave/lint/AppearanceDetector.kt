@@ -95,7 +95,10 @@ class AppearanceDetector : Detector(), SourceCodeScanner {
                 val isModifier = method.parameterList.parameters.firstOrNull()?.type?.canonicalText == "androidx.compose.ui.Modifier"
                 if (!isUiComposable(method) && !isModifier) return
                 if (insideAnimatedContent(parent)) return
-                val param = parameterName(parent, method, child)?.lowercase().orEmpty()
+                val rawParam = parameterName(parent, method, child)
+                // The component animates this parameter itself (@WeaveAnimated): no second animation needed.
+                if (rawParam != null && method.parameterList.parameters.any { it.name == rawParam && it.hasAnnotation(WEAVE_ANIMATED) }) return
+                val param = rawParam?.lowercase().orEmpty()
                 val k = when {
                     "color" in param || "tint" in param -> "color"
                     "alpha" in param || "scale" in param || "rotation" in param -> "float"
@@ -235,6 +238,8 @@ class AppearanceDetector : Detector(), SourceCodeScanner {
         private const val COMPOSABLE = "androidx.compose.runtime.Composable"
 
         /** Containers whose content lambda animates its appearance. */
+        private const val WEAVE_ANIMATED = "com.muthukumar.weave.WeaveAnimated"
+
         private val ANIMATED = setOf("AnimatedVisibility", "AnimatedContent", "Crossfade", "AnimatedPane")
 
         private val LAZY_ITEMS = setOf("item", "items", "itemsIndexed")

@@ -186,6 +186,9 @@ object Stubs {
         }
         class WeaveSpace { val rowGap: Dp get() = TODO() }
         fun androidx.compose.ui.Modifier.animateWeaveItem(scope: androidx.compose.foundation.lazy.LazyItemScope, motion: WeaveMotion): androidx.compose.ui.Modifier = TODO()
+        @Target(AnnotationTarget.VALUE_PARAMETER) annotation class WeaveAnimated
+        @androidx.compose.runtime.Composable
+        fun WeaveIcon(icon: String, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier, @WeaveAnimated tint: androidx.compose.ui.graphics.Color? = null) {}
         object Weave {
             val motion: WeaveMotion get() = TODO()
             val space: WeaveSpace get() = TODO()

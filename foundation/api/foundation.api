@@ -14,6 +14,9 @@ public final class com/muthukumar/weave/Weave {
 	public final fun getType (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/WeaveType;
 }
 
+public abstract interface annotation class com/muthukumar/weave/WeaveAnimated : java/lang/annotation/Annotation {
+}
+
 public final class com/muthukumar/weave/WeaveAxis : java/lang/Enum {
 	public static final field X Lcom/muthukumar/weave/WeaveAxis;
 	public static final field Y Lcom/muthukumar/weave/WeaveAxis;
