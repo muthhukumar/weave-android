@@ -6,12 +6,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
@@ -21,19 +15,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -41,10 +36,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -62,12 +56,16 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import com.muthukumar.weave.LocalWeaveColorDriven
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveAxis
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
-import com.muthukumar.weave.WeaveElevation
+import com.muthukumar.weave.WeaveIndication
+import com.muthukumar.weave.WeaveLift
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.WeaveSurface
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -105,13 +103,13 @@ private fun ScrimAndPanel(
     val scrim = Weave.colors.scrim
     AnimatedVisibility(state, enter = EnterTransition.None, exit = ExitTransition.None, label = "weave-overlay") {
         Box(Modifier.fillMaxSize(), contentAlignment = alignment) {
-            Box(
+            WeaveSurface(
                 Modifier
                     .fillMaxSize()
                     .animateEnterExit(enter = sheet.scrimEnter, exit = sheet.scrimExit)
-                    .background(scrim)
                     .pointerInput(Unit) { detectTapGestures { onDismiss() } },
-            )
+                ground = scrim,
+            ) {}
             Box(Modifier.animateEnterExit(enter = panelEnter, exit = panelExit)) { panel() }
         }
     }
@@ -152,13 +150,11 @@ public fun WeaveSheet(
             val maxSheet = maxHeight * 0.92f
             val dismissPx = constraints.maxHeight * 0.18f
             ScrimAndPanel(state, onDismiss, Alignment.BottomCenter, sheetMotion.enter, sheetMotion.exit) {
-                Column(
+                WeaveSurface(
                     modifier
                         .fillMaxWidth()
                         .heightIn(max = maxSheet)
                         .offset { IntOffset(0, drag.value.roundToInt()) }
-                        .clip(Weave.shapes.sheet)
-                        .background(Weave.colors.surfaceRaised)
                         .draggable(
                             rememberDraggableState { delta -> scope.launch { drag.snapTo((drag.value + delta).coerceAtLeast(0f)) } },
                             Orientation.Vertical,
@@ -171,11 +167,15 @@ public fun WeaveSheet(
                                 }
                             },
                         )
-                        .navigationBarsPadding()
-                        .imePadding(),
+                        ,
+                    shape = Weave.shapes.sheet,
+                    ground = Weave.colors.surfaceRaised,
+                    lift = WeaveLift.Overlay,
+                    propagateMinConstraints = true,
                 ) {
+                Column(Modifier.navigationBarsPadding().imePadding()) {
                     Box(Modifier.fillMaxWidth().padding(top = Weave.space.space2), contentAlignment = Alignment.Center) {
-                        Box(Modifier.size(Weave.space.space8, Weave.space.space1).clip(Weave.shapes.pill).background(Weave.colors.border))
+                        WeaveSurface(Modifier.size(Weave.space.space8, Weave.space.space1), shape = Weave.shapes.pill, ground = Weave.colors.border) {}
                     }
                     WeaveVisible(title) { text ->
                         // Close or back at the start, the title centred, the action at the end.
@@ -195,10 +195,11 @@ public fun WeaveSheet(
                                 maxLines = 1,
                                 textAlign = TextAlign.Center,
                             )
-                            OptionalSlot(action, Modifier.align(Alignment.CenterEnd))
+                            WeaveVisible(action, Modifier.align(Alignment.CenterEnd)) { it() }
                         }
                     }
                     Column(Modifier.padding(Weave.space.sheetInset), verticalArrangement = Arrangement.spacedBy(Weave.space.space2), content = content)
+                }
                 }
             }
         }
@@ -277,18 +278,19 @@ public fun WeaveDialog(
     val sheetMotion = Weave.motion.sheet()
     OverlayWindow(visible, onDismiss) { state ->
         ScrimAndPanel(state, onDismiss, Alignment.Center, sheetMotion.enter, sheetMotion.exit) {
-            Column(
+            WeaveSurface(
                 modifier
                     .padding(Weave.space.screenGutter)
-                    .widthIn(max = Weave.space.space18 * 6)
-                    .clip(Weave.shapes.dialog)
-                    .background(Weave.colors.surfaceOverlay)
-                    .padding(Weave.space.space5),
-                verticalArrangement = Arrangement.spacedBy(Weave.space.space3),
+                    .widthIn(max = Weave.space.space18 * 6),
+                shape = Weave.shapes.dialog,
+                ground = Weave.colors.surfaceOverlay,
+                lift = WeaveLift.Overlay,
+                propagateMinConstraints = true,
             ) {
+            Column(Modifier.padding(Weave.space.space5), verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
                 WeaveText(title, style = Weave.type.titleSmall)
                 WeaveVisible(text) { WeaveText(it, style = Weave.type.callout, color = Weave.colors.textSecondary) }
-                OptionalSlot(content)
+                WeaveVisible(content) { it() }
                 WeaveVisible(checkboxLabel) { WeaveCheckbox(checked, onCheckedChange, label = it) }
                 // Two equal buttons side by side: dismiss outlined, confirm filled.
                 Row(Modifier.fillMaxWidth().padding(top = Weave.space.space2), horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
@@ -297,6 +299,7 @@ public fun WeaveDialog(
                         WeaveButton(it, onConfirm, kind = if (danger) WeaveButtonKind.Danger else WeaveButtonKind.Primary, fullWidth = true)
                     }
                 }
+            }
             }
         }
     }
@@ -342,27 +345,36 @@ public fun WeaveMenu(expanded: Boolean, onDismiss: () -> Unit, modifier: Modifie
     state.targetState = expanded
     val motion = Weave.motion
     val shape = Weave.shapes.container
-    val shadows = Weave.style.elevation == WeaveElevation.Shadows
     val position = remember { MenuPosition() }
     if (state.currentState || state.targetState) {
         Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
             // Grows out of the corner touching its trigger and shrinks back into it: never clipped while it moves.
             val (enter, exit) = motion.popover(position.origin)
+            // Items register their selection as the menu opens (it appears at once); a change then hands over single-owner.
+            val group = rememberSelectionGroup()
             AnimatedVisibility(
                 state,
                 enter = enter,
                 exit = exit,
                 label = "weave-menu",
             ) {
-                Column(
-                    modifier
-                        .padding(Weave.space.space1)
-                        .widthIn(min = Weave.space.space18 * 2 + Weave.space.space14)
-                        .then(if (shadows) Modifier.shadow(Weave.space.space2, shape) else Modifier)
-                        .weaveGround(shape, Weave.colors.surfaceOverlay, Weave.colors.border)
-                        .padding(Weave.space.space1),
-                    content = content,
-                )
+                WeaveSurface(
+                    modifier.padding(Weave.space.space1),
+                    shape = shape,
+                    ground = Weave.colors.surfaceOverlay,
+                    lift = WeaveLift.Overlay,
+                ) {
+                    // As wide as its widest item (never the whole window), at least the minimum menu width.
+                    CompositionLocalProvider(LocalMenuSelection provides group) {
+                        Column(
+                            Modifier
+                                .widthIn(min = Weave.space.space18 * 2 + Weave.space.space14)
+                                .width(IntrinsicSize.Max)
+                                .padding(Weave.space.space1),
+                            content = content,
+                        )
+                    }
+                }
             }
         }
     }
@@ -399,24 +411,33 @@ public fun WeaveMenuItem(
 ) {
     val c = Weave.colors
     val ink = if (danger) c.danger else c.text
-    val ground by selectionColor(selected, if (selected) c.accentSubtle else Color.Transparent, "weave-menu-item")
-    val check by selectionColor(selected, if (selected) c.accent else Color.Transparent, "weave-menu-check")
+    val group = LocalMenuSelection.current
+    val key = group?.member(selected)
+    fun pick(on: Color): Color = if (group != null && key != null) group.color(key, on, Color.Transparent) else if (selected) on else Color.Transparent
     // Inset, rounded rows: the selected tint and the ripple sit inside the menu's padding, never on its edge.
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = Weave.size.touchMin)
-            .weaveTap(onClick, Weave.shapes.control, ink = ink, ground = ground, press = false)
-            .padding(horizontal = Weave.space.space3),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Weave.space.space3),
-    ) {
-        WeaveVisible(icon) { WeaveIcon(it, contentDescription = null, tint = ink, size = Weave.size.iconSm) }
-        Column(Modifier.weight(1f)) {
-            WeaveText(text, color = ink, maxLines = 1)
-            WeaveVisible(subtitle) { WeaveText(it, style = Weave.type.caption, color = c.textSecondary, maxLines = 1) }
+    CompositionLocalProvider(LocalWeaveColorDriven provides (group != null)) {
+        WeaveSurface(
+            WeaveAction.Click(onClick),
+            WeaveIndication.TonalRipple,
+            modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin),
+            shape = Weave.shapes.control,
+            ground = pick(c.accentSubtle),
+            contentColor = ink,
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Weave.space.space3),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Weave.space.space3),
+            ) {
+                WeaveVisible(icon) { WeaveIcon(it, contentDescription = null, size = Weave.size.iconSm) }
+                Column(Modifier.weight(1f)) {
+                    WeaveText(text, maxLines = 1)
+                    WeaveVisible(subtitle) { WeaveText(it, style = Weave.type.caption, color = c.textSecondary, maxLines = 1) }
+                }
+                WeaveIcon(Weave.icons.check, contentDescription = null, tint = pick(c.accent), size = Weave.size.iconSm)
+            }
         }
-        WeaveIcon(Weave.icons.check, contentDescription = null, tint = check, size = Weave.size.iconSm)
     }
 }
 
@@ -425,3 +446,6 @@ public fun WeaveMenuItem(
 private fun WeaveMenuItemPreview() {
     WeavePreview { WeaveMenuItem("Sort by date", onClick = {}, icon = Weave.icons.sort, selected = true) }
 }
+
+/** The single-owner selection shared by the [WeaveMenuItem]s of one open [WeaveMenu]. */
+private val LocalMenuSelection = staticCompositionLocalOf<SelectionGroup?> { null }

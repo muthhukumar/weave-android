@@ -1,9 +1,6 @@
 package com.muthukumar.weave.catalog
 
-import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.foundation.background
-import androidx.compose.ui.draw.clip
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,13 +11,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveForEach
@@ -53,14 +52,12 @@ internal fun SettingsSheet(visible: Boolean, onDismiss: () -> Unit, settings: Ca
         // One rhythm: the section header brings its own gap above and sits close to its control.
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Weave.space.space4)) {
             SettingsSection("Theme") {
-                WeaveGroup {
-                    WeaveRadioList(
-                        catalogThemes.indices.toList(),
-                        settings.themeIndex,
-                        { i -> changer.change { settings.themeIndex = i; settings.modeKey = null } },
-                        { catalogThemes[it].displayName },
-                    )
-                }
+                WeaveRadioList(
+                    catalogThemes.indices.toList(),
+                    settings.themeIndex,
+                    { i -> changer.change { settings.themeIndex = i; settings.modeKey = null } },
+                    { catalogThemes[it].displayName },
+                )
             }
             SettingsSection("Mode") {
                 val modes = listOf<String?>(null) + settings.theme.modes.map { it.key }
@@ -79,11 +76,13 @@ internal fun SettingsSheet(visible: Boolean, onDismiss: () -> Unit, settings: Ca
             }
             SettingsSection("Motion") {
                 WeaveGroup {
-                    WeaveListRow(
-                        "Reduce motion",
-                        subtitle = "Every motion as it plays with the system setting on",
-                        trailing = { WeaveSwitch(settings.reduceMotion, { settings.reduceMotion = it }) },
-                    )
+                    item {
+                        WeaveListRow(
+                            "Reduce motion",
+                            subtitle = "Every motion as it plays with the system setting on",
+                            trailing = { WeaveSwitch(settings.reduceMotion, { settings.reduceMotion = it }) },
+                        )
+                    }
                 }
             }
         }

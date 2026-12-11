@@ -31,7 +31,8 @@ class WeaveSelectionTest {
                 selection = rememberWeaveSelection(selected)
             }
         }
-        compose.mainClock.advanceTimeByFrame()
+        // Past the first frames, where a selection appears at once.
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
     }
 
     /** Advances [frames] frames, checking after each that at most one item reads as selected. */
@@ -86,6 +87,22 @@ class WeaveSelectionTest {
         frames(90)
         assertEquals(1f, selection.fraction("A"))
         assertEquals(0f, selection.fraction("B"))
+    }
+
+    @Test
+    fun aSelectionRegisteredInTheFirstFramesAppearsAtOnce() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            WeaveTheme(TemplateTheme.definition, mode = TemplateTheme.definition.defaultLight, reduceMotion = false) {
+                // Like a menu: nothing is known at creation; the selected item registers itself after composing.
+                val registered = androidx.compose.runtime.remember { mutableStateOf<String?>(null) }
+                selection = rememberWeaveSelection(registered.value)
+                androidx.compose.runtime.SideEffect { registered.value = "B" }
+            }
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals(1f, selection.fraction("B"))
+        assertEquals(0f, selection.fraction("A"))
     }
 
     @Test

@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.Color
 
 /**
@@ -22,6 +23,10 @@ import androidx.compose.ui.graphics.Color
  * visible fades out from where it is, the other (under 0.13 by construction) clears, and only C ends
  * selected.
  *
+ * A selection that arrives in the first two frames after creation (items that register themselves when a menu
+ * opens) appears at once: there is nothing on screen to hand over from. Colours read from it are already
+ * animated, so draw them inside `LocalWeaveColorDriven provides true`.
+ *
  * ```
  * val selection = rememberWeaveSelection(selectedTab)
  * tabs.forEach { tab -> WeaveText(tab.title, color = selection.color(tab, on = c.accentText, off = c.textSecondary)) }
@@ -32,6 +37,9 @@ public class WeaveSelection<K> internal constructor(initial: K?) {
     private var incoming by mutableStateOf(initial)
     private var outgoing by mutableStateOf<K?>(null)
     private val progress = Animatable(1f)
+
+    /** False for the first frames after creation: a selection registered then (a menu opening) appears at once. */
+    internal var settled = false
 
     /** The selected key (the one becoming or being selected). */
     public val selected: K? get() = incoming
@@ -52,6 +60,12 @@ public class WeaveSelection<K> internal constructor(initial: K?) {
     /** Moves the selection to [key] on [spec], continuing from what is on screen if a move is under way. */
     internal suspend fun moveTo(key: K?, spec: FiniteAnimationSpec<Float>) {
         if (key == incoming) return
+        if (!settled) {
+            outgoing = null
+            incoming = key
+            progress.snapTo(1f)
+            return
+        }
         val shares = listOfNotNull(incoming, outgoing).distinct().filter { it != key }.associateWith { fraction(it) }
         val leaving = shares.maxByOrNull { it.value }
         val stayingShare = if (key == null) 0f else fraction(key)
@@ -82,6 +96,11 @@ public class WeaveSelection<K> internal constructor(initial: K?) {
 public fun <K> rememberWeaveSelection(selected: K?): WeaveSelection<K> {
     val selection = remember { WeaveSelection(selected) }
     val spec = Weave.motion.color<Float>()
+    LaunchedEffect(selection) {
+        withFrameNanos { }
+        withFrameNanos { }
+        selection.settled = true
+    }
     LaunchedEffect(selected) { selection.moveTo(selected, spec) }
     return selection
 }

@@ -6,18 +6,12 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -28,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -53,6 +46,7 @@ import com.muthukumar.weave.WeaveAxis
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.WeaveSurface
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
@@ -93,7 +87,7 @@ public fun WeaveProgressRing(
             drawArc(color, -90f, 360f * shown.value, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
         }
         WeaveVisible(percent.takeIf { showNumber }) { value ->
-            RollingNumber("$value%", style = Weave.type.caption, color = Weave.colors.text)
+            WeaveRollingNumber("$value%", style = Weave.type.caption, color = Weave.colors.text)
         }
     }
 }
@@ -223,14 +217,13 @@ public fun WeaveTooltip(text: String, modifier: Modifier = Modifier, content: @C
                     exit = exit,
                     label = "weave-tooltip",
                 ) {
-                    Box(
-                        Modifier
-                            .padding(bottom = Weave.space.space1)
-                            .clip(Weave.shapes.indicator)
-                            .background(Weave.colors.text)
-                            .padding(horizontal = Weave.space.space2, vertical = Weave.space.space1),
+                    WeaveSurface(
+                        Modifier.padding(bottom = Weave.space.space1),
+                        shape = Weave.shapes.indicator,
+                        ground = Weave.colors.text,
+                        contentColor = Weave.colors.background,
                     ) {
-                        WeaveText(text, style = Weave.type.caption, color = Weave.colors.background)
+                        WeaveText(text, Modifier.padding(horizontal = Weave.space.space2, vertical = Weave.space.space1), style = Weave.type.caption)
                     }
                 }
             }

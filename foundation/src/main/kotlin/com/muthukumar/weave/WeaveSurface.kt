@@ -40,6 +40,9 @@ public enum class WeaveLift {
 
     /** Menus, dialogs, sheets: a hairline `border` in every theme, plus a larger shadow under Shadows. */
     Overlay,
+
+    /** A solid control floating over content (the FAB): the larger shadow under Shadows, no border in any theme. */
+    Floating,
 }
 
 /**
@@ -64,6 +67,7 @@ public enum class WeaveLift {
  * @param textStyle the style content inherits; null keeps the inherited one.
  * @param clip clips the content to [shape].
  * @param contentAlignment where the content sits when the surface is larger than it.
+ * @param propagateMinConstraints true gives the content the surface's minimum size (a card's column fills the card).
  * @param interaction the press to draw, when the gesture lives on another node (see [WeaveInteraction]).
  * @param content the surface's content.
  */
@@ -79,6 +83,7 @@ public fun WeaveSurface(
     textStyle: TextStyle? = null,
     clip: Boolean = true,
     contentAlignment: Alignment = Alignment.TopStart,
+    propagateMinConstraints: Boolean = false,
     interaction: WeaveInteraction? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -90,11 +95,12 @@ public fun WeaveSurface(
         WeaveLift.None -> Color.Transparent
         WeaveLift.Raised -> if (elevation == WeaveElevation.Borders) colors.border else Color.Transparent
         WeaveLift.Overlay -> colors.border
+        WeaveLift.Floating -> Color.Transparent
     }
     val shadow = when {
         elevation != WeaveElevation.Shadows -> Dp(0f)
         lift == WeaveLift.Raised -> space.space1
-        lift == WeaveLift.Overlay -> space.space2
+        lift == WeaveLift.Overlay || lift == WeaveLift.Floating -> space.space2
         else -> Dp(0f)
     }
     val explicit = border != Color.Unspecified
@@ -133,7 +139,7 @@ public fun WeaveSurface(
                     }
                 },
         )
-        Box(if (clip) Modifier.clip(shape) else Modifier, contentAlignment = contentAlignment) {
+        Box(if (clip) Modifier.clip(shape) else Modifier, contentAlignment = contentAlignment, propagateMinConstraints = propagateMinConstraints) {
             val style = textStyle
             if (style == null) {
                 CompositionLocalProvider(LocalWeaveContentColor provides contentColor) { content() }
@@ -171,12 +177,13 @@ public fun WeaveSurface(
     textStyle: TextStyle? = null,
     clip: Boolean = true,
     contentAlignment: Alignment = Alignment.TopStart,
+    propagateMinConstraints: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
     val interaction = remember(source, indication) { WeaveInteraction(source, indication) }
     WeaveSurface(
         modifier.weaveInteractive(action, source, enabled), shape, ground, contentColor, lift, border, borderWidth,
-        textStyle, clip, contentAlignment, interaction, content,
+        textStyle, clip, contentAlignment, propagateMinConstraints, interaction, content,
     )
 }

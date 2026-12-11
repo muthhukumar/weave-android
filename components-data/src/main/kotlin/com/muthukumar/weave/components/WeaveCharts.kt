@@ -2,9 +2,7 @@ package com.muthukumar.weave.components
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -43,8 +41,10 @@ import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
+import com.muthukumar.weave.WeaveEqualWidthRow
 import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.WeaveSurface
 import kotlin.math.ceil
 
 /** One line of a [WeaveLineChart]. A null colour takes the next theme palette colour. */
@@ -74,7 +74,7 @@ private fun Legend(entries: List<Pair<String, Color>>) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Weave.space.space3), verticalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
         WeaveForEach(entries, key = { it.first }) { (label, color) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
-                Box(Modifier.size(Weave.space.space2).clip(Weave.shapes.pill).background(color))
+                WeaveSurface(Modifier.size(Weave.space.space2), shape = Weave.shapes.pill, ground = color) {}
                 WeaveText(label, style = Weave.type.caption, color = Weave.colors.textSecondary)
             }
         }
@@ -166,7 +166,7 @@ public fun WeaveBarChart(
                     drawRoundRect(color, Offset(i * slot + (slot - bar) / 2, size.height - h), Size(bar, h), CornerRadius(bar / 4, bar / 4))
                 }
             }
-            EqualWidthRow(Modifier.fillMaxWidth()) {
+            WeaveEqualWidthRow(Modifier.fillMaxWidth()) {
                 WeaveForEach(labels.withIndex().toList(), key = { it.index }) { (_, label) ->
                     WeaveText(label, style = Weave.type.caption, color = Weave.colors.textSecondary, textAlign = TextAlign.Center, maxLines = 1)
                 }
@@ -208,7 +208,7 @@ public fun WeaveStackedBar(segments: List<WeaveSegment>, modifier: Modifier = Mo
         }
         WeaveForEach(segments.zip(colors), key = { it.first.label }) { (s, color) ->
             Row(Modifier.fillMaxWidth().heightIn(min = Weave.space.space6), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
-                Box(Modifier.size(Weave.space.space2).clip(Weave.shapes.pill).background(color))
+                WeaveSurface(Modifier.size(Weave.space.space2), shape = Weave.shapes.pill, ground = color) {}
                 WeaveText(s.label, Modifier.weight(1f), style = Weave.type.callout)
                 WeaveText(format(s.value), style = Weave.type.callout, color = Weave.colors.textSecondary)
             }

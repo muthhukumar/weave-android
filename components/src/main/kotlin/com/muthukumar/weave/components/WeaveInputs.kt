@@ -3,8 +3,6 @@ package com.muthukumar.weave.components
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -15,6 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -23,12 +22,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -36,9 +34,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -53,11 +51,20 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import com.muthukumar.weave.LocalWeaveColorDriven
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
+import com.muthukumar.weave.WeaveEqualWidthRow
 import com.muthukumar.weave.WeaveForEach
+import com.muthukumar.weave.WeaveGroupLayout
+import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.rememberWeaveSelection
+import com.muthukumar.weave.weaveInteractive
+import com.muthukumar.weave.weaveItemShape
 
 /**
  * A text field: optional label above, the field on a control ground, and a helper or error line below.
@@ -109,8 +116,6 @@ public fun WeaveTextField(
         focused -> c.focusRing
         else -> c.border
     }
-    val borderColor by snappyColor(borderTarget, "weave-field-border")
-    val borderWidth by animateDpAsState(if (focused || error != null) Weave.space.space05 else Dp.Hairline, motion.snappy(), label = "weave-field-bloom")
     val textColor = if (enabled) c.text else c.textDisabled
     val style = (if (mono) Weave.type.mono else Weave.type.body).copy(color = textColor)
     val shape = Weave.shapes.control
@@ -130,21 +135,27 @@ public fun WeaveTextField(
             interactionSource = source,
             cursorBrush = SolidColor(c.focusRing),
             decorationBox = { inner ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = Weave.size.touchMin)
-                        .weaveGround(shape, c.surface, borderColor, borderWidth)
-                        .padding(horizontal = Weave.space.space3, vertical = Weave.space.space3),
-                    verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(Weave.space.space2),
+                // One border: the resting hairline grows and turns the focus (or danger) colour in place.
+                WeaveSurface(
+                    Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin),
+                    shape = shape,
+                    ground = c.surface,
+                    border = borderTarget,
+                    borderWidth = if (focused || error != null) Weave.space.space05 else Dp.Hairline,
+                    contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
                 ) {
-                    WeaveVisible(leadingIcon) { WeaveIcon(it, contentDescription = null, tint = c.textSecondary, size = Weave.size.iconSm) }
-                    Box(Modifier.weight(1f)) {
-                        WeaveVisible(placeholder) {
-                            WeaveText(it, style = style, color = if (value.isEmpty()) c.textTertiary else Color.Transparent, maxLines = 1)
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = Weave.space.space3, vertical = Weave.space.space3),
+                        verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(Weave.space.space2),
+                    ) {
+                        WeaveVisible(leadingIcon) { WeaveIcon(it, contentDescription = null, tint = c.textSecondary, size = Weave.size.iconSm) }
+                        Box(Modifier.weight(1f)) {
+                            WeaveVisible(placeholder) {
+                                WeaveText(it, style = style, color = if (value.isEmpty()) c.textTertiary else Color.Transparent, maxLines = 1)
+                            }
+                            inner()
                         }
-                        inner()
                     }
                 }
             },
@@ -196,9 +207,14 @@ public fun WeaveSearchField(
             WeaveIconButton(Weave.icons.search, placeholder, onClick = { open = true })
         } else {
             LaunchedEffect(Unit) { if (collapsible) focus.requestFocus() }
+            WeaveSurface(
+                Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin),
+                shape = Weave.shapes.pill,
+                ground = c.surfaceRaised,
+                contentAlignment = Alignment.CenterStart,
+            ) {
             Row(
-                Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin).clip(Weave.shapes.pill).background(c.surfaceRaised)
-                    .padding(start = Weave.space.space3),
+                Modifier.fillMaxWidth().padding(start = Weave.space.space3),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Weave.space.space2),
             ) {
@@ -216,6 +232,7 @@ public fun WeaveSearchField(
                         onQueryChange("")
                     }, ground = false, tint = c.textSecondary)
                 }
+            }
             }
         }
     }
@@ -255,21 +272,21 @@ public fun WeaveSwitch(
         checked -> c.accentSubtle
         else -> c.borderStrong
     }
-    val track by snappyColor(trackTarget, "weave-switch-track")
-    val thumbColor by snappyColor(if (enabled) c.onAccent else c.background, "weave-switch-thumb")
     val x by animateDpAsState(if (checked) trackW - thumb - Weave.space.space05 else Weave.space.space05, motion.snappy(), label = "weave-switch-x")
+    val source = remember { MutableInteractionSource() }
     Box(
         modifier
             .size(trackW + Weave.space.space3, Weave.size.touchMin)
-            // No ripple: the thumb sliding across is the feedback.
-            .toggleable(checked, remember { MutableInteractionSource() }, indication = null, enabled = enabled, role = Role.Switch) {
-                haptics.toggle(it)
-                onCheckedChange(it)
-            },
+            // NoRipple: the thumb sliding across is the feedback.
+            .weaveInteractive(WeaveAction.Toggle(checked, { haptics.toggle(it); onCheckedChange(it) }, Role.Switch), source, enabled),
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(trackW, trackH).clip(Weave.shapes.pill).background(track)) {
-            Box(Modifier.offset { IntOffset(x.roundToPx(), 0) }.align(Alignment.CenterStart).size(thumb).clip(Weave.shapes.pill).background(thumbColor))
+        WeaveSurface(Modifier.size(trackW, trackH), shape = Weave.shapes.pill, ground = trackTarget) {
+            WeaveSurface(
+                Modifier.offset { IntOffset(x.roundToPx(), 0) }.align(Alignment.CenterStart).size(thumb),
+                shape = Weave.shapes.pill,
+                ground = if (enabled) c.onAccent else c.background,
+            ) {}
         }
     }
 }
@@ -302,24 +319,32 @@ public fun WeaveCheckbox(
     val c = Weave.colors
     val haptics = Weave.haptics
     val on = if (enabled) c.accent else c.textDisabled
-    val fill by snappyColor(if (checked) on else Color.Transparent, "weave-checkbox-fill")
-    val edge by snappyColor(if (checked) on else c.borderStrong, "weave-checkbox-edge")
-    Row(
-        modifier
-            .heightIn(min = Weave.size.touchMin)
-            .weaveToggle(checked, { haptics.toggle(it); onCheckedChange(it) }, rowShape(), ink = c.text, enabled = enabled, role = Role.Checkbox, press = false)
-            .padding(horizontal = Weave.space.space2),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Weave.space.space3),
+    // The row is the touch target and ripples in its item shape; the box itself has no ripple of its own.
+    WeaveSurface(
+        WeaveAction.Toggle(checked, { haptics.toggle(it); onCheckedChange(it) }, Role.Checkbox),
+        WeaveIndication.TonalRipple,
+        modifier.heightIn(min = Weave.size.touchMin),
+        enabled = enabled,
+        shape = weaveItemShape(),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Box(
-            Modifier.size(Weave.size.iconMd).clip(Weave.shapes.indicator).background(fill).border(Weave.space.space05, edge, Weave.shapes.indicator),
-            contentAlignment = Alignment.Center,
+        Row(
+            Modifier.padding(horizontal = Weave.space.space2),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Weave.space.space3),
         ) {
-            val mark by snappyColor(if (checked) c.onAccent else Color.Transparent, "weave-checkbox-mark")
-            WeaveIcon(Weave.icons.check, contentDescription = null, tint = mark, size = Weave.size.iconSm)
+            WeaveSurface(
+                Modifier.size(Weave.size.iconMd),
+                shape = Weave.shapes.indicator,
+                ground = if (checked) on else Color.Transparent,
+                border = if (checked) on else c.borderStrong,
+                borderWidth = Weave.space.space05,
+                contentAlignment = Alignment.Center,
+            ) {
+                WeaveIcon(Weave.icons.check, contentDescription = null, tint = if (checked) c.onAccent else Color.Transparent, size = Weave.size.iconSm)
+            }
+            WeaveVisible(label) { WeaveText(it, color = if (enabled) c.text else c.textDisabled) }
         }
-        WeaveVisible(label) { WeaveText(it, color = if (enabled) c.text else c.textDisabled) }
     }
 }
 
@@ -331,13 +356,13 @@ private fun WeaveCheckboxPreview() {
 
 /**
  * A single-choice list: one row per option, with a check on the chosen one and an optional subtitle.
- * Use inside a [WeaveGroup] or a sheet.
+ * The options form their own group (one item per option); don't wrap it in a [WeaveGroup].
  *
  * @param options the choices.
  * @param selected the chosen option, or null.
  * @param onSelect called with the tapped option.
  * @param label the text for an option.
- * @param modifier applied to the column.
+ * @param modifier applied to the group.
  * @param subtitle an optional second line for an option.
  */
 @WeaveComponent(WeaveCategory.Inputs, since = "0.1.0")
@@ -351,18 +376,23 @@ public fun <T : Any> WeaveRadioList(
     subtitle: (T) -> String? = { null },
 ) {
     val c = Weave.colors
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Weave.space.space05)) {
-        WeaveForEach(options, key = { it }) { option ->
+    // Single owner: the old check clears before the new one lights.
+    val selection = rememberWeaveSelection(selected)
+    WeaveGroupLayout(modifier) {
+        options.forEach { option -> item(option) {
             val isSelected = option == selected
-            val check by selectionColor(isSelected, if (isSelected) c.accent else Color.Transparent, "weave-radio-check")
             WeaveListRow(
                 title = label(option),
                 modifier = Modifier.semantics { this.selected = isSelected },
                 subtitle = subtitle(option),
-                trailing = { WeaveIcon(Weave.icons.check, contentDescription = null, tint = check) },
+                trailing = {
+                    CompositionLocalProvider(LocalWeaveColorDriven provides true) {
+                        WeaveIcon(Weave.icons.check, contentDescription = null, tint = selection.color(option, on = c.accent, off = Color.Transparent))
+                    }
+                },
                 onClick = { onSelect(option) },
             )
-        }
+        } }
     }
 }
 
@@ -391,20 +421,30 @@ public fun WeaveChip(
     icon: ImageVector? = null,
 ) {
     val c = Weave.colors
-    val ground by selectionColor(selected, if (selected) c.accentSubtle else Color.Transparent, "weave-chip-ground")
-    val edge by selectionColor(selected, if (selected) c.accentSubtle else c.border, "weave-chip-edge")
-    val ink by selectionColor(selected, if (selected) c.accentText else c.textSecondary, "weave-chip-ink")
-    Row(
-        modifier
-            .heightIn(min = Weave.space.space8)
-            // No ripple: the fill changing is the feedback (a ripple on top read as a second highlight).
-            .weaveSelect(selected, onClick, Weave.shapes.pill, ink = Color.Transparent, ground = ground, border = edge, role = Role.Checkbox)
-            .padding(horizontal = Weave.space.space3),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
-    ) {
-        WeaveVisible(icon) { WeaveIcon(it, contentDescription = null, tint = ink, size = Weave.size.iconSm) }
-        WeaveText(text, style = Weave.type.label, color = ink, maxLines = 1)
+    val group = LocalChipSelection.current
+    val key = group?.member(selected)
+    fun colors(on: Color, off: Color): Color = if (group != null && key != null) group.color(key, on, off) else if (selected) on else off
+    // NoRipple: the fill changing is the feedback (a ripple on top read as a second highlight).
+    CompositionLocalProvider(LocalWeaveColorDriven provides (group != null)) {
+        WeaveSurface(
+            WeaveAction.Select(selected, onClick, Role.Checkbox),
+            WeaveIndication.NoRipple,
+            modifier.heightIn(min = Weave.space.space8),
+            shape = Weave.shapes.pill,
+            ground = colors(c.accentSubtle, Color.Transparent),
+            border = colors(c.accentSubtle, c.border),
+            contentColor = colors(c.accentText, c.textSecondary),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Row(
+                Modifier.padding(horizontal = Weave.space.space3),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
+            ) {
+                WeaveVisible(icon) { WeaveIcon(it, contentDescription = null, size = Weave.size.iconSm) }
+                WeaveText(text, style = Weave.type.label, maxLines = 1)
+            }
+        }
     }
 }
 
@@ -415,26 +455,34 @@ private fun WeaveChipPreview() {
 }
 
 /**
- * A row of chips that scrolls sideways, padded to the screen gutter (filter rows).
+ * A row of chips that scrolls sideways, padded to the screen gutter (filter rows). With [singleChoice] the
+ * chips are one-of-many: the old chip clears before the new one lights, so two never look selected at once.
  *
  * @param modifier applied to the row.
+ * @param singleChoice true when exactly one chip is selected at a time.
  * @param content the chips.
  */
 @WeaveComponent(WeaveCategory.Inputs, since = "0.1.0")
 @Composable
-public fun WeaveChipRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    Row(
-        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(PaddingValues(horizontal = Weave.space.screenGutter)),
-        horizontalArrangement = Arrangement.spacedBy(Weave.space.space2),
-        verticalAlignment = Alignment.CenterVertically,
-        content = content,
-    )
+public fun WeaveChipRow(modifier: Modifier = Modifier, singleChoice: Boolean = false, content: @Composable RowScope.() -> Unit) {
+    val group = if (singleChoice) rememberSelectionGroup() else null
+    CompositionLocalProvider(LocalChipSelection provides group) {
+        Row(
+            modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(PaddingValues(horizontal = Weave.space.screenGutter)),
+            horizontalArrangement = Arrangement.spacedBy(Weave.space.space2),
+            verticalAlignment = Alignment.CenterVertically,
+            content = content,
+        )
+    }
 }
+
+/** The single-choice group of the [WeaveChipRow] a chip sits in, if any. */
+private val LocalChipSelection = staticCompositionLocalOf<SelectionGroup?> { null }
 
 @Preview
 @Composable
 private fun WeaveChipRowPreview() {
-    WeavePreview { WeaveChipRow { WeaveChip("All", true, {}); WeaveChip("Open", false, {}) } }
+    WeavePreview { WeaveChipRow(singleChoice = true) { WeaveChip("All", true, {}); WeaveChip("Open", false, {}) } }
 }
 
 /**
@@ -454,25 +502,33 @@ public fun WeaveSegmented(options: List<String>, selected: Int, onSelect: (Int) 
     var width by remember { mutableIntStateOf(0) }
     val cell = with(density) { (width / options.size.coerceAtLeast(1)).toDp() }
     val x by animateDpAsState(cell * selected, motion.gentle(), label = "weave-segmented-pill")
-    Box(
+    val selection = rememberWeaveSelection(selected)
+    WeaveSurface(
         modifier
             .fillMaxWidth()
             .height(Weave.size.touchMin - Weave.space.space1)
-            .clip(Weave.shapes.pill)
-            .background(c.controlGround)
-            .onSizeChanged { width = it.width }
-            .padding(Weave.space.space05),
+            .onSizeChanged { width = it.width },
+        shape = Weave.shapes.pill,
+        ground = c.controlGround,
     ) {
-        Box(Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(cell - Weave.space.space1).fillMaxHeight().clip(Weave.shapes.pill).background(c.accentSubtle))
-        EqualWidthRow(Modifier.fillMaxWidth().fillMaxHeight()) {
-            WeaveForEach(options.withIndex().toList(), key = { it.index }) { (i, text) ->
-                val isSelected = i == selected
-                val ink by selectionColor(isSelected, if (isSelected) c.accentText else c.textSecondary, "weave-segment-ink")
-                Box(
-                    Modifier.fillMaxHeight().weaveSelect(isSelected, { onSelect(i) }, Weave.shapes.pill, ink = Color.Transparent, role = Role.Tab),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    WeaveText(text, style = Weave.type.label, color = ink, maxLines = 1)
+        Box(Modifier.fillMaxSize().padding(Weave.space.space05)) {
+            WeaveSurface(
+                Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(cell - Weave.space.space1).fillMaxHeight(),
+                shape = Weave.shapes.pill,
+                ground = c.accentSubtle,
+            ) {}
+            WeaveEqualWidthRow(Modifier.fillMaxWidth().fillMaxHeight()) {
+                WeaveForEach(options.withIndex().toList(), key = { it.index }) { (i, text) ->
+                    val source = remember { MutableInteractionSource() }
+                    // NoRipple: the pill gliding is the feedback.
+                    Box(
+                        Modifier.fillMaxHeight().weaveInteractive(WeaveAction.Select(i == selected, { onSelect(i) }, Role.Tab), source),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CompositionLocalProvider(LocalWeaveColorDriven provides true) {
+                            WeaveText(text, style = Weave.type.label, color = selection.color(i, on = c.accentText, off = c.textSecondary), maxLines = 1)
+                        }
+                    }
                 }
             }
         }

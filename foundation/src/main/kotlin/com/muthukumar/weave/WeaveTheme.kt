@@ -138,6 +138,8 @@ public fun WeaveTheme(
             LocalTextSelectionColors provides TextSelectionColors(handleColor = colors.accent, backgroundColor = colors.selection),
             LocalIndication provides ripple(color = colors.text),
             LocalWeaveContentColor provides colors.text,
+            // While the theme cross-fades, every colour is already animating: components follow it exactly.
+            LocalWeaveColorDriven provides (colors != active.colors),
             LocalWeaveTextStyle provides theme.type.body,
             content = content,
         )

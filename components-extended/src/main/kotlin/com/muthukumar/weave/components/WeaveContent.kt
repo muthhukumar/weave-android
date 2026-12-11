@@ -1,8 +1,6 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,20 +12,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
+import com.muthukumar.weave.WeaveIndication
+import com.muthukumar.weave.WeaveInteraction
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.weaveInteractive
 
 /**
  * The message composer of a chat screen: a rounded field that grows with its lines, a leading add
@@ -75,25 +74,21 @@ public fun WeaveComposer(
         else -> "Send"
     }
     val canAct = busy || voice || text.isNotBlank()
-    val circle by snappyColor(if (canAct) c.primary else c.controlGround, "weave-composer-circle")
-    val circleInk by snappyColor(if (canAct) c.onPrimary else c.textDisabled, "weave-composer-ink")
-    Column(
-        modifier
-            .fillMaxWidth()
-            .clip(Weave.shapes.container)
-            .background(c.surface)
-            .animateContentSize(motion.gentle())
-            .padding(Weave.space.space2),
-        verticalArrangement = Arrangement.spacedBy(Weave.space.space1),
+    val circleInk = if (canAct) c.onPrimary else c.textDisabled
+    WeaveSurface(
+        modifier.fillMaxWidth().animateContentSize(motion.gentle()),
+        shape = Weave.shapes.container,
+        ground = c.surface,
+        propagateMinConstraints = true,
     ) {
+    Column(Modifier.padding(Weave.space.space2), verticalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
         WeaveVisible(contextLabel) { label ->
-            Row(
-                Modifier.clip(Weave.shapes.pill).background(c.controlGround).padding(start = Weave.space.space2),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                WeaveIcon(Weave.icons.file, null, tint = c.textSecondary, size = Weave.size.iconSm)
-                WeaveText(label, Modifier.padding(start = Weave.space.space1), style = Weave.type.caption, maxLines = 1)
-                WeaveIconButton(Weave.icons.close, "Remove $label", onRemoveContext, ground = false, tint = c.textSecondary)
+            WeaveSurface(shape = Weave.shapes.pill, ground = c.controlGround) {
+                Row(Modifier.padding(start = Weave.space.space2), verticalAlignment = Alignment.CenterVertically) {
+                    WeaveIcon(Weave.icons.file, null, tint = c.textSecondary, size = Weave.size.iconSm)
+                    WeaveText(label, Modifier.padding(start = Weave.space.space1), style = Weave.type.caption, maxLines = 1)
+                    WeaveIconButton(Weave.icons.close, "Remove $label", onRemoveContext, ground = false, tint = c.textSecondary)
+                }
             }
         }
         Row(verticalAlignment = Alignment.Bottom) {
@@ -110,20 +105,32 @@ public fun WeaveComposer(
             Box(
                 Modifier
                     .size(Weave.size.touchMin)
-                    .clickable(source, indication = null, enabled = canAct, onClickLabel = primaryLabel, role = Role.Button) {
-                        when {
-                            busy -> onStop()
-                            voice -> onVoice?.invoke()
-                            else -> onSend()
-                        }
-                    },
+                    .weaveInteractive(
+                        WeaveAction.Click({
+                            when {
+                                busy -> onStop()
+                                voice -> onVoice?.invoke()
+                                else -> onSend()
+                            }
+                        }, label = primaryLabel),
+                        source,
+                        enabled = canAct,
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.size(Weave.space.space10).weavePress(source, Weave.shapes.pill, ink = circleInk, ground = circle), contentAlignment = Alignment.Center) {
-                    WeaveIcon(primaryIcon, contentDescription = primaryLabel, tint = circleInk, size = Weave.size.iconSm)
+                WeaveSurface(
+                    Modifier.size(Weave.space.space10),
+                    shape = Weave.shapes.pill,
+                    ground = if (canAct) c.primary else c.controlGround,
+                    contentColor = circleInk,
+                    contentAlignment = Alignment.Center,
+                    interaction = remember(source) { WeaveInteraction(source, WeaveIndication.PressScale) },
+                ) {
+                    WeaveIcon(primaryIcon, contentDescription = primaryLabel, size = Weave.size.iconSm)
                 }
             }
         }
+    }
     }
 }
 

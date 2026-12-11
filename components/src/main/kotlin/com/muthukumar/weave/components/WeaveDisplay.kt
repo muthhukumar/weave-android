@@ -1,16 +1,11 @@
 package com.muthukumar.weave.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
@@ -20,6 +15,7 @@ import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.WeaveSurface
 import kotlin.math.abs
 
 /**
@@ -38,14 +34,15 @@ public fun WeaveBadge(
     tone: WeaveTone = WeaveTone.Neutral,
     solid: Boolean = false,
 ) {
-    val (soft, strong) = toneColors(tone)
+    val (soft, strong) = tone.colors()
     val c = Weave.colors
-    val groundTarget = if (solid) (if (tone == WeaveTone.Neutral) c.text else strong) else soft
-    val inkTarget = if (solid) c.background else strong
-    val ground by snappyColor(groundTarget, "weave-badge-ground")
-    val ink by snappyColor(inkTarget, "weave-badge-ink")
-    Box(modifier.clip(Weave.shapes.pill).background(ground).padding(horizontal = Weave.space.space2, vertical = Weave.space.space05)) {
-        WeaveText(text, style = Weave.type.caption, color = ink, maxLines = 1)
+    WeaveSurface(
+        modifier,
+        shape = Weave.shapes.pill,
+        ground = if (solid) (if (tone == WeaveTone.Neutral) c.text else strong) else soft,
+        contentColor = if (solid) c.background else strong,
+    ) {
+        WeaveText(text, Modifier.padding(horizontal = Weave.space.space2, vertical = Weave.space.space05), style = Weave.type.caption, maxLines = 1)
     }
 }
 
@@ -77,8 +74,8 @@ public fun WeaveAvatar(
     // Whichever of the theme's text and background colours reads better on the fill.
     val ink = if (contrast(c.background, fill) >= contrast(c.text, fill)) c.background else c.text
     val initials = name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }
-    Box(modifier.size(size).clip(Weave.shapes.pill).background(fill), contentAlignment = Alignment.Center) {
-        WeaveText(initials, style = Weave.type.titleSmall, color = ink)
+    WeaveSurface(modifier.size(size), shape = Weave.shapes.pill, ground = fill, contentColor = ink, contentAlignment = Alignment.Center) {
+        WeaveText(initials, style = Weave.type.titleSmall)
         WeaveVisible(picture) { WeaveImage(it, contentDescription = name, Modifier.fillMaxSize(), shape = Weave.shapes.pill) }
     }
 }

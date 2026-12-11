@@ -22,13 +22,14 @@ twice.
 ## 2. `WeaveSurface` — `WeaveSurface.kt`
 
 ```kotlin
-public enum class WeaveLift { None, Raised, Overlay }
+public enum class WeaveLift { None, Raised, Overlay, Floating }
 
 @Composable public fun WeaveSurface(
     modifier: Modifier = Modifier, shape: Shape = RectangleShape, ground: Color = Color.Transparent,
     contentColor: Color = Weave.contentColor, lift: WeaveLift = WeaveLift.None,
     border: Color = Color.Unspecified, borderWidth: Dp = Dp.Hairline, textStyle: TextStyle? = null,
     clip: Boolean = true, contentAlignment: Alignment = Alignment.TopStart,
+    propagateMinConstraints: Boolean = false, // part 2: a fillMaxWidth child fills a sized surface (cards, sheets)
     interaction: WeaveInteraction? = null, content: @Composable BoxScope.() -> Unit,
 )
 @Composable public fun WeaveSurface(
@@ -42,6 +43,7 @@ public enum class WeaveLift { None, Raised, Overlay }
 | None | — | — | — |
 | Raised (cards) | hairline `border` | — | shadow `space1` |
 | Overlay (menus, dialogs, sheets) | hairline `border` | hairline `border` | hairline `border` + shadow `space2` |
+| Floating (FAB; part 2) | — | — | shadow `space2` |
 
 - **Structure.** A `Box` holding two siblings: a ground layer (`graphicsLayer` + `drawWithCache`: shadow, ground,
   ripple, border) and the content box. Press scale is applied to the ground layer's `graphicsLayer` only.
@@ -127,7 +129,14 @@ logged once. It never crashes. Verified by `WeaveScreensStateTest` with real act
 Limitation: Robolectric's `recreate()` does not parcel the Bundle, so a real-device rotation is still part of
 part 3.
 
-## 7. Cleanup (part 2)
+## 7. Cleanup (part 2) — done
+
+Every symbol below is deleted; Tier 2/3 callers moved to the replacement.
+
+Part 2 additions: `LocalWeaveColorDriven` (colours already animated frame by frame, by `WeaveSelection` or the
+theme cross-fade, are not animated again by `animateWeaveColor`); `WeaveSelection` snaps moves in its first two
+frames (a menu or chip row registering its owner never animates in); `WeaveChipRow(singleChoice)` and the menu
+share an internal single-owner `SelectionGroup`; `WeaveRadioList` is its own group (one item per option).
 
 | Symbol | Replaced by | Tier 2/3 callers |
 |---|---|---|
@@ -143,7 +152,7 @@ part 3.
 | `Modifier.pressFeedback` | `WeaveIndication.PressScale` | none |
 | `ComponentRules.publicComposables` `WeaveInternalApi` exemption | — | — |
 
-## 8. Konsist rule (built in part 1, enabled in part 2)
+## 8. Konsist rule (built in part 1, enabled in part 2 — live in WeaveArchitectureTest, zero exemptions)
 
 `ComponentRules.layerZeroViolations(scope)` over `ComponentRules.MODULES` `src/main`: flags imports (aliases
 included) and fully qualified calls of `foundation.clickable`, `combinedClickable`, `selection.toggleable`,

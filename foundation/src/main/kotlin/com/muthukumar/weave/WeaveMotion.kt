@@ -300,7 +300,7 @@ public class WeaveMotion internal constructor(
         )
     }
 
-    /** Scale of a pressed item; used by [pressFeedback]. */
+    /** Scale of a pressed item (1 under reduced motion). */
     internal val pressScale: Float get() = if (reduced) 1f else t.pressScale
 
     // endregion

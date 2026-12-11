@@ -1,4 +1,4 @@
-# Progress — 2026-12-11 (v2 rewrite: Phase C part 1 done — Layer 0 built; part 2 next, on the Architect's go)
+# Progress — 2026-12-11 (v2 rewrite: Phase C part 2 done — components on Layer 0, debt deleted; part 3 next, on the Architect's go)
 
 ## Goal
 One shared Jetpack Compose design system ("Weave") with a theme per app (Northstar, Tide, Quill; Atlas and
@@ -11,8 +11,8 @@ Full intent in the user's words: INTENT.md. Every issue they have raised: FEEDBA
 SPEC.md, PLAN.md, AGENTS.md and docs/qa-checklist.md were written verbatim from the user's handoff
 (/Users/muthu/Downloads/weave_v2_master_handoff.md). The user said its decisions are **final** and override
 anything earlier (including the motion approval gate, the "never instantly" lint rules and the v1 motion
-vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveInteractive`…) does not exist
-yet (Phase C).
+vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveInteractive`…) lives in
+`:foundation` and every component module is built on it (Phase C part 2).
 
 ## Done
 - [x] v1 Phases 0–4 (to 2c60ec6) and the v1 fix pass. History and v1 notes: `git show 3613ad4:PROGRESS.md`.
@@ -46,14 +46,19 @@ yet (Phase C).
   Tests: foundation WeaveSurfaceTest/WeaveSelectionTest/WeaveGroupLayoutTest (11), components
   WeaveScreensStateTest (3); each guard was mutation-checked.
 
+- [x] Phase C part 2 (this commit): Core, Tier 2 and Tier 3 on Layer 0 (strict PressScale / TonalRipple /
+  NoRipple mapping, single border slot, single-owner selection, `WeaveGroup { item { } }`). Debt deleted:
+  WeaveInternals.kt, `@WeaveInternalApi` + 3 opt-in flags, `RollingNumber`/`toneColors` aliases,
+  `Modifier.pressFeedback`, the `WeaveInternalApi` exemption. Layer 0 Konsist rule live (zero exemptions;
+  mutation-checked on a real module). New: `WeaveLift.Floating`, `LocalWeaveColorDriven`,
+  `WeaveSurface(propagateMinConstraints)`, `WeaveChipRow(singleChoice)`, `WeaveGroup(separator, dividerInset)`;
+  WeaveRadioList is its own group. Foundation tests: driven colours, no flash on first composition,
+  intrinsic size, first-frame selection.
+
 ## Next
-1. Phase C part 2 (only on the Architect's go): migrate the 41 Core components onto Layer 0 (WeaveText/WeaveIcon
-   default to Weave.contentColor/textStyle; WeaveGroup → `item { }` DSL; NoRipple = no scale), then the Tier 2/3
-   `@WeaveInternalApi` callers (table in docs/layer0-blueprint.md §7); delete the debt; enable the Layer 0 rule
-   with a module-wide test in WeaveArchitectureTest.
-2. Part 3: installRelease QA across Northstar/Tide/Quill light+dark; Quill vs ~/Desktop/screenshots; real-device
+1. Part 3: installRelease QA across Northstar/Tide/Quill light+dark; Quill vs ~/Desktop/screenshots; real-device
    rotation of WeaveScreens (Robolectric's recreate does not parcel the Bundle).
-3. After every task, stop with the ARCHITECT HANDOFF format. Never auto-advance; report only checks actually run.
+2. After every task, stop with the ARCHITECT HANDOFF format. Never auto-advance; report only checks actually run.
 
 How to work (user, 2026-12-11): the v2 rewrite is written directly in the session ("focus on writing it"), not
 orchestrated through subagents. Use a swarm of testing agents only when the user asks for it.
@@ -62,7 +67,7 @@ orchestrated through subagents. Use a swarm of testing agents only when the user
 - WeaveCalendarMonth lives in :components-extended; WeaveCodeBlock has a private copy action; tiers depend only on Core.
 - WeaveThemeReveal is Tier 2; WeaveIconButtonPair, WeaveChipRow, WeaveSheetPages, WeaveSnackbarHost are Tier 1.
 - Motion: snappy/gentle, enter/color (damping 1.0), 4 loops, 7 transitions + sharedAxis (public, in-container
-  only) + opt-in listItemPlacement. bouncy, drag, @WeaveAnimated deleted. pressFeedback stays until Phase C.
+  only) + opt-in listItemPlacement. bouncy, drag, @WeaveAnimated deleted. pressFeedback deleted in Phase C part 2.
 - snappyColor/selectionColor move to Weave.motion.color() + single-owner selection in Phase C.
 - Internal tweens in sheet/fadeThrough/sharedAxis/numberRoll stay; judge them on installRelease in Phase C/D.
 - Phase C runs in 3 parts. NoRipple = no ripple and no scale. Group API = `item { }` DSL. WeaveScreens stays in
@@ -72,13 +77,8 @@ orchestrated through subagents. Use a swarm of testing agents only when the user
 - surfaceRaised always means raised (no flat-theme exemption); if Quill needs a darker well, add an optional
   derived `surfaceSunken` role in Phase C after comparing with ~/Desktop/screenshots.
 
-## Temporary debt (remove in Phase C, when Layer 0 moves into foundation)
-- `@WeaveInternalApi` (components/…/WeaveInternalApi.kt) and every symbol behind it: `weavePress`, `weaveGround`,
-  `weaveTap`, `weaveToggle`, `weaveSelect`, `snappyColor`, `selectionColor`, `RollingNumber`, `toneColors`,
-  `LocalRowGround`, `cardGround`, `EqualWidthRow`, `OptionalSlot`; plus the `-opt-in` compiler flag in the three
-  component modules' build files. They are in the public ABI dumps until then.
-- The `!hasAnnotationWithName("WeaveInternalApi")` exemption in `ComponentRules.publicComposables`.
-- `Modifier.pressFeedback` (foundation) is replaced by `WeaveInteractive`.
+## Temporary debt — deleted in Phase C part 2
+All of it (WeaveInternals.kt, `@WeaveInternalApi`, opt-in flags, `pressFeedback`, the rule exemption) is gone.
 
 ## Open bugs found by the 2026-12-11 test round (fold into Phase C/E/F)
 - HIGH: selection colours fade to `Color.Transparent` (black at alpha 0), so chips, radio, checkbox, calendar,

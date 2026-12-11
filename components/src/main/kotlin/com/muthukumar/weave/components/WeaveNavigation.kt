@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,8 +25,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -38,7 +37,6 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -49,11 +47,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import com.muthukumar.weave.LocalWeaveColorDriven
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
+import com.muthukumar.weave.WeaveEqualWidthRow
 import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.rememberWeaveSelection
+import com.muthukumar.weave.weaveInteractive
 
 /**
  * The top of a screen: a round back button, the title (with an optional subtitle) and an action cluster.
@@ -79,7 +83,8 @@ public fun WeaveTopBar(
     actions: @Composable RowScope.() -> Unit = {},
     search: (@Composable () -> Unit)? = null,
 ) {
-    Column(modifier.fillMaxWidth().background(Weave.colors.background).statusBarsPadding()) {
+    WeaveSurface(modifier.fillMaxWidth(), ground = Weave.colors.background, propagateMinConstraints = true) {
+    Column(Modifier.statusBarsPadding()) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin + Weave.space.space2).padding(horizontal = Weave.space.space2),
             verticalAlignment = Alignment.CenterVertically,
@@ -101,7 +106,8 @@ public fun WeaveTopBar(
                 WeaveVisible(subtitle) { sub -> WeaveText(sub, style = Weave.type.callout, color = Weave.colors.textSecondary, maxLines = 1) }
             }
         }
-        OptionalSlot(search, Modifier.padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space2))
+        WeaveVisible(search, Modifier.padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space2)) { it() }
+    }
     }
 }
 
@@ -137,6 +143,7 @@ public fun WeaveNavBar(items: List<WeaveNavItem>, selected: Int, onSelect: (Int)
     var width by remember { mutableIntStateOf(0) }
     val cell: Dp = with(density) { (width / items.size.coerceAtLeast(1)).toDp() }
     val x by animateDpAsState(cell * selected, motion.gentle(), label = "weave-navbar-pill")
+    val selection = rememberWeaveSelection(selected)
     val labels = Weave.style.navLabels
     // The pill: the whole cell (inset) with labels; a fixed rounded square around the icon without.
     val pillWidth = if (labels) cell - Weave.space.space4 else Weave.space.space14 + Weave.space.space2
@@ -145,34 +152,39 @@ public fun WeaveNavBar(items: List<WeaveNavItem>, selected: Int, onSelect: (Int)
     val barHeight = if (labels) Weave.space.space14 + Weave.space.space2 else Weave.space.space14
     val reveal = motion.expandCollapse()
     AnimatedVisibility(!WindowInsets.isImeVisible, modifier, enter = reveal.enter, exit = reveal.exit, label = "weave-navbar") {
-        Column(Modifier.fillMaxWidth().background(if (labels) c.surface else c.background).navigationBarsPadding()) {
+        WeaveSurface(Modifier.fillMaxWidth(), ground = if (labels) c.surface else c.background, propagateMinConstraints = true) {
+        Column(Modifier.navigationBarsPadding()) {
             WeaveVisible(Unit.takeIf { labels }) { WeaveDivider() }
             Box(Modifier.fillMaxWidth().height(barHeight).onSizeChanged { width = it.width }, contentAlignment = Alignment.CenterStart) {
-                Box(
+                WeaveSurface(
                     Modifier
                         .offset { IntOffset((x + (cell - pillWidth) / 2).roundToPx(), 0) }
-                        .size(pillWidth, pillHeight)
-                        .clip(pillShape)
-                        .background(c.navSelected),
-                )
-                EqualWidthRow(Modifier.fillMaxSize()) {
+                        .size(pillWidth, pillHeight),
+                    shape = pillShape,
+                    ground = c.navSelected,
+                ) {}
+                WeaveEqualWidthRow(Modifier.fillMaxSize()) {
                     WeaveForEach(items.withIndex().toList(), key = { it.index }) { (i, item) ->
-                        val isSelected = i == selected
-                        val ink by snappyColor(if (isSelected) c.onNavSelected else c.textSecondary, "weave-navbar-ink")
+                        val source = remember { MutableInteractionSource() }
+                        // NoRipple: the pill moving is the feedback; the ink hands over single-owner.
                         Column(
                             Modifier
                                 .fillMaxHeight()
-                                .selectable(isSelected, remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { haptics.tick(); onSelect(i) }
+                                .weaveInteractive(WeaveAction.Select(i == selected, { haptics.tick(); onSelect(i) }, Role.Tab), source)
                                 .semantics { contentDescription = item.label },
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
-                            WeaveIcon(item.icon, contentDescription = null, tint = ink)
-                            WeaveVisible(item.label.takeIf { labels }) { WeaveText(it, style = Weave.type.caption, color = ink, maxLines = 1) }
+                            CompositionLocalProvider(LocalWeaveColorDriven provides true) {
+                                val ink = selection.color(i, on = c.onNavSelected, off = c.textSecondary)
+                                WeaveIcon(item.icon, contentDescription = null, tint = ink)
+                                WeaveVisible(item.label.takeIf { labels }) { WeaveText(it, style = Weave.type.caption, color = ink, maxLines = 1) }
+                            }
                         }
                     }
                 }
             }
+        }
         }
     }
 }
@@ -204,23 +216,26 @@ public fun WeaveTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit,
     var width by remember { mutableIntStateOf(0) }
     val cell: Dp = with(density) { (width / tabs.size.coerceAtLeast(1)).toDp() }
     val x by animateDpAsState(cell * selected, motion.gentle(), label = "weave-tabs-indicator")
+    val selection = rememberWeaveSelection(selected)
     Box(modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin).onSizeChanged { width = it.width }) {
-        EqualWidthRow(Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin)) {
+        WeaveEqualWidthRow(Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin)) {
             WeaveForEach(tabs.withIndex().toList(), key = { it.index }) { (i, text) ->
-                val isSelected = i == selected
-                val ink by snappyColor(if (isSelected) c.text else c.textSecondary, "weave-tab-ink")
+                val source = remember { MutableInteractionSource() }
+                // NoRipple: the underline sliding is the feedback; the ink hands over single-owner.
                 Box(
                     Modifier
                         .heightIn(min = Weave.size.touchMin)
-                        .selectable(isSelected, remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { onSelect(i) },
+                        .weaveInteractive(WeaveAction.Select(i == selected, { onSelect(i) }, Role.Tab), source),
                     contentAlignment = Alignment.Center,
                 ) {
-                    WeaveText(text, style = Weave.type.label, color = ink, maxLines = 1)
+                    CompositionLocalProvider(LocalWeaveColorDriven provides true) {
+                        WeaveText(text, style = Weave.type.label, color = selection.color(i, on = c.text, off = c.textSecondary), maxLines = 1)
+                    }
                 }
             }
         }
         WeaveDivider(Modifier.align(Alignment.BottomStart))
-        Box(Modifier.align(Alignment.BottomStart).offset { IntOffset(x.roundToPx(), 0) }.width(cell).height(Weave.space.space05).background(c.accent))
+        WeaveSurface(Modifier.align(Alignment.BottomStart).offset { IntOffset(x.roundToPx(), 0) }.width(cell).height(Weave.space.space05), ground = c.accent) {}
     }
 }
 
@@ -278,7 +293,7 @@ public fun <T : Any> WeaveScreens(
     }
     BackHandler(enabled = onBack != null && stack.size > 1) { onBack?.invoke() }
     // The ground behind the screens is the screens' own, so nothing but a screen is ever seen in the move.
-    Box(modifier.background(Weave.colors.background)) {
+    WeaveSurface(modifier, ground = Weave.colors.background) {
         AnimatedContent(
             stack,
             Modifier.fillMaxSize(),
@@ -286,7 +301,7 @@ public fun <T : Any> WeaveScreens(
             contentKey = { it.size to it.lastOrNull() },
             label = "weave-screens",
         ) { s ->
-            Box(Modifier.fillMaxSize().background(Weave.colors.background)) {
+            WeaveSurface(Modifier.fillMaxSize(), ground = Weave.colors.background) {
                 WeaveVisible(s.lastOrNull()) { entry -> holder.SaveableStateProvider(screenKey(s.lastIndex, entry)) { screen(entry) } }
             }
         }
@@ -355,7 +370,8 @@ public fun WeaveScaffold(
     // The part of the navigation-bar inset the bottom bar does not already cover (all of it with no bar).
     val navInset = WindowInsets.navigationBars.getBottom(density)
     val lift = with(density) { (navInset - barHeight).coerceAtLeast(0).toDp() }
-    Column(modifier.fillMaxSize().background(Weave.colors.background)) {
+    WeaveSurface(modifier.fillMaxSize(), ground = Weave.colors.background) {
+    Column(Modifier.fillMaxSize()) {
         topBar()
         Box(Modifier.weight(1f).fillMaxWidth()) {
             content()
@@ -366,6 +382,7 @@ public fun WeaveScaffold(
             }
         }
         Box(Modifier.onSizeChanged { barHeight = it.height }) { bottomBar() }
+    }
     }
 }
 

@@ -70,6 +70,7 @@ public final class com/muthukumar/weave/WeaveCategory : java/lang/Enum {
 
 public final class com/muthukumar/weave/WeaveColorMotionKt {
 	public static final fun animateWeaveColor-ek8zF_U (JLandroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
+	public static final fun getLocalWeaveColorDriven ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class com/muthukumar/weave/WeaveColors {
@@ -347,6 +348,7 @@ public final class com/muthukumar/weave/WeaveInteractiveKt {
 }
 
 public final class com/muthukumar/weave/WeaveLift : java/lang/Enum {
+	public static final field Floating Lcom/muthukumar/weave/WeaveLift;
 	public static final field None Lcom/muthukumar/weave/WeaveLift;
 	public static final field Overlay Lcom/muthukumar/weave/WeaveLift;
 	public static final field Raised Lcom/muthukumar/weave/WeaveLift;
@@ -413,7 +415,6 @@ public final class com/muthukumar/weave/WeaveMotion {
 public final class com/muthukumar/weave/WeaveMotionModifiersKt {
 	public static final fun animateWeaveItem (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/lazy/LazyItemScope;Lcom/muthukumar/weave/WeaveMotion;)Landroidx/compose/ui/Modifier;
 	public static final fun animateWeaveItem (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/lazy/grid/LazyGridItemScope;Lcom/muthukumar/weave/WeaveMotion;)Landroidx/compose/ui/Modifier;
-	public static final fun pressFeedback (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/interaction/InteractionSource;)Landroidx/compose/ui/Modifier;
 }
 
 public final class com/muthukumar/weave/WeaveMotionTokens {
@@ -601,8 +602,8 @@ public final class com/muthukumar/weave/WeaveStyle {
 }
 
 public final class com/muthukumar/weave/WeaveSurfaceKt {
-	public static final fun WeaveSurface-1tr4U-U (Lcom/muthukumar/weave/WeaveAction;Lcom/muthukumar/weave/WeaveIndication;Landroidx/compose/ui/Modifier;ZLandroidx/compose/ui/graphics/Shape;JJLcom/muthukumar/weave/WeaveLift;JFLandroidx/compose/ui/text/TextStyle;ZLandroidx/compose/ui/Alignment;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
-	public static final fun WeaveSurface-n9RFWog (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;JJLcom/muthukumar/weave/WeaveLift;JFLandroidx/compose/ui/text/TextStyle;ZLandroidx/compose/ui/Alignment;Lcom/muthukumar/weave/WeaveInteraction;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun WeaveSurface-XMnMKNU (Lcom/muthukumar/weave/WeaveAction;Lcom/muthukumar/weave/WeaveIndication;Landroidx/compose/ui/Modifier;ZLandroidx/compose/ui/graphics/Shape;JJLcom/muthukumar/weave/WeaveLift;JFLandroidx/compose/ui/text/TextStyle;ZLandroidx/compose/ui/Alignment;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun WeaveSurface-xqYc1KE (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;JJLcom/muthukumar/weave/WeaveLift;JFLandroidx/compose/ui/text/TextStyle;ZLandroidx/compose/ui/Alignment;ZLcom/muthukumar/weave/WeaveInteraction;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class com/muthukumar/weave/WeaveThemeDefinition {

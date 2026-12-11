@@ -15,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAxis
-import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.components.WeaveBarChart
 import com.muthukumar.weave.components.WeaveButton
 import com.muthukumar.weave.components.WeaveButtonKind
@@ -68,7 +67,7 @@ internal fun TabsSheetsRecipe(onBack: () -> Unit) {
                                 WeaveButton("Filter", { filterPages = listOf("Filter"); filterOpen = true }, kind = WeaveButtonKind.Secondary)
                             }
                             WeaveGroup {
-                                WeaveForEach(sampleTasks.filter { !it.done }, key = { it.id }) { WeaveListRow(it.title, subtitle = it.due) }
+                                sampleTasks.filter { !it.done }.forEach { task -> item(task.id) { WeaveListRow(task.title, subtitle = task.due) } }
                             }
                         }
                     }
@@ -86,12 +85,10 @@ internal fun TabsSheetsRecipe(onBack: () -> Unit) {
         WeaveSheetPages(filterPages) { page ->
             when (page) {
                 "Filter" -> WeaveGroup {
-                    WeaveListRow("Project", value = project, chevron = true, onClick = { filterPages = filterPages + "Project" })
-                    WeaveListRow("Show done", chevron = true, onClick = {})
+                    item { WeaveListRow("Project", value = project, chevron = true, onClick = { filterPages = filterPages + "Project" }) }
+                    item { WeaveListRow("Show done", chevron = true, onClick = {}) }
                 }
-                else -> WeaveGroup {
-                    WeaveRadioList(projects, project, { project = it; filterPages = filterPages.dropLast(1) }, { it })
-                }
+                else -> WeaveRadioList(projects, project, { project = it; filterPages = filterPages.dropLast(1) }, { it })
             }
         }
     }

@@ -106,8 +106,8 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 |---|---|---|---|
 | `text` | `String` | — | the text to show. |
 | `modifier` | `Modifier` | `Modifier` | applied to the text layout. |
-| `style` | `TextStyle` | `Weave.type.body` | a type role from `Weave.type`. |
-| `color` | `Color` | `Weave.colors.text` | a text colour from `Weave.colors`; changes cross-fade. |
+| `style` | `TextStyle` | `Weave.textStyle` | a type role from `Weave.type`; by default the style of the surface it sits on (`type.body` at the root). |
+| `color` | `Color` | `Weave.contentColor` | a text colour from `Weave.colors`; changes cross-fade. By default the ink of the surface it sits on. |
 | `maxLines` | `Int` | `Int.MAX_VALUE` | lines before the text is cut with [overflow]. |
 | `overflow` | `TextOverflow` | `TextOverflow.Ellipsis` | how text past [maxLines] ends. |
 | `textAlign` | `TextAlign?` | `null` | horizontal alignment; null keeps the style's. |
@@ -261,17 +261,19 @@ WeavePreview { WeaveChip("Today", selected = true, onClick = {}) }
 
 ### WeaveChipRow
 
-A row of chips that scrolls sideways, padded to the screen gutter (filter rows).
+A row of chips that scrolls sideways, padded to the screen gutter (filter rows). With [singleChoice] the
+chips are one-of-many: the old chip clears before the new one lights, so two never look selected at once.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `modifier` | `Modifier` | `Modifier` | applied to the row. |
+| `singleChoice` | `Boolean` | `false` | true when exactly one chip is selected at a time. |
 | `content` | `@Composable RowScope.() -> Unit` | — | the chips. |
 
 ```kotlin
-WeavePreview { WeaveChipRow { WeaveChip("All", true, {}); WeaveChip("Open", false, {}) } }
+WeavePreview { WeaveChipRow(singleChoice = true) { WeaveChip("All", true, {}); WeaveChip("Open", false, {}) } }
 ```
 
 ### WeaveComposer
@@ -359,7 +361,7 @@ WeavePreview { WeaveDropdownField("Weekly", onClick = {}, label = "Repeat") }
 ### WeaveRadioList
 
 A single-choice list: one row per option, with a check on the chosen one and an optional subtitle.
-Use inside a [WeaveGroup] or a sheet.
+The options form their own group (one item per option); don't wrap it in a [WeaveGroup].
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
 
@@ -369,7 +371,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `selected` | `T?` | — | the chosen option, or null. |
 | `onSelect` | `(T) -> Unit` | — | called with the tapped option. |
 | `label` | `(T) -> String` | — | the text for an option. |
-| `modifier` | `Modifier` | `Modifier` | applied to the column. |
+| `modifier` | `Modifier` | `Modifier` | applied to the group. |
 | `subtitle` | `(T) -> String?` | `{ null }` | an optional second line for an option. |
 
 ```kotlin
@@ -670,7 +672,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `icon` | `ImageVector` | — | a role from `Weave.icons`; changes fade through. |
 | `contentDescription` | `String?` | — | what the icon means for screen readers; null when it is decorative (the text next to it already says it). |
 | `modifier` | `Modifier` | `Modifier` | applied to the icon box. |
-| `tint` | `Color` | `Weave.colors.text` | a colour from `Weave.colors`; changes cross-fade. |
+| `tint` | `Color` | `Weave.contentColor` | a colour from `Weave.colors`; changes cross-fade. By default the ink of the surface it sits on. |
 | `size` | `Dp` | `Weave.size.iconMd` | `Weave.size.iconSm`, `iconMd` or `iconLg`. |
 
 ```kotlin
@@ -859,7 +861,7 @@ WeavePreview { WeaveCanvas { WeaveText("Panel content", Modifier.padding(Weave.s
 ### WeaveCard
 
 A card: content on the surface colour with the theme's container corners, lifted by a border, a
-shadow or nothing, as the theme's elevation style says. Tappable cards press-scale.
+shadow or nothing, as the theme's elevation style says. Tappable cards ripple in the card's shape (no scale).
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt`
 
@@ -925,21 +927,31 @@ WeavePreview { WeaveFootnote("Notifications are delivered at most once an hour."
 
 ### WeaveGroup
 
-A grouped stack of rows: each row is its own card, separated by a hairline gap, and only the outer
-corners are rounded (iOS-style settings groups). Put [WeaveListRow]s inside.
+A grouped stack of rows on the theme's surface: only the outer corners are rounded, and the rows are
+separated by a hairline gap (each row its own card, iOS-style settings groups) or by dividers. Declare
+each row with `item { }`; conditional items are fine. Rows inside know their position and draw square.
+
+```
+WeaveGroup {
+item { WeaveListRow("Account", chevron = true, onClick = openAccount) }
+if (signedIn) item { WeaveListRow("Sign out", onClick = signOut) }
+}
+```
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `modifier` | `Modifier` | `Modifier` | applied to the group. |
-| `content` | `@Composable ColumnScope.() -> Unit` | — | the rows. |
+| `separator` | `WeaveGroupSeparator` | `WeaveGroupSeparator.Gap` | a gap between rows, or hairline dividers. |
+| `dividerInset` | `Dp` | `Dp(0f)` | start inset of dividers (to line up with text after leading icons); full width by default. |
+| `content` | `WeaveGroupScope.() -> Unit` | — | the rows, each in `item { }`. |
 
 ```kotlin
 WeavePreview {
     WeaveGroup {
-        WeaveListRow("Account", chevron = true)
-        WeaveListRow("Appearance", value = "System", chevron = true)
+        item { WeaveListRow("Account", chevron = true) }
+        item { WeaveListRow("Appearance", value = "System", chevron = true) }
     }
 }
 ```
@@ -947,9 +959,9 @@ WeavePreview {
 ### WeaveListRow
 
 One row of a list or settings screen: optional leading icon or avatar, a title and subtitle, and a
-trailing value, chevron or control. A tap ripples across the row in its own shape (square inside a
-[WeaveGroup], whose outer corners clip it; rounded on its own). Inside a group rows sit on the group's
-cards.
+trailing value, chevron or control. A tap ripples across the row (no scale) in its own shape: square inside
+a [WeaveGroup], whose outer corners clip it; rounded on its own. Inside a group rows sit on the group's
+surface.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt`
 

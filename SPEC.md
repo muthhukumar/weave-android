@@ -86,7 +86,10 @@ No component in `components*` may call raw `.clickable()`, `.selectable()`, `.to
      stack resets to the root and a warning is logged.
 
 Exact signatures and the rationale: `docs/layer0-blueprint.md`. `WeaveText`/`WeaveIcon` default to
-`Weave.contentColor` / `Weave.textStyle` (`LocalWeaveContentColor`, `LocalWeaveTextStyle`).
+`Weave.contentColor` / `Weave.textStyle` (`LocalWeaveContentColor`, `LocalWeaveTextStyle`) and animate to them
+once; colours a parent already drives frame by frame (`WeaveSelection`, the theme cross-fade) are marked with
+`LocalWeaveColorDriven` and followed exactly. Lifts: `None`, `Raised` (cards), `Overlay` (menus, dialogs,
+sheets), `Floating` (FAB: shadow only). `WeaveRadioList` is its own group; don't wrap it in `WeaveGroup`.
 
 ## Tokens & Theme DNA
 
@@ -167,7 +170,7 @@ easings, or millisecond literals outside `foundation`.
 
 Not in the vocabulary (removed in v2): `bouncy`, `drag` (gestures settle on `snappy`; a dragged thing
 follows the finger directly), separate `expand`/`collapse`, the `exit` easing, and `@WeaveAnimated`.
-`Modifier.pressFeedback` stays until Layer 0 `WeaveInteractive` replaces it (Phase C).
+Press feedback is Layer 0's `WeaveInteractive` (`WeaveIndication.PressScale`); `Modifier.pressFeedback` is gone.
 
 *(No `tokens/motion.json` ceremony or publish gate; the closed Kotlin API + Explicit API mode +
 ABI check prevent unauthorized motion additions.)*

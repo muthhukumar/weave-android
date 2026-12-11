@@ -2,9 +2,8 @@ package com.muthukumar.weave.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -19,16 +18,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveForEach
+import com.muthukumar.weave.WeaveIndication
+import com.muthukumar.weave.WeaveLift
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.WeaveSurface
 /**
  * A card with a preview on top and a title and meta line underneath (documents, projects, artifacts).
  *
@@ -47,13 +49,29 @@ public fun WeaveThumbnailCard(
     onClick: (() -> Unit)? = null,
     preview: @Composable () -> Unit,
 ) {
-    Column(modifier.cardGround(onClick)) {
-        val top = Weave.shapes.container.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize)
-        Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(top).background(Weave.colors.surfaceRaised), contentAlignment = Alignment.Center) { preview() }
-        Column(Modifier.padding(Weave.space.space3)) {
-            WeaveText(title, style = Weave.type.bodyStrong, maxLines = 1)
-            WeaveVisible(meta) { WeaveText(it, style = Weave.type.caption, color = Weave.colors.textSecondary, maxLines = 1) }
+    val body: @Composable BoxScope.() -> Unit = {
+        Column {
+            val top = Weave.shapes.container.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize)
+            WeaveSurface(
+                Modifier.fillMaxWidth().aspectRatio(4f / 3f),
+                shape = top,
+                ground = Weave.colors.surfaceRaised,
+                contentAlignment = Alignment.Center,
+            ) { preview() }
+            Column(Modifier.padding(Weave.space.space3)) {
+                WeaveText(title, style = Weave.type.bodyStrong, maxLines = 1)
+                WeaveVisible(meta) { WeaveText(it, style = Weave.type.caption, color = Weave.colors.textSecondary, maxLines = 1) }
+            }
         }
+    }
+    val shape = Weave.shapes.container
+    if (onClick != null) {
+        WeaveSurface(
+            WeaveAction.Click(onClick), WeaveIndication.TonalRipple, modifier,
+            shape = shape, ground = Weave.colors.surface, lift = WeaveLift.Raised, propagateMinConstraints = true, content = body,
+        )
+    } else {
+        WeaveSurface(modifier, shape = shape, ground = Weave.colors.surface, lift = WeaveLift.Raised, propagateMinConstraints = true, content = body)
     }
 }
 
@@ -88,26 +106,39 @@ public fun WeaveAccordion(
 ) {
     val motion = Weave.motion
     val turn by animateFloatAsState(if (expanded) 180f else 0f, motion.gentle(), label = "weave-accordion-chevron")
-    Column(modifier.fillMaxWidth().cardGround().clip(Weave.shapes.container)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = Weave.size.rowHeight)
-                .weaveTap({ onExpandedChange(!expanded) }, RectangleShape, ink = Weave.colors.text, press = false)
-                .padding(horizontal = Weave.space.space4, vertical = Weave.space.space2),
-            verticalAlignment = Alignment.CenterVertically,
+    WeaveSurface(
+        modifier.fillMaxWidth(),
+        shape = Weave.shapes.container,
+        ground = Weave.colors.surface,
+        lift = WeaveLift.Raised,
+        propagateMinConstraints = true,
+    ) {
+    Column {
+        WeaveSurface(
+            WeaveAction.Click({ onExpandedChange(!expanded) }),
+            WeaveIndication.TonalRipple,
+            Modifier.fillMaxWidth().heightIn(min = Weave.size.rowHeight),
+            shape = RectangleShape,
+            contentColor = Weave.colors.text,
+            contentAlignment = Alignment.CenterStart,
         ) {
-            Column(Modifier.weight(1f)) {
-                WeaveText(title, style = Weave.type.bodyStrong)
-                WeaveVisible(subtitle) { WeaveText(it, style = Weave.type.caption, color = Weave.colors.textSecondary) }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Weave.space.space4, vertical = Weave.space.space2),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    WeaveText(title, style = Weave.type.bodyStrong)
+                    WeaveVisible(subtitle) { WeaveText(it, style = Weave.type.caption, color = Weave.colors.textSecondary) }
+                }
+                WeaveIcon(Weave.icons.chevronDown, contentDescription = null, Modifier.rotate(turn), tint = Weave.colors.textSecondary)
             }
-            WeaveIcon(Weave.icons.chevronDown, contentDescription = null, Modifier.rotate(turn), tint = Weave.colors.textSecondary)
         }
         WeaveVisible(progress) { WeaveProgressBar(it, Modifier.padding(horizontal = Weave.space.space4)) }
         val reveal = motion.expandCollapse()
         AnimatedVisibility(expanded, enter = reveal.enter, exit = reveal.exit, label = "weave-accordion-body") {
             Column(Modifier.padding(Weave.space.space4), verticalArrangement = Arrangement.spacedBy(Weave.space.space2), content = content)
         }
+    }
     }
 }
 
@@ -139,16 +170,22 @@ public fun WeaveDisclosureRow(
     val motion = Weave.motion
     val turn by animateFloatAsState(if (expanded) 90f else 0f, motion.snappy(), label = "weave-disclosure-chevron")
     Column(modifier) {
-        Row(
-            Modifier
-                .heightIn(min = Weave.size.touchMin)
-                .weaveTap({ onExpandedChange(!expanded) }, Weave.shapes.control, ink = Weave.colors.textSecondary)
-                .padding(horizontal = Weave.space.space2),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
+        WeaveSurface(
+            WeaveAction.Click({ onExpandedChange(!expanded) }),
+            WeaveIndication.TonalRipple,
+            Modifier.heightIn(min = Weave.size.touchMin),
+            shape = Weave.shapes.control,
+            contentColor = Weave.colors.textSecondary,
+            contentAlignment = Alignment.CenterStart,
         ) {
-            WeaveText(text, style = Weave.type.callout, color = Weave.colors.textSecondary)
-            WeaveIcon(Weave.icons.chevron, contentDescription = null, Modifier.rotate(turn), tint = Weave.colors.textSecondary, size = Weave.size.iconSm)
+            Row(
+                Modifier.padding(horizontal = Weave.space.space2),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
+            ) {
+                WeaveText(text, style = Weave.type.callout)
+                WeaveIcon(Weave.icons.chevron, contentDescription = null, Modifier.rotate(turn), size = Weave.size.iconSm)
+            }
         }
         val reveal = motion.expandCollapse()
         AnimatedVisibility(expanded, enter = reveal.enter, exit = reveal.exit, label = "weave-disclosure-body") {
@@ -182,7 +219,7 @@ public fun WeaveStatRow(stats: List<WeaveStat>, modifier: Modifier = Modifier) {
         WeaveForEach(stats, key = { it.label }) { stat ->
             Column(Modifier.weight(1f)) {
                 WeaveText(stat.label, style = Weave.type.caption, color = Weave.colors.textSecondary, maxLines = 1)
-                RollingNumber(stat.value, style = Weave.type.numeral, color = Weave.colors.text)
+                WeaveRollingNumber(stat.value)
                 WeaveVisible(stat.caption) { WeaveText(it, style = Weave.type.caption, color = Weave.colors.textTertiary, maxLines = 1) }
             }
         }
@@ -205,13 +242,15 @@ private fun WeaveStatRowPreview() {
 @WeaveComponent(WeaveCategory.Display, since = "0.1.0")
 @Composable
 public fun WeaveMetaChip(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null) {
-    Row(
-        modifier.clip(Weave.shapes.pill).background(Weave.colors.surfaceRaised).padding(horizontal = Weave.space.space2, vertical = Weave.space.space05),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
-    ) {
-        WeaveVisible(icon) { WeaveIcon(it, contentDescription = null, tint = Weave.colors.textSecondary, size = Weave.size.iconSm) }
-        WeaveText(text, style = Weave.type.caption, color = Weave.colors.textSecondary, maxLines = 1)
+    WeaveSurface(modifier, shape = Weave.shapes.pill, ground = Weave.colors.surfaceRaised, contentColor = Weave.colors.textSecondary) {
+        Row(
+            Modifier.padding(horizontal = Weave.space.space2, vertical = Weave.space.space05),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
+        ) {
+            WeaveVisible(icon) { WeaveIcon(it, contentDescription = null, size = Weave.size.iconSm) }
+            WeaveText(text, style = Weave.type.caption, maxLines = 1)
+        }
     }
 }
 
@@ -234,7 +273,9 @@ public fun WeaveCanvas(modifier: Modifier = Modifier, content: @Composable Colum
     // The sheet's large radius on all four corners (the sheet shape itself rounds only the top).
     val sheet = Weave.shapes.sheet
     val shape = sheet.copy(bottomStart = sheet.topStart, bottomEnd = sheet.topEnd)
-    Column(modifier.fillMaxWidth().clip(shape).background(Weave.colors.surface), content = content)
+    WeaveSurface(modifier.fillMaxWidth(), shape = shape, ground = Weave.colors.surface, propagateMinConstraints = true) {
+        Column(content = content)
+    }
 }
 
 @Preview

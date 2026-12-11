@@ -69,7 +69,7 @@ public fun WeaveOnboardingPage(
 ) {
     Column(modifier.fillMaxSize().navigationBarsPadding().padding(Weave.space.screenGutter)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Weave.space.space5, Alignment.CenterVertically)) {
-            OptionalSlot(illustration, Modifier.fillMaxWidth())
+            WeaveVisible(illustration, Modifier.fillMaxWidth()) { it() }
             WeaveText(title, style = Weave.type.display)
             WeaveForEach(bullets, key = { it.text }) { b ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
