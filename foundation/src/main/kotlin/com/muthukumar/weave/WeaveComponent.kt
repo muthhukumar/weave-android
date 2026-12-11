@@ -19,6 +19,9 @@ public annotation class WeaveComponent(val category: WeaveCategory, val since: S
  * Marks a component parameter whose changes the component animates itself (a tint that cross-fades, an
  * icon or image that swaps with a fade). Lint's "nothing changes instantly" rule accepts an `if`/`when`
  * passed straight to such a parameter, so callers do not wrap it in a second animation.
+ *
+ * On a content lambda (e.g. `WeaveSheetPages`' `page`) it means the component swaps that content with
+ * motion, so an `if`/`when` inside the lambda is animated too.
  */
 @Target(AnnotationTarget.VALUE_PARAMETER)
 @Retention(AnnotationRetention.BINARY)

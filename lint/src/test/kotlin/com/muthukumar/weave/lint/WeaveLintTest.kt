@@ -271,6 +271,17 @@ class WeaveLintTest {
         """)).expectErrorCount(1)
     }
 
+    @Test fun `branching inside a content lambda the component animates is fine`() {
+        check(app("""
+            import com.muthukumar.weave.WeaveSheetPages
+            import com.muthukumar.weave.WeavePlainPages
+            @Composable fun s(pages: List<String>) {
+                WeaveSheetPages(pages) { p -> when (p) { "a" -> Box(Modifier) { }; else -> Label("b") } }
+                WeavePlainPages(pages) { p -> when (p) { "a" -> Box(Modifier) { }; else -> Label("b") } }
+            }
+        """)).expectErrorCount(2) // only the unmarked lambda's two branches
+    }
+
     @Test fun `animated values and non-UI ifs are fine`() {
         check(app("""
             @Composable fun s(on: Boolean, a: Color, b: Color) {

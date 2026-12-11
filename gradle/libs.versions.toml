@@ -1,6 +1,7 @@
 # Weave toolchain. Latest stable as of 2026-12-10 (see SPEC.md). This is the single source of versions;
 # it is also published as com.muthukumar.weave:weave-catalog for apps to import.
 [versions]
+weave = "0.1.0"                  # the Weave release this catalog belongs to (kept equal to weave.version)
 agp = "9.5.3"
 kotlin = "2.5.0"
 composeBom = "2026.12.00"
@@ -22,6 +23,14 @@ targetSdk = "37"
 jvmTarget = "17"
 
 [libraries]
+# Weave itself, for apps. Weave's own modules use project(":…") instead.
+weave-foundation = { group = "com.muthukumar.weave", name = "weave-foundation", version.ref = "weave" }
+weave-components = { group = "com.muthukumar.weave", name = "weave-components", version.ref = "weave" }
+weave-testing = { group = "com.muthukumar.weave", name = "weave-testing", version.ref = "weave" }
+weave-theme-northstar = { group = "com.muthukumar.weave", name = "weave-theme-northstar", version.ref = "weave" }
+weave-theme-tide = { group = "com.muthukumar.weave", name = "weave-theme-tide", version.ref = "weave" }
+weave-theme-quill = { group = "com.muthukumar.weave", name = "weave-theme-quill", version.ref = "weave" }
+# weave:toml-themes (newTheme adds themes above this line)
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
 androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
@@ -57,6 +66,7 @@ kotlin-abi-tools-api = { group = "org.jetbrains.kotlin", name = "abi-tools-api",
 roborazzi-gradle-plugin = { group = "io.github.takahirom.roborazzi", name = "roborazzi-gradle-plugin", version.ref = "roborazzi" }
 
 [plugins]
+weave-app = { id = "com.muthukumar.weave.app", version.ref = "weave" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 android-lint = { id = "com.android.lint", version.ref = "agp" }

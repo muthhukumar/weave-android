@@ -421,7 +421,10 @@ private fun WeaveMetaChipPreview() {
 @WeaveComponent(WeaveCategory.Layout, since = "0.1.0")
 @Composable
 public fun WeaveCanvas(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxWidth().clip(Weave.shapes.sheet).background(Weave.colors.surface), content = content)
+    // The sheet's large radius on all four corners (the sheet shape itself rounds only the top).
+    val sheet = Weave.shapes.sheet
+    val shape = sheet.copy(bottomStart = sheet.topStart, bottomEnd = sheet.topEnd)
+    Column(modifier.fillMaxWidth().clip(shape).background(Weave.colors.surface), content = content)
 }
 
 @Preview

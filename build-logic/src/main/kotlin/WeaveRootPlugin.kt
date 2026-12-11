@@ -27,6 +27,11 @@ class WeaveRootPlugin : Plugin<Project> {
             description = "Creates an app theme: ./gradlew newTheme --name=atlas"
             root.set(layout.projectDirectory)
         }
+        tasks.register("approveMotion", ApproveMotionTask::class.java) {
+            group = "weave"
+            description = "The user approves a motion they reviewed in the catalog: ./gradlew approveMotion --name=enter"
+            registry.set(layout.projectDirectory.file("tokens/motion.json"))
+        }
         Unit
     }
 }
@@ -96,5 +101,29 @@ abstract class NewThemeTask : DefaultTask() {
             |  4. ./gradlew weaveCheck
             """.trimMargin(),
         )
+    }
+}
+
+/** Marks one motion approved (today's date) in tokens/motion.json. Only the user runs this. */
+abstract class ApproveMotionTask : DefaultTask() {
+    @get:Internal abstract val registry: org.gradle.api.file.RegularFileProperty
+
+    @get:Input @get:Optional
+    @get:Option(option = "name", description = "The motion's name in tokens/motion.json, e.g. enter.")
+    abstract val motionName: Property<String>
+
+    init { outputs.upToDateWhen { false } }
+
+    @TaskAction
+    fun run() {
+        val name = motionName.orNull ?: throw GradleException("Missing --name.\nFix: ./gradlew approveMotion --name=<motion from the catalog's Motion screen>")
+        val file = registry.get().asFile
+        val updated = try {
+            weave.motion.MotionGate.approve(file.readText(), name, java.time.LocalDate.now().toString())
+        } catch (e: IllegalArgumentException) {
+            throw GradleException(e.message!!)
+        }
+        file.writeText(updated)
+        logger.lifecycle("Approved $name in tokens/motion.json.")
     }
 }

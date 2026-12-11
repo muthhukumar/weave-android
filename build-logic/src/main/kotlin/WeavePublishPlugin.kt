@@ -7,8 +7,9 @@ import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.create
 
 /**
- * Publishes an Android library module as com.muthukumar.weave:weave-<path> to GitHub Packages.
- * Artifact id comes from the project path: :themes:tide -> weave-theme-tide, :components -> weave-components.
+ * Publishes a Weave module to GitHub Packages as com.muthukumar.weave:weave-<path>.
+ * - Android library: artifact id from the project path (:themes:tide -> weave-theme-tide).
+ * - `version-catalog` project: artifact weave-catalog (the toolchain + Weave versions apps import).
  * Credentials: env GITHUB_ACTOR + GITHUB_TOKEN (CI) or gradle properties gpr.user + gpr.key (local).
  */
 class WeavePublishPlugin : Plugin<Project> {
@@ -17,8 +18,10 @@ class WeavePublishPlugin : Plugin<Project> {
         group = property("weave.group") as String
         version = property("weave.version") as String
 
-        extensions.configure<LibraryExtension> {
-            publishing { singleVariant("release") { withSourcesJar() } }
+        pluginManager.withPlugin("com.android.library") {
+            extensions.configure<LibraryExtension> {
+                publishing { singleVariant("release") { withSourcesJar() } }
+            }
         }
         // Release gate: every motion with code must be approved by the user before anything is published.
         val motionFile = rootProject.layout.projectDirectory.file("tokens/motion.json")
@@ -33,12 +36,13 @@ class WeavePublishPlugin : Plugin<Project> {
         }
         tasks.matching { it.name.startsWith("publish") }.configureEach { dependsOn(gate) }
 
-        val artifact = "weave-" + path.removePrefix(":").replace("themes:", "theme-").replace(":", "-")
         afterEvaluate {
+            val catalog = pluginManager.hasPlugin("version-catalog")
+            val artifact = if (catalog) "weave-catalog" else "weave-" + path.removePrefix(":").replace("themes:", "theme-").replace(":", "-")
             extensions.configure<PublishingExtension> {
                 publications {
                     create<MavenPublication>("release") {
-                        from(components.getByName("release"))
+                        from(components.getByName(if (catalog) "versionCatalog" else "release"))
                         artifactId = artifact
                     }
                 }

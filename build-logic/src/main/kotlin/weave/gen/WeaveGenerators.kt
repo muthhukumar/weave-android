@@ -8,13 +8,15 @@ class GeneratorException(message: String) : Exception(message)
  * `./gradlew newComponent` and `./gradlew newTheme`: create every file a component or theme needs, so
  * the architecture tests' requirements (KDoc, @WeaveComponent, modifier, @Preview, screenshot test,
  * catalog entry; theme module, settings, catalog and test matrix) are met from the start.
- * Files that list things carry `// weave:<marker>` lines; generated lines go just above the marker.
+ * Files that list things carry `// weave:<marker>` lines (`# weave:<marker>` in TOML); generated lines go
+ * just above the marker.
  */
 object WeaveGenerators {
     private const val COMPONENTS = "components/src/main/kotlin/com/muthukumar/weave/components"
     private const val COMPONENT_TESTS = "components/src/test/kotlin/com/muthukumar/weave/components"
     private const val CATALOG_ENTRIES = "catalog/src/main/kotlin/com/muthukumar/weave/catalog/CatalogEntries.kt"
     private const val TEST_THEMES = "$COMPONENT_TESTS/TestThemes.kt"
+    private const val CATALOG_APP = "catalog/src/main/kotlin/com/muthukumar/weave/catalog/CatalogApp.kt"
 
     fun categories(root: File): List<String> {
         val text = File(root, "foundation/src/main/kotlin/com/muthukumar/weave/WeaveComponent.kt").readText()
@@ -65,7 +67,12 @@ object WeaveGenerators {
         val catalogBuild = File(root, "catalog/build.gradle.kts")
         val componentsBuild = File(root, "components/build.gradle.kts")
         val testThemes = File(root, TEST_THEMES)
+        val catalogApp = File(root, CATALOG_APP)
+        val toml = File(root, "gradle/libs.versions.toml")
         requireMarker(settings, "weave:themes")
+        requireMarker(catalogApp, "weave:catalog-theme-imports")
+        requireMarker(catalogApp, "weave:catalog-theme-list")
+        requireMarker(toml, "weave:toml-themes")
         requireMarker(catalogBuild, "weave:catalog-themes")
         requireMarker(componentsBuild, "weave:test-themes")
         requireMarker(testThemes, "weave:theme-imports")
@@ -102,20 +109,25 @@ object WeaveGenerators {
         insertAbove(componentsBuild, "weave:test-themes", "testImplementation(project(\":themes:$name\"))")
         insertAbove(testThemes, "weave:theme-imports", "import com.muthukumar.weave.theme.$name.${app}Theme")
         insertAbove(testThemes, "weave:themes", "${app}Theme.definition,")
-        return listOf(tokens, File(module, "build.gradle.kts"), File(module, "consumer-rules.pro"), settings, catalogBuild, componentsBuild, testThemes)
+        insertAbove(catalogApp, "weave:catalog-theme-imports", "import com.muthukumar.weave.theme.$name.${app}Theme")
+        insertAbove(catalogApp, "weave:catalog-theme-list", "${app}Theme.definition,")
+        insertAbove(toml, "weave:toml-themes", "weave-theme-$name = { group = \"com.muthukumar.weave\", name = \"weave-theme-$name\", version.ref = \"weave\" }")
+        return listOf(tokens, File(module, "build.gradle.kts"), File(module, "consumer-rules.pro"), settings, catalogBuild, componentsBuild, testThemes, catalogApp, toml)
             .map { it.relativeTo(root).path }
     }
 
     private fun requireMarker(file: File, marker: String) {
-        if (!file.exists() || file.readLines().none { "// $marker" in it }) {
+        if (!file.exists() || file.readLines().none { isMarker(it, marker) }) {
             throw GeneratorException("${file.path} has no `// $marker` line. Fix: restore that marker line (generated lines go above it).")
         }
     }
 
+    private fun isMarker(line: String, marker: String): Boolean = "// $marker" in line || line.trimStart().startsWith("# $marker")
+
     /** Inserts [line] above the marker line, with the marker's indentation. */
     internal fun insertAbove(file: File, marker: String, line: String) {
         val lines = file.readLines()
-        val i = lines.indexOfFirst { "// $marker" in it }
+        val i = lines.indexOfFirst { isMarker(it, marker) }
         require(i >= 0) { "${file.path}: marker $marker missing" }
         val indent = lines[i].takeWhile { it == ' ' }
         file.writeText((lines.subList(0, i) + (indent + line) + lines.subList(i, lines.size)).joinToString("\n") + "\n")

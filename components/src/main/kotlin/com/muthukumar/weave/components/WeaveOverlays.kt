@@ -57,6 +57,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveAnimated
 import com.muthukumar.weave.WeaveAxis
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
@@ -212,7 +213,7 @@ private fun WeaveSheetPreview() {
  */
 @WeaveComponent(WeaveCategory.Overlays, since = "0.1.0")
 @Composable
-public fun <T : Any> WeaveSheetPages(stack: List<T>, modifier: Modifier = Modifier, page: @Composable (T) -> Unit) {
+public fun <T : Any> WeaveSheetPages(stack: List<T>, modifier: Modifier = Modifier, @WeaveAnimated page: @Composable (T) -> Unit) {
     val motion = Weave.motion
     AnimatedContent(
         stack,
