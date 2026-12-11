@@ -57,6 +57,9 @@ object Stubs {
         fun Modifier.padding(horizontal: Dp? = null, vertical: Dp? = null): Modifier = TODO()
         fun Modifier.height(height: Dp): Modifier = TODO()
         fun Modifier.size(size: Dp): Modifier = TODO()
+        fun Modifier.background(color: androidx.compose.ui.graphics.Color): Modifier = TODO()
+        fun Modifier.alpha(alpha: Float): Modifier = TODO()
+        @androidx.compose.runtime.Composable fun Column(content: () -> Unit) {}
         @androidx.compose.runtime.Composable fun Spacer(modifier: Modifier) {}
         @androidx.compose.runtime.Composable fun Box(modifier: Modifier, content: () -> Unit = {}) {}
         object Arrangement { fun spacedBy(space: Dp): Any = TODO() }
@@ -67,6 +70,7 @@ object Stubs {
         """
         package androidx.compose.foundation.text
         @androidx.compose.runtime.Composable fun BasicText(text: String) {}
+        @androidx.compose.runtime.Composable fun Label(text: String, color: androidx.compose.ui.graphics.Color? = null) {}
         """,
     ).indented()
 
@@ -160,6 +164,7 @@ object Stubs {
         @androidx.compose.runtime.Composable fun AnimatedVisibility(visible: Boolean, enter: EnterTransition? = null, exit: ExitTransition? = null, content: () -> Unit) {}
         @androidx.compose.runtime.Composable fun <S> AnimatedContent(targetState: S, transitionSpec: (() -> ContentTransform)? = null, content: (S) -> Unit) {}
         @androidx.compose.runtime.Composable fun <T> Crossfade(targetState: T, animationSpec: AnimationSpec<Float>? = null, content: (T) -> Unit) {}
+        fun animateColorAsState(targetValue: androidx.compose.ui.graphics.Color, animationSpec: AnimationSpec<androidx.compose.ui.graphics.Color>? = null): androidx.compose.ui.graphics.Color = TODO()
         fun Modifier.animateContentSize(animationSpec: AnimationSpec<Any>? = null): Modifier = TODO()
         """,
     ).indented()

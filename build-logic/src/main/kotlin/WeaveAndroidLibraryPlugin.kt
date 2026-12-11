@@ -39,6 +39,9 @@ class WeaveAndroidLibraryPlugin : Plugin<Project> {
                 abortOnError = true
                 warningsAsErrors = true
                 checkDependencies = false
+                // "A newer version is available" checks read the network: they would fail the build the day
+                // a release ships. Weave upgrades its toolchain deliberately (SPEC's versions table) instead.
+                disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
             }
         }
         // Robolectric's Android 36 sandbox needs Java 21; the build itself stays on 17.
