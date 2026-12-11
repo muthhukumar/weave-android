@@ -238,6 +238,10 @@ public final class com/muthukumar/weave/WeaveMotionTokens {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/muthukumar/weave/WeavePreviewKt {
+	public static final fun WeavePreview (ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class com/muthukumar/weave/WeaveShapes {
 	public static final field $stable I
 	public fun <init> (Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;)V
@@ -433,5 +437,26 @@ public final class com/muthukumar/weave/WeaveType {
 	public final fun getTitleSmall ()Landroidx/compose/ui/text/TextStyle;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/muthukumar/weave/preview/TemplateMode : java/lang/Enum {
+	public static final field Dark Lcom/muthukumar/weave/preview/TemplateMode;
+	public static final field Light Lcom/muthukumar/weave/preview/TemplateMode;
+	public static final field System Lcom/muthukumar/weave/preview/TemplateMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/preview/TemplateMode;
+	public static fun values ()[Lcom/muthukumar/weave/preview/TemplateMode;
+}
+
+public final class com/muthukumar/weave/preview/TemplateTheme {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/muthukumar/weave/preview/TemplateTheme;
+	public final fun getDark ()Lcom/muthukumar/weave/WeaveMode;
+	public final fun getDefinition ()Lcom/muthukumar/weave/WeaveThemeDefinition;
+	public final fun getLight ()Lcom/muthukumar/weave/WeaveMode;
+}
+
+public final class com/muthukumar/weave/preview/TemplateThemeKt {
+	public static final fun TemplateTheme (Lcom/muthukumar/weave/preview/TemplateMode;Ljava/lang/Boolean;ZLcom/muthukumar/weave/WeaveHapticsLevel;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 

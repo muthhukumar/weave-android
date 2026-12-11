@@ -47,6 +47,7 @@ class RuleFixturesTest {
         has("Thing: no screenshot test")
         has("Thing: no catalog entry")
         has("WeaveNoModifier: no modifier parameter")
+        has("WeaveNoModifier: KDoc still has a TODO")
         has("dp literal `12.dp`")
         has("reads MaterialTheme")
         assertTrue(v.joinToString("\n"), v.none { "Good.kt" in it })
@@ -74,5 +75,30 @@ class RuleFixturesTest {
         has("\"exit\" (approved) has no public @WeaveMotionApi(\"exit\") code")
         assertTrue(v.joinToString("\n"), v.none { "ambientLoop" in it })
         assertEquals(7, v.size) // the six above + "snappy" has no code
+    }
+}
+
+/** docs/components.md and .json are generated; stale docs fail weaveCheck. */
+class DocsTest {
+    private val root = File(System.getProperty("weave.root") ?: "..")
+
+    @Test fun `component docs are up to date`() {
+        val (md, json) = DocsGenerator.generate(root)
+        val fix = "Fix: run `./gradlew weaveDocs` and commit docs/components.md and docs/components.json."
+        assertEquals("docs/components.md is stale. $fix", md, File(root, "docs/components.md").takeIf { it.exists() }?.readText())
+        assertEquals("docs/components.json is stale. $fix", json, File(root, "docs/components.json").takeIf { it.exists() }?.readText())
+    }
+
+    @Test fun `docs list each component with its parameters and preview example`() {
+        val comps = DocsGenerator.components(Konsist.scopeFromDirectory("architecture/src/test/resources/fixtures/components"))
+        val md = DocsGenerator.markdown(comps, listOf("Text", "Display"))
+        assertTrue(md, md.contains("## Display\n\n### "))
+        assertTrue(md, md.contains("Has everything but a proper modifier. TODO: finish."))
+        assertTrue(md, md.contains("### WeaveThing\n\nA labelled thing. Use it to show a short label.\n"))
+        assertTrue(md, md.contains("| `label` | `String` | — | the text shown. |"))
+        assertTrue(md, md.contains("| `modifier` | `Modifier` | `Modifier` |"))
+        assertTrue(md, md.contains("```kotlin\nWeaveThing(\"x\")\n```"))
+        assertTrue(md, !md.contains("## Text"))
+        assertTrue(DocsGenerator.json(comps).contains("\"name\": \"WeaveThing\""))
     }
 }
