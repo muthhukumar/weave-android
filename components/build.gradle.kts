@@ -16,6 +16,7 @@ dependencies {
     testImplementation(project(":themes:northstar"))
     testImplementation(project(":themes:tide"))
     testImplementation(project(":themes:parcel"))
+    testImplementation(project(":themes:quill"))
     // weave:test-themes (newTheme adds themes above this line)
     testImplementation(libs.junit)
 }

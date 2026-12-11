@@ -30,4 +30,6 @@ public data class WeaveType(
     val mono: TextStyle,
     /** A big standalone number (a total, a count). */
     val numeral: TextStyle,
+    /** Long-form reading text (documents, summaries). Same as [body] unless a theme sets it, e.g. a serif. */
+    val prose: TextStyle,
 )

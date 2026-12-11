@@ -46,6 +46,11 @@ Migrate Northstar → Tide → Parcel onto it, upgrading each app to the latest 
   `WeaveForEach` in foundation (tested: enter, exit-before-removal). Gradle 9.9.4; lint's network
   "newer version" checks disabled (they broke CI the day 9.9.4 shipped); setup-java v5.
 
+- [x] 2026-12-11: Quill theme from the reference screenshots (`tokens/quill.tokens.json`, fonts in
+  themes/quill, OFL licences in assets). Contract: optional `primary`/`onPrimary` (CTA fill, default
+  accent) and `prose` type role (default body). Survey of 29 Compose apps + screenshots → SPEC
+  "Component inventory"; PLAN Phase 3 split into 5 waves; catalog Patterns/Navigation section in Phase 4.
+
 ## In progress
 Nothing half-done. Phase 2 is complete; working tree clean after the last commit.
 

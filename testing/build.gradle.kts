@@ -18,6 +18,7 @@ dependencies {
     testImplementation(project(":themes:northstar"))
     testImplementation(project(":themes:tide"))
     testImplementation(project(":themes:parcel"))
+    testImplementation(project(":themes:quill"))
     testImplementation(libs.junit)
     testImplementation(libs.androidx.compose.ui.test.manifest)
 }

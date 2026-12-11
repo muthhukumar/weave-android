@@ -9,7 +9,8 @@ Status: approved 2026-12-10. Changes to this file need the user's approval.
 ## Goals
 
 1. **One component set, many looks.** Northstar, Tide, Parcel (then Atlas, Canvas and every new app)
-   render the same components; only the theme differs.
+   render the same components; only the theme differs. Quill (from the reference screenshots) is the
+   fourth theme.
 2. **A foundation for future apps.** A new app is: pick or add a theme, depend on Weave, build screens
    from Weave components and recipes.
 3. **Safe for any model.** Smaller models will build apps and add components. Every rule that matters
@@ -24,7 +25,8 @@ Status: approved 2026-12-10. Changes to this file need the user's approval.
 - Not a recreation of Material 3. Material 3 is used internally as plumbing (ripple, text selection,
   date picker) and bridged to the theme; apps never call it directly.
 - Not every component in every app. Components used by one app stay in that app (Northstar `TaskRow`,
-  Tide `MoneyText`/`Wave`/charts) until a second app needs them.
+  Tide `MoneyText`/`Wave`) until a second app needs them. The inventory below is what a general app
+  needs: what 2+ of the 29 surveyed Compose apps built, plus what the Quill reference screenshots show.
 - No View-system (XML) support.
 
 ## Users
@@ -84,7 +86,8 @@ into `build/` on every build, so it is never edited and never stale.
 | Ground | `background`, `surface`, `surfaceRaised`, `surfaceOverlay`, `scrim` |
 | Lines | `divider`, `border`, `borderStrong` |
 | Content | `text`, `textSecondary`, `textTertiary`, `textDisabled` |
-| Accent | `accent`, `accentPressed`, `accentSubtle`, `onAccent`, `accentText` |
+| Accent | `accent`, `accentPressed`, `accentSubtle`, `onAccent`, `accentText` (interactive state: switch on, progress, checks, selection) |
+| Primary | `primary`, `onPrimary` (strongest call to action: primary button, FAB, send; default = accent) |
 | Status | `danger`, `dangerSubtle`, `onDanger`, `success`, `successSubtle`, `warning`, `warningSubtle`, `info`, `infoSubtle` |
 | Interaction | `focusRing`, `selection` |
 | Categorical | `palette[8]`: tags, projects, chart series |
@@ -187,6 +190,27 @@ code, but its timing must come from `Weave.motion` specs (e.g. `rememberInfinite
   (e.g. tab bar: pill / underline / floating).
 - Variation ladder, lightest first: tokens → component style → slots → app-local component.
 - Semver. Public API is tracked by an ABI dump; any change to it is visible in review.
+
+## Component inventory
+
+Built in waves (PLAN Phase 3). Sources: **A** = number of the 29 surveyed Compose apps in
+`~/workspace/apps` that use or hand-build it (2026-12-11 survey); **Q** = shown in the Quill reference
+screenshots, which also fix its behaviour (scroll, press, open/close). Every component follows the motion
+rule (nothing appears, disappears or changes instantly) and ships in every theme.
+
+| Group | Components | Behaviour that must be built in (from Q unless noted) |
+|---|---|---|
+| Base | `WeaveIcons` roles, `WeaveText`, `WeaveIcon`, `WeaveDivider`, `WeaveImage` (A4) | icons by role; image cross-fades in |
+| Actions | `WeaveButton` primary / secondary (outlined) / tonal / text / danger, full-width and loading (A28); `WeaveIconButton` circular 44dp on a control ground, and joined pairs (A14); `WeaveFab` (A6); `WeaveCopyButton` | press scale; disabled = muted fill; copy flips to "Copied ✓" and back |
+| Inputs | `WeaveTextField` single/multiline/mono, helper and error text (A9 + 17 hand-built); `WeaveSearchField` with clear (A3 + 20); `WeaveSwitch` incl. disabled-on (A15); `WeaveCheckbox` (A4); `WeaveRadioList` / choice rows with check and subtitle (A5); `WeaveChip` + scrolling filter row (A5 + 61); `WeaveSegmented` (A2 + 14); `WeaveSlider` (A14); `WeaveStepper` (A8); `WeaveDropdownField` value + chevron opening a menu or sheet; `WeaveDayPicker` (S M T W T F S); `WeaveSwatchPicker` (colour mode cards); `WeaveDatePicker` / `WeaveTimePicker` wrapping M3 (A8) | focus border blooms to `focusRing`; thumb slides with spring; segmented pill glides; search icon expands into a field |
+| Composer | `WeaveComposer`: pill field, leading add button, inline context chip, trailing mic and a primary circle that morphs voice → send → stop; grows with lines | morphs animate; nav bar hides while typing |
+| Lists & layout | `WeaveListRow` (leading icon, title, subtitle, trailing value / chevron / switch / badge / ring) (A: 235 Row fns); `WeaveGroup` (grouped card stack, 2dp gaps, outer corners only); `WeaveSectionHeader`; `WeaveFootnote` (text under a group); `WeaveCard` and `WeaveThumbnailCard` (preview, title, meta line) (A: 209 Card fns); `WeaveAccordion` (expandable card, rotating chevron); `WeaveDisclosureRow` ("Ran 4 commands ›"); `WeaveStatRow` (2–3 metric columns) (A: 71 Stat fns); `WeaveMetaChip` (date, author); `WeaveCanvas` (rounded-top panel inside the shell); `WeaveForEach`, swipe actions (A3 + 13), reorderable list (A9), pull to refresh (A4), grids with item motion (A6) | accordion height + chevron + progress fill animate together; rows press-scale |
+| Display | `WeaveBadge` neutral / accent / warning / solid ("Pro", "Beta", "Recommended", "3.5× usage") (A22); `WeaveAvatar` initials (A); `WeaveIconTile`; `WeaveInlineCode`; `WeaveLink`; `WeaveMarkdown` / prose block (A11); `WeaveCodeBlock`; `WeaveCarousel` + `WeavePageDots` (A4) | carousel snaps, neighbours shrink and dim; active dot widens |
+| Feedback | `WeaveProgressBar` with track (A9); `WeaveProgressRing` with a number inside (A10); `WeaveSpinner`; `WeaveSkeleton` shimmer (A4); `WeaveThinking` (pulsing dots + rotating verb); `WeaveEmptyState` (A28 Empty fns); `WeaveSnackbar` + undo (A7); `WeaveBanner` (A8); `WeaveTooltip` (A4) | skeleton cross-fades to content; verb swaps with a short vertical slide; bars fill from 0 |
+| Overlays | `WeaveSheet` with handle, header (close/back, title, optional action), drill-in sub-pages inside one sheet (A13 + 130 Sheet fns); `WeaveOptionSheet` (long single-choice list); `WeaveDialog` (title, body, optional checkbox, two pill buttons) (A13); `WeaveMenu` anchored popover with icon rows, dividers, subtitle rows, selected tint + check (A8) | sheet slides up over a scrim, drag to dismiss; sub-page slides sideways while the sheet stays; menus scale from the trigger's corner, exit faster than enter; dialog scales in |
+| Navigation | `WeaveTopBar` (circular back, title + subtitle, action cluster) with large title that collapses into the bar on scroll and an optional pinned search (A4); `WeaveNavBar` bottom nav with sliding active pill (A7); `WeaveDrawer` push drawer (~87% width, scrim); `WeaveScaffold` (tab, detail); `WeaveTabs` (A1 + 32 Tab fns); `WeaveVisible` | title fades/slides out as bar title fades in; pill slides between tabs; drawer pushes content |
+| Data viz | `WeaveLineChart` (multi-series, dashed grid, legend) (A14 + 23 Canvas); `WeaveBarChart`; `WeaveStackedBar` + legend rows; `WeaveSparkline` (A3); `WeaveHeatmap` (A4); `WeaveCalendarMonth` (A9) | series draw in; switching data set cross-fades |
+| Patterns | `WeaveOnboardingPage` (illustration, serif title, icon bullets, full-width CTA) (A8); theme switch circular reveal | reveal grows from the tapped control |
 
 ## Guardrails (deterministic, enforced by `./gradlew weaveCheck`)
 
