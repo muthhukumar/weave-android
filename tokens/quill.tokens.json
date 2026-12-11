@@ -75,14 +75,11 @@
     "durations": {"instant": 75, "fast": 140, "base": 200, "slow": 260, "deliberate": 380},
     "easing": {
       "standard": [0.2, 0, 0, 1],
-      "enter": [0.2, 0.9, 0.3, 1],
-      "exit": [0.4, 0, 1, 1]
+      "enter": [0.2, 0.9, 0.3, 1]
     },
     "springs": {
       "snappy": {"damping": 0.88, "stiffness": 650},
-      "gentle": {"damping": 0.92, "stiffness": 520},
-      "bouncy": {"damping": 0.7, "stiffness": 500},
-      "drag": {"damping": 0.85, "stiffness": 1500}
+      "gentle": {"damping": 0.92, "stiffness": 520}, "enter": {"stiffness": 800}, "color": {"stiffness": 600}
     },
     "pressScale": 0.97
   },

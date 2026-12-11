@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveAnimated
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveElevation
@@ -75,8 +74,8 @@ public fun WeaveButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     kind: WeaveButtonKind = WeaveButtonKind.Primary,
-    @WeaveAnimated enabled: Boolean = true,
-    @WeaveAnimated loading: Boolean = false,
+    enabled: Boolean = true,
+    loading: Boolean = false,
     fullWidth: Boolean = false,
     icon: ImageVector? = null,
 ) {
@@ -138,12 +137,12 @@ private fun WeaveButtonPreview() {
 @WeaveComponent(WeaveCategory.Actions, since = "0.1.0")
 @Composable
 public fun WeaveIconButton(
-    @WeaveAnimated icon: ImageVector,
+    icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    @WeaveAnimated enabled: Boolean = true,
-    @WeaveAnimated tint: Color = Weave.colors.text,
+    enabled: Boolean = true,
+    tint: Color = Weave.colors.text,
     ground: Boolean = true,
 ) {
     val c = Weave.colors

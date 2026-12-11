@@ -49,7 +49,6 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveAnimated
 import com.muthukumar.weave.WeaveAxis
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
@@ -70,7 +69,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 @WeaveComponent(WeaveCategory.Feedback, since = "0.1.0")
 @Composable
 public fun WeaveProgressRing(
-    @WeaveAnimated progress: Float,
+    progress: Float,
     modifier: Modifier = Modifier,
     size: Dp = Weave.space.space14,
     color: Color = Weave.colors.accent,
@@ -216,10 +215,12 @@ public fun WeaveTooltip(text: String, modifier: Modifier = Modifier, content: @C
         content()
         if (state.currentState || state.targetState) {
             Popup(popupPositionProvider = AboveAnchor, properties = PopupProperties(focusable = false)) {
+                // Grows up out of the bottom edge, which points at the anchor.
+                val (enter, exit) = motion.popover(TransformOrigin(0.5f, 1f))
                 AnimatedVisibility(
                     state,
-                    enter = scaleIn(motion.enter(), 0.8f, TransformOrigin(0.5f, 1f)) + fadeIn(motion.enter()),
-                    exit = scaleOut(motion.enter(), 0.8f, TransformOrigin(0.5f, 1f)) + fadeOut(motion.enter()),
+                    enter = enter,
+                    exit = exit,
                     label = "weave-tooltip",
                 ) {
                     Box(

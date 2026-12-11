@@ -91,8 +91,14 @@ object TokenSpec {
     val sizeRoles = listOf("touchMin", "rowComfortable", "rowCompact", "iconSm", "iconMd", "iconLg")
 
     val durations = listOf("instant", "fast", "base", "slow", "deliberate")
-    val easings = listOf("standard", "enter", "exit")
-    val springs = listOf("snappy", "gentle", "bouncy", "drag")
+    val easings = listOf("standard", "enter")
+
+    /** Spatial springs (movement, size, scale): damping and stiffness tuned per theme. */
+    val spatialSprings = listOf("snappy", "gentle")
+
+    /** Effects springs (opacity, colour): only stiffness is tuned; damping is always 1.0, so they never overshoot. */
+    val effectsSprings = listOf("enter", "color")
+    val springs = spatialSprings + effectsSprings
 
     val elevationStyles = listOf("borders", "shadows", "flat")
 

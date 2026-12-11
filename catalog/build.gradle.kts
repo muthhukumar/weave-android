@@ -1,17 +1,3 @@
-/** Copies tokens/motion.json into the app's assets so the Motion screen lists the live registry. */
-abstract class CopyMotionRegistry : DefaultTask() {
-    @get:InputFile @get:PathSensitive(PathSensitivity.NONE)
-    abstract val registry: RegularFileProperty
-
-    @get:OutputDirectory
-    abstract val outputDir: DirectoryProperty
-
-    @TaskAction
-    fun copy() {
-        registry.get().asFile.copyTo(outputDir.get().file("motion.json").asFile, overwrite = true)
-    }
-}
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -42,16 +28,6 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
-    } // the Motion screen reads assets/motion.json
-}
-
-val copyMotionRegistry = tasks.register<CopyMotionRegistry>("copyMotionRegistry") {
-    registry.set(rootProject.layout.projectDirectory.file("tokens/motion.json"))
-}
-
-androidComponents {
-    onVariants { variant ->
-        variant.sources.assets?.addGeneratedSourceDirectory(copyMotionRegistry, CopyMotionRegistry::outputDir)
     }
 }
 

@@ -50,7 +50,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveAnimated
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveForEach
@@ -130,7 +129,7 @@ public data class WeaveNavItem(val icon: ImageVector, val label: String)
 @OptIn(ExperimentalLayoutApi::class)
 @WeaveComponent(WeaveCategory.Navigation, since = "0.1.0")
 @Composable
-public fun WeaveNavBar(items: List<WeaveNavItem>, @WeaveAnimated selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+public fun WeaveNavBar(items: List<WeaveNavItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = Weave.colors
     val motion = Weave.motion
     val haptics = Weave.haptics
@@ -144,7 +143,8 @@ public fun WeaveNavBar(items: List<WeaveNavItem>, @WeaveAnimated selected: Int, 
     val pillHeight = if (labels) Weave.space.space14 else Weave.space.space10 + Weave.space.space1
     val pillShape = if (labels) Weave.shapes.pill else Weave.shapes.container
     val barHeight = if (labels) Weave.space.space14 + Weave.space.space2 else Weave.space.space14
-    AnimatedVisibility(!WindowInsets.isImeVisible, modifier, enter = motion.expand(), exit = motion.collapse(), label = "weave-navbar") {
+    val reveal = motion.expandCollapse()
+    AnimatedVisibility(!WindowInsets.isImeVisible, modifier, enter = reveal.enter, exit = reveal.exit, label = "weave-navbar") {
         Column(Modifier.fillMaxWidth().background(if (labels) c.surface else c.background).navigationBarsPadding()) {
             WeaveVisible(Unit.takeIf { labels }) { WeaveDivider() }
             Box(Modifier.fillMaxWidth().height(barHeight).onSizeChanged { width = it.width }, contentAlignment = Alignment.CenterStart) {
@@ -197,7 +197,7 @@ private fun WeaveNavBarPreview() {
  */
 @WeaveComponent(WeaveCategory.Navigation, since = "0.1.0")
 @Composable
-public fun WeaveTabs(tabs: List<String>, @WeaveAnimated selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+public fun WeaveTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = Weave.colors
     val motion = Weave.motion
     val density = LocalDensity.current
@@ -260,7 +260,7 @@ public fun <T : Any> WeaveScreens(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     keepState: (T) -> Boolean = { true },
-    @WeaveAnimated screen: @Composable (T) -> Unit,
+    screen: @Composable (T) -> Unit,
 ) {
     val motion = Weave.motion
     val holder = rememberSaveableStateHolder()

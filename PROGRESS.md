@@ -1,4 +1,4 @@
-# Progress — 2026-12-11 (v2 rewrite: Phase B in progress)
+# Progress — 2026-12-11 (v2 rewrite: Phase B parts 1–2 done)
 
 ## Goal
 One shared Jetpack Compose design system ("Weave") with a theme per app (Northstar, Tide, Quill; Atlas and
@@ -23,6 +23,10 @@ modules do not exist yet.
 - [x] Phase B, part 1 (938ba50): module split (Core / :components-extended / :components-data), tier rule in
   architecture tests, `newComponent --tier`, lint trim (InstantAppearance/InstantChange removed, ListItemMotion =
   key only). WeaveCalendarMonth moved to extended by the user's decision.
+- [x] Phase B, part 2: closed motion vocabulary (snappy/gentle spatial; enter/color zero-overshoot springs with
+  stiffness-only tokens; pulse/spin/shimmer/ambientLoop; inPlace/sheet/popover/fadeThrough/expandCollapse/
+  numberRoll/sharedAxis; opt-in listItemPlacement). Registry, gate, approveMotion, @WeaveMotionApi, easing.exit,
+  bouncy, drag and @WeaveAnimated deleted. Catalog Motion screen lists the vocabulary from code.
 - [x] Global agent rules saved to ~/.claude/CLAUDE.md (handoff Section 3 + adversarial testers + swarm only
   when the user asks).
 
@@ -32,12 +36,19 @@ Nothing half-edited.
 ## Next
 1. Wait for the Architect's go-ahead (the user relays an Architect review after each task; use the ARCHITECT
    HANDOFF format, never auto-advance).
-2. PLAN.md Phase B rest: simplify motion (remove motion.json, weaveMotionGate, approveMotion, @WeaveMotionApi,
-   easing.exit; closed spatial/effects springs); add adjacent-surface checks to the token validator.
+2. PLAN.md Phase B rest: adjacent-surface checks in the token validator (only after the Architect approves).
 3. Phase C: Layer 0 primitives, then wire the ~25 Core components onto them; QA with docs/qa-checklist.md.
 
 How to work (user, 2026-12-11): the v2 rewrite is written directly in the session ("focus on writing it"), not
 orchestrated through subagents. Use a swarm of testing agents only when the user asks for it.
+
+## Temporary debt (remove in Phase C, when Layer 0 moves into foundation)
+- `@WeaveInternalApi` (components/…/WeaveInternalApi.kt) and every symbol behind it: `weavePress`, `weaveGround`,
+  `weaveTap`, `weaveToggle`, `weaveSelect`, `snappyColor`, `selectionColor`, `RollingNumber`, `toneColors`,
+  `LocalRowGround`, `cardGround`, `EqualWidthRow`, `OptionalSlot`; plus the `-opt-in` compiler flag in the three
+  component modules' build files. They are in the public ABI dumps until then.
+- The `!hasAnnotationWithName("WeaveInternalApi")` exemption in `ComponentRules.publicComposables`.
+- `Modifier.pressFeedback` (foundation) is replaced by `WeaveInteractive`.
 
 ## Open bugs found by the 2026-12-11 test round (fold into Phase C/E/F)
 - HIGH: selection colours fade to `Color.Transparent` (black at alpha 0), so chips, radio, checkbox, calendar,

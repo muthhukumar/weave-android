@@ -31,13 +31,6 @@ class WeaveArchitectureTest {
         assertNone(ComponentRules.tierViolations(core, tiers) { m -> text("$m/src/main") })
     }
 
-    @Test fun `motion registry and motion code agree`() {
-        val scope = Konsist.scopeFromDirectories(listOf("foundation/src/main") + ComponentRules.MODULES.map { "$it/src/main" })
-        val entries = MotionRules.parse(File(root, "tokens/motion.json").readText())
-        val apis = MotionRules.apis(scope)
-        assertTrue("found no @WeaveMotionApi declarations; is the scope right?", apis.size >= 10)
-        assertNone(MotionRules.violations(entries, apis, MotionRules.unannotated(scope)))
-    }
 }
 
 /** Each rule catches what it should, on fixture files that are never compiled. */
@@ -63,28 +56,6 @@ class RuleFixturesTest {
         assertTrue(v.all { "Fix:" in it })
     }
 
-    @Test fun `motion rules check names, statuses and annotations`() {
-        val entries = MotionRules.parse(
-            """{"motions": [
-                {"name": "enter", "status": "named-in-spec", "approvedOn": null},
-                {"name": "pulse", "status": "proposed", "approvedOn": null},
-                {"name": "ambientLoop", "status": "proposed", "approvedOn": null},
-                {"name": "exit", "status": "approved", "approvedOn": null},
-                {"name": "snappy", "status": "named-in-spec", "approvedOn": "2026-12-11"}
-            ]}""",
-        )
-        val scope = Konsist.scopeFromDirectory("$fixtures/motion")
-        val v = MotionRules.violations(entries, MotionRules.apis(scope), MotionRules.unannotated(scope))
-        fun has(s: String) = assertTrue("missing \"$s\" in\n${v.joinToString("\n")}", v.any { s in it })
-        has("\"pulse\" is proposed, so it cannot be public API")
-        has("@WeaveMotionApi(\"ghost\") is not in tokens/motion.json")
-        has("unlabelled: public motion API without @WeaveMotionApi")
-        has("\"exit\" is approved without an approvedOn date")
-        has("\"snappy\" has approvedOn but status named-in-spec")
-        has("\"exit\" (approved) has no public @WeaveMotionApi(\"exit\") code")
-        assertTrue(v.joinToString("\n"), v.none { "ambientLoop" in it })
-        assertEquals(7, v.size) // the six above + "snappy" has no code
-    }
 }
 
 /** docs/components.md and .json are generated; stale docs fail weaveCheck. */

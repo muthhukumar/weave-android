@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveAnimated
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveForEach
@@ -40,9 +39,9 @@ import kotlin.math.abs
 @WeaveComponent(WeaveCategory.Display, since = "0.1.0")
 @Composable
 public fun WeaveIconTile(
-    @WeaveAnimated icon: ImageVector,
+    icon: ImageVector,
     modifier: Modifier = Modifier,
-    @WeaveAnimated tint: Color = Weave.colors.accent,
+    tint: Color = Weave.colors.accent,
 ) {
     val ground by snappyColor(tint.copy(alpha = 0.14f), "weave-icontile-ground")
     Box(modifier.size(Weave.space.space10).clip(Weave.shapes.control).background(ground), contentAlignment = Alignment.Center) {
@@ -102,7 +101,7 @@ private fun WeaveCarouselPreview() {
  */
 @WeaveComponent(WeaveCategory.Display, since = "0.1.0")
 @Composable
-public fun WeavePageDots(count: Int, @WeaveAnimated current: Int, modifier: Modifier = Modifier) {
+public fun WeavePageDots(count: Int, current: Int, modifier: Modifier = Modifier) {
     val motion = Weave.motion
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(Weave.space.space1), verticalAlignment = Alignment.CenterVertically) {
         WeaveForEach((0 until count).toList(), key = { it }) { i ->

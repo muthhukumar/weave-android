@@ -83,6 +83,19 @@ class TokenParserTest {
     }
 
     @Test
+    fun effectsSpringsCannotOvershoot() {
+        // enter and color take only stiffness: damping is fixed at 1.0, so a theme cannot make them bounce.
+        val e = errorsFor { it.obj("motion").obj("springs").obj("enter")["damping"] = 0.6 }
+        assertTrue(e.joinToString(), e.any { "motion.springs.enter" in it && "damping" in it })
+    }
+
+    @Test
+    fun removedMotionTokensAreRejected() {
+        val e = errorsFor { it.obj("motion").obj("springs")["bouncy"] = mapOf("damping" to 0.6, "stiffness" to 500) }
+        assertTrue(e.joinToString(), e.any { "bouncy" in it })
+    }
+
+    @Test
     fun instantDurationCannotBeACut() {
         val errors = errorsFor { it.obj("motion").obj("durations")["instant"] = 0 }
         assertTrue(errors.toString(), errors.any { "motion.durations.instant" in it && "at least 60" in it })

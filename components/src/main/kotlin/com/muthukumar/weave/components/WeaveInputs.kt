@@ -54,7 +54,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveAnimated
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveForEach
@@ -95,7 +94,7 @@ public fun WeaveTextField(
     singleLine: Boolean = true,
     minLines: Int = 1,
     mono: Boolean = false,
-    @WeaveAnimated enabled: Boolean = true,
+    enabled: Boolean = true,
     leadingIcon: ImageVector? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
@@ -240,10 +239,10 @@ private fun WeaveSearchFieldPreview() {
 @WeaveComponent(WeaveCategory.Inputs, since = "0.1.0")
 @Composable
 public fun WeaveSwitch(
-    @WeaveAnimated checked: Boolean,
+    checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    @WeaveAnimated enabled: Boolean = true,
+    enabled: Boolean = true,
 ) {
     val c = Weave.colors
     val motion = Weave.motion
@@ -294,11 +293,11 @@ private fun WeaveSwitchPreview() {
 @WeaveComponent(WeaveCategory.Inputs, since = "0.1.0")
 @Composable
 public fun WeaveCheckbox(
-    @WeaveAnimated checked: Boolean,
+    checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     label: String? = null,
-    @WeaveAnimated enabled: Boolean = true,
+    enabled: Boolean = true,
 ) {
     val c = Weave.colors
     val haptics = Weave.haptics
@@ -386,7 +385,7 @@ private fun WeaveRadioListPreview() {
 @Composable
 public fun WeaveChip(
     text: String,
-    @WeaveAnimated selected: Boolean,
+    selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
@@ -448,7 +447,7 @@ private fun WeaveChipRowPreview() {
  */
 @WeaveComponent(WeaveCategory.Inputs, since = "0.1.0")
 @Composable
-public fun WeaveSegmented(options: List<String>, @WeaveAnimated selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+public fun WeaveSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = Weave.colors
     val motion = Weave.motion
     val density = LocalDensity.current

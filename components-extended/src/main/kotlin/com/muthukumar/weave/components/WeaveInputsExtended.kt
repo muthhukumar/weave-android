@@ -1,5 +1,7 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -46,7 +48,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveAnimated
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveForEach
@@ -72,18 +73,21 @@ import kotlin.math.roundToInt
 @WeaveComponent(WeaveCategory.Inputs, since = "0.1.0")
 @Composable
 public fun WeaveSlider(
-    @WeaveAnimated value: Float,
+    value: Float,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0,
-    @WeaveAnimated enabled: Boolean = true,
+    enabled: Boolean = true,
 ) {
     val c = Weave.colors
     val motion = Weave.motion
     val span = (valueRange.endInclusive - valueRange.start).takeIf { it > 0f } ?: 1f
     val fraction = ((value - valueRange.start) / span).coerceIn(0f, 1f)
-    val shown by animateFloatAsState(fraction, motion.drag(), label = "weave-slider")
+    // The thumb follows the finger directly while dragging; a tap or a value set from outside settles on snappy.
+    var dragging by remember { mutableStateOf(false) }
+    val thumb = remember { Animatable(fraction) }
+    LaunchedEffect(fraction, dragging) { if (dragging) thumb.snapTo(fraction) else thumb.animateTo(fraction, motion.snappy()) }
     val onChange by rememberUpdatedState(onValueChange)
     fun pick(x: Float, width: Int) {
         var f = (x / width.coerceAtLeast(1)).coerceIn(0f, 1f)
@@ -106,12 +110,18 @@ public fun WeaveSlider(
                 if (enabled) detectTapGestures { pick(it.x, size.width) }
             }
             .pointerInput(enabled, steps, valueRange) {
-                if (enabled) detectHorizontalDragGestures { change, _ -> pick(change.position.x, size.width) }
+                if (enabled) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragging = true },
+                        onDragEnd = { dragging = false },
+                        onDragCancel = { dragging = false },
+                    ) { change, _ -> pick(change.position.x, size.width) }
+                }
             },
     ) {
         val r = size.height / 5f
         val y = size.height / 2
-        val x = r + (size.width - 2 * r) * shown
+        val x = r + (size.width - 2 * r) * thumb.value
         val line = r / 2.5f
         drawLine(track, Offset(r, y), Offset(size.width - r, y), line * 2, StrokeCap.Round)
         drawLine(fill, Offset(r, y), Offset(x, y), line * 2, StrokeCap.Round)
@@ -278,7 +288,7 @@ public data class WeaveSwatch(val label: String, val colors: List<Color>)
  */
 @WeaveComponent(WeaveCategory.Inputs, since = "0.1.0")
 @Composable
-public fun WeaveSwatchPicker(swatches: List<WeaveSwatch>, @WeaveAnimated selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+public fun WeaveSwatchPicker(swatches: List<WeaveSwatch>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = Weave.colors
     val motion = Weave.motion
     val shape = Weave.shapes.container

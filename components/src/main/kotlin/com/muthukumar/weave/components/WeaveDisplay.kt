@@ -17,7 +17,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveAnimated
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
@@ -36,7 +35,7 @@ import kotlin.math.abs
 public fun WeaveBadge(
     text: String,
     modifier: Modifier = Modifier,
-    @WeaveAnimated tone: WeaveTone = WeaveTone.Neutral,
+    tone: WeaveTone = WeaveTone.Neutral,
     solid: Boolean = false,
 ) {
     val (soft, strong) = toneColors(tone)

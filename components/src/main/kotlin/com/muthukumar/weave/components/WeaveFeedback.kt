@@ -43,7 +43,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveAnimated
 import com.muthukumar.weave.WeaveAxis
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
@@ -64,7 +63,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 @WeaveComponent(WeaveCategory.Feedback, since = "0.1.0")
 @Composable
 public fun WeaveProgressBar(
-    @WeaveAnimated progress: Float,
+    progress: Float,
     modifier: Modifier = Modifier,
     color: Color = Weave.colors.accent,
 ) {
@@ -147,7 +146,7 @@ private fun WeaveSpinnerPreview() {
 @WeaveComponent(WeaveCategory.Feedback, since = "0.1.0")
 @Composable
 public fun WeaveSkeleton(
-    @WeaveAnimated loading: Boolean,
+    loading: Boolean,
     modifier: Modifier = Modifier,
     shape: Shape = Weave.shapes.control,
     content: @Composable () -> Unit,
@@ -262,7 +261,7 @@ public fun toneColors(tone: WeaveTone): Pair<Color, Color> {
 public fun WeaveBanner(
     message: String,
     modifier: Modifier = Modifier,
-    @WeaveAnimated tone: WeaveTone = WeaveTone.Info,
+    tone: WeaveTone = WeaveTone.Info,
     title: String? = null,
     actionText: String? = null,
     onAction: (() -> Unit)? = null,

@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveAnimated
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
@@ -55,7 +54,7 @@ public fun WeaveComposer(
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
     placeholder: String = "Message",
-    @WeaveAnimated busy: Boolean = false,
+    busy: Boolean = false,
     onStop: () -> Unit = {},
     onVoice: (() -> Unit)? = null,
     onAdd: (() -> Unit)? = null,

@@ -19,7 +19,8 @@ Patterns tab → Recipes.
 ## What each recipe shows
 
 **List**: `WeaveScaffold` + `WeaveTopBar(search = { WeaveSearchField(…) })`, so the search stays pinned
-above the list. `LazyColumn` items have a `key` and `Modifier.animateWeaveItem(this, Weave.motion)`. Rows are
+above the list. `LazyColumn` items have a stable `key`; because rows are added and deleted on screen, they
+also opt in to `Modifier.animateWeaveItem(this, Weave.motion)` (a plain scrolling list needs only the key). Rows are
 `WeaveSwipeActions` around `WeaveListRow`. Delete calls `WeaveSnackbarHostState.show(…, "Undo")` and
 restores the list on `ActionPerformed`. The empty state is a `WeaveVisible` item, never an `if`. A
 `WeaveFab` adds rows, which animate in.
@@ -50,10 +51,10 @@ Filter is a `WeaveSheet` whose content is `WeaveSheetPages(stack)`: push a page 
 
 ## Rules the recipes follow (and lint enforces)
 
-- Nothing appears, disappears or changes instantly. Optional UI goes through `WeaveVisible`,
-  `AnimatedVisibility` or `AnimatedContent`. Lists repeat through `WeaveForEach` or a keyed lazy list.
-  Values chosen by `if`/`when` go into a local or an `animate*AsState`, unless the parameter is marked
-  `@WeaveAnimated`.
+- Structural changes animate through Weave: optional sections use `WeaveVisible` or
+  `AnimatedVisibility` with `Weave.motion.expandCollapse()`, swapped content uses `AnimatedContent` with
+  `Weave.motion.fadeThrough()`. Small state changes (press, toggle, selection) are animated inside the
+  components, so apps just pass values. Lazy list items always have a stable `key`; scrolling stays plain.
 - Overlays (`WeaveSheet`, `WeaveDialog`, `WeaveMenu`, pickers) always stay composed and are driven by
   `visible`/`expanded`, so they can animate out.
 - Only tokens: `Weave.colors`, `Weave.type`, `Weave.space`, `Weave.size`, `Weave.shapes`,

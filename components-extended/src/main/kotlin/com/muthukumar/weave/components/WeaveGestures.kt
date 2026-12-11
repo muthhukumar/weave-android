@@ -137,7 +137,7 @@ public fun WeaveSwipeActions(
                         if (abs(x) >= threshold) {
                             // Off the edge the way it was going, then the action (which usually removes the row).
                             haptics.confirm()
-                            offset.animateTo(sign(x) * width, motion.drag(), initialVelocity = velocity)
+                            offset.animateTo(sign(x) * width, motion.snappy(), initialVelocity = velocity)
                             (if (sign(x) > 0) startAction else endAction)?.onTrigger?.invoke()
                             armed = false
                             // Still here after the list had time to remove it: glide back.
@@ -145,7 +145,7 @@ public fun WeaveSwipeActions(
                             offset.animateTo(0f, motion.gentle())
                         } else {
                             armed = false
-                            offset.animateTo(0f, motion.drag(), initialVelocity = velocity)
+                            offset.animateTo(0f, motion.snappy(), initialVelocity = velocity)
                         }
                     },
                 ),

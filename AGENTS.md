@@ -28,8 +28,12 @@ baseline, or disable a Weave check.
 - **Layer 0 primitives only:** Components in `components*` never call raw `.clickable()`,
   `.border()`, or `.background()`. Always compose with `WeaveSurface` and `WeaveInteractive`
   (`PressScale`, `TonalRipple`, `NoRipple`) so ripples, borders, and `LocalContentColor` stay exact.
-- **Motion discipline:** Use `Weave.motion.*` (Spatial springs for movement/size, zero-overshoot
-  Effects springs for color/opacity). Keep list scrolling native and plain. Never add exit curves.
+- **Motion discipline:** Use the closed `Weave.motion.*` vocabulary: spatial springs `snappy`/`gentle`
+  for movement, size and scale; zero-overshoot effects springs `enter`/`color` for opacity and colour;
+  loops `pulse`/`spin`/`shimmer`/`ambientLoop`; transitions `inPlace`, `sheet`, `popover`, `fadeThrough`,
+  `expandCollapse`, `numberRoll`, and `sharedAxis` (in-container paging only). Never add exit curves or
+  new motions in an app. Keep list scrolling native and plain: lazy items need a stable `key`;
+  `Modifier.animateWeaveItem` is opt-in for lists that change on screen.
 - **Navigation:** Screens use `WeaveScreens` (`inPlace` transition) and preserve scroll position on
   back navigation by default (`keepState = true`).
 - **Generated files:** Never hand-edit generated token Kotlin files in `build/`. Edit

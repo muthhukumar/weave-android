@@ -25,7 +25,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        # Libraries + weave-catalog first (their weaveMotionGate blocks unapproved motions), then the app plugin.
+        # Libraries + weave-catalog first, then the app plugin.
         run: |
           ./gradlew publish -Pweave.version=${GITHUB_REF_NAME#v} --console=plain
           ./gradlew -p build-logic publish -Pweave.version=${GITHUB_REF_NAME#v} --console=plain

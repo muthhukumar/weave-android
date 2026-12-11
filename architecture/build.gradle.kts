@@ -22,14 +22,14 @@ tasks.register<JavaExec>("weaveDocs") {
 
 /**
  * Architecture tests read Weave's sources (not its classes), so the sources are declared as inputs:
- * any change to a component, the catalog or the motion registry re-runs them.
+ * any change to a component or the catalog re-runs them.
  */
 tasks.test {
     val root = rootDir
     systemProperty("weave.root", root.absolutePath)
     inputs.files(
         fileTree(root) {
-            include("foundation/src/**", "components/src/**", "components-extended/src/**", "components-data/src/**", "catalog/src/**", "tokens/motion.json", "docs/components.*")
+            include("foundation/src/**", "components/src/**", "components-extended/src/**", "components-data/src/**", "catalog/src/**", "docs/components.*")
         },
     ).withPathSensitivity(PathSensitivity.RELATIVE)
 }

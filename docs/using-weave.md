@@ -10,7 +10,7 @@ GitHub Packages, `https://maven.pkg.github.com/muthhukumar/weave-android`, group
 | Artifact | What |
 |---|---|
 | `weave-catalog` | Gradle version catalog: Weave's toolchain (AGP, Kotlin, Compose BOM, SDK levels, test libraries) and every Weave artifact at one version |
-| `weave-foundation` | `WeaveTheme`, `Weave.*` tokens, `Weave.motion`, `WeaveForEach`, `animateWeaveItem` |
+| `weave-foundation` | `WeaveTheme`, `Weave.*` tokens, `Weave.motion` (the closed motion vocabulary), `WeaveForEach`, opt-in `animateWeaveItem` |
 | `weave-components` | Tier 1 Core (~25 everyday components); carries Weave's lint rules, which then run on the app automatically |
 | `weave-components-extended` | Tier 2, opt-in: pickers, calendar, stepper, slider, accordion, composer, drawer, gestures, onboarding |
 | `weave-components-data` | Tier 3, opt-in: charts, heatmap, Markdown, code blocks, inline code, links |
@@ -18,8 +18,7 @@ GitHub Packages, `https://maven.pkg.github.com/muthhukumar/weave-android`, group
 | `weave-testing` | `weaveSnapshot`, `weaveVariants` for an app's own screenshot tests |
 | plugin `com.muthukumar.weave.app` | `weaveAppCheck`: fails the build if a Weave lint rule is switched off, ignored or baselined anywhere |
 
-Releases are tagged `v<version>` in this repo. CI publishes them only when every motion with code is
-approved (`weaveMotionGate`).
+Releases are tagged `v<version>` in this repo; CI publishes them after `weaveCheck` passes.
 
 ## settings.gradle.kts
 
@@ -72,7 +71,7 @@ Change `weaveVersion` in `settings.gradle.kts`. That one line moves Weave and th
 
 ## Releasing Weave (maintainers)
 
-1. The user approves every motion on the catalog's Motion screen (`./gradlew approveMotion --name=…`).
+1. Review motion on the catalog's Motion screen in every theme, on a release build (`installRelease`).
 2. Set `weave.version` in `gradle.properties` and `weave` in `gradle/libs.versions.toml` to the release
    (`weaveCatalogVersionCheck` fails if they differ), then `./gradlew weaveCheck`.
 3. Tag `v<version>` and push the tag. CI runs `weaveCheck`, publishes the libraries and `weave-catalog`,

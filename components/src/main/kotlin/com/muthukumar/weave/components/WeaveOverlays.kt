@@ -63,7 +63,6 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveAnimated
 import com.muthukumar.weave.WeaveAxis
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
@@ -168,7 +167,7 @@ public fun WeaveSheet(
                                     haptics.gestureEnd()
                                     onDismiss()
                                 } else {
-                                    drag.animateTo(0f, motion.drag())
+                                    drag.animateTo(0f, motion.snappy())
                                 }
                             },
                         )
@@ -222,7 +221,7 @@ private fun WeaveSheetPreview() {
  */
 @WeaveComponent(WeaveCategory.Overlays, since = "0.1.0")
 @Composable
-public fun <T : Any> WeaveSheetPages(stack: List<T>, modifier: Modifier = Modifier, @WeaveAnimated page: @Composable (T) -> Unit) {
+public fun <T : Any> WeaveSheetPages(stack: List<T>, modifier: Modifier = Modifier, page: @Composable (T) -> Unit) {
     val motion = Weave.motion
     AnimatedContent(
         stack,
@@ -327,9 +326,6 @@ private class MenuPosition : PopupPositionProvider {
     }
 }
 
-/** The menu's scale at the start of its enter and the end of its exit (the menuOriginScale preview). */
-private const val MENU_START_SCALE = 0.8f
-
 /**
  * A popover menu anchored to the element it sits next to: put it in the same `Box` as its trigger. It
  * grows out of the corner next to its trigger and shrinks back into it when it closes. Fill it with [WeaveMenuItem]s and [WeaveDivider]s.
@@ -351,11 +347,11 @@ public fun WeaveMenu(expanded: Boolean, onDismiss: () -> Unit, modifier: Modifie
     if (state.currentState || state.targetState) {
         Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
             // Grows out of the corner touching its trigger and shrinks back into it: never clipped while it moves.
-            val origin = position.origin
+            val (enter, exit) = motion.popover(position.origin)
             AnimatedVisibility(
                 state,
-                enter = scaleIn(motion.enter(), MENU_START_SCALE, origin) + fadeIn(motion.enter()),
-                exit = scaleOut(motion.enter(), MENU_START_SCALE, origin) + fadeOut(motion.enter()),
+                enter = enter,
+                exit = exit,
                 label = "weave-menu",
             ) {
                 Column(

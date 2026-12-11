@@ -45,14 +45,14 @@ class CatalogSmokeTest {
     }
 
     @Test
-    fun motionScreenListsTheWholeRegistry() {
+    fun motionScreenListsTheClosedVocabulary() {
         val settings = CatalogSettings().apply { reduceMotion = true }
         compose.setContent { WeaveTheme(settings.theme, reduceMotion = true) { MotionScreen(settings, onSettings = {}) } }
-        compose.onNodeWithText("enter").assertExists()
-        val registry = java.io.File("../tokens/motion.json").readText()
-        val names = parseMotionRegistry(registry).map { it.name }
-        assertTrue(names.size > 10)
+        compose.onNodeWithText("snappy").assertExists()
+        val names = motionVocabulary.map { it.name }
         assertEquals(names, names.distinct())
+        // SPEC › Motion: 2 spatial + 2 effects + 4 loops + 7 transitions, and the opt-in list placement.
+        assertEquals(16, names.size)
     }
 
     @Test

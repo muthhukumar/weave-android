@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveAnimated
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
@@ -37,10 +36,10 @@ import com.muthukumar.weave.WeavePreview
 @WeaveComponent(WeaveCategory.Display, since = "0.1.0")
 @Composable
 public fun WeaveImage(
-    @WeaveAnimated painter: Painter,
+    painter: Painter,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    @WeaveAnimated loaded: Boolean = true,
+    loaded: Boolean = true,
     contentScale: ContentScale = ContentScale.Crop,
     shape: Shape = Weave.shapes.container,
 ) {

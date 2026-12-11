@@ -126,8 +126,11 @@ easings, or millisecond literals outside `foundation`.
 - **Scrolling** is always native, plain smooth scrolling—no fancy scroll-triggered item animations.
 - **Micro-states** (presses, toggles, selection, borders) are owned internally by Weave components.
 - **No exit curves:** leaving/reverting uses `enter` or `gentle` settling.
-- **Reduce Motion:** handled centrally in `WeaveTheme`—spatial springs snap, loops hold still, and
-  enter/exit becomes a calm `instant` fade (≥ 60ms).
+- **Reduce Motion:** handled centrally in `WeaveTheme`—spatial springs snap (zero travel), effects
+  springs and every enter/exit/swap become a calm `instant` fade (≥ 60ms, never a 0 ms cut), and loops
+  hold still at their start value.
+- **Lists:** `Modifier.animateWeaveItem` is opt-in, only for lists whose items are inserted, removed or
+  reordered on screen; it is never required, and nothing animates during normal scrolling.
 
 ### Closed Vocabulary (in `foundation`, values tuned per theme)
 
@@ -135,16 +138,24 @@ easings, or millisecond literals outside `foundation`.
 |---|---|---|
 | Spatial Spring | `snappy` | Small controls: switches, checkboxes, press scale, segmented pill |
 | Spatial Spring | `gentle` | Larger layout changes: sheets, accordions, screen settle, list reorder |
-| Effects Spring | `enter` | Zero-overshoot opacity/reveal for arriving & departing overlays |
-| Effects Spring | `color` | Zero-overshoot color, border, and theme cross-fades |
-| Loop | `pulse` | Calm attention loop (thinking dots, skeleton shimmer) |
+| Effects Spring | `enter` | Zero-overshoot opacity/reveal for arriving & departing overlays (damping 1.0; theme tunes stiffness only) |
+| Effects Spring | `color` | Zero-overshoot color, border, and theme cross-fades (damping 1.0; theme tunes stiffness only) |
+| Loop | `pulse` | Calm attention loop (thinking dots, a live dot) |
 | Loop | `spin` | Steady rotation (spinners) |
+| Loop | `shimmer` | Highlight sweeping across skeleton placeholders (`WeaveSkeleton`) |
+| Loop | `ambientLoop` | Slow loop for an app's custom Canvas drawing (Tide's wave, Northstar's star) |
 | Transition | `inPlace(forward)` | Screen push/pop: calm in-place fade + subtle scale settle (0.97 / 1.03) |
 | Transition | `sheet` | Sheet & dialog enter/exit + scrim |
 | Transition | `popover` | Anchored menu & tooltip scale from trigger origin |
 | Transition | `fadeThrough` | Loading $\rightarrow$ content and tab content swaps |
-| Transition | `expandCollapse` | Accordions and revealed form sections |
+| Transition | `expandCollapse` | Accordions and revealed form sections; returns a matching enter/exit pair |
 | Transition | `numberRoll` | Per-digit vertical roll for steppers and counters |
+| Transition | `sharedAxis(axis, forward)` | Paging between siblings **inside one container** (sheet pages, calendar months, steps). Never full-screen navigation (that is `inPlace`) |
+| Transition | `listItemPlacement` | Opt-in insert/remove/move for changing lists, via `Modifier.animateWeaveItem` |
+
+Not in the vocabulary (removed in v2): `bouncy`, `drag` (gestures settle on `snappy`; a dragged thing
+follows the finger directly), separate `expand`/`collapse`, the `exit` easing, and `@WeaveAnimated`.
+`Modifier.pressFeedback` stays until Layer 0 `WeaveInteractive` replaces it (Phase C).
 
 *(No `tokens/motion.json` ceremony or publish gate; the closed Kotlin API + Explicit API mode +
 ABI check prevent unauthorized motion additions.)*
@@ -153,13 +164,13 @@ ABI check prevent unauthorized motion additions.)*
 
 ### Tier 1 — `:components` (Core, ~25 components — 100% Harmony Gate)
 - **Base:** `WeaveText`, `WeaveIcon`, `WeaveDivider`, `WeaveImage`, `WeaveVisible`
-- **Actions:** `WeaveButton`, `WeaveIconButton`, `WeaveFab`
+- **Actions:** `WeaveButton`, `WeaveIconButton`, `WeaveIconButtonPair`, `WeaveFab`
 - **Inputs:** `WeaveTextField`, `WeaveSearchField`, `WeaveSwitch`, `WeaveCheckbox`, `WeaveRadioList`,
-  `WeaveChip`, `WeaveSegmented`
+  `WeaveChip`, `WeaveChipRow`, `WeaveSegmented`
 - **Lists & Layout:** `WeaveListRow`, `WeaveGroup`, `WeaveSectionHeader`, `WeaveFootnote`, `WeaveCard`
 - **Display & Feedback:** `WeaveBadge`, `WeaveAvatar`, `WeaveProgressBar`, `WeaveSpinner`,
-  `WeaveSkeleton`, `WeaveEmptyState`, `WeaveSnackbar`, `WeaveBanner`
-- **Overlays & Nav:** `WeaveSheet`, `WeaveDialog`, `WeaveMenu`, `WeaveTopBar`, `WeaveNavBar`,
+  `WeaveSkeleton`, `WeaveEmptyState`, `WeaveSnackbar`, `WeaveSnackbarHost`, `WeaveBanner`
+- **Overlays & Nav:** `WeaveSheet`, `WeaveSheetPages`, `WeaveDialog`, `WeaveMenu`, `WeaveTopBar`, `WeaveNavBar`,
   `WeaveTabs`, `WeaveScaffold`, `WeaveScreens`
 
 ### Tier 2 — `:components-extended` (Opt-in, fixed/rebuilt after Core is rock-solid)
@@ -168,7 +179,7 @@ ABI check prevent unauthorized motion additions.)*
 `WeaveProgressRing`, `WeaveThinking`, `WeaveTooltip`, `WeaveDrawer`, `WeaveCanvas`, `WeaveAccordion`,
 `WeaveDisclosureRow`, `WeaveStatRow`, `WeaveMetaChip`, `WeaveThumbnailCard`, `WeaveCarousel`,
 `WeavePageDots`, `WeaveIconTile`, `WeaveOnboardingPage`, `WeaveSwipeActions`, `WeaveReorderableList`,
-`WeavePullToRefresh`.
+`WeavePullToRefresh`, `WeaveThemeReveal`.
 
 ### Tier 3 — `:components-data` (Opt-in, fixed/rebuilt after Tier 2)
 `WeaveInlineCode`, `WeaveLink`, `WeaveMarkdown`, `WeaveCodeBlock`, `WeaveLineChart`,

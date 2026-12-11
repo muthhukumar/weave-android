@@ -14,9 +14,6 @@ public final class com/muthukumar/weave/Weave {
 	public final fun getType (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/WeaveType;
 }
 
-public abstract interface annotation class com/muthukumar/weave/WeaveAnimated : java/lang/annotation/Annotation {
-}
-
 public final class com/muthukumar/weave/WeaveAxis : java/lang/Enum {
 	public static final field X Lcom/muthukumar/weave/WeaveAxis;
 	public static final field Y Lcom/muthukumar/weave/WeaveAxis;
@@ -284,12 +281,9 @@ public final class com/muthukumar/weave/WeaveMode {
 public final class com/muthukumar/weave/WeaveMotion {
 	public static final field $stable I
 	public final fun ambientLoop ()Landroidx/compose/animation/core/InfiniteRepeatableSpec;
-	public final fun bouncy ()Landroidx/compose/animation/core/FiniteAnimationSpec;
-	public final fun collapse ()Landroidx/compose/animation/ExitTransition;
 	public final fun color ()Landroidx/compose/animation/core/FiniteAnimationSpec;
-	public final fun drag ()Landroidx/compose/animation/core/FiniteAnimationSpec;
 	public final fun enter ()Landroidx/compose/animation/core/FiniteAnimationSpec;
-	public final fun expand ()Landroidx/compose/animation/EnterTransition;
+	public final fun expandCollapse ()Lcom/muthukumar/weave/WeaveVisibilityMotion;
 	public final fun fadeThrough ()Landroidx/compose/animation/ContentTransform;
 	public final fun gentle ()Landroidx/compose/animation/core/FiniteAnimationSpec;
 	public final fun getReduced ()Z
@@ -297,6 +291,7 @@ public final class com/muthukumar/weave/WeaveMotion {
 	public final fun listItemPlacement ()Lcom/muthukumar/weave/WeaveListItemMotion;
 	public final fun numberRoll (ZI)Landroidx/compose/animation/ContentTransform;
 	public static synthetic fun numberRoll$default (Lcom/muthukumar/weave/WeaveMotion;ZIILjava/lang/Object;)Landroidx/compose/animation/ContentTransform;
+	public final fun popover-__ExYCQ (J)Lcom/muthukumar/weave/WeaveVisibilityMotion;
 	public final fun pulse ()Landroidx/compose/animation/core/InfiniteRepeatableSpec;
 	public final fun sharedAxis (Lcom/muthukumar/weave/WeaveAxis;Z)Landroidx/compose/animation/ContentTransform;
 	public static synthetic fun sharedAxis$default (Lcom/muthukumar/weave/WeaveMotion;Lcom/muthukumar/weave/WeaveAxis;ZILjava/lang/Object;)Landroidx/compose/animation/ContentTransform;
@@ -304,10 +299,6 @@ public final class com/muthukumar/weave/WeaveMotion {
 	public final fun shimmer ()Landroidx/compose/animation/core/InfiniteRepeatableSpec;
 	public final fun snappy ()Landroidx/compose/animation/core/FiniteAnimationSpec;
 	public final fun spin ()Landroidx/compose/animation/core/InfiniteRepeatableSpec;
-}
-
-public abstract interface annotation class com/muthukumar/weave/WeaveMotionApi : java/lang/annotation/Annotation {
-	public abstract fun name ()Ljava/lang/String;
 }
 
 public final class com/muthukumar/weave/WeaveMotionModifiersKt {
@@ -318,29 +309,27 @@ public final class com/muthukumar/weave/WeaveMotionModifiersKt {
 
 public final class com/muthukumar/weave/WeaveMotionTokens {
 	public static final field $stable I
-	public fun <init> (IIIIILandroidx/compose/animation/core/Easing;Landroidx/compose/animation/core/Easing;Landroidx/compose/animation/core/Easing;Lcom/muthukumar/weave/WeaveSpringTokens;Lcom/muthukumar/weave/WeaveSpringTokens;Lcom/muthukumar/weave/WeaveSpringTokens;Lcom/muthukumar/weave/WeaveSpringTokens;F)V
+	public fun <init> (IIIIILandroidx/compose/animation/core/Easing;Landroidx/compose/animation/core/Easing;Lcom/muthukumar/weave/WeaveSpringTokens;Lcom/muthukumar/weave/WeaveSpringTokens;Lcom/muthukumar/weave/WeaveSpringTokens;Lcom/muthukumar/weave/WeaveSpringTokens;F)V
 	public final fun component1 ()I
 	public final fun component10 ()Lcom/muthukumar/weave/WeaveSpringTokens;
 	public final fun component11 ()Lcom/muthukumar/weave/WeaveSpringTokens;
-	public final fun component12 ()Lcom/muthukumar/weave/WeaveSpringTokens;
-	public final fun component13 ()F
+	public final fun component12 ()F
 	public final fun component2 ()I
 	public final fun component3 ()I
 	public final fun component4 ()I
 	public final fun component5 ()I
 	public final fun component6 ()Landroidx/compose/animation/core/Easing;
 	public final fun component7 ()Landroidx/compose/animation/core/Easing;
-	public final fun component8 ()Landroidx/compose/animation/core/Easing;
+	public final fun component8 ()Lcom/muthukumar/weave/WeaveSpringTokens;
 	public final fun component9 ()Lcom/muthukumar/weave/WeaveSpringTokens;
-	public final fun copy (IIIIILandroidx/compose/animation/core/Easing;Landroidx/compose/animation/core/Easing;Landroidx/compose/animation/core/Easing;Lcom/muthukumar/weave/WeaveSpringTokens;Lcom/muthukumar/weave/WeaveSpringTokens;Lcom/muthukumar/weave/WeaveSpringTokens;Lcom/muthukumar/weave/WeaveSpringTokens;F)Lcom/muthukumar/weave/WeaveMotionTokens;
-	public static synthetic fun copy$default (Lcom/muthukumar/weave/WeaveMotionTokens;IIIIILandroidx/compose/animation/core/Easing;Landroidx/compose/animation/core/Easing;Landroidx/compose/animation/core/Easing;Lcom/muthukumar/weave/WeaveSpringTokens;Lcom/muthukumar/weave/WeaveSpringTokens;Lcom/muthukumar/weave/WeaveSpringTokens;Lcom/muthukumar/weave/WeaveSpringTokens;FILjava/lang/Object;)Lcom/muthukumar/weave/WeaveMotionTokens;
+	public final fun copy (IIIIILandroidx/compose/animation/core/Easing;Landroidx/compose/animation/core/Easing;Lcom/muthukumar/weave/WeaveSpringTokens;Lcom/muthukumar/weave/WeaveSpringTokens;Lcom/muthukumar/weave/WeaveSpringTokens;Lcom/muthukumar/weave/WeaveSpringTokens;F)Lcom/muthukumar/weave/WeaveMotionTokens;
+	public static synthetic fun copy$default (Lcom/muthukumar/weave/WeaveMotionTokens;IIIIILandroidx/compose/animation/core/Easing;Landroidx/compose/animation/core/Easing;Lcom/muthukumar/weave/WeaveSpringTokens;Lcom/muthukumar/weave/WeaveSpringTokens;Lcom/muthukumar/weave/WeaveSpringTokens;Lcom/muthukumar/weave/WeaveSpringTokens;FILjava/lang/Object;)Lcom/muthukumar/weave/WeaveMotionTokens;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBaseMs ()I
-	public final fun getBouncy ()Lcom/muthukumar/weave/WeaveSpringTokens;
+	public final fun getColor ()Lcom/muthukumar/weave/WeaveSpringTokens;
 	public final fun getDeliberateMs ()I
-	public final fun getDrag ()Lcom/muthukumar/weave/WeaveSpringTokens;
+	public final fun getEnter ()Lcom/muthukumar/weave/WeaveSpringTokens;
 	public final fun getEnterEasing ()Landroidx/compose/animation/core/Easing;
-	public final fun getExitEasing ()Landroidx/compose/animation/core/Easing;
 	public final fun getFastMs ()I
 	public final fun getGentle ()Lcom/muthukumar/weave/WeaveSpringTokens;
 	public final fun getInstantMs ()I
@@ -562,6 +551,20 @@ public final class com/muthukumar/weave/WeaveType {
 	public final fun getProse ()Landroidx/compose/ui/text/TextStyle;
 	public final fun getTitle ()Landroidx/compose/ui/text/TextStyle;
 	public final fun getTitleSmall ()Landroidx/compose/ui/text/TextStyle;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/muthukumar/weave/WeaveVisibilityMotion {
+	public static final field $stable I
+	public fun <init> (Landroidx/compose/animation/EnterTransition;Landroidx/compose/animation/ExitTransition;)V
+	public final fun component1 ()Landroidx/compose/animation/EnterTransition;
+	public final fun component2 ()Landroidx/compose/animation/ExitTransition;
+	public final fun copy (Landroidx/compose/animation/EnterTransition;Landroidx/compose/animation/ExitTransition;)Lcom/muthukumar/weave/WeaveVisibilityMotion;
+	public static synthetic fun copy$default (Lcom/muthukumar/weave/WeaveVisibilityMotion;Landroidx/compose/animation/EnterTransition;Landroidx/compose/animation/ExitTransition;ILjava/lang/Object;)Lcom/muthukumar/weave/WeaveVisibilityMotion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnter ()Landroidx/compose/animation/EnterTransition;
+	public final fun getExit ()Landroidx/compose/animation/ExitTransition;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

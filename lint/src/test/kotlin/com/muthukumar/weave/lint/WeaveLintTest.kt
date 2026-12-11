@@ -162,7 +162,7 @@ class WeaveLintTest {
             fun LazyItemScope.row() = Modifier.animateItem()
         """))
             .expectErrorCount(8)
-            .expectContains("enter = Weave.motion.expand(), exit = Weave.motion.collapse()")
+            .expectContains("enter = Weave.motion.expandCollapse().enter, exit = Weave.motion.expandCollapse().exit")
             .expectContains("transitionSpec = { Weave.motion.fadeThrough() }")
             .expectContains("animateWeaveItem")
     }
@@ -170,7 +170,7 @@ class WeaveLintTest {
     @Test fun `animation APIs with Weave specs are clean`() {
         check(app("""
             fun s(t: Transition<Boolean>) {
-                AnimatedVisibility(true, enter = Weave.motion.expand(), exit = Weave.motion.collapse()) {}
+                AnimatedVisibility(true, enter = Weave.motion.expandCollapse().enter, exit = Weave.motion.expandCollapse().exit) {}
                 AnimatedContent(1, transitionSpec = { Weave.motion.fadeThrough() }) {}
                 Crossfade(1, animationSpec = Weave.motion.snappy()) {}
                 animateFloatAsState(1f, Weave.motion.snappy())
