@@ -51,6 +51,8 @@ Migrate Northstar → Tide → Parcel onto it, upgrading each app to the latest 
   accent) and `prose` type role (default body). Survey of 29 Compose apps + screenshots → SPEC
   "Component inventory"; PLAN Phase 3 split into 5 waves; catalog Patterns/Navigation section in Phase 4.
 
+- [x] 2026-12-11: Parcel dropped for now (theme module, tokens, snapshots, catalog/test deps removed; recover from git history at 751fad5).
+
 ## In progress
 Nothing half-done. Phase 2 is complete; working tree clean after the last commit.
 
@@ -67,7 +69,7 @@ Nothing half-done. Phase 2 is complete; working tree clean after the last commit
    the first component test exists.
 4. Phase 4: catalog (browser on `catalogEntries`, Motion screen), recipes, `weave` skill, publish 0.1.0
    (also publish build-logic's `com.muthukumar.weave.app` plugin so apps can apply it).
-5. Phases 5–7: migrate Northstar, Tide, Parcel → 1.0.
+5. Phases 5–7: migrate Northstar, Tide → 1.0 (Parcel dropped for now).
 
 ## Decisions
 - Name Weave (Shadow Slave), prefix `Weave`, package `com.muthukumar.weave`.

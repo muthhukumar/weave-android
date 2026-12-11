@@ -7,7 +7,7 @@ A Weave theme is one JSON file, `tokens/<app>.tokens.json`, plus (optionally) fo
 
 1. Copy `tokens/template.tokens.json` to `tokens/<app>.tokens.json` and set `"name": "<app>"`
    (lower-case, matches the file name) and `"displayName"`. (Phase 2 adds `./gradlew newTheme --name=<app>`.)
-2. Add `include(":themes:<app>")` to `settings.gradle.kts` and copy `themes/parcel/build.gradle.kts`,
+2. Add `include(":themes:<app>")` to `settings.gradle.kts` and copy `themes/quill/build.gradle.kts`,
    changing the namespace.
 3. Edit the values. Run `./gradlew weaveCheck`. Every problem is listed with a `Fix:` line — do what it says.
 

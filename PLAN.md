@@ -25,7 +25,7 @@ and a PROGRESS.md update.
       numberRoll); per-theme values in token JSON; central reduce motion.
       ambientLoop and pulse are `proposed` in the registry: previewed in Phase 4, coded only once approved
 - [x] motion registry `tokens/motion.json` (name, kind, purpose, status: named-in-spec / proposed / approved, approvedOn)
-- [x] themes: northstar (from northstar.tokens.json, incl. geist palette), tide (Pool/Foam), parcel (Slate/Paper)
+- [x] themes: northstar (from northstar.tokens.json, incl. geist palette), tide (Pool/Foam); parcel (Slate/Paper) removed 2026-12-11, in git history
 - [x] unit tests: contrast, derivations, each theme generates and validates
 - [x] theme quill (2026-12-11): from the reference screenshots (warm near-black, tonal depth, white CTAs,
       blue interactive state, terracotta focus/brand, Source Serif 4 + Inter + JetBrains Mono, OFL);
@@ -59,7 +59,7 @@ and a PROGRESS.md update.
 - [ ] Phase 3 components obey it for their optional parts and state changes; `WeaveImage` cross-fades when it loads
 
 ## Phase 3 — Components (inventory and sources in SPEC "Component inventory")
-Each: `newComponent`, style with token-derived defaults, preview, screenshot test in all four themes,
+Each: `newComponent`, style with token-derived defaults, preview, screenshot test in all three themes,
 catalog entry, KDoc; obeys the motion rule. Behaviour column of the SPEC table is the acceptance test.
 
 Wave 1 — basics
@@ -98,7 +98,7 @@ Wave 5 — content and data
 - [ ] catalog app: component browser, theme/mode/font-scale switcher
 - [ ] catalog Motion screen: plays every motion in every theme, reduce motion on/off; user approves
       each motion here → `approved: true` in tokens/motion.json
-- [ ] Patterns / Navigation section: small demo screens, each runnable in all four themes:
+- [ ] Patterns / Navigation section: small demo screens, each runnable in all three themes:
       app shell (bottom nav sliding pill, side drawer, nav hiding with the keyboard); screen transitions
       (push/pop, circular light/dark wipe); scroll behaviours (large title collapsing into the top bar,
       pinned search, filter chips scrolling under it); overlays (sheet drilling into a sub-page, popovers
@@ -112,4 +112,4 @@ Wave 5 — content and data
 - [ ] upgrade toolchain; add Weave; map theme; replace components; delete duplicates; emulator check
 
 ## Phase 6 — Migrate Tide
-## Phase 7 — Migrate Parcel → release 1.0
+## Phase 7 — Release 1.0 (Parcel migration dropped for now, 2026-12-11)

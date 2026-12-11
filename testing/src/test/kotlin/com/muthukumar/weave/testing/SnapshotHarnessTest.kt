@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
-import com.muthukumar.weave.theme.parcel.ParcelTheme
 import com.muthukumar.weave.theme.quill.QuillTheme
 import com.muthukumar.weave.theme.tide.TideTheme
 import org.junit.Assert.assertEquals
@@ -26,7 +25,7 @@ import org.robolectric.RobolectricTestRunner
 class SnapshotHarnessTest {
     @get:Rule val compose = createComposeRule()
 
-    private val themes = listOf(NorthstarTheme.definition, TideTheme.definition, ParcelTheme.definition, QuillTheme.definition)
+    private val themes = listOf(NorthstarTheme.definition, TideTheme.definition, QuillTheme.definition)
 
     @Test
     fun matrixCoversEveryModeOfEveryThemeAtEachFontScale() {

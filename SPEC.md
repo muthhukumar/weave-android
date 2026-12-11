@@ -8,9 +8,9 @@ Status: approved 2026-12-10. Changes to this file need the user's approval.
 
 ## Goals
 
-1. **One component set, many looks.** Northstar, Tide, Parcel (then Atlas, Canvas and every new app)
-   render the same components; only the theme differs. Quill (from the reference screenshots) is the
-   fourth theme.
+1. **One component set, many looks.** Northstar, Tide (then Atlas, Canvas and every new app)
+   render the same components; only the theme differs. Quill (from the reference screenshots) is
+   a third theme.
 2. **A foundation for future apps.** A new app is: pick or add a theme, depend on Weave, build screens
    from Weave components and recipes.
 3. **Safe for any model.** Smaller models will build apps and add components. Every rule that matters
@@ -283,7 +283,7 @@ mentions a Weave ID.
 
 ## Migration
 
-Order: **Northstar → Tide → Parcel**. Atlas and Canvas (graqanvas) on need.
+Order: **Northstar → Tide**. Parcel is dropped for now (2026-12-11; its theme is in git history before this change); Atlas and Canvas (graqanvas) on need.
 Each migration: upgrade the app toolchain, add Weave, map its theme, replace its design module
 component by component, delete the duplicates, keep its domain components local, verify on the
 emulator with before/after screenshots.
@@ -291,9 +291,9 @@ emulator with before/after screenshots.
 ## Acceptance
 
 - `./gradlew weaveCheck` passes on CI.
-- Catalog app shows every component in Northstar, Tide and Parcel themes, light and dark, and its
+- Catalog app shows every component in the Northstar, Tide and Quill themes, light and dark, and its
   Motion screen plays every motion in every theme (with reduce motion on and off).
 - Every motion with code in `tokens/motion.json` has status `approved` (set by the user).
-- Northstar, Tide and Parcel build against a published Weave version with no local design-module
+- Northstar and Tide build against a published Weave version with no local design-module
   duplicates of Weave components, and look the same as before (or better, by intent).
 - A fresh model, given only `AGENTS.md`, can add a component with `newComponent` and pass `weaveCheck`.
