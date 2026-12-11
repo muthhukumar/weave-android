@@ -1,0 +1,154 @@
+# Layer 0 API Blueprint
+
+Status: **approved by the Architect (2026-12-11) and built in Phase C part 1**. Components move onto it in part 2;
+the `@WeaveInternalApi` debt is deleted and the Layer 0 Konsist rule is enabled then.
+
+Everything below is public in `:foundation`, package `com.muthukumar.weave` (the same package as `Weave`), except
+where marked `:components`. Components consume it; `:components*` never calls raw `clickable`/`border`/
+`background` (§4).
+
+## 1. Content colour and style — `WeaveContent.kt`
+
+```kotlin
+public val LocalWeaveContentColor: ProvidableCompositionLocal<Color>  // WeaveTheme provides colors.text
+public val LocalWeaveTextStyle: ProvidableCompositionLocal<TextStyle> // WeaveTheme provides type.body
+// Weave.contentColor, Weave.textStyle
+```
+
+Weave's own; Material's `LocalContentColor` is not used. `WeaveText`/`WeaveIcon` default to them in part 2. The
+local carries the *target* colour; the leaves (`WeaveText`, `WeaveIcon`) animate to it, so ink is never animated
+twice.
+
+## 2. `WeaveSurface` — `WeaveSurface.kt`
+
+```kotlin
+public enum class WeaveLift { None, Raised, Overlay }
+
+@Composable public fun WeaveSurface(
+    modifier: Modifier = Modifier, shape: Shape = RectangleShape, ground: Color = Color.Transparent,
+    contentColor: Color = Weave.contentColor, lift: WeaveLift = WeaveLift.None,
+    border: Color = Color.Unspecified, borderWidth: Dp = Dp.Hairline, textStyle: TextStyle? = null,
+    clip: Boolean = true, contentAlignment: Alignment = Alignment.TopStart,
+    interaction: WeaveInteraction? = null, content: @Composable BoxScope.() -> Unit,
+)
+@Composable public fun WeaveSurface(
+    action: WeaveAction, indication: WeaveIndication, modifier: Modifier = Modifier, enabled: Boolean = true,
+    /* shape … contentAlignment as above */ content: @Composable BoxScope.() -> Unit,
+)
+```
+
+| lift | Borders | Tonal | Shadows |
+|---|---|---|---|
+| None | — | — | — |
+| Raised (cards) | hairline `border` | — | shadow `space1` |
+| Overlay (menus, dialogs, sheets) | hairline `border` | hairline `border` | hairline `border` + shadow `space2` |
+
+- **Structure.** A `Box` holding two siblings: a ground layer (`graphicsLayer` + `drawWithCache`: shadow, ground,
+  ripple, border) and the content box. Press scale is applied to the ground layer's `graphicsLayer` only.
+- **Shadow + PressScale (refinement 2).** The shadow is the ground layer's own `shadowElevation` with the
+  surface's shape, so it scales with the shrinking ground and never detaches; `Modifier.shadow` is not used.
+  `PressScale` is for padded controls (buttons, icon buttons, FABs); cards and thumbnails use `TonalRipple`.
+- **One border.** An explicit `border` replaces the lift's resting border (never a second line), inset by half
+  its width. Colour animates on `motion.color()`, width on `snappy`.
+- **Colours are targets.** Ground and border animate with `animateWeaveColor` (§3).
+
+## 3. `WeaveInteractive` — `WeaveInteractive.kt`, `WeaveColorMotion.kt`, `WeaveSelection.kt`
+
+```kotlin
+public enum class WeaveIndication { PressScale, TonalRipple, NoRipple }
+public sealed interface WeaveAction {
+    class Click(onClick, role = Role.Button, label = null, onLongClick = null)
+    class Toggle(value, onValueChange, role)
+    class Select(selected, onClick, role)
+}
+public class WeaveInteraction(source: InteractionSource, indication: WeaveIndication)
+public fun Modifier.weaveInteractive(action: WeaveAction, source: MutableInteractionSource, enabled: Boolean = true): Modifier
+@Composable public fun animateWeaveColor(target: Color): State<Color>
+```
+
+- `PressScale`: ground layer scales to the theme's `pressScale` (snappy) and ripples. `TonalRipple`: ripple only.
+  `NoRipple`: **no ripple and no scale** (decision 2). Ripple: content colour at 14 %, spread on `enter`, clipped
+  to the shape. Reduce motion: no scale, no spread (the ripple only fades).
+- `weaveInteractive` is the only place `clickable`/`combinedClickable`/`toggleable`/`selectable` are called,
+  always with `indication = null`.
+- `animateWeaveColor`: to/from transparent changes alpha only (never through black).
+
+### Single-owner selection (refinement 1)
+
+```kotlin
+public class WeaveSelection<K> { val selected: K?; fun fraction(key: K): Float; fun color(key: K, on: Color, off: Color): Color }
+@Composable public fun <K> rememberWeaveSelection(selected: K?): WeaveSelection<K>
+```
+
+One progress `p` on `motion.color()`. Outgoing share = `1 − p/0.4` over `[0, 0.4]`; incoming share =
+`(p − 0.35)/0.65` over `[0.35, 1]`; in the overlap both are < 0.13. A new switch mid-move restarts `p` where
+the more visible leaving item keeps its share and a re-selected item keeps its own (never a jump up); the
+dimmer one (< 0.13) clears. A → B → C ends with only C.
+
+## 4. Groups — `WeaveGroup.kt`
+
+```kotlin
+public enum class WeaveGroupPosition { Single, Top, Middle, Bottom }
+public enum class WeaveGroupSeparator { Gap, Divider }
+public val LocalGroupPosition: ProvidableCompositionLocal<WeaveGroupPosition?>
+public interface WeaveGroupScope { fun item(key: Any? = null, content: @Composable () -> Unit) }
+@Composable public fun WeaveGroupLayout(
+    modifier: Modifier = Modifier, separator: WeaveGroupSeparator = WeaveGroupSeparator.Gap,
+    dividerInset: Dp = Dp(0f), content: WeaveGroupScope.() -> Unit,
+)
+@Composable public fun weaveItemShape(standalone: Shape = Weave.shapes.control): Shape
+```
+
+- The group clips its outer corners once, paints each item's `surface` ground and draws the separators; items
+  draw transparent and square. Positions follow the declared items, conditional ones included.
+- **Dividers are full width by default (refinement 3);** `dividerInset` lines them up with text when every row
+  has a leading icon.
+- `WeaveGroup` (Core) moves to the `item { }` DSL in part 2 (decision 3).
+
+## 5. Other shared pieces
+
+- `:foundation` `WeaveEqualWidthRow(modifier, content)`: equal-share cells (segmented, tabs, week rows, charts).
+- `:components` `WeaveRollingNumber(text, modifier, style = type.numeral, color = colors.text)`: Tier 1
+  component (decision 5).
+- `:components` `WeaveTone.colors(): WeaveToneColors(ground, content)`.
+
+## 6. `WeaveScreens` (stays in `:components`, decision 4)
+
+```kotlin
+public class WeaveScreensState<T : Any> { val stack: List<T>; val current: T; fun push(screen: T); fun pop(): Boolean }
+@Composable public fun <T : Any> rememberWeaveScreensState(root: T, saver: Saver<T, out Any>? = null): WeaveScreensState<T>
+@Composable public fun <T : Any> WeaveScreens(state, modifier = Modifier, keepState = { true }, screen)  // back pops
+```
+
+**Saving (refinement 4).** The stack is saved only if every route (after `saver`, when given) passes the
+registry's `canBeSaved`; otherwise nothing is saved, the stack resets to the root on recreation and a warning is
+logged once. It never crashes. Verified by `WeaveScreensStateTest` with real activity recreation: plain
+`sealed interface` routes reset to the root; `Serializable` routes and plain routes with a saver come back.
+Limitation: Robolectric's `recreate()` does not parcel the Bundle, so a real-device rotation is still part of
+part 3.
+
+## 7. Cleanup (part 2)
+
+| Symbol | Replaced by | Tier 2/3 callers |
+|---|---|---|
+| `@WeaveInternalApi` + 3 `optIn` flags | — | — |
+| `weavePress`, `weaveGround`, `weaveTap`, `weaveToggle`, `weaveSelect` | `WeaveSurface` (+ `WeaveInteraction`) | ext: Content, ActionsExt, InputsExt, ListsExt, Calendar; data: Markdown |
+| `snappyColor`, `selectionColor` | surface-owned animation, `animateWeaveColor`, `WeaveSelection` | ext: Calendar, Content, DisplayExt, InputsExt, OverlaysExt |
+| `LocalRowShape`, `rowShape()`, `LocalRowGround` | `LocalGroupPosition`, `weaveItemShape()` | ext: Gestures |
+| `cardGround` | `WeaveSurface(lift = Raised)` | ext: ListsExt |
+| `toneColors` (now an alias) | `WeaveTone.colors()` | ext: Gestures |
+| `RollingNumber` (now an alias) | `WeaveRollingNumber` | ext: FeedbackExt, InputsExt, ListsExt |
+| `EqualWidthRow` | `WeaveEqualWidthRow` | ext: Calendar, InputsExt; data: Charts |
+| `OptionalSlot` | `WeaveVisible` | ext: Patterns |
+| `Modifier.pressFeedback` | `WeaveIndication.PressScale` | none |
+| `ComponentRules.publicComposables` `WeaveInternalApi` exemption | — | — |
+
+## 8. Konsist rule (built in part 1, enabled in part 2)
+
+`ComponentRules.layerZeroViolations(scope)` over `ComponentRules.MODULES` `src/main`: flags imports (aliases
+included) and fully qualified calls of `foundation.clickable`, `combinedClickable`, `selection.toggleable`,
+`selection.triStateToggleable`, `selection.selectable`, `foundation.border`, `foundation.background`,
+`foundation.indication`, `material3.ripple`, `material.ripple`, `ui.draw.shadow`, one line each with a `Fix:`.
+Allowed: `Canvas`/`DrawScope` drawing, `pointerInput`/`draggable`, `detectTapGestures` (positional input,
+scrim). Fixture: `architecture/src/test/resources/fixtures/components/RawLayerZero.kt`. Known gap:
+`drawBehind { drawRect(…) }` can imitate a background; caught in review.

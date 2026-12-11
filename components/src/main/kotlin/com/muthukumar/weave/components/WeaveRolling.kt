@@ -10,18 +10,33 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveForEach
+import com.muthukumar.weave.WeavePreview
 
 /**
- * Text whose characters roll one by one when it changes: each digit that changed rolls on its own
- * (up when the number grew, down when it shrank, as [Weave.motion]'s `numberRoll`), higher places a beat
- * after lower ones; characters that did not change stay still. Characters are keyed by their place from
- * the right, so "9" → "10" rolls the units and brings the tens in.
+ * A number (or any short text) whose characters roll one by one when it changes: each digit that changed
+ * rolls on its own (up when the number grew, down when it shrank, as `Weave.motion.numberRoll`), higher
+ * places a beat after lower ones; characters that did not change stay still. Characters are keyed by their
+ * place from the right, so "9" → "10" rolls the units and brings the tens in. Use it for counts, totals,
+ * timers and stats that change while on screen.
+ *
+ * @param text the formatted number ("1,204", "12 d").
+ * @param modifier applied to the row of characters.
+ * @param style the text style; numerals by default.
+ * @param color the text colour.
  */
+@WeaveComponent(WeaveCategory.Text, since = "0.1.0")
 @Composable
-@WeaveInternalApi
-public fun RollingNumber(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+public fun WeaveRollingNumber(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = Weave.type.numeral,
+    color: Color = Weave.colors.text,
+) {
     val motion = Weave.motion
     val previous = remember { Previous() }
     val up = numberOf(text) >= numberOf(previous.text ?: text)
@@ -34,6 +49,19 @@ public fun RollingNumber(text: String, style: TextStyle, color: Color, modifier:
             }
         }
     }
+}
+
+/** Temporary alias for Tier 2 callers; deleted in Phase C part 2 (use [WeaveRollingNumber]). */
+@Composable
+@WeaveInternalApi
+public fun RollingNumber(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+    WeaveRollingNumber(text, modifier, style, color)
+}
+
+@Preview
+@Composable
+private fun WeaveRollingNumberPreview() {
+    WeavePreview { WeaveRollingNumber("1,204") }
 }
 
 private class Previous {

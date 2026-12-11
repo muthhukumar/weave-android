@@ -1,4 +1,4 @@
-# Progress — 2026-12-11 (v2 rewrite: Phase B complete; Phase C Layer 0 blueprint awaiting Architect approval)
+# Progress — 2026-12-11 (v2 rewrite: Phase C part 1 done — Layer 0 built; part 2 next, on the Architect's go)
 
 ## Goal
 One shared Jetpack Compose design system ("Weave") with a theme per app (Northstar, Tide, Quill; Atlas and
@@ -37,13 +37,23 @@ yet (Phase C).
   asserts the skeleton's centre pixel equals Weave.colors.skeleton in every theme/mode (reduceMotion = true);
   mutation-checked. Approved token edits for Tide pool, Quill dark/light and template applied.
   **Phase B is complete.**
+- [x] Phase C part 1 (this commit): Layer 0 in `:foundation` per docs/layer0-blueprint.md — `WeaveSurface`
+  (+ `WeaveLift`), `WeaveInteractive` (`WeaveAction`, `WeaveIndication`, `WeaveInteraction`, `weaveInteractive`),
+  `animateWeaveColor`, `WeaveSelection` (staggered 0–0.4 / 0.35–1), `WeaveGroupLayout`/`LocalGroupPosition`/
+  `weaveItemShape`, `WeaveEqualWidthRow`, `LocalWeaveContentColor`/`LocalWeaveTextStyle`. `Flat` → `Tonal`.
+  `:components`: `rememberWeaveScreensState` + `WeaveScreens(state)`, `WeaveRollingNumber` (Tier 1),
+  `WeaveTone.colors()`. `ComponentRules.layerZeroViolations` + RawLayerZero.kt fixture (not enabled).
+  Tests: foundation WeaveSurfaceTest/WeaveSelectionTest/WeaveGroupLayoutTest (11), components
+  WeaveScreensStateTest (3); each guard was mutation-checked.
 
 ## Next
-1. Phase C, step 0: the Layer 0 API blueprint was sent to the Architect (Status: Needs Decision). Do not edit
-   any Core component until it is approved. Then build Layer 0 in `:foundation`, delete the temporary debt
-   below, enable the Konsist rule (after the user confirms it), and wire the ~25 Core components.
-2. How the work runs: the user relays an external Architect's directives. After every task, or at any spec
-   conflict, stop and reply with the ARCHITECT HANDOFF format. Never auto-advance; report only checks actually run.
+1. Phase C part 2 (only on the Architect's go): migrate the 41 Core components onto Layer 0 (WeaveText/WeaveIcon
+   default to Weave.contentColor/textStyle; WeaveGroup → `item { }` DSL; NoRipple = no scale), then the Tier 2/3
+   `@WeaveInternalApi` callers (table in docs/layer0-blueprint.md §7); delete the debt; enable the Layer 0 rule
+   with a module-wide test in WeaveArchitectureTest.
+2. Part 3: installRelease QA across Northstar/Tide/Quill light+dark; Quill vs ~/Desktop/screenshots; real-device
+   rotation of WeaveScreens (Robolectric's recreate does not parcel the Bundle).
+3. After every task, stop with the ARCHITECT HANDOFF format. Never auto-advance; report only checks actually run.
 
 How to work (user, 2026-12-11): the v2 rewrite is written directly in the session ("focus on writing it"), not
 orchestrated through subagents. Use a swarm of testing agents only when the user asks for it.
@@ -55,6 +65,9 @@ orchestrated through subagents. Use a swarm of testing agents only when the user
   only) + opt-in listItemPlacement. bouncy, drag, @WeaveAnimated deleted. pressFeedback stays until Phase C.
 - snappyColor/selectionColor move to Weave.motion.color() + single-owner selection in Phase C.
 - Internal tweens in sheet/fadeThrough/sharedAxis/numberRoll stay; judge them on installRelease in Phase C/D.
+- Phase C runs in 3 parts. NoRipple = no ripple and no scale. Group API = `item { }` DSL. WeaveScreens stays in
+  Core. WeaveEqualWidthRow in foundation; WeaveRollingNumber Tier 1; WeaveTone.colors() public. Konsist Layer 0
+  rule confirmed by the user (enable in part 2). Elevation `Flat` renamed `Tonal`.
 - Skeleton fill = 17% text over surface (0.12 was too faint: 1.13:1); pixel test with reduceMotion = true.
 - surfaceRaised always means raised (no flat-theme exemption); if Quill needs a darker well, add an optional
   derived `surfaceSunken` role in Phase C after comparing with ~/Desktop/screenshots.

@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -233,19 +235,29 @@ private fun WeaveEmptyStatePreview() {
 /** The tone of a [WeaveBanner] or [WeaveBadge]. */
 public enum class WeaveTone { Neutral, Accent, Info, Success, Warning, Danger }
 
+/** A tone's two colours: the tinted [ground] and the [content] (text, icon) drawn on it. */
+@Immutable
+public data class WeaveToneColors(val ground: Color, val content: Color)
+
+/** This tone's ground and content colours in the current theme (banners, badges, status rows). */
 @Composable
-@WeaveInternalApi
-public fun toneColors(tone: WeaveTone): Pair<Color, Color> {
+@ReadOnlyComposable
+public fun WeaveTone.colors(): WeaveToneColors {
     val c = Weave.colors
-    return when (tone) {
-        WeaveTone.Neutral -> c.surfaceRaised to c.textSecondary
-        WeaveTone.Accent -> c.accentSubtle to c.accentText
-        WeaveTone.Info -> c.infoSubtle to c.info
-        WeaveTone.Success -> c.successSubtle to c.success
-        WeaveTone.Warning -> c.warningSubtle to c.warning
-        WeaveTone.Danger -> c.dangerSubtle to c.danger
+    return when (this) {
+        WeaveTone.Neutral -> WeaveToneColors(c.surfaceRaised, c.textSecondary)
+        WeaveTone.Accent -> WeaveToneColors(c.accentSubtle, c.accentText)
+        WeaveTone.Info -> WeaveToneColors(c.infoSubtle, c.info)
+        WeaveTone.Success -> WeaveToneColors(c.successSubtle, c.success)
+        WeaveTone.Warning -> WeaveToneColors(c.warningSubtle, c.warning)
+        WeaveTone.Danger -> WeaveToneColors(c.dangerSubtle, c.danger)
     }
 }
+
+/** Temporary alias for Tier 2 callers; deleted in Phase C part 2 (use [WeaveTone.colors]). */
+@Composable
+@WeaveInternalApi
+public fun toneColors(tone: WeaveTone): Pair<Color, Color> = tone.colors().let { it.ground to it.content }
 
 /**
  * A short message across the top of a screen or section ("You're offline"). Tinted by [tone], with an

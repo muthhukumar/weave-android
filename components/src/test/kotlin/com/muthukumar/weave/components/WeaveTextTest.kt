@@ -34,4 +34,9 @@ class WeaveTextTest {
             maxLines = 1,
         )
     }
+
+    @Test
+    fun rollingNumber() = compose.weaveSnapshot("WeaveRollingNumber", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
+        WeaveRollingNumber("1,204")
+    }
 }

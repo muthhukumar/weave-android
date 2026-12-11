@@ -33,6 +33,7 @@ public final class com/muthukumar/weave/components/WeaveFeedbackKt {
 	public static final fun WeaveSnackbar (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveSnackbarHost (Lcom/muthukumar/weave/components/WeaveSnackbarHostState;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveSpinner-aM-cp0Q (Landroidx/compose/ui/Modifier;JFLandroidx/compose/runtime/Composer;II)V
+	public static final fun colors (Lcom/muthukumar/weave/components/WeaveTone;Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/components/WeaveToneColors;
 	public static final fun toneColors (Lcom/muthukumar/weave/components/WeaveTone;Landroidx/compose/runtime/Composer;I)Lkotlin/Pair;
 }
 
@@ -119,6 +120,7 @@ public final class com/muthukumar/weave/components/WeaveNavItem {
 public final class com/muthukumar/weave/components/WeaveNavigationKt {
 	public static final fun WeaveNavBar (Ljava/util/List;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveScaffold (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lcom/muthukumar/weave/components/WeaveSnackbarHostState;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveScreens (Lcom/muthukumar/weave/components/WeaveScreensState;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveScreens (Ljava/util/List;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveTabs (Ljava/util/List;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveTopBar (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
@@ -134,6 +136,19 @@ public final class com/muthukumar/weave/components/WeaveOverlaysKt {
 
 public final class com/muthukumar/weave/components/WeaveRollingKt {
 	public static final fun RollingNumber-cf5BqRc (Ljava/lang/String;Landroidx/compose/ui/text/TextStyle;JLandroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveRollingNumber-ww6aTOc (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;JLandroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/muthukumar/weave/components/WeaveScreensState {
+	public static final field $stable I
+	public final fun getCurrent ()Ljava/lang/Object;
+	public final fun getStack ()Ljava/util/List;
+	public final fun pop ()Z
+	public final fun push (Ljava/lang/Object;)V
+}
+
+public final class com/muthukumar/weave/components/WeaveScreensStateKt {
+	public static final fun rememberWeaveScreensState (Ljava/lang/Object;Landroidx/compose/runtime/saveable/Saver;Landroidx/compose/runtime/Composer;II)Lcom/muthukumar/weave/components/WeaveScreensState;
 }
 
 public final class com/muthukumar/weave/components/WeaveSnackbarHostState {
@@ -165,6 +180,20 @@ public final class com/muthukumar/weave/components/WeaveTone : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/components/WeaveTone;
 	public static fun values ()[Lcom/muthukumar/weave/components/WeaveTone;
+}
+
+public final class com/muthukumar/weave/components/WeaveToneColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun copy--OWjLjI (JJ)Lcom/muthukumar/weave/components/WeaveToneColors;
+	public static synthetic fun copy--OWjLjI$default (Lcom/muthukumar/weave/components/WeaveToneColors;JJILjava/lang/Object;)Lcom/muthukumar/weave/components/WeaveToneColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent-0d7_KjU ()J
+	public final fun getGround-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/muthukumar/weave/components/WeaveVisibleKt {

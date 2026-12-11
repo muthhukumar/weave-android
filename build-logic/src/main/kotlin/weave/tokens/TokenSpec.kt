@@ -119,7 +119,7 @@ object TokenSpec {
     val effectsSprings = listOf("enter", "color")
     val springs = spatialSprings + effectsSprings
 
-    val elevationStyles = listOf("borders", "shadows", "flat")
+    val elevationStyles = listOf("borders", "shadows", "tonal")
 
     /** `style.icons`: Weave's default icon set, or the theme module's own `<App>Icons`. */
     val iconSets = listOf("default", "custom")

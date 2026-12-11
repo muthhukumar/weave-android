@@ -1,6 +1,7 @@
 package com.muthukumar.weave.catalog
 
 import com.muthukumar.weave.components.WeaveIconButton
+import com.muthukumar.weave.components.WeaveRollingNumber
 import com.muthukumar.weave.components.WeaveGroup
 import com.muthukumar.weave.components.WeaveSnackbarHostState
 import com.muthukumar.weave.components.WeaveFab
@@ -96,6 +97,13 @@ private const val REFRESH_DEMO_MS = 1_200L
 /** Every Weave component. `./gradlew newComponent` adds entries; the Phase 4 browser is built on this list. */
 internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveText", WeaveCategory.Text) { WeaveText("The quick brown fox", style = Weave.type.title) },
+    CatalogEntry("WeaveRollingNumber", WeaveCategory.Text) {
+        var count by remember { mutableIntStateOf(1198) }
+        Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space3), verticalAlignment = Alignment.CenterVertically) {
+            WeaveRollingNumber("%,d".format(count))
+            WeaveButton("Add 3", { count += 3 }, kind = WeaveButtonKind.Secondary)
+        }
+    },
     CatalogEntry("WeaveIcon", WeaveCategory.Display) { WeaveIcon(Weave.icons.search, contentDescription = "Search") },
     CatalogEntry("WeaveDivider", WeaveCategory.Layout) { WeaveDivider() },
     CatalogEntry("WeaveImage", WeaveCategory.Display) {

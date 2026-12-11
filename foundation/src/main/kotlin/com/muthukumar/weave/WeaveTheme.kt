@@ -19,6 +19,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.text.TextStyle
 
 /** One colour mode of a theme, e.g. Northstar's "night" or Tide's "foam". Generated per theme. */
 @Immutable
@@ -79,6 +80,13 @@ public object Weave {
     public val mode: WeaveMode @Composable @ReadOnlyComposable get() = LocalWeaveMode.current
     /** The active theme definition. */
     public val theme: WeaveThemeDefinition @Composable @ReadOnlyComposable get() = LocalWeaveTheme.current
+    /**
+     * The ink of whatever this content sits on: `text` at the theme root, the surface's content colour inside
+     * a [WeaveSurface]. Text and icons default to it.
+     */
+    public val contentColor: Color @Composable @ReadOnlyComposable get() = LocalWeaveContentColor.current
+    /** The text style content inherits: `type.body` at the theme root, or what a [WeaveSurface] sets. */
+    public val textStyle: TextStyle @Composable @ReadOnlyComposable get() = LocalWeaveTextStyle.current
 }
 
 /** True when the system "Remove animations" setting is on. Previews never reduce. */
@@ -129,6 +137,8 @@ public fun WeaveTheme(
             LocalWeaveHaptics provides rememberWeaveHaptics(haptics),
             LocalTextSelectionColors provides TextSelectionColors(handleColor = colors.accent, backgroundColor = colors.selection),
             LocalIndication provides ripple(color = colors.text),
+            LocalWeaveContentColor provides colors.text,
+            LocalWeaveTextStyle provides theme.type.body,
             content = content,
         )
     }

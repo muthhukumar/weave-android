@@ -1970,6 +1970,40 @@
         "example": "WeavePreview { WeaveReorderableList(listOf(\"One\", \"Two\"), key = { it }, onMove = { _, _ -> }) { item, _ -> WeaveListRow(item) } }"
     },
     {
+        "name": "WeaveRollingNumber",
+        "category": "Text",
+        "since": "0.1.0",
+        "summary": "A number (or any short text) whose characters roll one by one when it changes: each digit that changed\nrolls on its own (up when the number grew, down when it shrank, as `Weave.motion.numberRoll`), higher\nplaces a beat after lower ones; characters that did not change stay still. Characters are keyed by their\nplace from the right, so \"9\" → \"10\" rolls the units and brings the tens in. Use it for counts, totals,\ntimers and stats that change while on screen.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveRolling.kt",
+        "parameters": [
+            {
+                "name": "text",
+                "type": "String",
+                "default": null,
+                "description": "the formatted number (\"1,204\", \"12 d\")."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the row of characters."
+            },
+            {
+                "name": "style",
+                "type": "TextStyle",
+                "default": "Weave.type.numeral",
+                "description": "the text style; numerals by default."
+            },
+            {
+                "name": "color",
+                "type": "Color",
+                "default": "Weave.colors.text",
+                "description": "the text colour."
+            }
+        ],
+        "example": "WeavePreview { WeaveRollingNumber(\"1,204\") }"
+    },
+    {
         "name": "WeaveScaffold",
         "category": "Navigation",
         "since": "0.1.0",
@@ -2039,6 +2073,40 @@
                 "type": "(() -> Unit)?",
                 "default": "null",
                 "description": "called on system back while more than one screen is open (pop the stack there)."
+            },
+            {
+                "name": "keepState",
+                "type": "(T) -> Boolean",
+                "default": "{ true }",
+                "description": "whether a screen keeps its state while it is covered; true for every screen by default."
+            },
+            {
+                "name": "screen",
+                "type": "@Composable (T) -> Unit",
+                "default": null,
+                "description": "the content of one screen; give it an opaque ground (a [WeaveScaffold] does)."
+            }
+        ],
+        "example": "WeavePreview { WeaveScreens(listOf(\"Inbox\", \"Task\")) { WeaveText(it) } }"
+    },
+    {
+        "name": "WeaveScreens",
+        "category": "Navigation",
+        "since": "0.1.0",
+        "summary": "[WeaveScreens] driven by a [WeaveScreensState]: system back pops it, and the stack survives rotation when\nits routes can be saved (see [rememberWeaveScreensState]).\n\n```\nval screens = rememberWeaveScreensState<Screen>(Screen.List)\nWeaveScreens(screens) { screen ->\nwhen (screen) { Screen.List -> ListScreen(open = { screens.push(Screen.Detail(it)) }) … }\n}\n```",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigation.kt",
+        "parameters": [
+            {
+                "name": "state",
+                "type": "WeaveScreensState<T>",
+                "default": null,
+                "description": "the back stack."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the area the screens fill."
             },
             {
                 "name": "keepState",

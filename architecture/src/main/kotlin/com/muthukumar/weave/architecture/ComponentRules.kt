@@ -107,4 +107,44 @@ object ComponentRules {
         }
         return out
     }
+
+    /**
+     * Raw Compose calls a component may not make: every ground, border, shadow and tap goes through Layer 0
+     * (`WeaveSurface`, `Modifier.weaveInteractive`, SPEC "Layer 0"). Drawing (`Canvas`, `drawBehind`…) and
+     * continuous gestures (`pointerInput`, `draggable`) stay allowed.
+     */
+    val LAYER_ZERO_FORBIDDEN: Map<String, String> = mapOf(
+        "androidx.compose.foundation.clickable" to "WeaveSurface(action = WeaveAction.Click(…), indication = …)",
+        "androidx.compose.foundation.combinedClickable" to "WeaveSurface(action = WeaveAction.Click(…, onLongClick = …), indication = …)",
+        "androidx.compose.foundation.selection.toggleable" to "WeaveSurface(action = WeaveAction.Toggle(…), indication = …)",
+        "androidx.compose.foundation.selection.triStateToggleable" to "WeaveSurface(action = WeaveAction.Toggle(…), indication = …)",
+        "androidx.compose.foundation.selection.selectable" to "WeaveSurface(action = WeaveAction.Select(…), indication = …)",
+        "androidx.compose.foundation.border" to "WeaveSurface(border = …) (one border, replacing the resting one)",
+        "androidx.compose.foundation.background" to "WeaveSurface(ground = …, shape = …)",
+        "androidx.compose.foundation.indication" to "WeaveSurface(indication = …)",
+        "androidx.compose.material3.ripple" to "WeaveIndication.TonalRipple or PressScale",
+        "androidx.compose.material.ripple" to "WeaveIndication.TonalRipple or PressScale",
+        "androidx.compose.ui.draw.shadow" to "WeaveSurface(lift = WeaveLift.Raised or Overlay)",
+    )
+
+    /** One line per raw Layer 0 call (by import or fully qualified name) in [scope], each with its `Fix:`. */
+    fun layerZeroViolations(scope: KoScope): List<String> {
+        val out = mutableListOf<String>()
+        for (file in scope.files) {
+            val rel = file.path.substringAfter("/src/")
+            file.text.lines().forEachIndexed { i, raw ->
+                val line = raw.trim()
+                if (line.startsWith("//") || line.startsWith("*") || line.startsWith("/*")) return@forEachIndexed
+                for ((name, fix) in LAYER_ZERO_FORBIDDEN) {
+                    val hit = if (line.startsWith("import ")) {
+                        Regex("""^import\s+${Regex.escape(name)}(\.\w+)*(\s+as\s+\w+)?$""").matches(line)
+                    } else {
+                        Regex("""${Regex.escape(name)}\s*[({]""").containsMatchIn(line)
+                    }
+                    if (hit) out += "$rel:${i + 1}: uses `$name` directly. Fix: use $fix"
+                }
+            }
+        }
+        return out
+    }
 }

@@ -67,16 +67,26 @@ No component in `components*` may call raw `.clickable()`, `.selectable()`, `.to
      crisp and un-shrunk; clips a single tonal ripple strictly to the surface shape in the
      surface's content color.
    - **`TonalRipple`**: shape-clipped ripple with no scale (list rows, icon buttons, menu items).
-   - **`NoRipple`**: for controls with dedicated state motion (switches, segmented controls, chips,
-     tabs, nav items, calendar cells).
-   - Single-owner selection transitions: when switching active chips/tabs, the previous item clears
-     cleanly without double-highlighting.
+   - **`NoRipple`**: no ripple and no scale, for controls with dedicated state motion (switches,
+     segmented controls, chips, tabs, nav items, calendar cells).
+   - `PressScale` is for padded controls (buttons, icon buttons, FABs); cards and thumbnails use
+     `TonalRipple`. The shadow lives on the same layer as the ground, so it shrinks with it.
+   - Single-owner selection transitions (`WeaveSelection`): on one `Weave.motion.color()` progress the
+     previous item clears over p ∈ [0, 0.4] and the new one lights over p ∈ [0.35, 1], so two items never
+     look selected at once; rapid switches continue from what is on screen.
 3. **`WeaveGroupScope` (`LocalGroupPosition`)**:
    - Standardizes grouped cards/rows (top, middle, bottom, single) so outer corners clip once,
      inner corners stay square, and divider rhythm stays uniform across all screens.
+   - `WeaveGroupLayout { item { … } }`; dividers are full width unless `dividerInset` is given.
 4. **`WeaveScreens`**:
    - Standard screen stack using `inPlace` transitions. Preserves scroll position and UI state on
      back navigation by default (`keepState = true`, opt-out per screen).
+   - Stays a Tier 1 component in `:components`. `rememberWeaveScreensState(root, saver)` keeps the stack
+     across rotation when routes are Bundle-safe or a `saver` is given; otherwise it never crashes, the
+     stack resets to the root and a warning is logged.
+
+Exact signatures and the rationale: `docs/layer0-blueprint.md`. `WeaveText`/`WeaveIcon` default to
+`Weave.contentColor` / `Weave.textStyle` (`LocalWeaveContentColor`, `LocalWeaveTextStyle`).
 
 ## Tokens & Theme DNA
 
@@ -165,7 +175,7 @@ ABI check prevent unauthorized motion additions.)*
 ## Component Tiers
 
 ### Tier 1 — `:components` (Core, ~25 components — 100% Harmony Gate)
-- **Base:** `WeaveText`, `WeaveIcon`, `WeaveDivider`, `WeaveImage`, `WeaveVisible`
+- **Base:** `WeaveText`, `WeaveRollingNumber`, `WeaveIcon`, `WeaveDivider`, `WeaveImage`, `WeaveVisible`
 - **Actions:** `WeaveButton`, `WeaveIconButton`, `WeaveIconButtonPair`, `WeaveFab`
 - **Inputs:** `WeaveTextField`, `WeaveSearchField`, `WeaveSwitch`, `WeaveCheckbox`, `WeaveRadioList`,
   `WeaveChip`, `WeaveChipRow`, `WeaveSegmented`
