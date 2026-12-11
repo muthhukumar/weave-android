@@ -16,3 +16,7 @@ public fun WeaveThing(label: String, modifier: Modifier = Modifier, enabled: Boo
 private fun WeaveThingPreview() {
     WeaveThing("x")
 }
+
+/** A state holder for WeaveThing: returns a value, so it is not a component and needs no component shape. */
+@Composable
+public fun rememberThingState(): ThingState = ThingState()

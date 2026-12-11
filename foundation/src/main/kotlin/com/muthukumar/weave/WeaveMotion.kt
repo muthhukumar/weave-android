@@ -6,6 +6,10 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.InfiniteRepeatableSpec
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -123,6 +127,32 @@ public class WeaveMotion internal constructor(
     /** Colour and theme cross-fades. */
     @WeaveMotionApi("color")
     public fun <T> color(): FiniteAnimationSpec<T> = if (reduced) snap() else tween(t.slowMs, easing = t.standardEasing)
+
+    // endregion
+    // region loops (for rememberInfiniteTransition; under reduce motion they hold still at the start value)
+
+    /** A loop whose value never leaves its start: what every loop becomes under reduce motion. */
+    private fun <T> still(): InfiniteRepeatableSpec<T> = infiniteRepeatable(tween(t.deliberateMs, easing = { 0f }))
+
+    /** Slow continuous loop for custom drawing (Tide's swell, Northstar's star): there and back. */
+    @WeaveMotionApi("ambientLoop")
+    public fun <T> ambientLoop(): InfiniteRepeatableSpec<T> =
+        if (reduced) still() else infiniteRepeatable(tween(t.deliberateMs * 8, easing = t.standardEasing), RepeatMode.Reverse)
+
+    /** Attention loop: loading glyphs, thinking dots. There and back. */
+    @WeaveMotionApi("pulse")
+    public fun <T> pulse(): InfiniteRepeatableSpec<T> =
+        if (reduced) still() else infiniteRepeatable(tween(t.deliberateMs * 2, easing = t.standardEasing), RepeatMode.Reverse)
+
+    /** Steady rotation, 0 → 1 turn, for spinners and indeterminate rings. */
+    @WeaveMotionApi("spin")
+    public fun <T> spin(): InfiniteRepeatableSpec<T> =
+        if (reduced) still() else infiniteRepeatable(tween(t.deliberateMs * 3, easing = LinearEasing))
+
+    /** A highlight sweeping across loading placeholders, start → end, then again. */
+    @WeaveMotionApi("shimmer")
+    public fun <T> shimmer(): InfiniteRepeatableSpec<T> =
+        if (reduced) still() else infiniteRepeatable(tween(t.deliberateMs * 4, easing = t.standardEasing))
 
     // endregion
     // region transitions

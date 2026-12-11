@@ -1,5 +1,847 @@
 [
     {
+        "name": "WeaveAccordion",
+        "category": "Layout",
+        "since": "0.1.0",
+        "summary": "An expandable card: the header shows a title, optional subtitle and progress, and a chevron that\nrotates as the body expands. Height, chevron and progress all animate together.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt",
+        "parameters": [
+            {
+                "name": "title",
+                "type": "String",
+                "default": null,
+                "description": "the header text."
+            },
+            {
+                "name": "expanded",
+                "type": "Boolean",
+                "default": null,
+                "description": "whether the body shows."
+            },
+            {
+                "name": "onExpandedChange",
+                "type": "(Boolean) -> Unit",
+                "default": null,
+                "description": "called with the new state when the header is tapped."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the card."
+            },
+            {
+                "name": "subtitle",
+                "type": "String?",
+                "default": "null",
+                "description": "a second header line."
+            },
+            {
+                "name": "progress",
+                "type": "Float?",
+                "default": "null",
+                "description": "optional 0–1 progress drawn as a bar under the header."
+            },
+            {
+                "name": "content",
+                "type": "@Composable ColumnScope.() -> Unit",
+                "default": null,
+                "description": "the body."
+            }
+        ],
+        "example": "WeavePreview { WeaveAccordion(\"Week 1\", expanded = true, onExpandedChange = {}, progress = 0.5f) { WeaveText(\"Read chapter 1\") } }"
+    },
+    {
+        "name": "WeaveAvatar",
+        "category": "Display",
+        "since": "0.1.0",
+        "summary": "A round avatar: the picture when given, otherwise the person's initials on a colour picked from the\ntheme palette by their name (the same name always gets the same colour).",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt",
+        "parameters": [
+            {
+                "name": "name",
+                "type": "String",
+                "default": null,
+                "description": "the person's or workspace's name; used for the initials and colour."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the avatar."
+            },
+            {
+                "name": "size",
+                "type": "Dp",
+                "default": "Weave.size.touchMin - Weave.space.space1",
+                "description": "the diameter."
+            },
+            {
+                "name": "picture",
+                "type": "Painter?",
+                "default": "null",
+                "description": "an optional loaded picture; it fades in over the initials."
+            }
+        ],
+        "example": "WeavePreview { WeaveAvatar(\"Ada Lovelace\") }"
+    },
+    {
+        "name": "WeaveBadge",
+        "category": "Display",
+        "since": "0.1.0",
+        "summary": "A small pill label: \"Pro\", \"Beta\", \"Recommended\", a count. Tinted by [tone].",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt",
+        "parameters": [
+            {
+                "name": "text",
+                "type": "String",
+                "default": null,
+                "description": "the label, one or two words."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the badge."
+            },
+            {
+                "name": "tone",
+                "type": "WeaveTone",
+                "default": "WeaveTone.Neutral",
+                "description": "Neutral (grey), Accent, Warning…; colour changes cross-fade."
+            },
+            {
+                "name": "solid",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true fills with the tone's strong colour (for counts and \"New\")."
+            }
+        ],
+        "example": "WeavePreview { WeaveBadge(\"Beta\", tone = WeaveTone.Accent) }"
+    },
+    {
+        "name": "WeaveBanner",
+        "category": "Feedback",
+        "since": "0.1.0",
+        "summary": "A short message across the top of a screen or section (\"You're offline\"). Tinted by [tone], with an\noptional action and close button.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedback.kt",
+        "parameters": [
+            {
+                "name": "message",
+                "type": "String",
+                "default": null,
+                "description": "the message, one or two sentences."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the banner."
+            },
+            {
+                "name": "tone",
+                "type": "WeaveTone",
+                "default": "WeaveTone.Info",
+                "description": "the colour of the message."
+            },
+            {
+                "name": "title",
+                "type": "String?",
+                "default": "null",
+                "description": "an optional bold first line."
+            },
+            {
+                "name": "actionText",
+                "type": "String?",
+                "default": "null",
+                "description": "an action label, shown with [onAction]."
+            },
+            {
+                "name": "onAction",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "called when the action is tapped."
+            },
+            {
+                "name": "onDismiss",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "shows a close button when given."
+            }
+        ],
+        "example": "WeavePreview { WeaveBanner(\"You're offline. Changes sync when you reconnect.\", tone = WeaveTone.Warning) }"
+    },
+    {
+        "name": "WeaveBarChart",
+        "category": "Display",
+        "since": "0.1.0",
+        "summary": "A bar chart: one bar per value with a label under it. Bars grow from the baseline; a new data set\nfades through.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt",
+        "parameters": [
+            {
+                "name": "values",
+                "type": "List<Float>",
+                "default": null,
+                "description": "the bar values."
+            },
+            {
+                "name": "labels",
+                "type": "List<String>",
+                "default": null,
+                "description": "a short label per bar (\"M\", \"T\", …)."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the chart."
+            },
+            {
+                "name": "height",
+                "type": "Dp",
+                "default": "Weave.space.space18 * 2",
+                "description": "the plot height."
+            },
+            {
+                "name": "color",
+                "type": "Color",
+                "default": "Weave.colors.accent",
+                "description": "the bar colour."
+            }
+        ],
+        "example": "WeavePreview { WeaveBarChart(listOf(3f, 5f, 2f, 6f, 4f), listOf(\"M\", \"T\", \"W\", \"T\", \"F\")) }"
+    },
+    {
+        "name": "WeaveButton",
+        "category": "Actions",
+        "since": "0.1.0",
+        "summary": "A pill or control-shaped button with a label and an optional leading icon. Presses scale down;\ndisabled buttons get a muted fill; while [loading] the label swaps for a spinner and taps are ignored.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveActions.kt",
+        "parameters": [
+            {
+                "name": "text",
+                "type": "String",
+                "default": null,
+                "description": "the label, a short verb (\"Save\", \"Delete project\")."
+            },
+            {
+                "name": "onClick",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "called on tap."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the button."
+            },
+            {
+                "name": "kind",
+                "type": "WeaveButtonKind",
+                "default": "WeaveButtonKind.Primary",
+                "description": "the emphasis; one [WeaveButtonKind.Primary] per screen."
+            },
+            {
+                "name": "enabled",
+                "type": "Boolean",
+                "default": "true",
+                "description": "false greys the button out and ignores taps; changes cross-fade."
+            },
+            {
+                "name": "loading",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true shows a spinner in place of the label and ignores taps; changes fade through."
+            },
+            {
+                "name": "fullWidth",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true stretches the button to the width of its container (sheet and form CTAs)."
+            },
+            {
+                "name": "icon",
+                "type": "ImageVector?",
+                "default": "null",
+                "description": "an optional leading icon from `Weave.icons`."
+            }
+        ],
+        "example": "WeavePreview { WeaveButton(\"Save\", onClick = {}) }"
+    },
+    {
+        "name": "WeaveCalendarMonth",
+        "category": "Display",
+        "since": "0.1.0",
+        "summary": "A month calendar: weekday header and a grid of days; tap a day to select it, and marked days show a\ndot. Changing month slides sideways.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt",
+        "parameters": [
+            {
+                "name": "month",
+                "type": "YearMonth",
+                "default": null,
+                "description": "the month shown."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the calendar."
+            },
+            {
+                "name": "selected",
+                "type": "LocalDate?",
+                "default": "null",
+                "description": "the selected day."
+            },
+            {
+                "name": "onSelect",
+                "type": "(LocalDate) -> Unit",
+                "default": "{}",
+                "description": "called with the tapped day."
+            },
+            {
+                "name": "marked",
+                "type": "Set<LocalDate>",
+                "default": "emptySet()",
+                "description": "days with a dot (have events)."
+            },
+            {
+                "name": "firstDay",
+                "type": "DayOfWeek",
+                "default": "DayOfWeek.SUNDAY",
+                "description": "the day weeks start on."
+            }
+        ],
+        "example": "WeavePreview { WeaveCalendarMonth(YearMonth.of(2026, 12), selected = LocalDate.of(2026, 12, 11)) }"
+    },
+    {
+        "name": "WeaveCanvas",
+        "category": "Layout",
+        "since": "0.1.0",
+        "summary": "The rounded-top content panel that sits inside an app's shell (under a top bar, over the background),\nas in Quill. Content scrolls inside it.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt",
+        "parameters": [
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the panel."
+            },
+            {
+                "name": "content",
+                "type": "@Composable ColumnScope.() -> Unit",
+                "default": null,
+                "description": "the panel's content."
+            }
+        ],
+        "example": "WeavePreview { WeaveCanvas { WeaveText(\"Panel content\", Modifier.padding(Weave.space.space4)) } }"
+    },
+    {
+        "name": "WeaveCard",
+        "category": "Layout",
+        "since": "0.1.0",
+        "summary": "A card: content on the surface colour with the theme's container corners, lifted by a border, a\nshadow or nothing, as the theme's elevation style says. Tappable cards press-scale.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt",
+        "parameters": [
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the card."
+            },
+            {
+                "name": "onClick",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "makes the card tappable."
+            },
+            {
+                "name": "content",
+                "type": "@Composable ColumnScope.() -> Unit",
+                "default": null,
+                "description": "the card's content; it is padded."
+            }
+        ],
+        "example": "WeavePreview { WeaveCard { WeaveText(\"Weekly review\", style = Weave.type.title); WeaveText(\"Every Sunday\") } }"
+    },
+    {
+        "name": "WeaveCarousel",
+        "category": "Display",
+        "since": "0.1.0",
+        "summary": "Swipeable cards that snap one at a time; the cards beside the current one shrink and dim. Pair with\n[WeavePageDots].",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt",
+        "parameters": [
+            {
+                "name": "state",
+                "type": "PagerState",
+                "default": null,
+                "description": "the pager state (`rememberPagerState { count }`), shared with the dots."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the carousel."
+            },
+            {
+                "name": "page",
+                "type": "@Composable (Int) -> Unit",
+                "default": null,
+                "description": "the content of one page."
+            }
+        ],
+        "example": "WeavePreview { WeaveCarousel(rememberPagerState { 3 }) { WeaveCard { WeaveText(\"Card ${it + 1}\") } } }"
+    },
+    {
+        "name": "WeaveCheckbox",
+        "category": "Inputs",
+        "since": "0.1.0",
+        "summary": "A checkbox, optionally with a label that is part of the touch target. The box fills and the check\nfades in.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "parameters": [
+            {
+                "name": "checked",
+                "type": "Boolean",
+                "default": null,
+                "description": "whether it is ticked."
+            },
+            {
+                "name": "onCheckedChange",
+                "type": "(Boolean) -> Unit",
+                "default": null,
+                "description": "called with the new state."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the row."
+            },
+            {
+                "name": "label",
+                "type": "String?",
+                "default": "null",
+                "description": "optional text after the box."
+            },
+            {
+                "name": "enabled",
+                "type": "Boolean",
+                "default": "true",
+                "description": "false mutes it and ignores taps."
+            }
+        ],
+        "example": "WeavePreview { WeaveCheckbox(checked = true, onCheckedChange = {}, label = \"Don't ask again\") }"
+    },
+    {
+        "name": "WeaveChip",
+        "category": "Inputs",
+        "since": "0.1.0",
+        "summary": "A selectable chip for filters and tags. Selected chips take the accent's soft fill.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "parameters": [
+            {
+                "name": "text",
+                "type": "String",
+                "default": null,
+                "description": "the label."
+            },
+            {
+                "name": "selected",
+                "type": "Boolean",
+                "default": null,
+                "description": "whether it is on."
+            },
+            {
+                "name": "onClick",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "called on tap (toggle it)."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the chip."
+            },
+            {
+                "name": "icon",
+                "type": "ImageVector?",
+                "default": "null",
+                "description": "an optional leading icon."
+            }
+        ],
+        "example": "WeavePreview { WeaveChip(\"Today\", selected = true, onClick = {}) }"
+    },
+    {
+        "name": "WeaveChipRow",
+        "category": "Inputs",
+        "since": "0.1.0",
+        "summary": "A row of chips that scrolls sideways, padded to the screen gutter (filter rows).",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "parameters": [
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the row."
+            },
+            {
+                "name": "content",
+                "type": "@Composable RowScope.() -> Unit",
+                "default": null,
+                "description": "the chips."
+            }
+        ],
+        "example": "WeavePreview { WeaveChipRow { WeaveChip(\"All\", true, {}); WeaveChip(\"Open\", false, {}) } }"
+    },
+    {
+        "name": "WeaveCodeBlock",
+        "category": "Text",
+        "since": "0.1.0",
+        "summary": "A block of code: mono type on a raised ground, scrolling sideways for long lines, with the language\nand a copy button in a header.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt",
+        "parameters": [
+            {
+                "name": "code",
+                "type": "String",
+                "default": null,
+                "description": "the code."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the block."
+            },
+            {
+                "name": "language",
+                "type": "String?",
+                "default": "null",
+                "description": "an optional language label (\"kotlin\")."
+            }
+        ],
+        "example": "WeavePreview { WeaveCodeBlock(\"fun main() = println(\\\"hi\\\")\", language = \"kotlin\") }"
+    },
+    {
+        "name": "WeaveComposer",
+        "category": "Inputs",
+        "since": "0.1.0",
+        "summary": "The message composer of a chat screen: a rounded field that grows with its lines, a leading add\nbutton, an optional context chip above the text, and a primary circle that morphs between voice\n(empty), send (has text) and stop (a reply is running).",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveContent.kt",
+        "parameters": [
+            {
+                "name": "text",
+                "type": "String",
+                "default": null,
+                "description": "the draft."
+            },
+            {
+                "name": "onTextChange",
+                "type": "(String) -> Unit",
+                "default": null,
+                "description": "called with the new draft."
+            },
+            {
+                "name": "onSend",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "called by the send circle."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the composer."
+            },
+            {
+                "name": "placeholder",
+                "type": "String",
+                "default": "\"Message\"",
+                "description": "shown while the draft is empty."
+            },
+            {
+                "name": "busy",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true while a reply runs: the circle becomes stop."
+            },
+            {
+                "name": "onStop",
+                "type": "() -> Unit",
+                "default": "{}",
+                "description": "called by the stop circle."
+            },
+            {
+                "name": "onVoice",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "when given, an empty draft shows a voice circle that calls it."
+            },
+            {
+                "name": "onAdd",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "when given, shows a leading add button (attach files, photos)."
+            },
+            {
+                "name": "contextLabel",
+                "type": "String?",
+                "default": "null",
+                "description": "an attached context shown as a chip (\"design.pdf\")."
+            },
+            {
+                "name": "onRemoveContext",
+                "type": "() -> Unit",
+                "default": "{}",
+                "description": "removes the context chip."
+            }
+        ],
+        "example": "WeavePreview { WeaveComposer(\"\", {}, {}, onVoice = {}, onAdd = {}) }"
+    },
+    {
+        "name": "WeaveCopyButton",
+        "category": "Actions",
+        "since": "0.1.0",
+        "summary": "Copies [text] to the clipboard. The button flips to \"Copied\" with a check, then back after a moment.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveActions.kt",
+        "parameters": [
+            {
+                "name": "text",
+                "type": "String",
+                "default": null,
+                "description": "what to copy."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the button."
+            },
+            {
+                "name": "label",
+                "type": "String",
+                "default": "\"Copy\"",
+                "description": "the resting label."
+            },
+            {
+                "name": "copiedLabel",
+                "type": "String",
+                "default": "\"Copied\"",
+                "description": "the label shown after copying."
+            }
+        ],
+        "example": "WeavePreview { WeaveCopyButton(\"npm install weave\") }"
+    },
+    {
+        "name": "WeaveDatePicker",
+        "category": "Inputs",
+        "since": "0.1.0",
+        "summary": "A date picker in a [WeaveDialog] (Material 3's calendar, themed by Weave).",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "parameters": [
+            {
+                "name": "visible",
+                "type": "Boolean",
+                "default": null,
+                "description": "whether the dialog shows."
+            },
+            {
+                "name": "onDismiss",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "called when it is dismissed without choosing."
+            },
+            {
+                "name": "onConfirm",
+                "type": "(Long?) -> Unit",
+                "default": null,
+                "description": "called with the chosen date (UTC millis at midnight), or null."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the dialog card."
+            },
+            {
+                "name": "initialMillis",
+                "type": "Long?",
+                "default": "null",
+                "description": "the date selected when it opens."
+            },
+            {
+                "name": "title",
+                "type": "String",
+                "default": "\"Pick a date\"",
+                "description": "the dialog title."
+            }
+        ],
+        "example": "WeavePreview { WeaveDatePicker(visible = true, onDismiss = {}, onConfirm = {}) }"
+    },
+    {
+        "name": "WeaveDayPicker",
+        "category": "Inputs",
+        "since": "0.1.0",
+        "summary": "Pick days of the week: a row of seven round toggles (S M T W T F S).",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "parameters": [
+            {
+                "name": "selected",
+                "type": "Set<DayOfWeek>",
+                "default": null,
+                "description": "the chosen days."
+            },
+            {
+                "name": "onSelectedChange",
+                "type": "(Set<DayOfWeek>) -> Unit",
+                "default": null,
+                "description": "called with the new set."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the row."
+            },
+            {
+                "name": "firstDay",
+                "type": "DayOfWeek",
+                "default": "DayOfWeek.SUNDAY",
+                "description": "the day the week starts on."
+            }
+        ],
+        "example": "WeavePreview { WeaveDayPicker(setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), {}) }"
+    },
+    {
+        "name": "WeaveDialog",
+        "category": "Overlays",
+        "since": "0.1.0",
+        "summary": "A centred dialog over a scrim: title, body text or custom content, an optional \"don't ask again\"\ncheckbox, and two pill buttons. It rises in with the sheet motion.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveOverlays.kt",
+        "parameters": [
+            {
+                "name": "visible",
+                "type": "Boolean",
+                "default": null,
+                "description": "whether it shows."
+            },
+            {
+                "name": "onDismiss",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "called on scrim tap, back, or the dismiss button."
+            },
+            {
+                "name": "title",
+                "type": "String",
+                "default": null,
+                "description": "the question or statement."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the dialog card."
+            },
+            {
+                "name": "text",
+                "type": "String?",
+                "default": "null",
+                "description": "the body."
+            },
+            {
+                "name": "confirmText",
+                "type": "String?",
+                "default": "\"OK\"",
+                "description": "the confirm button's label; null hides it."
+            },
+            {
+                "name": "onConfirm",
+                "type": "() -> Unit",
+                "default": "{}",
+                "description": "called by the confirm button."
+            },
+            {
+                "name": "dismissText",
+                "type": "String?",
+                "default": "\"Cancel\"",
+                "description": "the dismiss button's label; null hides it."
+            },
+            {
+                "name": "danger",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true makes the confirm button destructive."
+            },
+            {
+                "name": "checkboxLabel",
+                "type": "String?",
+                "default": "null",
+                "description": "shows a checkbox with this label."
+            },
+            {
+                "name": "checked",
+                "type": "Boolean",
+                "default": "false",
+                "description": "the checkbox state."
+            },
+            {
+                "name": "onCheckedChange",
+                "type": "(Boolean) -> Unit",
+                "default": "{}",
+                "description": "called when the checkbox changes."
+            },
+            {
+                "name": "content",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "optional custom content under the text."
+            }
+        ],
+        "example": "WeavePreview { WeaveDialog(true, {}, \"Delete project?\", text = \"Its 12 tasks go too.\", confirmText = \"Delete\", danger = true) }"
+    },
+    {
+        "name": "WeaveDisclosureRow",
+        "category": "Layout",
+        "since": "0.1.0",
+        "summary": "A quiet one-line toggle that reveals detail underneath (\"Ran 4 commands ›\"), as in an assistant's\ntranscript. The chevron turns as the detail expands.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt",
+        "parameters": [
+            {
+                "name": "text",
+                "type": "String",
+                "default": null,
+                "description": "the summary line."
+            },
+            {
+                "name": "expanded",
+                "type": "Boolean",
+                "default": null,
+                "description": "whether the detail shows."
+            },
+            {
+                "name": "onExpandedChange",
+                "type": "(Boolean) -> Unit",
+                "default": null,
+                "description": "called with the new state on tap."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the column."
+            },
+            {
+                "name": "content",
+                "type": "@Composable ColumnScope.() -> Unit",
+                "default": null,
+                "description": "the detail."
+            }
+        ],
+        "example": "WeavePreview { WeaveDisclosureRow(\"Ran 4 commands\", expanded = false, onExpandedChange = {}) { WeaveText(\"git status\") } }"
+    },
+    {
         "name": "WeaveDivider",
         "category": "Layout",
         "since": "0.1.0",
@@ -26,6 +868,250 @@
             }
         ],
         "example": "WeavePreview { WeaveDivider() }"
+    },
+    {
+        "name": "WeaveDrawer",
+        "category": "Navigation",
+        "since": "0.1.0",
+        "summary": "A push drawer: opening slides the drawer in from the start and pushes the screen aside under a scrim.\nTap the scrim or press back to close.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigation.kt",
+        "parameters": [
+            {
+                "name": "open",
+                "type": "Boolean",
+                "default": null,
+                "description": "whether the drawer is open."
+            },
+            {
+                "name": "onOpenChange",
+                "type": "(Boolean) -> Unit",
+                "default": null,
+                "description": "called with the new state (scrim tap, back)."
+            },
+            {
+                "name": "drawerContent",
+                "type": "@Composable ColumnScope.() -> Unit",
+                "default": null,
+                "description": "the drawer's content."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the whole layout."
+            },
+            {
+                "name": "content",
+                "type": "@Composable () -> Unit",
+                "default": null,
+                "description": "the screen."
+            }
+        ],
+        "example": "WeavePreview { WeaveDrawer(open = false, onOpenChange = {}, drawerContent = { WeaveText(\"Projects\") }) { WeaveText(\"Screen\") } }"
+    },
+    {
+        "name": "WeaveDropdownField",
+        "category": "Inputs",
+        "since": "0.1.0",
+        "summary": "A field-shaped button showing the current choice and a chevron; tapping it opens a [WeaveMenu] or\n[WeaveOptionSheet] that the caller shows.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "parameters": [
+            {
+                "name": "value",
+                "type": "String?",
+                "default": null,
+                "description": "the current choice, or null for none."
+            },
+            {
+                "name": "onClick",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "open the choices."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the field."
+            },
+            {
+                "name": "label",
+                "type": "String?",
+                "default": "null",
+                "description": "a label above the field."
+            },
+            {
+                "name": "placeholder",
+                "type": "String",
+                "default": "\"Choose\"",
+                "description": "shown when [value] is null."
+            }
+        ],
+        "example": "WeavePreview { WeaveDropdownField(\"Weekly\", onClick = {}, label = \"Repeat\") }"
+    },
+    {
+        "name": "WeaveEmptyState",
+        "category": "Feedback",
+        "since": "0.1.0",
+        "summary": "The message shown where a list or screen has nothing yet: an icon, a title, a line of help and an\noptional action (\"No tasks yet · Add a task\").",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedback.kt",
+        "parameters": [
+            {
+                "name": "title",
+                "type": "String",
+                "default": null,
+                "description": "what is empty, in a few words."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the column; it centres its content."
+            },
+            {
+                "name": "message",
+                "type": "String?",
+                "default": "null",
+                "description": "one sentence on what to do next."
+            },
+            {
+                "name": "icon",
+                "type": "ImageVector?",
+                "default": "null",
+                "description": "an icon from `Weave.icons`."
+            },
+            {
+                "name": "actionText",
+                "type": "String?",
+                "default": "null",
+                "description": "the action button's label; shown with [onAction]."
+            },
+            {
+                "name": "onAction",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "called when the action is tapped."
+            }
+        ],
+        "example": "WeavePreview { WeaveEmptyState(\"No tasks yet\", message = \"Tasks you add show up here.\", icon = Weave.icons.check, actionText = \"Add a task\", onAction = {}) }"
+    },
+    {
+        "name": "WeaveFab",
+        "category": "Actions",
+        "since": "0.1.0",
+        "summary": "The floating main action of a screen (\"New task\"). With [text] it is extended: icon and label.\nLifted with a shadow when the theme uses shadows.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveActions.kt",
+        "parameters": [
+            {
+                "name": "icon",
+                "type": "ImageVector",
+                "default": null,
+                "description": "a role from `Weave.icons`, usually `add`."
+            },
+            {
+                "name": "contentDescription",
+                "type": "String",
+                "default": null,
+                "description": "what it does, for screen readers."
+            },
+            {
+                "name": "onClick",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "called on tap."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the button; place it with the screen's layout."
+            },
+            {
+                "name": "text",
+                "type": "String?",
+                "default": "null",
+                "description": "an optional label; showing or hiding it expands or collapses the button."
+            }
+        ],
+        "example": "WeavePreview { WeaveFab(Weave.icons.add, \"New task\", onClick = {}, text = \"New task\") }"
+    },
+    {
+        "name": "WeaveFootnote",
+        "category": "Layout",
+        "since": "0.1.0",
+        "summary": "Small explanatory text under a group (\"Notifications are delivered at most once an hour.\").",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt",
+        "parameters": [
+            {
+                "name": "text",
+                "type": "String",
+                "default": null,
+                "description": "the note."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the text."
+            }
+        ],
+        "example": "WeavePreview { WeaveFootnote(\"Notifications are delivered at most once an hour.\") }"
+    },
+    {
+        "name": "WeaveGroup",
+        "category": "Layout",
+        "since": "0.1.0",
+        "summary": "A grouped stack of rows: each row is its own card, separated by a hairline gap, and only the outer\ncorners are rounded (iOS-style settings groups). Put [WeaveListRow]s inside.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt",
+        "parameters": [
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the group."
+            },
+            {
+                "name": "content",
+                "type": "@Composable ColumnScope.() -> Unit",
+                "default": null,
+                "description": "the rows."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveGroup {\n        WeaveListRow(\"Account\", chevron = true)\n        WeaveListRow(\"Appearance\", value = \"System\", chevron = true)\n    }\n}"
+    },
+    {
+        "name": "WeaveHeatmap",
+        "category": "Display",
+        "since": "0.1.0",
+        "summary": "A grid of cells shaded by value (activity per day, habit streaks). Cells fade up to their shade.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt",
+        "parameters": [
+            {
+                "name": "values",
+                "type": "List<Float>",
+                "default": null,
+                "description": "one value per cell, 0 to 1, row by row."
+            },
+            {
+                "name": "columns",
+                "type": "Int",
+                "default": null,
+                "description": "cells per row (7 for weeks)."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the grid; it fills the width."
+            },
+            {
+                "name": "color",
+                "type": "Color",
+                "default": "Weave.colors.accent",
+                "description": "the colour of a full cell."
+            }
+        ],
+        "example": "WeavePreview { WeaveHeatmap(List(28) { (it % 5) / 4f }, columns = 7) }"
     },
     {
         "name": "WeaveIcon",
@@ -66,6 +1152,114 @@
             }
         ],
         "example": "WeavePreview { WeaveIcon(Weave.icons.search, contentDescription = \"Search\") }"
+    },
+    {
+        "name": "WeaveIconButton",
+        "category": "Actions",
+        "since": "0.1.0",
+        "summary": "A round icon-only button on a control ground, at least the touch target in size. Use for toolbar\nactions (close, back, more). Give every one a [contentDescription].",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveActions.kt",
+        "parameters": [
+            {
+                "name": "icon",
+                "type": "ImageVector",
+                "default": null,
+                "description": "a role from `Weave.icons`; changes fade through."
+            },
+            {
+                "name": "contentDescription",
+                "type": "String",
+                "default": null,
+                "description": "what the button does, for screen readers (\"Close\")."
+            },
+            {
+                "name": "onClick",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "called on tap."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the button."
+            },
+            {
+                "name": "enabled",
+                "type": "Boolean",
+                "default": "true",
+                "description": "false greys it out and ignores taps."
+            },
+            {
+                "name": "tint",
+                "type": "Color",
+                "default": "Weave.colors.text",
+                "description": "the icon colour; changes cross-fade."
+            },
+            {
+                "name": "ground",
+                "type": "Boolean",
+                "default": "true",
+                "description": "false drops the round control ground (icon only, still the full touch target)."
+            }
+        ],
+        "example": "WeavePreview { WeaveIconButton(Weave.icons.close, \"Close\", onClick = {}) }"
+    },
+    {
+        "name": "WeaveIconButtonPair",
+        "category": "Actions",
+        "since": "0.1.0",
+        "summary": "Two icon actions joined on one pill ground with a thin divider between them (e.g. undo / redo,\nthumbs up / down). Each half is a full touch target.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveActions.kt",
+        "parameters": [
+            {
+                "name": "first",
+                "type": "WeaveIconAction",
+                "default": null,
+                "description": "the leading action."
+            },
+            {
+                "name": "second",
+                "type": "WeaveIconAction",
+                "default": null,
+                "description": "the trailing action."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the pair."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveIconButtonPair(\n        WeaveIconAction(Weave.icons.thumbsUp, \"Good response\") {},\n        WeaveIconAction(Weave.icons.thumbsDown, \"Bad response\") {},\n    )\n}"
+    },
+    {
+        "name": "WeaveIconTile",
+        "category": "Display",
+        "since": "0.1.0",
+        "summary": "An icon on a soft rounded tile, for leading slots of rows and feature lists.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt",
+        "parameters": [
+            {
+                "name": "icon",
+                "type": "ImageVector",
+                "default": null,
+                "description": "a role from `Weave.icons`."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the tile."
+            },
+            {
+                "name": "tint",
+                "type": "Color",
+                "default": "Weave.colors.accent",
+                "description": "the icon colour; the tile is a soft version of it."
+            }
+        ],
+        "example": "WeavePreview { WeaveIconTile(Weave.icons.calendar) }"
     },
     {
         "name": "WeaveImage",
@@ -112,6 +1306,1320 @@
             }
         ],
         "example": "WeavePreview {\n    WeaveImage(rememberVectorPainter(Weave.icons.photo), contentDescription = null, Modifier.size(Weave.size.touchMin))\n}"
+    },
+    {
+        "name": "WeaveInlineCode",
+        "category": "Text",
+        "since": "0.1.0",
+        "summary": "A short piece of code inside running text: mono type on a quiet ground.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt",
+        "parameters": [
+            {
+                "name": "text",
+                "type": "String",
+                "default": null,
+                "description": "the code."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the chip."
+            }
+        ],
+        "example": "WeavePreview { WeaveInlineCode(\"./gradlew weaveCheck\") }"
+    },
+    {
+        "name": "WeaveLineChart",
+        "category": "Display",
+        "since": "0.1.0",
+        "summary": "A line chart for one or more series over the same steps, on a dashed grid, with a legend. Lines draw\nin from the left; a new data set fades through.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt",
+        "parameters": [
+            {
+                "name": "series",
+                "type": "List<WeaveSeries>",
+                "default": null,
+                "description": "the lines."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the chart; it fills the width."
+            },
+            {
+                "name": "height",
+                "type": "Dp",
+                "default": "Weave.space.space18 * 2",
+                "description": "the plot height."
+            },
+            {
+                "name": "legend",
+                "type": "Boolean",
+                "default": "true",
+                "description": "false hides the legend (one obvious series)."
+            }
+        ],
+        "example": "WeavePreview { WeaveLineChart(listOf(WeaveSeries(\"Done\", listOf(2f, 4f, 3f, 6f)), WeaveSeries(\"Added\", listOf(3f, 3f, 5f, 4f)))) }"
+    },
+    {
+        "name": "WeaveLink",
+        "category": "Text",
+        "since": "0.1.0",
+        "summary": "Tappable text in the accent text colour, underlined: \"Learn more\", \"See all\", an external link.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt",
+        "parameters": [
+            {
+                "name": "text",
+                "type": "String",
+                "default": null,
+                "description": "the link text."
+            },
+            {
+                "name": "onClick",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "called on tap (open the URL or screen)."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the link; it keeps the touch target height."
+            },
+            {
+                "name": "external",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true adds a trailing external-link icon."
+            }
+        ],
+        "example": "WeavePreview { WeaveLink(\"Learn more\", onClick = {}, external = true) }"
+    },
+    {
+        "name": "WeaveListRow",
+        "category": "Layout",
+        "since": "0.1.0",
+        "summary": "One row of a list or settings screen: optional leading icon or avatar, a title and subtitle, and a\ntrailing value, chevron or control. Tappable rows press-scale. Inside a [WeaveGroup] rows sit on the\ngroup's cards.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt",
+        "parameters": [
+            {
+                "name": "title",
+                "type": "String",
+                "default": null,
+                "description": "the main text."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the row."
+            },
+            {
+                "name": "subtitle",
+                "type": "String?",
+                "default": "null",
+                "description": "a second line in the secondary colour."
+            },
+            {
+                "name": "value",
+                "type": "String?",
+                "default": "null",
+                "description": "a trailing value (\"On\", \"3 items\") in the secondary colour."
+            },
+            {
+                "name": "chevron",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true shows a trailing chevron: the row opens another screen."
+            },
+            {
+                "name": "leading",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "an optional leading slot (a [WeaveIcon], [WeaveIconTile] or [WeaveAvatar])."
+            },
+            {
+                "name": "trailing",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "an optional trailing slot (a [WeaveSwitch], [WeaveBadge], [WeaveProgressRing])."
+            },
+            {
+                "name": "onClick",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "makes the row tappable."
+            },
+            {
+                "name": "enabled",
+                "type": "Boolean",
+                "default": "true",
+                "description": "false greys the text and ignores taps."
+            }
+        ],
+        "example": "WeavePreview { WeaveListRow(\"Notifications\", subtitle = \"Daily summary at 9:00\", chevron = true, onClick = {}) }"
+    },
+    {
+        "name": "WeaveMarkdown",
+        "category": "Text",
+        "since": "0.1.0",
+        "summary": "Light Markdown rendered in the theme's prose style: `#`/`##` headings, paragraphs, `-` and `1.` lists,\n`**bold**`, `*italic*`, `` `code` ``, `[links](url)` and fenced code blocks. Not a full CommonMark\nrenderer: for chat answers, notes and help text.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt",
+        "parameters": [
+            {
+                "name": "markdown",
+                "type": "String",
+                "default": null,
+                "description": "the text."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the column."
+            },
+            {
+                "name": "onLinkClick",
+                "type": "(String) -> Unit",
+                "default": "{}",
+                "description": "called with a link's URL when it is tapped."
+            }
+        ],
+        "example": "WeavePreview { WeaveMarkdown(\"## Plan\\nShip **wave 1** with `weaveCheck` green.\\n- icons\\n- buttons\") }"
+    },
+    {
+        "name": "WeaveMenu",
+        "category": "Overlays",
+        "since": "0.1.0",
+        "summary": "A popover menu anchored to the element it sits next to: put it in the same `Box` as its trigger. It\nexpands in and collapses out (faster). Fill it with [WeaveMenuItem]s and [WeaveDivider]s.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveOverlays.kt",
+        "parameters": [
+            {
+                "name": "expanded",
+                "type": "Boolean",
+                "default": null,
+                "description": "whether it shows."
+            },
+            {
+                "name": "onDismiss",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "called on outside tap or back."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the menu card."
+            },
+            {
+                "name": "content",
+                "type": "@Composable ColumnScope.() -> Unit",
+                "default": null,
+                "description": "the items."
+            }
+        ],
+        "example": "WeavePreview { WeaveMenu(expanded = true, onDismiss = {}) { WeaveMenuItem(\"Rename\", onClick = {}, icon = Weave.icons.edit) } }"
+    },
+    {
+        "name": "WeaveMenuItem",
+        "category": "Overlays",
+        "since": "0.1.0",
+        "summary": "One row of a [WeaveMenu]: an optional icon, the label and subtitle, and a check when selected.\nSelected rows get a soft accent tint; danger rows are red.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveOverlays.kt",
+        "parameters": [
+            {
+                "name": "text",
+                "type": "String",
+                "default": null,
+                "description": "the label."
+            },
+            {
+                "name": "onClick",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "called on tap."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the row."
+            },
+            {
+                "name": "icon",
+                "type": "ImageVector?",
+                "default": "null",
+                "description": "an optional leading icon."
+            },
+            {
+                "name": "subtitle",
+                "type": "String?",
+                "default": "null",
+                "description": "an optional second line."
+            },
+            {
+                "name": "selected",
+                "type": "Boolean",
+                "default": "false",
+                "description": "marks the current choice."
+            },
+            {
+                "name": "danger",
+                "type": "Boolean",
+                "default": "false",
+                "description": "a destructive item (\"Delete\")."
+            }
+        ],
+        "example": "WeavePreview { WeaveMenu(expanded = true, onDismiss = {}) { WeaveMenuItem(\"Rename\", onClick = {}, icon = Weave.icons.edit) } }"
+    },
+    {
+        "name": "WeaveMetaChip",
+        "category": "Display",
+        "since": "0.1.0",
+        "summary": "A small meta label with an optional icon (date, author, location) for card and row footers.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt",
+        "parameters": [
+            {
+                "name": "text",
+                "type": "String",
+                "default": null,
+                "description": "the label."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the chip."
+            },
+            {
+                "name": "icon",
+                "type": "ImageVector?",
+                "default": "null",
+                "description": "an optional icon from `Weave.icons`."
+            }
+        ],
+        "example": "WeavePreview { WeaveMetaChip(\"Dec 11\", icon = Weave.icons.calendar) }"
+    },
+    {
+        "name": "WeaveNavBar",
+        "category": "Navigation",
+        "since": "0.1.0",
+        "summary": "The bottom navigation bar: icon + label per destination; a pill slides behind the selected one. It\ncollapses away while the keyboard is open.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigation.kt",
+        "parameters": [
+            {
+                "name": "items",
+                "type": "List<WeaveNavItem>",
+                "default": null,
+                "description": "the destinations, three to five."
+            },
+            {
+                "name": "selected",
+                "type": "Int",
+                "default": null,
+                "description": "the selected index."
+            },
+            {
+                "name": "onSelect",
+                "type": "(Int) -> Unit",
+                "default": null,
+                "description": "called with the tapped index."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the bar."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveNavBar(listOf(WeaveNavItem(Weave.icons.check, \"Today\"), WeaveNavItem(Weave.icons.calendar, \"Upcoming\"), WeaveNavItem(Weave.icons.search, \"Search\")), 0, {})\n}"
+    },
+    {
+        "name": "WeaveOnboardingPage",
+        "category": "Layout",
+        "since": "0.1.0",
+        "summary": "A full-screen onboarding or \"what's new\" page: an illustration, a large title, a few icon bullets\nand a full-width call to action at the bottom.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeavePatterns.kt",
+        "parameters": [
+            {
+                "name": "title",
+                "type": "String",
+                "default": null,
+                "description": "the page title."
+            },
+            {
+                "name": "actionText",
+                "type": "String",
+                "default": null,
+                "description": "the call to action's label."
+            },
+            {
+                "name": "onAction",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "called by the call to action."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the page."
+            },
+            {
+                "name": "bullets",
+                "type": "List<WeaveBullet>",
+                "default": "emptyList()",
+                "description": "the points, two to four."
+            },
+            {
+                "name": "illustration",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "an optional picture at the top."
+            },
+            {
+                "name": "secondaryText",
+                "type": "String?",
+                "default": "null",
+                "description": "an optional second, quieter action (\"Not now\")."
+            },
+            {
+                "name": "onSecondary",
+                "type": "() -> Unit",
+                "default": "{}",
+                "description": "called by the second action."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveOnboardingPage(\n        \"Plan your day\",\n        actionText = \"Get started\",\n        onAction = {},\n        bullets = listOf(WeaveBullet(Weave.icons.calendar, \"See today at a glance\"), WeaveBullet(Weave.icons.clock, \"Reminders that fit\")),\n    )\n}"
+    },
+    {
+        "name": "WeaveOptionSheet",
+        "category": "Overlays",
+        "since": "0.1.0",
+        "summary": "A sheet listing many single-choice options (languages, time zones): scrolls, and marks the chosen one.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveOverlays.kt",
+        "parameters": [
+            {
+                "name": "visible",
+                "type": "Boolean",
+                "default": null,
+                "description": "whether the sheet shows."
+            },
+            {
+                "name": "onDismiss",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "called when it is dismissed."
+            },
+            {
+                "name": "title",
+                "type": "String",
+                "default": null,
+                "description": "the header title."
+            },
+            {
+                "name": "options",
+                "type": "List<T>",
+                "default": null,
+                "description": "the choices."
+            },
+            {
+                "name": "selected",
+                "type": "T?",
+                "default": null,
+                "description": "the chosen option, or null."
+            },
+            {
+                "name": "onSelect",
+                "type": "(T) -> Unit",
+                "default": null,
+                "description": "called with the tapped option (the sheet stays; dismiss it from here if you want)."
+            },
+            {
+                "name": "label",
+                "type": "(T) -> String",
+                "default": null,
+                "description": "the text for an option."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the sheet panel."
+            }
+        ],
+        "example": "WeavePreview { WeaveOptionSheet(true, {}, \"Language\", listOf(\"English\", \"Tamil\"), \"English\", {}, { it }) }"
+    },
+    {
+        "name": "WeavePageDots",
+        "category": "Display",
+        "since": "0.1.0",
+        "summary": "Page indicator dots; the current page's dot widens into a pill.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt",
+        "parameters": [
+            {
+                "name": "count",
+                "type": "Int",
+                "default": null,
+                "description": "the number of pages."
+            },
+            {
+                "name": "current",
+                "type": "Int",
+                "default": null,
+                "description": "the current page."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the row."
+            }
+        ],
+        "example": "WeavePreview { WeavePageDots(count = 4, current = 1) }"
+    },
+    {
+        "name": "WeaveProgressBar",
+        "category": "Feedback",
+        "since": "0.1.0",
+        "summary": "A horizontal progress bar on a track. It fills from empty when it first appears, then follows\n[progress] smoothly.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedback.kt",
+        "parameters": [
+            {
+                "name": "progress",
+                "type": "Float",
+                "default": null,
+                "description": "0 to 1."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the bar; it fills the width it is given."
+            },
+            {
+                "name": "color",
+                "type": "Color",
+                "default": "Weave.colors.accent",
+                "description": "the fill colour."
+            }
+        ],
+        "example": "WeavePreview { WeaveProgressBar(0.6f) }"
+    },
+    {
+        "name": "WeaveProgressRing",
+        "category": "Feedback",
+        "since": "0.1.0",
+        "summary": "A progress ring with the percentage inside. The ring fills from empty when it first appears; the number\nrolls when it changes.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedback.kt",
+        "parameters": [
+            {
+                "name": "progress",
+                "type": "Float",
+                "default": null,
+                "description": "0 to 1."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the ring."
+            },
+            {
+                "name": "size",
+                "type": "Dp",
+                "default": "Weave.space.space14",
+                "description": "the ring's diameter."
+            },
+            {
+                "name": "color",
+                "type": "Color",
+                "default": "Weave.colors.accent",
+                "description": "the fill colour."
+            },
+            {
+                "name": "showNumber",
+                "type": "Boolean",
+                "default": "true",
+                "description": "false hides the percentage (small rings in rows)."
+            }
+        ],
+        "example": "WeavePreview { WeaveProgressRing(0.42f) }"
+    },
+    {
+        "name": "WeavePullToRefresh",
+        "category": "Layout",
+        "since": "0.1.0",
+        "summary": "Pull down at the top of [content] to refresh: a spinner follows the pull, and letting go past the\nthreshold calls [onRefresh] and keeps it spinning while [refreshing].",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveGestures.kt",
+        "parameters": [
+            {
+                "name": "refreshing",
+                "type": "Boolean",
+                "default": null,
+                "description": "true while the refresh runs."
+            },
+            {
+                "name": "onRefresh",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "called when the user pulls past the threshold."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the container."
+            },
+            {
+                "name": "content",
+                "type": "@Composable () -> Unit",
+                "default": null,
+                "description": "the scrolling content (a lazy list or a vertically scrolling column)."
+            }
+        ],
+        "example": "WeavePreview { WeavePullToRefresh(refreshing = false, onRefresh = {}) { WeaveText(\"Pull me\") } }"
+    },
+    {
+        "name": "WeaveRadioList",
+        "category": "Inputs",
+        "since": "0.1.0",
+        "summary": "A single-choice list: one row per option, with a check on the chosen one and an optional subtitle.\nUse inside a [WeaveGroup] or a sheet.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "parameters": [
+            {
+                "name": "options",
+                "type": "List<T>",
+                "default": null,
+                "description": "the choices."
+            },
+            {
+                "name": "selected",
+                "type": "T?",
+                "default": null,
+                "description": "the chosen option, or null."
+            },
+            {
+                "name": "onSelect",
+                "type": "(T) -> Unit",
+                "default": null,
+                "description": "called with the tapped option."
+            },
+            {
+                "name": "label",
+                "type": "(T) -> String",
+                "default": null,
+                "description": "the text for an option."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the column."
+            },
+            {
+                "name": "subtitle",
+                "type": "(T) -> String?",
+                "default": "{ null }",
+                "description": "an optional second line for an option."
+            }
+        ],
+        "example": "WeavePreview { WeaveRadioList(listOf(\"Light\", \"Dark\", \"System\"), \"System\", {}, { it }) }"
+    },
+    {
+        "name": "WeaveReorderableList",
+        "category": "Layout",
+        "since": "0.1.0",
+        "summary": "A lazy list whose rows can be dragged into a new order after a long press. The lifted row follows the\nfinger; the others glide out of its way.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveGestures.kt",
+        "parameters": [
+            {
+                "name": "items",
+                "type": "List<T>",
+                "default": null,
+                "description": "the rows, in order."
+            },
+            {
+                "name": "key",
+                "type": "(T) -> Any",
+                "default": null,
+                "description": "a stable id for a row."
+            },
+            {
+                "name": "onMove",
+                "type": "(from: Int, to: Int) -> Unit",
+                "default": null,
+                "description": "called with (from, to) indexes as the dragged row passes another; move the item in your list."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the list."
+            },
+            {
+                "name": "itemContent",
+                "type": "@Composable (item: T, dragging: Boolean) -> Unit",
+                "default": null,
+                "description": "a row; `dragging` is true for the lifted one."
+            }
+        ],
+        "example": "WeavePreview { WeaveReorderableList(listOf(\"One\", \"Two\"), key = { it }, onMove = { _, _ -> }) { item, _ -> WeaveListRow(item) } }"
+    },
+    {
+        "name": "WeaveScaffold",
+        "category": "Navigation",
+        "since": "0.1.0",
+        "summary": "A screen's frame: top bar, content, bottom bar, a floating action at the bottom end and snackbars at\nthe bottom. Tab screens pass a [WeaveNavBar] as [bottomBar]; detail screens a [WeaveTopBar] with back.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigation.kt",
+        "parameters": [
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the screen."
+            },
+            {
+                "name": "topBar",
+                "type": "@Composable () -> Unit",
+                "default": "{}",
+                "description": "the top bar."
+            },
+            {
+                "name": "bottomBar",
+                "type": "@Composable () -> Unit",
+                "default": "{}",
+                "description": "the bottom bar."
+            },
+            {
+                "name": "floatingAction",
+                "type": "@Composable () -> Unit",
+                "default": "{}",
+                "description": "a [WeaveFab]."
+            },
+            {
+                "name": "snackbarHostState",
+                "type": "WeaveSnackbarHostState?",
+                "default": "null",
+                "description": "where snackbars show; null for none."
+            },
+            {
+                "name": "content",
+                "type": "@Composable () -> Unit",
+                "default": null,
+                "description": "the screen's content."
+            }
+        ],
+        "example": "WeavePreview { WeaveScaffold(topBar = { WeaveTopBar(\"Today\") }) { WeaveText(\"Content\") } }"
+    },
+    {
+        "name": "WeaveSearchField",
+        "category": "Inputs",
+        "since": "0.1.0",
+        "summary": "A search field with a search icon and a clear button that appears once there is text. With\n[collapsible] it starts as a search icon and expands into the field when tapped (and collapses back,\nclearing the query, from its close button).",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "parameters": [
+            {
+                "name": "query",
+                "type": "String",
+                "default": null,
+                "description": "the search text."
+            },
+            {
+                "name": "onQueryChange",
+                "type": "(String) -> Unit",
+                "default": null,
+                "description": "called with the new text."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the field."
+            },
+            {
+                "name": "placeholder",
+                "type": "String",
+                "default": "\"Search\"",
+                "description": "shown while empty."
+            },
+            {
+                "name": "collapsible",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true starts collapsed to an icon button."
+            }
+        ],
+        "example": "WeavePreview { WeaveSearchField(\"\", {}) }"
+    },
+    {
+        "name": "WeaveSectionHeader",
+        "category": "Layout",
+        "since": "0.1.0",
+        "summary": "The heading above a group or section, in the overline style, with an optional action on the right.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt",
+        "parameters": [
+            {
+                "name": "text",
+                "type": "String",
+                "default": null,
+                "description": "the heading."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the header."
+            },
+            {
+                "name": "actionText",
+                "type": "String?",
+                "default": "null",
+                "description": "an optional action label (\"See all\"), shown with [onAction]."
+            },
+            {
+                "name": "onAction",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "called when the action is tapped."
+            }
+        ],
+        "example": "WeavePreview { WeaveSectionHeader(\"Recent\", actionText = \"See all\", onAction = {}) }"
+    },
+    {
+        "name": "WeaveSegmented",
+        "category": "Inputs",
+        "since": "0.1.0",
+        "summary": "A segmented control: two to four equal options on a track; the selected pill glides between them.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "parameters": [
+            {
+                "name": "options",
+                "type": "List<String>",
+                "default": null,
+                "description": "the option labels."
+            },
+            {
+                "name": "selected",
+                "type": "Int",
+                "default": null,
+                "description": "the selected index."
+            },
+            {
+                "name": "onSelect",
+                "type": "(Int) -> Unit",
+                "default": null,
+                "description": "called with the tapped index."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the control."
+            }
+        ],
+        "example": "WeavePreview { WeaveSegmented(listOf(\"Day\", \"Week\", \"Month\"), 1, {}) }"
+    },
+    {
+        "name": "WeaveSheet",
+        "category": "Overlays",
+        "since": "0.1.0",
+        "summary": "A bottom sheet over a scrim: a handle, a header with title, close or back and an optional action, then\nthe content. It slides up, follows a downward drag, and dismisses past a threshold or springs back.\nFor drill-in steps inside one sheet, put a [WeaveSheetPages] in the content.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveOverlays.kt",
+        "parameters": [
+            {
+                "name": "visible",
+                "type": "Boolean",
+                "default": null,
+                "description": "whether the sheet shows; set false (in [onDismiss]) to slide it away."
+            },
+            {
+                "name": "onDismiss",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "called on scrim tap, drag down, back or close."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the sheet panel."
+            },
+            {
+                "name": "title",
+                "type": "String?",
+                "default": "null",
+                "description": "the header title."
+            },
+            {
+                "name": "onBack",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "shows a back button instead of close (inside drill-in pages)."
+            },
+            {
+                "name": "action",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "an optional header action (a [WeaveButton] of kind Text)."
+            },
+            {
+                "name": "content",
+                "type": "@Composable ColumnScope.() -> Unit",
+                "default": null,
+                "description": "the sheet's content."
+            }
+        ],
+        "example": "WeavePreview { WeaveSheet(visible = true, onDismiss = {}, title = \"Sort by\") { WeaveText(\"Sheet content\") } }"
+    },
+    {
+        "name": "WeaveSheetPages",
+        "category": "Overlays",
+        "since": "0.1.0",
+        "summary": "Drill-in pages inside one sheet: pushing a page slides it in from the side while the sheet stays put;\npopping slides back. Keep the stack in state and show its last page.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveOverlays.kt",
+        "parameters": [
+            {
+                "name": "stack",
+                "type": "List<T>",
+                "default": null,
+                "description": "the pages, root first; its last entry is shown."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the page area."
+            },
+            {
+                "name": "page",
+                "type": "@Composable (T) -> Unit",
+                "default": null,
+                "description": "the content of one page."
+            }
+        ],
+        "example": "WeavePreview { WeaveSheetPages(listOf(\"Settings\", \"Theme\")) { WeaveText(it) } }"
+    },
+    {
+        "name": "WeaveSkeleton",
+        "category": "Feedback",
+        "since": "0.1.0",
+        "summary": "A loading placeholder that keeps the final layout: [content] is laid out underneath and covered by a\nshimmering block while [loading]; when loading ends the block fades away to reveal it.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedback.kt",
+        "parameters": [
+            {
+                "name": "loading",
+                "type": "Boolean",
+                "default": null,
+                "description": "true covers the content with the shimmer."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the box."
+            },
+            {
+                "name": "shape",
+                "type": "Shape",
+                "default": "Weave.shapes.control",
+                "description": "the placeholder's corners, from `Weave.shapes`."
+            },
+            {
+                "name": "content",
+                "type": "@Composable () -> Unit",
+                "default": null,
+                "description": "the real content (render it with placeholder data while loading)."
+            }
+        ],
+        "example": "WeavePreview { WeaveSkeleton(loading = true) { WeaveText(\"Loading title\") } }"
+    },
+    {
+        "name": "WeaveSlider",
+        "category": "Inputs",
+        "since": "0.1.0",
+        "summary": "A slider for a value in a range. The thumb follows the finger with the drag spring; a tap jumps there.\nWith [steps] it snaps to evenly spaced values.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "parameters": [
+            {
+                "name": "value",
+                "type": "Float",
+                "default": null,
+                "description": "the current value."
+            },
+            {
+                "name": "onValueChange",
+                "type": "(Float) -> Unit",
+                "default": null,
+                "description": "called while dragging."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the slider."
+            },
+            {
+                "name": "valueRange",
+                "type": "ClosedFloatingPointRange<Float>",
+                "default": "0f..1f",
+                "description": "the allowed range."
+            },
+            {
+                "name": "steps",
+                "type": "Int",
+                "default": "0",
+                "description": "how many values between the ends; 0 for continuous."
+            },
+            {
+                "name": "enabled",
+                "type": "Boolean",
+                "default": "true",
+                "description": "false mutes it and ignores input."
+            }
+        ],
+        "example": "WeavePreview { WeaveSlider(0.4f, {}) }"
+    },
+    {
+        "name": "WeaveSnackbar",
+        "category": "Feedback",
+        "since": "0.1.0",
+        "summary": "The snackbar itself: a short message with an optional action (\"Undo\"). Usually shown through\n[WeaveSnackbarHost]; use it directly only in custom hosts.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedback.kt",
+        "parameters": [
+            {
+                "name": "message",
+                "type": "String",
+                "default": null,
+                "description": "what just happened (\"Task deleted\")."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the snackbar."
+            },
+            {
+                "name": "actionLabel",
+                "type": "String?",
+                "default": "null",
+                "description": "an optional action, shown with [onAction]."
+            },
+            {
+                "name": "onAction",
+                "type": "() -> Unit",
+                "default": "{}",
+                "description": "called when the action is tapped."
+            }
+        ],
+        "example": "WeavePreview { WeaveSnackbar(\"Task deleted\", actionLabel = \"Undo\") }"
+    },
+    {
+        "name": "WeaveSnackbarHost",
+        "category": "Feedback",
+        "since": "0.1.0",
+        "summary": "Where snackbars appear, usually at the bottom of a [WeaveScaffold]. Each slides up and out.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedback.kt",
+        "parameters": [
+            {
+                "name": "state",
+                "type": "WeaveSnackbarHostState",
+                "default": null,
+                "description": "the host state; show snackbars with `state.show(…)`."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the host."
+            }
+        ],
+        "example": "WeavePreview { WeaveSnackbarHost(remember { WeaveSnackbarHostState() }) }"
+    },
+    {
+        "name": "WeaveSparkline",
+        "category": "Display",
+        "since": "0.1.0",
+        "summary": "A tiny trend line with no axes, for rows and stat tiles. Draws in from the left.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt",
+        "parameters": [
+            {
+                "name": "values",
+                "type": "List<Float>",
+                "default": null,
+                "description": "the points."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the line; give it a size (defaults to a small inline size)."
+            },
+            {
+                "name": "color",
+                "type": "Color",
+                "default": "Weave.colors.accent",
+                "description": "the line colour."
+            }
+        ],
+        "example": "WeavePreview { WeaveSparkline(listOf(1f, 3f, 2f, 5f, 4f, 6f)) }"
+    },
+    {
+        "name": "WeaveSpinner",
+        "category": "Feedback",
+        "since": "0.1.0",
+        "summary": "An indeterminate spinner for work of unknown length. Prefer [WeaveSkeleton] for content that is\nloading into a known layout. Holds still under reduce motion.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedback.kt",
+        "parameters": [
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the spinner."
+            },
+            {
+                "name": "color",
+                "type": "Color",
+                "default": "Weave.colors.accent",
+                "description": "the arc colour."
+            },
+            {
+                "name": "size",
+                "type": "Dp",
+                "default": "Weave.size.iconMd",
+                "description": "the diameter, an icon size."
+            }
+        ],
+        "example": "WeavePreview { WeaveSpinner() }"
+    },
+    {
+        "name": "WeaveStackedBar",
+        "category": "Display",
+        "since": "0.1.0",
+        "summary": "One horizontal bar split into parts (where the time or money went), with a legend row per part\nshowing its value. Parts grow in from the start.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt",
+        "parameters": [
+            {
+                "name": "segments",
+                "type": "List<WeaveSegment>",
+                "default": null,
+                "description": "the parts."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the column."
+            },
+            {
+                "name": "format",
+                "type": "(Float) -> String",
+                "default": "{ \"%.0f\".format(it) }",
+                "description": "turns a value into its legend text."
+            }
+        ],
+        "example": "WeavePreview { WeaveStackedBar(listOf(WeaveSegment(\"Rent\", 1200f), WeaveSegment(\"Food\", 400f), WeaveSegment(\"Other\", 250f))) }"
+    },
+    {
+        "name": "WeaveStatRow",
+        "category": "Display",
+        "since": "0.1.0",
+        "summary": "Two or three metrics side by side (label, big value, optional caption). A changing value fades through.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt",
+        "parameters": [
+            {
+                "name": "stats",
+                "type": "List<WeaveStat>",
+                "default": null,
+                "description": "the metrics, two or three."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the row."
+            }
+        ],
+        "example": "WeavePreview { WeaveStatRow(listOf(WeaveStat(\"Done\", \"12\"), WeaveStat(\"Streak\", \"5 d\"), WeaveStat(\"Focus\", \"3 h\"))) }"
+    },
+    {
+        "name": "WeaveStepper",
+        "category": "Inputs",
+        "since": "0.1.0",
+        "summary": "A number with minus and plus buttons; the number rolls up or down as it changes. The buttons disable\nat the ends of [range].",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "parameters": [
+            {
+                "name": "value",
+                "type": "Int",
+                "default": null,
+                "description": "the current number."
+            },
+            {
+                "name": "onValueChange",
+                "type": "(Int) -> Unit",
+                "default": null,
+                "description": "called with the new number."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the row."
+            },
+            {
+                "name": "range",
+                "type": "IntRange",
+                "default": "0..99",
+                "description": "the allowed numbers."
+            },
+            {
+                "name": "step",
+                "type": "Int",
+                "default": "1",
+                "description": "how much one tap changes it."
+            }
+        ],
+        "example": "WeavePreview { WeaveStepper(3, {}) }"
+    },
+    {
+        "name": "WeaveSwatchPicker",
+        "category": "Inputs",
+        "since": "0.1.0",
+        "summary": "Cards that preview colour choices (themes, modes, accents): each shows its colours and name; the\nchosen one gets an accent ring.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "parameters": [
+            {
+                "name": "swatches",
+                "type": "List<WeaveSwatch>",
+                "default": null,
+                "description": "the options."
+            },
+            {
+                "name": "selected",
+                "type": "Int",
+                "default": null,
+                "description": "the chosen index."
+            },
+            {
+                "name": "onSelect",
+                "type": "(Int) -> Unit",
+                "default": null,
+                "description": "called with the tapped index."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the row."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveSwatchPicker(\n        listOf(WeaveSwatch(\"Light\", listOf(Weave.colors.background, Weave.colors.accent)), WeaveSwatch(\"Dark\", listOf(Weave.colors.text, Weave.colors.accent))),\n        selected = 0,\n        onSelect = {},\n    )\n}"
+    },
+    {
+        "name": "WeaveSwipeActions",
+        "category": "Layout",
+        "since": "0.1.0",
+        "summary": "A row that reveals an action when swiped: past the threshold the action's colour fills in with a haptic\ntick, and letting go there triggers it. The row springs back either way (remove the item from the list\nin [WeaveSwipeAction.onTrigger] and the list animates it out).",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveGestures.kt",
+        "parameters": [
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the row."
+            },
+            {
+                "name": "startAction",
+                "type": "WeaveSwipeAction?",
+                "default": "null",
+                "description": "revealed by swiping towards the end (e.g. archive)."
+            },
+            {
+                "name": "endAction",
+                "type": "WeaveSwipeAction?",
+                "default": "null",
+                "description": "revealed by swiping towards the start (e.g. delete)."
+            },
+            {
+                "name": "content",
+                "type": "@Composable () -> Unit",
+                "default": null,
+                "description": "the row."
+            }
+        ],
+        "example": "WeavePreview { WeaveSwipeActions(endAction = WeaveSwipeAction(Weave.icons.delete, \"Delete\") {}) { WeaveListRow(\"Swipe me\") } }"
+    },
+    {
+        "name": "WeaveSwitch",
+        "category": "Inputs",
+        "since": "0.1.0",
+        "summary": "An on/off switch. The thumb slides with a spring and the track colour cross-fades; turning it gives a\ntoggle haptic. A disabled switch keeps showing its state, muted.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "parameters": [
+            {
+                "name": "checked",
+                "type": "Boolean",
+                "default": null,
+                "description": "whether it is on."
+            },
+            {
+                "name": "onCheckedChange",
+                "type": "(Boolean) -> Unit",
+                "default": null,
+                "description": "called with the new state."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the switch (a full touch target)."
+            },
+            {
+                "name": "enabled",
+                "type": "Boolean",
+                "default": "true",
+                "description": "false mutes it and ignores taps."
+            }
+        ],
+        "example": "WeavePreview { WeaveSwitch(checked = true, onCheckedChange = {}) }"
+    },
+    {
+        "name": "WeaveTabs",
+        "category": "Navigation",
+        "since": "0.1.0",
+        "summary": "Tabs across the top of a section, equal width, with an underline that slides to the selected tab.\nSwap the content below with `AnimatedContent(selected, transitionSpec = { Weave.motion.sharedAxis(WeaveAxis.X, forward) })`.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigation.kt",
+        "parameters": [
+            {
+                "name": "tabs",
+                "type": "List<String>",
+                "default": null,
+                "description": "the tab labels."
+            },
+            {
+                "name": "selected",
+                "type": "Int",
+                "default": null,
+                "description": "the selected index."
+            },
+            {
+                "name": "onSelect",
+                "type": "(Int) -> Unit",
+                "default": null,
+                "description": "called with the tapped index."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the row."
+            }
+        ],
+        "example": "WeavePreview { WeaveTabs(listOf(\"Open\", \"Done\"), 0, {}) }"
     },
     {
         "name": "WeaveText",
@@ -164,6 +2672,334 @@
             }
         ],
         "example": "WeavePreview { WeaveText(\"The quick brown fox\", style = Weave.type.title) }"
+    },
+    {
+        "name": "WeaveTextField",
+        "category": "Inputs",
+        "since": "0.1.0",
+        "summary": "A text field: optional label above, the field on a control ground, and a helper or error line below.\nFocus blooms the border to the focus ring; an error turns it and the line below to danger. Helper and\nerror lines expand in and out.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "parameters": [
+            {
+                "name": "value",
+                "type": "String",
+                "default": null,
+                "description": "the text."
+            },
+            {
+                "name": "onValueChange",
+                "type": "(String) -> Unit",
+                "default": null,
+                "description": "called with the new text."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the column."
+            },
+            {
+                "name": "label",
+                "type": "String?",
+                "default": "null",
+                "description": "a label above the field."
+            },
+            {
+                "name": "placeholder",
+                "type": "String?",
+                "default": "null",
+                "description": "shown while the field is empty."
+            },
+            {
+                "name": "helper",
+                "type": "String?",
+                "default": "null",
+                "description": "a hint under the field."
+            },
+            {
+                "name": "error",
+                "type": "String?",
+                "default": "null",
+                "description": "an error under the field; replaces [helper] and turns the field red."
+            },
+            {
+                "name": "singleLine",
+                "type": "Boolean",
+                "default": "true",
+                "description": "false for multi-line notes; the field grows with its lines."
+            },
+            {
+                "name": "minLines",
+                "type": "Int",
+                "default": "1",
+                "description": "minimum visible lines when not single-line."
+            },
+            {
+                "name": "mono",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true for code, keys and numbers (mono type)."
+            },
+            {
+                "name": "enabled",
+                "type": "Boolean",
+                "default": "true",
+                "description": "false greys the field and blocks input."
+            },
+            {
+                "name": "leadingIcon",
+                "type": "ImageVector?",
+                "default": "null",
+                "description": "an optional icon at the start of the field."
+            },
+            {
+                "name": "keyboardOptions",
+                "type": "KeyboardOptions",
+                "default": "KeyboardOptions.Default",
+                "description": "keyboard type and IME action."
+            },
+            {
+                "name": "keyboardActions",
+                "type": "KeyboardActions",
+                "default": "KeyboardActions.Default",
+                "description": "what the IME action does."
+            },
+            {
+                "name": "visualTransformation",
+                "type": "VisualTransformation",
+                "default": "VisualTransformation.None",
+                "description": "e.g. `PasswordVisualTransformation()`."
+            }
+        ],
+        "example": "WeavePreview { WeaveTextField(\"\", {}, label = \"Title\", placeholder = \"What needs doing?\", helper = \"Keep it short\") }"
+    },
+    {
+        "name": "WeaveThemeReveal",
+        "category": "Layout",
+        "since": "0.1.0",
+        "summary": "Switching theme or mode as a circle growing from the tapped control: wrap the app's content (inside\nits theme) and call `state.reveal(origin) { … }` instead of changing the mode directly.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeavePatterns.kt",
+        "parameters": [
+            {
+                "name": "state",
+                "type": "WeaveThemeRevealState",
+                "default": null,
+                "description": "the reveal state."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the container."
+            },
+            {
+                "name": "content",
+                "type": "@Composable () -> Unit",
+                "default": null,
+                "description": "the app's content."
+            }
+        ],
+        "example": "WeavePreview { WeaveThemeReveal(rememberWeaveThemeRevealState()) { WeaveText(\"App content\") } }"
+    },
+    {
+        "name": "WeaveThinking",
+        "category": "Feedback",
+        "since": "0.1.0",
+        "summary": "The \"working on it\" indicator for an assistant: three pulsing dots and a verb that changes every few\nseconds (\"Thinking\", \"Reading\", …) with a short vertical slide.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedback.kt",
+        "parameters": [
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the row."
+            },
+            {
+                "name": "verbs",
+                "type": "List<String>",
+                "default": "listOf(\"Thinking\")",
+                "description": "the words to cycle through; one word stays put."
+            }
+        ],
+        "example": "WeavePreview { WeaveThinking(verbs = listOf(\"Thinking\", \"Reading files\")) }"
+    },
+    {
+        "name": "WeaveThumbnailCard",
+        "category": "Layout",
+        "since": "0.1.0",
+        "summary": "A card with a preview on top and a title and meta line underneath (documents, projects, artifacts).",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt",
+        "parameters": [
+            {
+                "name": "title",
+                "type": "String",
+                "default": null,
+                "description": "the item's name."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the card."
+            },
+            {
+                "name": "meta",
+                "type": "String?",
+                "default": "null",
+                "description": "a short line under the title (\"Edited 2 h ago\")."
+            },
+            {
+                "name": "onClick",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "makes the card tappable."
+            },
+            {
+                "name": "preview",
+                "type": "@Composable () -> Unit",
+                "default": null,
+                "description": "the picture or rendering shown in a 4:3 frame."
+            }
+        ],
+        "example": "WeavePreview { WeaveThumbnailCard(\"Quarterly plan\", meta = \"Edited 2 h ago\") { WeaveIcon(Weave.icons.file, null) } }"
+    },
+    {
+        "name": "WeaveTimePicker",
+        "category": "Inputs",
+        "since": "0.1.0",
+        "summary": "A time picker in a [WeaveDialog] (Material 3's clock, themed by Weave).",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "parameters": [
+            {
+                "name": "visible",
+                "type": "Boolean",
+                "default": null,
+                "description": "whether the dialog shows."
+            },
+            {
+                "name": "onDismiss",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "called when it is dismissed without choosing."
+            },
+            {
+                "name": "onConfirm",
+                "type": "(hour: Int, minute: Int) -> Unit",
+                "default": null,
+                "description": "called with the chosen hour (0–23) and minute."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the dialog card."
+            },
+            {
+                "name": "initialHour",
+                "type": "Int",
+                "default": "9",
+                "description": "the hour shown when it opens."
+            },
+            {
+                "name": "initialMinute",
+                "type": "Int",
+                "default": "0",
+                "description": "the minute shown when it opens."
+            },
+            {
+                "name": "is24Hour",
+                "type": "Boolean",
+                "default": "false",
+                "description": "a 24-hour clock instead of AM/PM."
+            },
+            {
+                "name": "title",
+                "type": "String",
+                "default": "\"Pick a time\"",
+                "description": "the dialog title."
+            }
+        ],
+        "example": "WeavePreview { WeaveTimePicker(visible = true, onDismiss = {}, onConfirm = { _, _ -> }) }"
+    },
+    {
+        "name": "WeaveTooltip",
+        "category": "Feedback",
+        "since": "0.1.0",
+        "summary": "A small label that appears above [content] on long-press and hides again after a moment. Use for\nicon-only controls whose meaning is not obvious.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedback.kt",
+        "parameters": [
+            {
+                "name": "text",
+                "type": "String",
+                "default": null,
+                "description": "the label."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the anchor box."
+            },
+            {
+                "name": "content",
+                "type": "@Composable () -> Unit",
+                "default": null,
+                "description": "the control the tooltip explains."
+            }
+        ],
+        "example": "WeavePreview { WeaveTooltip(\"Pin to top\") { WeaveIcon(Weave.icons.pin, \"Pin\") } }"
+    },
+    {
+        "name": "WeaveTopBar",
+        "category": "Navigation",
+        "since": "0.1.0",
+        "summary": "The top of a screen: a round back button, the title (with an optional subtitle) and an action cluster.\nWith a [state], the title starts large under the bar and collapses into it on scroll — the large title\nfades and slides out as the bar title fades in. An optional [search] slot stays pinned under it.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigation.kt",
+        "parameters": [
+            {
+                "name": "title",
+                "type": "String",
+                "default": null,
+                "description": "the screen title."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the bar."
+            },
+            {
+                "name": "subtitle",
+                "type": "String?",
+                "default": "null",
+                "description": "a line under the bar title."
+            },
+            {
+                "name": "onBack",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "shows a back button."
+            },
+            {
+                "name": "state",
+                "type": "WeaveTopBarState?",
+                "default": "null",
+                "description": "a [rememberWeaveTopBarState] for the large collapsing title; null for a plain bar."
+            },
+            {
+                "name": "actions",
+                "type": "@Composable RowScope.() -> Unit",
+                "default": "{}",
+                "description": "icon buttons at the end."
+            },
+            {
+                "name": "search",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "a pinned slot under the title, usually a [WeaveSearchField]."
+            }
+        ],
+        "example": "WeavePreview { WeaveTopBar(\"Inbox\", subtitle = \"12 tasks\", onBack = {}) }"
     },
     {
         "name": "WeaveVisible",

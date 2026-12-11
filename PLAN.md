@@ -23,7 +23,7 @@ and a PROGRESS.md update.
 - [x] motion foundation: `WeaveMotion` specs (enter, exit, snappy, gentle, bouncy, drag, color) and
       transitions (fadeThrough, expand/collapse, sharedAxis, listItemPlacement, pressFeedback, sheet,
       numberRoll); per-theme values in token JSON; central reduce motion.
-      ambientLoop and pulse are `proposed` in the registry: previewed in Phase 4, coded only once approved
+      ambientLoop, pulse, spin, shimmer: named-in-spec (user, 2026-12-11); approved from the catalog before release
 - [x] motion registry `tokens/motion.json` (name, kind, purpose, status: named-in-spec / proposed / approved, approvedOn)
 - [x] themes: northstar (from northstar.tokens.json, incl. geist palette), tide (Pool/Foam); parcel (Slate/Paper) removed 2026-12-11, in git history
 - [x] unit tests: contrast, derivations, each theme generates and validates
@@ -56,7 +56,7 @@ and a PROGRESS.md update.
 - [x] lint: `NavHost` without Weave transitions; window `Dialog`/`Popup`
 - [x] changes animate too: lint `WeaveInstantChange` (colour/size/alpha/text/icon chosen by if/when)
 - [x] loops and early returns: `WeaveInstantAppearance` covers them; `WeaveForEach` for non-lazy lists
-- [ ] Phase 3 components obey it for their optional parts and state changes; `WeaveImage` cross-fades when it loads
+- [x] Phase 3 components obey it for their optional parts and state changes; `WeaveImage` cross-fades when it loads
 
 ## Phase 3 — Components (inventory and sources in SPEC "Component inventory")
 Each: `newComponent`, style with token-derived defaults, preview, screenshot test in all three themes,
@@ -67,32 +67,35 @@ Wave 1 — basics
       sort, share, copy, settings, info, warning, external, lock, globe, calendar, clock, mic, send, stop,
       attach, camera, photo, file, pin, archive, refresh, link, menu, thumbs) with a default set; themes override
 - [x] Text, Icon, Divider, Image (cross-fade), Visible
-- [ ] Button (primary / secondary / tonal / text / danger; full-width; loading), IconButton (+ joined pair), Fab, CopyButton
-- [ ] ListRow, Group, SectionHeader, Footnote, Card, Badge, Avatar, IconTile
+- [x] Button (primary / secondary / tonal / text / danger; full-width; loading), IconButton (+ joined pair), Fab, CopyButton
+- [x] ListRow, Group, SectionHeader, Footnote, Card, Badge, Avatar, IconTile
 
 Wave 2 — inputs
-- [ ] TextField (single/multi/mono, helper/error, focus bloom), SearchField (expand from icon, clear)
-- [ ] Switch (incl. disabled-on), Checkbox, RadioList, Chip + filter row, Segmented (gliding pill)
-- [ ] Slider, Stepper, DropdownField, DayPicker, SwatchPicker, Date/TimePicker (M3 wrapped)
+- [x] TextField (single/multi/mono, helper/error, focus bloom), SearchField (expand from icon, clear)
+- [x] Switch (incl. disabled-on), Checkbox, RadioList, Chip + filter row, Segmented (gliding pill)
+- [x] Slider, Stepper, DropdownField, DayPicker, SwatchPicker, Date/TimePicker (M3 wrapped)
 
 Wave 3 — overlays and feedback
-- [ ] Sheet (handle, header, drill-in sub-pages), OptionSheet, Dialog, Menu (anchored, corner origin)
-- [ ] ProgressBar, ProgressRing (with number), Spinner, Skeleton, Thinking, EmptyState
-- [ ] Snackbar + undo, Banner, Tooltip
+- [x] Sheet (handle, header, drill-in sub-pages), OptionSheet, Dialog, Menu (anchored, corner origin)
+- [x] ProgressBar, ProgressRing (with number), Spinner, Skeleton, Thinking, EmptyState
+- [x] Snackbar + undo, Banner, Tooltip
 
 Wave 4 — navigation and structure
-- [ ] TopBar (collapsing large title, pinned search), NavBar (sliding pill, hides with keyboard), Drawer,
+- [x] TopBar (collapsing large title, pinned search), NavBar (sliding pill, hides with keyboard), Drawer,
       Tabs, Scaffold (tab, detail), Canvas panel
-- [ ] Accordion, DisclosureRow, StatRow, MetaChip, ThumbnailCard, Carousel + PageDots
-- [ ] SwipeActions, reorderable list, pull to refresh, grid item motion (`animateWeaveItem` for grids)
+- [x] Accordion, DisclosureRow, StatRow, MetaChip, ThumbnailCard, Carousel + PageDots
+- [x] SwipeActions, reorderable list, pull to refresh, grid item motion (`animateWeaveItem` for grids)
 
 Wave 5 — content and data
-- [ ] Composer (morphing voice/send/stop, context chip, grows with lines)
-- [ ] InlineCode, Link, Markdown/prose block, CodeBlock
-- [ ] LineChart, BarChart, StackedBar + legend, Sparkline, Heatmap, CalendarMonth
-- [ ] OnboardingPage
-- [ ] new motions as `proposed` in tokens/motion.json (theme reveal, menu origin scale, sheet drill-in,
+- [x] Composer (morphing voice/send/stop, context chip, grows with lines)
+- [x] InlineCode, Link, Markdown/prose block, CodeBlock
+- [x] LineChart, BarChart, StackedBar + legend, Sparkline, Heatmap, CalendarMonth
+- [x] OnboardingPage
+- [x] new motions as `proposed` in tokens/motion.json (theme reveal, menu origin scale, sheet drill-in,
       collapsing title, shimmer, thinking pulse); user approves each in the catalog
+      (done 2026-12-11: shimmer/pulse/spin named-in-spec by the user; sheet drill-in = sharedAxis X; collapsing
+      title is scroll-linked (no timed motion); menus use expand/collapse; themeReveal and menuOriginScale
+      registered as proposed)
 
 ## Phase 4 — Catalog, recipes, release 0.1
 - [ ] catalog app: component browser, theme/mode/font-scale switcher

@@ -99,7 +99,15 @@ class MaterialDetector : Detector(), SourceCodeScanner {
                 all("WeaveProgressRing", "CircularProgressIndicator") +
                 all("WeaveProgressBar", "LinearProgressIndicator") +
                 all("WeaveTopBar", "TopAppBar", "CenterAlignedTopAppBar", "MediumTopAppBar", "LargeTopAppBar") +
-                all("WeaveTabBar", "NavigationBar", "NavigationBarItem", "TabRow", "Tab", "PrimaryTabRow", "SecondaryTabRow", "ScrollableTabRow") +
+                all("WeaveNavBar", "NavigationBar", "NavigationBarItem") +
+                all("WeaveTabs", "TabRow", "Tab", "PrimaryTabRow", "SecondaryTabRow", "ScrollableTabRow") +
+                all("WeaveDrawer", "ModalNavigationDrawer", "DismissibleNavigationDrawer", "ModalDrawerSheet") +
+                all("WeaveMenu", "DropdownMenu", "DropdownMenuItem") +
+                all("WeaveSlider", "Slider", "RangeSlider") +
+                all("WeaveDatePicker", "DatePicker", "DatePickerDialog") +
+                all("WeaveTimePicker", "TimePicker", "TimeInput") +
+                all("WeaveTooltip", "TooltipBox", "PlainTooltip", "RichTooltip") +
+                all("WeavePullToRefresh", "PullToRefreshBox") +
                 all("WeaveScaffold", "Scaffold") +
                 all("WeaveSwipeActions", "SwipeToDismissBox")
 

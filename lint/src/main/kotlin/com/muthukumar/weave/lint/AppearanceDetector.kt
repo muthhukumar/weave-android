@@ -176,8 +176,14 @@ class AppearanceDetector : Detector(), SourceCodeScanner {
                         cause = parent to Kind.Branch
                     }
                 }
-                is UIfExpression -> if (cause == null && (child == parent.thenExpression || child == parent.elseExpression)) cause = child to Kind.Branch
-                is USwitchClauseExpression -> if (cause == null) cause = parent to Kind.Branch
+                is UIfExpression -> if (cause == null && (child == parent.thenExpression || child == parent.elseExpression) &&
+                    !holdsForTransition(parent.condition.asSourceString())
+                ) {
+                    cause = child to Kind.Branch
+                }
+                is USwitchClauseExpression -> if (cause == null && !holdsForTransition(parent.caseValues.joinToString(" ") { it.asSourceString() })) {
+                    cause = parent to Kind.Branch
+                }
                 is UForEachExpression, is UForExpression, is UWhileExpression, is UDoWhileExpression ->
                     if (cause == null && child != (parent as? UForEachExpression)?.iteratedValue) cause = parent to Kind.Loop
                 is UBlockExpression -> if (earlyReturn == null) {
@@ -190,6 +196,13 @@ class AppearanceDetector : Detector(), SourceCodeScanner {
         }
         return cause ?: earlyReturn?.let { it to Kind.EarlyReturn }
     }
+
+    /**
+     * `if (state.currentState || state.targetState) Popup { AnimatedVisibility(state) { … } }`: the branch only
+     * keeps a window composed while a `MutableTransitionState` enters or exits, so it never cuts.
+     */
+    private fun holdsForTransition(condition: String): Boolean =
+        condition.filterNot { it.isWhitespace() }.let { ".currentState" in it && ".targetState" in it }
 
     /** A `return` from the enclosing function inside [statement] (not one inside a lambda). */
     private fun containsOwnReturn(statement: UExpression): Boolean {
@@ -205,7 +218,8 @@ class AppearanceDetector : Detector(), SourceCodeScanner {
     }
 
     private fun isLazyItems(method: PsiMethod): Boolean =
-        method.sourceName in LAZY_ITEMS && packageOf(method) == "androidx.compose.foundation.lazy"
+        method.sourceName in LAZY_ITEMS &&
+            packageOf(method).let { it == "androidx.compose.foundation.lazy" || it == "androidx.compose.foundation.lazy.grid" }
 
     private fun checkListItem(context: JavaContext, node: UCallExpression, method: PsiMethod) {
         val name = method.sourceName

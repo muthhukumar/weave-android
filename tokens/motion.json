@@ -16,7 +16,11 @@
     {"name": "pressFeedback", "kind": "transition", "purpose": "Press scale on tappable things (Modifier.pressFeedback).", "status": "named-in-spec", "approvedOn": null},
     {"name": "sheet", "kind": "transition", "purpose": "Sheet or dialog sliding up over a fading scrim.", "status": "named-in-spec", "approvedOn": null},
     {"name": "numberRoll", "kind": "transition", "purpose": "Digits rolling up or down when a number changes.", "status": "named-in-spec", "approvedOn": null},
-    {"name": "ambientLoop", "kind": "spec", "purpose": "Slow continuous loop for custom drawing (Tide's wave swell, Northstar's star). Stops under reduce motion.", "status": "proposed", "approvedOn": null, "note": "Proposed by Claude 2026-12-10; needed so app drawing never uses raw infiniteRepeatable"},
-    {"name": "pulse", "kind": "spec", "purpose": "Attention loop (loading glyphs, the cat's blink). Stops under reduce motion.", "status": "proposed", "approvedOn": null, "note": "Proposed by Claude 2026-12-10"}
+    {"name": "ambientLoop", "kind": "spec", "purpose": "Slow continuous loop for custom drawing (Tide's wave swell, Northstar's star). Stops under reduce motion.", "status": "named-in-spec", "approvedOn": null, "note": "Proposed by Claude 2026-12-10; the user moved the loops to named-in-spec on 2026-12-11 for Phase 3"},
+    {"name": "pulse", "kind": "spec", "purpose": "Attention loop (loading glyphs, thinking dots). Stops under reduce motion.", "status": "named-in-spec", "approvedOn": null, "note": "Proposed by Claude 2026-12-10; named-in-spec by the user 2026-12-11"},
+    {"name": "spin", "kind": "spec", "purpose": "Steady rotation for spinners and indeterminate rings. Stops under reduce motion.", "status": "named-in-spec", "approvedOn": null, "note": "Added 2026-12-11 as named-in-spec at the user's choice (Phase 3 loops)"},
+    {"name": "shimmer", "kind": "spec", "purpose": "Highlight sweeping across skeleton placeholders. Stops under reduce motion.", "status": "named-in-spec", "approvedOn": null, "note": "Added 2026-12-11 as named-in-spec at the user's choice (Phase 3 loops)"},
+    {"name": "themeReveal", "kind": "transition", "purpose": "Theme or mode switch as a circle growing from the tapped control (WeaveThemeReveal).", "status": "proposed", "approvedOn": null, "note": "Added 2026-12-11. WeaveThemeReveal composes it from the gentle spec; approve or change its look in the catalog"},
+    {"name": "menuOriginScale", "kind": "transition", "purpose": "Menus scaling out of the trigger's corner, exiting faster than they enter.", "status": "proposed", "approvedOn": null, "note": "Added 2026-12-11. WeaveMenu uses expand/collapse until this is approved"}
   ]
 }

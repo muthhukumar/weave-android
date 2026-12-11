@@ -13,7 +13,7 @@ const OUT = join(ROOT, "foundation/src/main/kotlin/com/muthukumar/weave/WeaveDef
 
 // role → Lucide icon name. Order is the order of WeaveIcons' constructor.
 const ROLES = [
-  ["add", "plus"], ["close", "x"], ["back", "arrow-left"], ["check", "check"], ["more", "ellipsis"],
+  ["add", "plus"], ["minus", "minus"], ["close", "x"], ["back", "arrow-left"], ["check", "check"], ["more", "ellipsis"],
   ["search", "search"], ["delete", "trash-2"], ["edit", "pencil"], ["chevron", "chevron-right"],
   ["chevronDown", "chevron-down"], ["sort", "arrow-up-down"], ["share", "share-2"], ["copy", "copy"],
   ["settings", "settings"], ["info", "info"], ["warning", "triangle-alert"], ["external", "external-link"],

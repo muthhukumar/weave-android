@@ -253,6 +253,24 @@ class WeaveLintTest {
         """)).expectContains("switches the value given to WeaveIcon instantly").expectErrorCount(1)
     }
 
+    @Test fun `lazy grid items need a key and animateWeaveItem too`() {
+        check(app("""
+            @Composable fun s(n: Int) {
+                androidx.compose.foundation.lazy.grid.LazyVerticalGrid { items(n) { Label("x") } }
+            }
+        """)).expectContains("without key").expectContains("animateWeaveItem").expectErrorCount(2)
+    }
+
+    @Test fun `keeping a window while its transition runs is fine`() {
+        check(app("""
+            class Hold { var currentState = false; var targetState = false }
+            @Composable fun s(state: Hold, shown: Boolean) {
+                if (state.currentState || state.targetState) Box(Modifier) { }
+                if (shown) Box(Modifier) { }
+            }
+        """)).expectErrorCount(1)
+    }
+
     @Test fun `animated values and non-UI ifs are fine`() {
         check(app("""
             @Composable fun s(on: Boolean, a: Color, b: Color) {

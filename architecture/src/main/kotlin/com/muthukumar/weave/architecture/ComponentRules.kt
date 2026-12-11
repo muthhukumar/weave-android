@@ -11,10 +11,15 @@ object ComponentRules {
     /** dp literals other than 0.dp: components take sizes and spacing from `Weave.space`/`Weave.size`. */
     private val DP_LITERAL = Regex("""(?<![\w.])(\d+(?:\.\d+)?f?)\.dp\b""")
 
+    /**
+     * Public composables that emit UI. Composables returning a value (`rememberXState(): XState`) are
+     * state holders, not components, so they are left out.
+     */
     fun publicComposables(scope: KoScope): List<KoFunctionDeclaration> =
         scope.functions(false, false).filter {
             it.isTopLevel && it.hasPublicOrDefaultModifier &&
-                it.hasAnnotationWithName("Composable") && !it.hasAnnotationWithName("Preview")
+                it.hasAnnotationWithName("Composable") && !it.hasAnnotationWithName("Preview") &&
+                (it.returnType == null || it.returnType?.name == "Unit")
         }
 
     /**

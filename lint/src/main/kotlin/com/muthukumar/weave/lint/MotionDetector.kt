@@ -126,8 +126,8 @@ class MotionDetector : Detector(), SourceCodeScanner {
     companion object {
         private val AS_STATE = Regex("animate[A-Za-z]*AsState")
 
-        private const val LOOPS = "Loops come from `Weave.motion` too (`ambientLoop`, `pulse` are proposed in " +
-            "tokens/motion.json and become available once approved in the catalog)."
+        private const val LOOPS = "Loops come from `Weave.motion` too: `rememberInfiniteTransition().animateFloat(0f, 1f, " +
+            "Weave.motion.spin())`, or `pulse()`, `shimmer()`, `ambientLoop()`."
 
         private val RAW_SPECS = mapOf(
             "tween" to "Use `Weave.motion.enter()` (arriving), `exit()` (leaving) or `color()` (cross-fades).",
