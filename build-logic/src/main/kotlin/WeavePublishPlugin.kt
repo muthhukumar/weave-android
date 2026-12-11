@@ -20,6 +20,19 @@ class WeavePublishPlugin : Plugin<Project> {
         extensions.configure<LibraryExtension> {
             publishing { singleVariant("release") { withSourcesJar() } }
         }
+        // Release gate: every motion with code must be approved by the user before anything is published.
+        val motionFile = rootProject.layout.projectDirectory.file("tokens/motion.json")
+        val gate = tasks.register("weaveMotionGate") {
+            group = "publishing"
+            description = "Fails unless every motion with code in tokens/motion.json is approved."
+            inputs.file(motionFile)
+            doLast {
+                val problems = weave.motion.MotionGate.problems(motionFile.asFile.readText())
+                if (problems.isNotEmpty()) throw org.gradle.api.GradleException(weave.motion.MotionGate.message(problems))
+            }
+        }
+        tasks.matching { it.name.startsWith("publish") }.configureEach { dependsOn(gate) }
+
         val artifact = "weave-" + path.removePrefix(":").replace("themes:", "theme-").replace(":", "-")
         afterEvaluate {
             extensions.configure<PublishingExtension> {

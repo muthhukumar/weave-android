@@ -73,6 +73,13 @@ class WeaveAppCheckTest {
         assertTrue(WeaveAppCheck.scan(tmp.root).isEmpty())
     }
 
+    @Test fun `app code in a Weave package is found, but not in the Weave repo`() {
+        file("app/src/main/kotlin/Sneaky.kt", "package com.muthukumar.weave.components\n\nfun x() {}")
+        file("app/src/main/kotlin/Fine.kt", "package com.muthukumar.northstar\n")
+        assertEquals(1, WeaveAppCheck.scan(tmp.root).size)
+        assertTrue(WeaveAppCheck.scan(tmp.root, weaveRepo = true).isEmpty())
+    }
+
     @Test fun `message names the file and the fix`() {
         file("lint.xml", """<lint><issue id="WeaveRawColor" severity="ignore" /></lint>""")
         val msg = WeaveAppCheck.message(WeaveAppCheck.scan(tmp.root), tmp.root)

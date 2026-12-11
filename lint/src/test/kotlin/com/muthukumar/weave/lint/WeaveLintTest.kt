@@ -77,6 +77,14 @@ class WeaveLintTest {
         check(app("val s = ButtonDefaults.shape()")).expectClean()
     }
 
+    @Test fun `Weave libraries may build on Material, the catalog may not`() {
+        val body = "fun c() { Text(\"x\"); BasicText(\"y\") }\nval s = MaterialTheme.typography\nval r = Color.Red"
+        check(app(body).replace("package com.example.app", "package com.muthukumar.weave.components"))
+            .expectErrorCount(1).expectContains("[WeaveRawColor]")
+        check(app(body).replace("package com.example.app", "package com.muthukumar.weave.catalog"))
+            .expectErrorCount(4)
+    }
+
     @Test fun `MaterialTheme reads are errors`() {
         check(app("""
             val a = MaterialTheme.colorScheme.primary
