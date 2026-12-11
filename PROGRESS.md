@@ -1,4 +1,4 @@
-# Progress — 2026-12-11 (v2 rewrite: Phase A done)
+# Progress — 2026-12-11 (v2 rewrite: Phase B in progress)
 
 ## Goal
 One shared Jetpack Compose design system ("Weave") with a theme per app (Northstar, Tide, Quill; Atlas and
@@ -20,6 +20,9 @@ modules do not exist yet.
   settle, background ground behind screens); `exit` motion spec removed (enter/gentle instead); Quill palette
   harmonised (light surfaceRaised, status grounds, success, palette slots). weaveCheck green at that commit.
 - [x] Phase A: snapshot commit 3613ad4; v2 SPEC/PLAN/AGENTS/qa-checklist written (this commit).
+- [x] Phase B, part 1 (938ba50): module split (Core / :components-extended / :components-data), tier rule in
+  architecture tests, `newComponent --tier`, lint trim (InstantAppearance/InstantChange removed, ListItemMotion =
+  key only). WeaveCalendarMonth moved to extended by the user's decision.
 - [x] Global agent rules saved to ~/.claude/CLAUDE.md (handoff Section 3 + adversarial testers + swarm only
   when the user asks).
 
@@ -27,11 +30,10 @@ modules do not exist yet.
 Nothing half-edited.
 
 ## Next
-1. `./gradlew weaveCheck` (should be green; only docs changed since 3613ad4).
-2. PLAN.md Phase B, in order: split `:components-extended` / `:components-data`; move Tier 2/3 components with
-   their tests and snapshots; simplify motion (remove motion.json, weaveMotionGate, approveMotion,
-   @WeaveMotionApi, easing.exit; closed spatial/effects springs); remove WeaveInstantAppearance and
-   WeaveInstantChange; scope WeaveListItemMotion to stable keys; add adjacent-surface checks to the token validator.
+1. Wait for the Architect's go-ahead (the user relays an Architect review after each task; use the ARCHITECT
+   HANDOFF format, never auto-advance).
+2. PLAN.md Phase B rest: simplify motion (remove motion.json, weaveMotionGate, approveMotion, @WeaveMotionApi,
+   easing.exit; closed spatial/effects springs); add adjacent-surface checks to the token validator.
 3. Phase C: Layer 0 primitives, then wire the ~25 Core components onto them; QA with docs/qa-checklist.md.
 
 How to work (user, 2026-12-11): the v2 rewrite is written directly in the session ("focus on writing it"), not
