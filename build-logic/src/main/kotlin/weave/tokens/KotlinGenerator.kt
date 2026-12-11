@@ -151,6 +151,8 @@ class KotlinGenerator(private val m: ThemeModel, private val packageName: String
         appendLine("            pressScale = ${f(mo.pressScale)},")
         appendLine("        ),")
         appendLine("        style = WeaveStyle(elevation = WeaveElevation.${pascal(m.elevation)}),")
+        // "custom": the theme module defines `internal val <App>Icons: WeaveIcons`; the compiler names it if missing.
+        if (m.icons == "custom") appendLine("        icons = ${app}Icons,")
         appendLine("    )")
         if (m.extraColors.isNotEmpty()) {
             appendLine()

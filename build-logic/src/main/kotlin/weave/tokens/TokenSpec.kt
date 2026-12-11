@@ -83,6 +83,9 @@ object TokenSpec {
 
     val elevationStyles = listOf("borders", "shadows", "flat")
 
+    /** `style.icons`: Weave's default icon set, or the theme module's own `<App>Icons`. */
+    val iconSets = listOf("default", "custom")
+
     val topLevelKeys = setOf(
         "\$comment", "name", "displayName", "modes", "defaultModes", "fonts", "color", "palette",
         "type", "shape", "space", "size", "motion", "style", "extras",

@@ -38,6 +38,8 @@ public data class WeaveThemeDefinition(
     val size: WeaveSize,
     val motion: WeaveMotionTokens,
     val style: WeaveStyle,
+    /** Icon roles; [WeaveIcons.Default] unless the theme's tokens set `"style": {"icons": "custom"}`. */
+    val icons: WeaveIcons = WeaveIcons.Default,
 )
 
 private fun missing(what: String): Nothing = error(
@@ -54,11 +56,13 @@ internal val LocalWeaveSpace = staticCompositionLocalOf<WeaveSpace> { missing("s
 internal val LocalWeaveSize = staticCompositionLocalOf<WeaveSize> { missing("size") }
 internal val LocalWeaveMotion = staticCompositionLocalOf<WeaveMotion> { missing("motion") }
 internal val LocalWeaveStyle = staticCompositionLocalOf<WeaveStyle> { missing("style") }
+internal val LocalWeaveIcons = staticCompositionLocalOf<WeaveIcons> { missing("icons") }
 internal val LocalWeaveHaptics = staticCompositionLocalOf<WeaveHaptics> { missing("haptics") }
 
 /**
  * The current theme's values. The only way app and component code gets colours, type, shapes,
- * spacing, sizes, motion and haptics: `Weave.colors.accent`, `Weave.type.body`, `Weave.motion.enter()`.
+ * spacing, sizes, icons, motion and haptics: `Weave.colors.accent`, `Weave.type.body`, `Weave.icons.add`,
+ * `Weave.motion.enter()`.
  */
 public object Weave {
     public val colors: WeaveColors @Composable @ReadOnlyComposable get() = LocalWeaveColors.current
@@ -69,6 +73,8 @@ public object Weave {
     public val motion: WeaveMotion @Composable @ReadOnlyComposable get() = LocalWeaveMotion.current
     public val style: WeaveStyle @Composable @ReadOnlyComposable get() = LocalWeaveStyle.current
     public val haptics: WeaveHaptics @Composable @ReadOnlyComposable get() = LocalWeaveHaptics.current
+    /** Icon roles: `Weave.icons.close`. Show them with `WeaveIcon`. */
+    public val icons: WeaveIcons @Composable @ReadOnlyComposable get() = LocalWeaveIcons.current
     /** The active mode (key and whether it is dark). */
     public val mode: WeaveMode @Composable @ReadOnlyComposable get() = LocalWeaveMode.current
     /** The active theme definition. */
@@ -119,6 +125,7 @@ public fun WeaveTheme(
             LocalWeaveSize provides theme.size.copy(compact = compact),
             LocalWeaveMotion provides motion,
             LocalWeaveStyle provides theme.style,
+            LocalWeaveIcons provides theme.icons,
             LocalWeaveHaptics provides rememberWeaveHaptics(haptics),
             LocalTextSelectionColors provides TextSelectionColors(handleColor = colors.accent, backgroundColor = colors.selection),
             LocalIndication provides ripple(color = colors.text),

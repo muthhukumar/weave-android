@@ -63,7 +63,7 @@ Each: `newComponent`, style with token-derived defaults, preview, screenshot tes
 catalog entry, KDoc; obeys the motion rule. Behaviour column of the SPEC table is the acceptance test.
 
 Wave 1 — basics
-- [ ] `WeaveIcons` roles (add, close, back, check, more, search, delete, edit, chevron, chevronDown,
+- [x] `WeaveIcons` roles (add, close, back, check, more, search, delete, edit, chevron, chevronDown,
       sort, share, copy, settings, info, warning, external, lock, globe, calendar, clock, mic, send, stop,
       attach, camera, photo, file, pin, archive, refresh, link, menu, thumbs) with a default set; themes override
 - [ ] Text, Icon, Divider, Image (cross-fade), Visible
