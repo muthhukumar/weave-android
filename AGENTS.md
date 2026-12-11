@@ -16,10 +16,12 @@ that; do not suppress, baseline or work around a Weave check.
 
 - Colours, type, shapes, spacing, sizes, icons and **motion** come only from `Weave.*` tokens.
   No colour literals, dp/sp literals off the scale, raw `tween`/`spring`/easings or millisecond literals.
-- **Nothing appears or disappears instantly.** Conditional UI goes in `AnimatedVisibility`
-  (`Weave.motion.expand()`/`collapse()`) or `AnimatedContent` (`Weave.motion.fadeThrough()`); lazy items
-  have a `key` and `Modifier.animateWeaveItem(this, Weave.motion)`; screens use `sharedAxis`; overlays use
-  `WeaveDialog`/`WeaveSheet`. This holds inside Weave components too (optional icons, error text, badges).
+- **Nothing appears, disappears or changes instantly.** Conditional UI goes in `AnimatedVisibility`
+  (`Weave.motion.expand()`/`collapse()`) or `AnimatedContent` (`Weave.motion.fadeThrough()`), never behind
+  an early `return`; lazy items have a `key` and `Modifier.animateWeaveItem(this, Weave.motion)`; repeated
+  children in a Column/Row use `WeaveForEach(items, key) { }`; state-dependent colours/sizes/alpha go
+  through `animate*AsState(…, Weave.motion.<spec>())`; changing text/numbers/icons through `AnimatedContent`;
+  screens use `sharedAxis`; overlays use `WeaveDialog`/`WeaveSheet`. Weave components follow this too.
 - Shared components animate only through `Weave.motion`. A new motion starts as `proposed` in
   `tokens/motion.json` (catalog preview only). Only the user sets `approved`, from the catalog Motion screen.
 - Token values live in `tokens/<theme>.tokens.json`; Kotlin token files are generated — never edit them.

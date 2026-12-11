@@ -40,6 +40,12 @@ Migrate Northstar → Tide → Parcel onto it, upgrading each app to the latest 
   Verified on real Compose via a catalog probe; found and fixed lint's broken argument mapping for compiled
   composable extensions (`passedParameters` reads names from the Kotlin source).
 
+- [x] User answers 2026-12-11: changes on screen must animate too; reduce motion = short fade; catch loops
+  and early returns. Done: lint WeaveInstantChange (if/when-picked colour/size/alpha/text/icon passed to UI
+  or a modifier; fix message chosen by parameter name), loops + early returns in WeaveInstantAppearance,
+  `WeaveForEach` in foundation (tested: enter, exit-before-removal). Gradle 9.9.4; lint's network
+  "newer version" checks disabled (they broke CI the day 9.9.4 shipped); setup-java v5.
+
 ## In progress
 Nothing half-done. Phase 2 is complete; working tree clean after the last commit.
 
@@ -91,8 +97,9 @@ Nothing half-done. Phase 2 is complete; working tree clean after the last commit
 - Kotlin's built-in `abiValidation` fails on AGP 9 built-in Kotlin ("provider has no value"), so Weave
   uses its own `weaveAbiCheck` built on org.jetbrains.kotlin:abi-tools.
 - Lint's own abort text says "or create a baseline"; that route is blocked by weaveAppCheck in apps.
-- Appearance rule gaps: UI after an early `return`, and items added to a non-lazy `Column` via `forEach`,
-  are not detected; lazy grids are not covered yet (no grid `animateWeaveItem`). NavHost rule is tested
+- Appearance/change rule gaps: a value chosen by if/when into a local `val` and then passed to UI is not
+  tracked; `long`-typed if/when args are assumed to be colours unless the parameter name says otherwise;
+  lazy grids are not covered yet (no grid `animateWeaveItem`). NavHost rule is tested
   with stubs only (navigation is not a dependency yet).
 - In lint tests, TestMode.SUPPRESSIBLE is skipped (Weave issues are non-suppressible by design); lint
   itself reports "Issue … is not allowed to be suppressed" (LintError) on any suppression attempt.

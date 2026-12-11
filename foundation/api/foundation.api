@@ -119,6 +119,10 @@ public final class com/muthukumar/weave/WeaveElevation : java/lang/Enum {
 	public static fun values ()[Lcom/muthukumar/weave/WeaveElevation;
 }
 
+public final class com/muthukumar/weave/WeaveForEachKt {
+	public static final fun WeaveForEach (Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+}
+
 public final class com/muthukumar/weave/WeaveHaptics {
 	public static final field $stable I
 	public final fun confirm ()V

@@ -25,6 +25,7 @@ class WeaveLintTest {
         import androidx.compose.ui.text.TextStyle
         import androidx.compose.foundation.layout.*
         import androidx.compose.foundation.text.BasicText
+        import androidx.compose.foundation.text.Label
         import androidx.compose.foundation.lazy.LazyItemScope
         import androidx.compose.material3.*
         import androidx.compose.animation.*
@@ -206,6 +207,50 @@ class WeaveLintTest {
                     items(n, key = { it }) { i -> if (i > 0) Box(Modifier.animateWeaveItem(this, Weave.motion)) }
                 }
                 Box(if (loading) Modifier else Modifier)
+            }
+        """)).expectClean()
+    }
+
+    @Test fun `loops and early returns that emit UI are errors`() {
+        check(app("""
+            @Composable fun s(rows: List<String>, data: String?) {
+                rows.forEach { Box(Modifier) }
+                for (r in rows) Box(Modifier)
+                if (data == null) return
+                Box(Modifier)
+                Box(Modifier)
+            }
+        """))
+            .expectContains("WeaveForEach(items, key = { it.id })")
+            .expectContains("early return")
+            .expectErrorCount(3) // forEach, for, one early-return report
+    }
+
+    @Test fun `values picked by if or when and passed to UI must animate`() {
+        check(app("""
+            @Composable fun s(on: Boolean, a: Color, b: Color, n: Int) {
+                Label(if (on) "On" else "Off")
+                Box(Modifier.alpha(if (on) 1f else 0.5f))
+                Box(Modifier.background(if (on) a else b))
+                Box(Modifier.size(if (on) 24.dp else 16.dp))
+                Label("x", color = when (n) { 0 -> a; else -> b })
+            }
+        """))
+            .expectContains("[WeaveInstantChange]")
+            .expectContains("AnimatedContent(<state>")
+            .expectContains("animateFloatAsState")
+            .expectContains("animateColorAsState")
+            .expectContains("animateDpAsState")
+            .expectErrorCount(5)
+    }
+
+    @Test fun `animated values and non-UI ifs are fine`() {
+        check(app("""
+            @Composable fun s(on: Boolean, a: Color, b: Color) {
+                val c = animateColorAsState(if (on) a else b, Weave.motion.snappy())
+                Box(Modifier.background(c))
+                val label = if (on) "x" else "y"
+                AnimatedContent(on, transitionSpec = { Weave.motion.fadeThrough() }) { s -> Label(if (s) "On" else "Off") }
             }
         """)).expectClean()
     }

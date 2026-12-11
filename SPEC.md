@@ -38,7 +38,7 @@ Status: approved 2026-12-10. Changes to this file need the user's approval.
 |---|---|
 | Kotlin | 2.5.0 |
 | Android Gradle Plugin | 9.5.3 |
-| Gradle | 9.9.3 |
+| Gradle | 9.9.4 |
 | Compose BOM | 2026.12.00 (Compose 1.13.1, Material 3 1.5.0) |
 | Android Lint API | 32.5.3 (AGP + 23) |
 | Roborazzi / Robolectric | 1.81.0 / 4.18.1 |
@@ -117,12 +117,18 @@ into `build/` on every build, so it is never edited and never stale.
 Weave owns every animation an app shows. Apps and shared components animate only through
 `Weave.motion.*`; nothing outside Weave picks a duration, easing or spring.
 
-**Nothing appears or disappears instantly** (the user's rule, 2026-12-11). Everything that shows up
-on screen arrives with motion and leaves with motion: conditional UI (`if`/`when`/`?.let`, loading →
-content, empty → list), list items, screens, dialogs and sheets, and content swaps. Concretely:
+**Nothing appears, disappears or changes instantly** (the user's rule, 2026-12-11). Everything that
+shows up on screen arrives with motion and leaves with motion, and everything already on screen changes
+with motion: conditional UI (`if`/`when`/`?.let`, early returns, loading → content, empty → list), list
+items (lazy or not), screens, dialogs and sheets, content swaps, and changing colours, sizes, alpha,
+text, numbers and icons. Concretely:
 - conditional UI sits inside `AnimatedVisibility` (`Weave.motion.expand()`/`collapse()`) or
-  `AnimatedContent` (`Weave.motion.fadeThrough()`, `numberRoll`, `sharedAxis`);
-- lazy list items have a stable `key` and `Modifier.animateWeaveItem(this, Weave.motion)`;
+  `AnimatedContent` (`Weave.motion.fadeThrough()`, `numberRoll`, `sharedAxis`); UI never hides behind an
+  early `return`;
+- lazy list items have a stable `key` and `Modifier.animateWeaveItem(this, Weave.motion)`; non-lazy
+  repeated children use `WeaveForEach(items, key) { }` (enters with `expand`, leaves with `collapse`);
+- a colour/size/alpha that depends on state goes through `animate*AsState` with a `Weave.motion` spec;
+  changing text, numbers and icons go through `AnimatedContent` (`fadeThrough`, `numberRoll`);
 - navigation uses Weave screen transitions (`sharedAxis`); dialogs and sheets use `Weave.motion.sheet()`
   (through `WeaveDialog`/`WeaveSheet`), never a bare window `Dialog`/`Popup`;
 - Weave components follow the same rule for their own optional parts (icons, badges, error text).
@@ -195,6 +201,8 @@ code, but its timing must come from `Weave.motion` specs (e.g. `rememberInfinite
 | dp literal not on the spacing scale in padding/spacing | warning | `Weave.space.*` |
 | Raw `tween`, `spring`, `keyframes`, `snap`, `repeatable`, `infiniteRepeatable`, `CubicBezierEasing`, or a millisecond literal in an animation call | error | the matching `Weave.motion.<spec>` |
 | `AnimatedVisibility`, `AnimatedContent`, `Crossfade`, `animate*AsState`, `animateContentSize`, `Modifier.animateItem()`, `Animatable.animateTo`, `Transition.animate*`, `InfiniteTransition.animate*` called without a `Weave.motion` spec/transition (Compose's hidden defaults) | error | the `Weave.motion` spec or transition to pass |
+| Colour, size, alpha, text or icon chosen by `if`/`when` and passed straight to UI or a modifier | error | `animate*AsState(…, Weave.motion.<spec>())` or `AnimatedContent` |
+| UI composable emitted by a loop (`for`, `forEach`, `repeat`, `map`) | error | `WeaveForEach(items, key) { }` or a lazy list with `animateWeaveItem` |
 | UI composable shown conditionally (`if`/`when` branch, `?.let`, early return) outside an `AnimatedVisibility`/`AnimatedContent`/`Crossfade` | error | wrap it: `AnimatedVisibility(…, enter = Weave.motion.expand(), exit = Weave.motion.collapse())` or `AnimatedContent(state, transitionSpec = { Weave.motion.fadeThrough() })` |
 | Lazy list `items`/`itemsIndexed` without `key`, or `item`/`items` content without `Modifier.animateWeaveItem` | error | add the key and the modifier |
 | `NavHost` without Weave enter/exit transitions; window `Dialog`/`Popup` | error | `Weave.motion.sharedAxis(…)`; `WeaveDialog`/`WeaveSheet` |

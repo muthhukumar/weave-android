@@ -50,7 +50,9 @@ and a PROGRESS.md update.
 - [x] lint `WeaveInstantAppearance`: conditional UI outside an animated container
 - [x] lint `WeaveListItemMotion`: lazy items need `key` + `animateWeaveItem`
 - [x] lint: `NavHost` without Weave transitions; window `Dialog`/`Popup`
-- [ ] Phase 3 components obey it for their optional parts; `WeaveImage` cross-fades when it loads
+- [x] changes animate too: lint `WeaveInstantChange` (colour/size/alpha/text/icon chosen by if/when)
+- [x] loops and early returns: `WeaveInstantAppearance` covers them; `WeaveForEach` for non-lazy lists
+- [ ] Phase 3 components obey it for their optional parts and state changes; `WeaveImage` cross-fades when it loads
 
 ## Phase 3 — Components wave 1
 Each: style with token-derived defaults, preview, screenshot test, catalog entry, KDoc.

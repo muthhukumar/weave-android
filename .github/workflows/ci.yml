@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       # Same setup as the apps' release workflows: the runner's preinstalled Android SDK; AGP downloads
       # missing platforms itself. (android-actions/setup-android@v3 fails: it asks for the removed 'tools' package.)
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '21' }
       - uses: gradle/actions/setup-gradle@v4
       - name: weaveCheck (every guardrail)

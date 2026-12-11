@@ -7,7 +7,15 @@ import com.android.tools.lint.detector.api.SourceCodeScanner
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiTypes
 import org.jetbrains.uast.UCallExpression
+import org.jetbrains.uast.UBlockExpression
 import org.jetbrains.uast.UClass
+import org.jetbrains.uast.UDoWhileExpression
+import org.jetbrains.uast.UExpression
+import org.jetbrains.uast.UForEachExpression
+import org.jetbrains.uast.UForExpression
+import org.jetbrains.uast.UReturnExpression
+import org.jetbrains.uast.USwitchExpression
+import org.jetbrains.uast.UWhileExpression
 import org.jetbrains.uast.UElement
 import org.jetbrains.uast.UIfExpression
 import org.jetbrains.uast.ULambdaExpression
@@ -19,14 +27,17 @@ import org.jetbrains.uast.visitor.AbstractUastVisitor
 
 /**
  * "Nothing appears instantly" (SPEC › Motion):
- * - UI shown conditionally (`if`/`when` branch, `?.let`) outside an animated container;
+ * - UI shown conditionally (`if`/`when` branch, `?.let`, a loop, after an early `return`) outside an
+ *   animated container;
+ * - a colour/size/alpha/text/icon picked by `if`/`when` and passed straight to UI;
  * - lazy list items without a `key` or without `Modifier.animateWeaveItem`.
  */
 class AppearanceDetector : Detector(), SourceCodeScanner {
-    override fun getApplicableUastTypes(): List<Class<out UElement>> = listOf(UCallExpression::class.java)
+    override fun getApplicableUastTypes(): List<Class<out UElement>> =
+        listOf(UCallExpression::class.java, UIfExpression::class.java, USwitchExpression::class.java)
 
     override fun createUastHandler(context: JavaContext): UElementHandler = object : UElementHandler() {
-        /** One report per conditional branch, at its first UI call. */
+        /** One report per branch, loop or early return, at its first UI call. */
         private val reported = mutableSetOf<UElement>()
 
         override fun visitCallExpression(node: UCallExpression) {
@@ -36,17 +47,99 @@ class AppearanceDetector : Detector(), SourceCodeScanner {
                 return
             }
             if (!isUiComposable(method)) return
-            val branch = unanimatedBranch(node) ?: return
-            if (!reported.add(branch)) return
+            val (cause, kind) = instantCause(node) ?: return
+            if (!reported.add(cause)) return
             val name = method.sourceName
-            context.report(
-                INSTANT_ISSUE, node, context.getLocation(node),
-                "`$name` appears and disappears instantly when this condition changes. Nothing may pop in: wrap it in " +
+            val message = when (kind) {
+                Kind.Branch -> "`$name` appears and disappears instantly when this condition changes. Nothing may pop in: wrap it in " +
                     "`AnimatedVisibility(visible = …, enter = Weave.motion.expand(), exit = Weave.motion.collapse())`, or when " +
                     "switching between contents, use `AnimatedContent(state, transitionSpec = { Weave.motion.fadeThrough() })` " +
-                    "and branch inside its content.",
-            )
+                    "and branch inside its content."
+                Kind.Loop -> "`$name` is emitted by a loop, so items pop in and out when the list changes. Use " +
+                    "`WeaveForEach(items, key = { it.id }) { … }` in a Column/Row, or a lazy list with `key` and " +
+                    "`Modifier.animateWeaveItem(this, Weave.motion)`."
+                Kind.EarlyReturn -> "`$name` shows only after an early `return` above, so it pops in when that condition " +
+                    "changes. Don't return early from UI: use `AnimatedContent(state, transitionSpec = { Weave.motion.fadeThrough() }) " +
+                    "{ s -> when (s) { … } }` for the alternatives."
+            }
+            context.report(INSTANT_ISSUE, node, context.getLocation(node), message)
         }
+
+        override fun visitIfExpression(node: UIfExpression) = checkInstantChange(context, node)
+        override fun visitSwitchExpression(node: USwitchExpression) = checkInstantChange(context, node)
+    }
+
+    private enum class Kind { Branch, Loop, EarlyReturn }
+
+    /**
+     * A value picked by `if`/`when` and passed straight into UI or a modifier changes instantly
+     * (colour, size, alpha, text, icon). Values computed into a local first are not tracked.
+     */
+    private fun checkInstantChange(context: JavaContext, expr: UExpression) {
+        val type = expr.getExpressionType()?.canonicalText ?: return
+        val src = expr.asSourceString()
+        val kind = when (val k = CHANGE_TYPES[type] ?: return) {
+            "float" -> if (".dp" in src || "Weave.space" in src || "Weave.size" in src) "dp" else k
+            "color" -> if (type == "long" && "olor" !in src) "content" else k
+            else -> k
+        }
+        var child: UElement = expr
+        var parent = expr.uastParent
+        while (parent != null && parent !is UMethod && parent !is UClass) {
+            if (parent is ULambdaExpression) return // the value feeds a lambda, not a parameter
+            if (parent is UCallExpression) {
+                val method = parent.resolve() ?: return
+                val name = method.sourceName
+                if (name in ANIMATED || ANIMATE_CALLS.any { name.matches(it) }) return
+                if (parent.valueArguments.none { it == child }) return
+                val isModifier = method.parameterList.parameters.firstOrNull()?.type?.canonicalText == "androidx.compose.ui.Modifier"
+                if (!isUiComposable(method) && !isModifier) return
+                if (insideAnimatedContent(parent)) return
+                val param = parameterName(parent, method, child)?.lowercase().orEmpty()
+                val k = when {
+                    "color" in param || "tint" in param -> "color"
+                    "alpha" in param || "scale" in param || "rotation" in param -> "float"
+                    listOf("size", "width", "height", "padding", "offset", "elevation", "radius").any { it in param } -> "dp"
+                    else -> kind
+                }
+                val fix = when (k) {
+                    "color" -> "animate it: `val c by animateColorAsState(<this if/when>, Weave.motion.color())` and pass `c`"
+                    "dp" -> "animate it: `val d by animateDpAsState(<this if/when>, Weave.motion.gentle())` and pass `d`"
+                    "float" -> "animate it: `val f by animateFloatAsState(<this if/when>, Weave.motion.snappy())` and pass `f`"
+                    else -> "swap it with motion: `AnimatedContent(<state>, transitionSpec = { Weave.motion.fadeThrough() }) { s -> … }` " +
+                        "(numbers: `Weave.motion.numberRoll(targetState > initialState)`)"
+                }
+                context.report(
+                    CHANGE_ISSUE, expr, context.getLocation(expr),
+                    "This condition switches the value given to `$name` instantly. Nothing may " +
+                        "change without motion: $fix.",
+                )
+                return
+            }
+            child = parent
+            parent = parent.uastParent
+        }
+    }
+
+    /** The parameter [arg] is passed to: its name if named, else by position (synthetic `$` params skipped). */
+    private fun parameterName(call: UCallExpression, method: PsiMethod, arg: UElement): String? {
+        val kt = call.sourcePsi as? org.jetbrains.kotlin.psi.KtCallElement ?: return null
+        val index = call.valueArguments.indexOf(arg)
+        val ktArg = kt.valueArguments.getOrNull(index) ?: return null
+        ktArg.getArgumentName()?.asName?.identifier?.let { return it }
+        return method.parameterList.parameters.map { it.name }.filter { !it.startsWith("$") }.getOrNull(index)
+    }
+
+    private fun insideAnimatedContent(element: UElement): Boolean {
+        var p = element.uastParent
+        while (p != null && p !is UMethod) {
+            if (p is ULambdaExpression) {
+                val owner = p.uastParent as? UCallExpression
+                if ((owner?.methodName ?: owner?.methodIdentifier?.name) in ANIMATED) return true
+            }
+            p = p.uastParent
+        }
+        return false
     }
 
     private fun isUiComposable(method: PsiMethod): Boolean {
@@ -57,11 +150,13 @@ class AppearanceDetector : Detector(), SourceCodeScanner {
     }
 
     /**
-     * The `if`/`when` branch or `?.let` lambda that makes [call] conditional, unless an animated container
-     * or a lazy-list item (animated by the list rule) sits in between. Null when not conditional.
+     * Why [call] can appear without motion: the innermost `if`/`when` branch, `?.let` lambda or loop around
+     * it, or an early `return` before it. Null when an animated container or a lazy-list item (animated by
+     * the list rule) sits in between, or when nothing makes it conditional.
      */
-    private fun unanimatedBranch(call: UCallExpression): UElement? {
-        var branch: UElement? = null // innermost conditional around the call
+    private fun instantCause(call: UCallExpression): Pair<UElement, Kind>? {
+        var cause: Pair<UElement, Kind>? = null
+        var earlyReturn: UElement? = null
         var child: UElement = call
         var parent = call.uastParent
         while (parent != null && parent !is UMethod && parent !is UClass) {
@@ -71,19 +166,39 @@ class AppearanceDetector : Detector(), SourceCodeScanner {
                     val ownerName = owner?.methodName ?: owner?.methodIdentifier?.name
                     // Anything inside an animated container's or a lazy item's content animates.
                     if (ownerName in ANIMATED || ownerName in LAZY_ITEMS) return null
-                    if (branch == null && ownerName in SCOPE_FUNCTIONS &&
+                    if (cause == null && ownerName in LOOP_FUNCTIONS) cause = parent to Kind.Loop
+                    if (cause == null && ownerName in SCOPE_FUNCTIONS &&
                         (owner?.uastParent as? UQualifiedReferenceExpression)?.asSourceString()?.contains("?.") == true
                     ) {
-                        branch = parent
+                        cause = parent to Kind.Branch
                     }
                 }
-                is UIfExpression -> if (branch == null && (child == parent.thenExpression || child == parent.elseExpression)) branch = child
-                is USwitchClauseExpression -> if (branch == null) branch = parent
+                is UIfExpression -> if (cause == null && (child == parent.thenExpression || child == parent.elseExpression)) cause = child to Kind.Branch
+                is USwitchClauseExpression -> if (cause == null) cause = parent to Kind.Branch
+                is UForEachExpression, is UForExpression, is UWhileExpression, is UDoWhileExpression ->
+                    if (cause == null && child != (parent as? UForEachExpression)?.iteratedValue) cause = parent to Kind.Loop
+                is UBlockExpression -> if (earlyReturn == null) {
+                    val before = parent.expressions.takeWhile { it != child }
+                    earlyReturn = before.firstOrNull { containsOwnReturn(it) }
+                }
             }
             child = parent
             parent = parent.uastParent
         }
-        return branch
+        return cause ?: earlyReturn?.let { it to Kind.EarlyReturn }
+    }
+
+    /** A `return` from the enclosing function inside [statement] (not one inside a lambda). */
+    private fun containsOwnReturn(statement: UExpression): Boolean {
+        var found = false
+        statement.accept(object : AbstractUastVisitor() {
+            override fun visitLambdaExpression(node: ULambdaExpression): Boolean = true // skip lambdas
+            override fun visitReturnExpression(node: UReturnExpression): Boolean {
+                found = true
+                return false
+            }
+        })
+        return found
     }
 
     private fun isLazyItems(method: PsiMethod): Boolean =
@@ -126,6 +241,20 @@ class AppearanceDetector : Detector(), SourceCodeScanner {
 
         private val SCOPE_FUNCTIONS = setOf("let", "run", "also", "apply")
 
+        private val LOOP_FUNCTIONS = setOf("forEach", "forEachIndexed", "repeat", "map", "mapIndexed", "onEach")
+
+        /** Calls that animate their value argument. */
+        private val ANIMATE_CALLS = listOf(Regex("animate[A-Za-z]*AsState"), Regex("updateTransition"), Regex("animateTo"))
+
+        /** Expression type → what kind of value it is. Color and Dp are value classes, seen as long/float. */
+        private val CHANGE_TYPES = mapOf(
+            "androidx.compose.ui.graphics.Color" to "color", "long" to "color",
+            "androidx.compose.ui.unit.Dp" to "dp",
+            "float" to "float", "java.lang.Float" to "float",
+            "java.lang.String" to "content", "androidx.compose.ui.graphics.vector.ImageVector" to "content",
+            "androidx.compose.ui.graphics.painter.Painter" to "content", "androidx.compose.ui.text.AnnotatedString" to "content",
+        )
+
         /** Capitalised composables that show nothing. */
         private val NOT_UI = setOf(
             "LaunchedEffect", "DisposableEffect", "SideEffect", "CompositionLocalProvider",
@@ -138,6 +267,15 @@ class AppearanceDetector : Detector(), SourceCodeScanner {
             brief = "UI that appears or disappears without motion",
             explanation = "Nothing in a Weave app appears instantly. UI shown under a condition (`if`, `when`, `?.let`) " +
                 "must sit inside `AnimatedVisibility` or `AnimatedContent` with a `Weave.motion` transition.",
+            detector = AppearanceDetector::class.java,
+        )
+
+        @JvmField
+        val CHANGE_ISSUE = weaveIssue(
+            id = "WeaveInstantChange",
+            brief = "Visible value that changes without motion",
+            explanation = "Nothing in a Weave app changes instantly. A colour, size, alpha, text or icon chosen by `if`/`when` " +
+                "and passed to UI must go through `animate*AsState` with a `Weave.motion` spec, or `AnimatedContent`.",
             detector = AppearanceDetector::class.java,
         )
 

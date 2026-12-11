@@ -23,6 +23,7 @@ class WeaveIssueRegistry : IssueRegistry() {
             MotionDetector.DEFAULT_ISSUE,
             AppearanceDetector.INSTANT_ISSUE,
             AppearanceDetector.LIST_ISSUE,
+            AppearanceDetector.CHANGE_ISSUE,
             SuppressDetector.ISSUE,
         )
 
