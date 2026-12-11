@@ -1,0 +1,176 @@
+package com.muthukumar.weave
+
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import com.muthukumar.weave.preview.TemplateTheme
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import kotlin.math.abs
+
+/** Layer 0: WeaveSurface's border, colour, content and press contract. */
+@RunWith(RobolectricTestRunner::class)
+class WeaveSurfaceTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val theme = TemplateTheme.definition
+    private val light = theme.defaultLight
+
+    @Composable
+    private fun Themed(reduce: Boolean = false, content: @Composable () -> Unit) =
+        WeaveTheme(theme, mode = light, reduceMotion = reduce, content = content)
+
+    private fun pixels(tag: String): PixelMap = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+
+    @Test
+    fun explicitBorderReplacesTheRestingBorder() {
+        val c = light.colors
+        var explicit by mutableStateOf(false)
+        compose.setContent {
+            Themed {
+                WeaveSurface(
+                    Modifier.size(120.dp).testTag("s"), ground = c.surface, lift = WeaveLift.Raised,
+                    border = if (explicit) c.accent else Color.Unspecified, borderWidth = 2.dp,
+                ) {}
+            }
+        }
+        compose.waitForIdle()
+        // Template elevation is Borders: at rest the card has a hairline in `border`.
+        assertClose("resting edge", c.border, pixels("s")[0, 60])
+        explicit = true
+        compose.waitForIdle()
+        val p = pixels("s")
+        assertClose("explicit edge", c.accent, p[0, 60])
+        assertClose("inside the explicit border", c.surface, p[3, 60])
+        val stray = (0 until p.width).sumOf { x -> (0 until p.height).count { y -> close(c.border, p[x, y]) } }
+        assertEquals("pixels still in the resting border colour", 0, stray)
+    }
+
+    @Test
+    fun transparentEndsFadeAlphaOnlyNeverThroughBlack() {
+        val target = light.colors.accent
+        var on by mutableStateOf(false)
+        val seen = mutableListOf<Color>()
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            Themed {
+                val color by animateWeaveColor(if (on) target else Color.Transparent)
+                seen += color
+            }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        for (round in 0 until 2) {
+            on = !on
+            Snapshot.sendApplyNotifications()
+            repeat(60) { compose.mainClock.advanceTimeByFrame() }
+        }
+        val visible = seen.filter { it.alpha > 0.02f }
+        assertTrue("the colour never became visible", visible.isNotEmpty())
+        visible.forEach { assertTrue("passed through $it (target $target)", sameRgb(it, target)) }
+        assertTrue("never reached full colour", visible.any { it.alpha > 0.98f })
+    }
+
+    @Test
+    fun contentInheritsTheSurfaceInkAndStyle() {
+        val c = light.colors
+        var root = Color.Unspecified
+        var inside = Color.Unspecified
+        var style: TextStyle? = null
+        compose.setContent {
+            Themed {
+                root = Weave.contentColor
+                WeaveSurface(contentColor = c.onAccent, ground = c.accent, textStyle = Weave.type.title) {
+                    inside = Weave.contentColor
+                    style = Weave.textStyle
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(c.text, root)
+        assertEquals(c.onAccent, inside)
+        assertEquals(theme.type.title, style)
+    }
+
+    @Test
+    fun pressScaleShrinksTheGroundButNotTheContent() {
+        val c = light.colors
+        compose.setContent {
+            Themed {
+                WeaveSurface(
+                    WeaveAction.Click({}), WeaveIndication.PressScale, Modifier.size(200.dp).testTag("s"),
+                    ground = c.accent, contentAlignment = Alignment.Center,
+                ) { Box(Modifier.size(40.dp).testTag("content")) { WeaveSurface(Modifier.size(40.dp), ground = c.success) {} } }
+            }
+        }
+        compose.waitForIdle()
+        val restContent = pixels("s").count(c.success)
+        assertClose("ground edge at rest", c.accent, pixels("s")[0, 100])
+
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("s").performTouchInput { down(Offset(100f, 100f)) }
+        repeat(40) { compose.mainClock.advanceTimeByFrame() }
+        val pressed = pixels("s")
+        assertTrue("ground edge still painted while pressed: ${pressed[0, 100]}", !close(c.accent, pressed[0, 100]))
+        assertEquals("content pixels changed size", restContent, pressed.count(c.success))
+        compose.onNodeWithTag("s").performTouchInput { up() }
+    }
+
+    @Test
+    fun reduceMotionDisablesScaleAndSpread() {
+        val source = MutableInteractionSource()
+        lateinit var visuals: PressVisuals
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            Themed(reduce = true) { visuals = rememberPressVisuals(remember { WeaveInteraction(source, WeaveIndication.PressScale) }) }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        runBlocking { source.emit(PressInteraction.Press(Offset.Zero)) }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals("ripple spread is not instant", 1f, visuals.spread.value)
+        repeat(30) {
+            compose.mainClock.advanceTimeByFrame()
+            assertEquals("scaled under reduce motion", 1f, visuals.scale.value)
+        }
+        assertTrue("ripple not shown", visuals.alpha.value > 0f)
+    }
+
+    private fun PixelMap.count(color: Color): Int = (0 until width).sumOf { x -> (0 until height).count { y -> close(color, this[x, y]) } }
+
+    private fun close(a: Color, b: Color): Boolean =
+        abs(a.red - b.red) <= TOL && abs(a.green - b.green) <= TOL && abs(a.blue - b.blue) <= TOL
+
+    private fun sameRgb(a: Color, b: Color): Boolean = close(a, b)
+
+    private fun assertClose(what: String, expected: Color, actual: Color) = assertTrue("$what: $actual, expected $expected", close(expected, actual))
+
+
+    private companion object {
+        const val TOL = 2.5f / 255f
+    }
+}

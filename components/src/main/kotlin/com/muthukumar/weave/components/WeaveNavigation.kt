@@ -293,6 +293,33 @@ public fun <T : Any> WeaveScreens(
     }
 }
 
+/**
+ * [WeaveScreens] driven by a [WeaveScreensState]: system back pops it, and the stack survives rotation when
+ * its routes can be saved (see [rememberWeaveScreensState]).
+ *
+ * ```
+ * val screens = rememberWeaveScreensState<Screen>(Screen.List)
+ * WeaveScreens(screens) { screen ->
+ *     when (screen) { Screen.List -> ListScreen(open = { screens.push(Screen.Detail(it)) }) … }
+ * }
+ * ```
+ *
+ * @param state the back stack.
+ * @param modifier applied to the area the screens fill.
+ * @param keepState whether a screen keeps its state while it is covered; true for every screen by default.
+ * @param screen the content of one screen; give it an opaque ground (a [WeaveScaffold] does).
+ */
+@WeaveComponent(WeaveCategory.Navigation, since = "0.1.0")
+@Composable
+public fun <T : Any> WeaveScreens(
+    state: WeaveScreensState<T>,
+    modifier: Modifier = Modifier,
+    keepState: (T) -> Boolean = { true },
+    screen: @Composable (T) -> Unit,
+) {
+    WeaveScreens(state.stack, modifier, onBack = { state.pop() }, keepState = keepState, screen = screen)
+}
+
 /** The saved-state key of the screen at [index]: the same entry at another depth is another screen. */
 private fun screenKey(index: Int, entry: Any): String = "$index:${entry.hashCode()}:$entry"
 

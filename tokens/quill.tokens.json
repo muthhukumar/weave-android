@@ -83,7 +83,7 @@
     },
     "pressScale": 0.97
   },
-  "style": {"elevation": "flat", "headerCase": "sentence", "navLabels": false},
+  "style": {"elevation": "tonal", "headerCase": "sentence", "navLabels": false},
   "extras": {
     "color": {
       "codeInline": {"dark": "#75A6E2", "light": "#1F63BE"},

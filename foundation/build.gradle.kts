@@ -17,4 +17,8 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     api(libs.androidx.compose.ui.tooling.preview)
     testImplementation(libs.junit)
+    // Layer 0 behaviour tests (press, borders, selection, groups) run on Robolectric.
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.compose.ui.test.manifest)
 }

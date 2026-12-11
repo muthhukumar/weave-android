@@ -27,7 +27,7 @@ The app then calls the generated wrapper: `<App>Theme { … }` (e.g. `TideTheme(
 | `space` | screenGutter, sectionGap, rowGap, sheetInset (dp); the 4dp scale is shared |
 | `size` | touchMin (≥ 48), row heights (≥ touchMin), icon sizes |
 | `motion` | durations (ms, growing), easings (cubic-bezier), springs (damping, stiffness), pressScale |
-| `style` | `elevation`: borders, shadows or flat; `icons`: `default` (Weave's Lucide set) or `custom` (the theme module defines `internal val <App>Icons: WeaveIcons = WeaveIcons.Default.copy(…)`); `headerCase`: `upper` (default) or `sentence` for section headers; `navLabels`: `true` (default) or `false` for an icon-only nav bar |
+| `style` | `elevation`: borders, shadows or tonal; `icons`: `default` (Weave's Lucide set) or `custom` (the theme module defines `internal val <App>Icons: WeaveIcons = WeaveIcons.Default.copy(…)`); `headerCase`: `upper` (default) or `sentence` for section headers; `navLabels`: `true` (default) or `false` for an icon-only nav bar |
 | `extras` | app-only colours (`extras.color`), read through `<App>Theme.extras`; shared components never use them |
 
 The full list of roles, which ones are optional and how optional ones are derived lives in

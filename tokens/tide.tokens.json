@@ -81,7 +81,7 @@
     },
     "pressScale": 0.98
   },
-  "style": {"elevation": "flat"},
+  "style": {"elevation": "tonal"},
   "extras": {
     "color": {
       "tideDeep": {"pool": "#3F8A79", "foam": "#3F8A79"},

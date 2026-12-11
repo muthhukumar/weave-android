@@ -320,7 +320,7 @@ class TokenParser(private val source: String) {
     /**
      * Adjacent-surface separation, so light mode never collapses into one flat blob, dark elevation never
      * inverts, and controls and skeletons are always visible (SPEC › Token Validator Rules).
-     * - `flat`/`shadows`: each surface tier differs from the one below by [TokenSpec.TIER_MIN]; in dark
+     * - `tonal`/`shadows`: each surface tier differs from the one below by [TokenSpec.TIER_MIN]; in dark
      *   modes a higher tier is never darker than the one below.
      * - `borders`: `surface` may match `background` only if `border` separates from both by
      *   [TokenSpec.BORDER_MIN]; `surfaceRaised` must still differ from `surface` by [TokenSpec.TIER_MIN].

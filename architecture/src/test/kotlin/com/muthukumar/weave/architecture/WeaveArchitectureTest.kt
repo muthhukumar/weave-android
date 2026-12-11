@@ -56,6 +56,24 @@ class RuleFixturesTest {
         assertTrue(v.all { "Fix:" in it })
     }
 
+    @Test fun `layer 0 rule reports each raw ground, border and tap call with a fix`() {
+        val v = ComponentRules.layerZeroViolations(Konsist.scopeFromDirectory("$fixtures/components"))
+        fun has(s: String) = assertTrue("missing \"$s\" in\n${v.joinToString("\n")}", v.any { s in it })
+        has("RawLayerZero.kt:3: uses `androidx.compose.foundation.clickable` directly. Fix: use WeaveSurface(action = WeaveAction.Click")
+        has("uses `androidx.compose.foundation.combinedClickable`")
+        has("uses `androidx.compose.foundation.selection.toggleable`")
+        has("uses `androidx.compose.foundation.selection.selectable`")
+        has("uses `androidx.compose.foundation.border`")
+        has("uses `androidx.compose.foundation.background`")
+        has("uses `androidx.compose.material3.ripple`")
+        has("uses `androidx.compose.ui.draw.shadow`")
+        has("RawLayerZero.kt:15: uses `androidx.compose.foundation.background` directly") // fully qualified call
+        assertTrue(v.joinToString("\n"), v.none { "Good.kt" in it || "Bad.kt" in it })
+        // Drawing and continuous gestures are allowed; comments are skipped.
+        assertTrue(v.joinToString("\n"), v.none { "drawBehind" in it || "pointerInput" in it || ":17:" in it })
+        assertTrue(v.all { "Fix:" in it })
+    }
+
 }
 
 /** docs/components.md and .json are generated; stale docs fail weaveCheck. */

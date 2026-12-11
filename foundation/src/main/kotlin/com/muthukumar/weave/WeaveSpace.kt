@@ -56,7 +56,7 @@ public data class WeaveSize(
 }
 
 /** How a theme separates layers. Components read this; apps rarely need it. */
-public enum class WeaveElevation { Borders, Shadows, Flat }
+public enum class WeaveElevation { Borders, Shadows, Tonal }
 
 @Immutable
 public data class WeaveStyle(

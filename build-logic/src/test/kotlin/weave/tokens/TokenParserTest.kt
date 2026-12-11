@@ -120,7 +120,7 @@ class TokenParserTest {
     @Test
     fun collapsedLightSurfacesFailUnderTonalElevation() {
         val e = errorsFor {
-            it.obj("style")["elevation"] = "flat"
+            it.obj("style")["elevation"] = "tonal"
             it.color("surface", "light", "#FAFAF9") // same as background
         }
         assertTrue(e.joinToString("\n"), e.any { "color.surface (mode \"light\"" in it && "below 1.06:1" in it && "#FAFAF9" in it })

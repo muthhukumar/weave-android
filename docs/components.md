@@ -72,6 +72,27 @@ Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/
 WeavePreview { WeaveMarkdown("## Plan\nShip **wave 1** with `weaveCheck` green.\n- icons\n- buttons") }
 ```
 
+### WeaveRollingNumber
+
+A number (or any short text) whose characters roll one by one when it changes: each digit that changed
+rolls on its own (up when the number grew, down when it shrank, as `Weave.motion.numberRoll`), higher
+places a beat after lower ones; characters that did not change stay still. Characters are keyed by their
+place from the right, so "9" → "10" rolls the units and brings the tens in. Use it for counts, totals,
+timers and stats that change while on screen.
+
+Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveRolling.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `text` | `String` | — | the formatted number ("1,204", "12 d"). |
+| `modifier` | `Modifier` | `Modifier` | applied to the row of characters. |
+| `style` | `TextStyle` | `Weave.type.numeral` | the text style; numerals by default. |
+| `color` | `Color` | `Weave.colors.text` | the text colour. |
+
+```kotlin
+WeavePreview { WeaveRollingNumber("1,204") }
+```
+
 ### WeaveText
 
 Text in one of the theme's type roles. Use it for every piece of text; pick the role with [style]
@@ -1503,6 +1524,31 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `stack` | `List<T>` | — | the screens, root first; its last entry is shown. Entries must be stable values (data classes, ids). |
 | `modifier` | `Modifier` | `Modifier` | applied to the area the screens fill. |
 | `onBack` | `(() -> Unit)?` | `null` | called on system back while more than one screen is open (pop the stack there). |
+| `keepState` | `(T) -> Boolean` | `{ true }` | whether a screen keeps its state while it is covered; true for every screen by default. |
+| `screen` | `@Composable (T) -> Unit` | — | the content of one screen; give it an opaque ground (a [WeaveScaffold] does). |
+
+```kotlin
+WeavePreview { WeaveScreens(listOf("Inbox", "Task")) { WeaveText(it) } }
+```
+
+### WeaveScreens
+
+[WeaveScreens] driven by a [WeaveScreensState]: system back pops it, and the stack survives rotation when
+its routes can be saved (see [rememberWeaveScreensState]).
+
+```
+val screens = rememberWeaveScreensState<Screen>(Screen.List)
+WeaveScreens(screens) { screen ->
+when (screen) { Screen.List -> ListScreen(open = { screens.push(Screen.Detail(it)) }) … }
+}
+```
+
+Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigation.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `state` | `WeaveScreensState<T>` | — | the back stack. |
+| `modifier` | `Modifier` | `Modifier` | applied to the area the screens fill. |
 | `keepState` | `(T) -> Boolean` | `{ true }` | whether a screen keeps its state while it is covered; true for every screen by default. |
 | `screen` | `@Composable (T) -> Unit` | — | the content of one screen; give it an opaque ground (a [WeaveScaffold] does). |
 
