@@ -1,10 +1,13 @@
 package com.muthukumar.weave.catalog
 
+import android.app.Activity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -12,23 +15,30 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Density
+import androidx.core.view.WindowCompat
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveMode
 import com.muthukumar.weave.WeaveTheme
 import com.muthukumar.weave.WeaveThemeDefinition
 import com.muthukumar.weave.components.WeaveNavBar
 import com.muthukumar.weave.components.WeaveNavItem
-import com.muthukumar.weave.components.WeaveScreens
 import com.muthukumar.weave.components.WeaveScaffold
+import com.muthukumar.weave.components.WeaveScreens
+import com.muthukumar.weave.components.WeaveScreensState
 import com.muthukumar.weave.components.WeaveThemeReveal
 import com.muthukumar.weave.components.WeaveThemeRevealState
+import com.muthukumar.weave.components.rememberWeaveScreensState
 import com.muthukumar.weave.components.rememberWeaveThemeRevealState
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import com.muthukumar.weave.theme.quill.QuillTheme
@@ -44,7 +54,7 @@ internal val catalogThemes: List<WeaveThemeDefinition> = listOf(
     // weave:catalog-theme-list (newTheme adds themes above this line)
 )
 
-/** What the catalog is showing in: theme, mode, font scale and reduce motion. */
+/** What the catalog is showing in: theme, mode, font scale and reduce motion. Survives rotation ([Saver]). */
 @Stable
 internal class CatalogSettings {
     var themeIndex by mutableIntStateOf(0)
@@ -56,6 +66,20 @@ internal class CatalogSettings {
 
     val theme: WeaveThemeDefinition get() = catalogThemes[themeIndex]
     val mode: WeaveMode? get() = theme.modes.firstOrNull { it.key == modeKey }
+
+    companion object {
+        val Saver: Saver<CatalogSettings, Any> = listSaver(
+            save = { listOf(it.themeIndex, it.modeKey ?: "", it.fontScale, it.reduceMotion) },
+            restore = { v ->
+                CatalogSettings().apply {
+                    themeIndex = (v[0] as Int).coerceIn(catalogThemes.indices)
+                    modeKey = (v[1] as String).ifEmpty { null }
+                    fontScale = v[2] as Float
+                    reduceMotion = v[3] as Boolean
+                }
+            },
+        )
+    }
 }
 
 /** A page pushed over the tabs. Each draws its own top bar with a back button. */
@@ -64,21 +88,38 @@ internal sealed interface CatalogPage {
     data object Home : CatalogPage
     data class Component(val entry: String) : CatalogPage
     data class Demo(val demo: String) : CatalogPage
+
+    companion object {
+        /** Pages are saved as strings, so the open stack survives rotation and process death. */
+        val Saver: Saver<CatalogPage, String> = Saver(
+            save = {
+                when (it) {
+                    Home -> "home"
+                    is Component -> "c:${it.entry}"
+                    is Demo -> "d:${it.demo}"
+                }
+            },
+            restore = {
+                when {
+                    it.startsWith("c:") -> Component(it.removePrefix("c:"))
+                    it.startsWith("d:") -> Demo(it.removePrefix("d:"))
+                    else -> Home
+                }
+            },
+        )
+    }
 }
 
 /** The tabs of the catalog. */
 internal enum class CatalogTab { Components, Motion, Patterns }
 
-/** Back stack (root: the tabs) and the selected tab. [WeaveScreens] keeps every open page's state. */
+/** Back stack (root: the tabs) and the selected tab, both kept across rotation. [WeaveScreens] keeps every open page's state. */
 @Stable
-internal class CatalogNavigation {
-    var tab by mutableStateOf(CatalogTab.Components)
-    var stack: List<CatalogPage> by mutableStateOf(listOf(CatalogPage.Home))
-    fun push(page: CatalogPage) {
-        stack = stack + page
-    }
+internal class CatalogNavigation(val screens: WeaveScreensState<CatalogPage>, tab: MutableState<CatalogTab>) {
+    var tab by tab
+    fun push(page: CatalogPage) = screens.push(page)
     fun pop() {
-        if (stack.size > 1) stack = stack.dropLast(1)
+        screens.pop()
     }
 }
 
@@ -94,10 +135,12 @@ internal class CatalogChanger(private val reveal: WeaveThemeRevealState, private
 
 @Composable
 internal fun CatalogApp() {
-    val settings = remember { CatalogSettings() }
+    val settings = rememberSaveable(saver = CatalogSettings.Saver) { CatalogSettings() }
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, settings.fontScale)) {
-        WeaveTheme(settings.theme, settings.mode, reduceMotion = settings.reduceMotion) {
+        // Theme changes play the reveal circle: the colours switch at once under it, with no cross-fade.
+        WeaveTheme(settings.theme, settings.mode, reduceMotion = settings.reduceMotion, animateColors = false) {
+            SystemBarsFollowMode()
             val reveal = rememberWeaveThemeRevealState()
             val scope = rememberCoroutineScope()
             val window = LocalWindowInfo.current
@@ -109,12 +152,29 @@ internal fun CatalogApp() {
     }
 }
 
+/** Status and navigation bar icons light on a dark mode and dark on a light one, whatever the system mode. */
+@Composable
+private fun SystemBarsFollowMode() {
+    val dark = Weave.mode.isDark
+    val view = LocalView.current
+    if (view.isInEditMode) return
+    SideEffect {
+        val window = (view.context as? Activity)?.window ?: return@SideEffect
+        WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+    }
+}
+
 @Composable
 private fun CatalogShell(settings: CatalogSettings, changer: CatalogChanger) {
-    val nav = remember { CatalogNavigation() }
-    var settingsOpen by remember { mutableStateOf(false) }
+    val screens = rememberWeaveScreensState<CatalogPage>(CatalogPage.Home, saver = CatalogPage.Saver)
+    val tab = rememberSaveable { mutableStateOf(CatalogTab.Components) }
+    val nav = remember(screens) { CatalogNavigation(screens, tab) }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
     // Pages open in place (a soft fade and settle, nothing slides) and every open page keeps its scroll position (WeaveScreens).
-    WeaveScreens(nav.stack, Modifier.fillMaxSize(), onBack = nav::pop) { page ->
+    WeaveScreens(screens, Modifier.fillMaxSize()) { page ->
         when (page) {
             CatalogPage.Home -> CatalogTabs(nav, settings, onSettings = { settingsOpen = true })
             is CatalogPage.Component -> ComponentPage(page.entry, settings, onBack = nav::pop)

@@ -23,9 +23,9 @@ import androidx.compose.ui.draw.clip
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveForEach
+import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.WeaveTheme
 import com.muthukumar.weave.animateWeaveItem
-import com.muthukumar.weave.components.WeaveCanvas
 import com.muthukumar.weave.components.WeaveEmptyState
 import com.muthukumar.weave.components.WeaveFootnote
 import com.muthukumar.weave.components.WeaveGroup
@@ -173,18 +173,34 @@ internal fun ComponentPage(name: String, settings: CatalogSettings, onBack: () -
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4),
             verticalArrangement = Arrangement.spacedBy(Weave.space.space3),
         ) {
-            WeaveCanvas(Modifier.fillMaxWidth()) { Box(Modifier.padding(Weave.space.space4)) { entry.content() } }
+            SampleFrame { entry.content() }
             WeaveSectionHeader("Every mode of ${settings.theme.displayName}")
             WeaveForEach(settings.theme.modes, key = { it.key }) { mode ->
                 // The label stays in the page's mode; only the canvas switches to the shown one.
                 Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
                     WeaveText(mode.key, style = Weave.type.overline, color = Weave.colors.textSecondary)
                     WeaveTheme(settings.theme, mode, reduceMotion = settings.reduceMotion) {
-                        WeaveCanvas(Modifier.fillMaxWidth()) { Box(Modifier.padding(Weave.space.space4)) { entry.content() } }
+                        SampleFrame { entry.content() }
                     }
                 }
             }
             WeaveFootnote("Switch theme, font scale and reduce motion from the settings button on the Components tab.")
         }
+    }
+}
+
+/**
+ * Where a sample is shown: the mode's page ground inside a hairline frame, so grouped cards (`WeaveGroup`,
+ * `WeaveRadioList`) sit on `background` exactly as they would on a screen.
+ */
+@Composable
+private fun SampleFrame(content: @Composable () -> Unit) {
+    WeaveSurface(
+        Modifier.fillMaxWidth(),
+        shape = Weave.shapes.container,
+        ground = Weave.colors.background,
+        border = Weave.colors.border,
+    ) {
+        Box(Modifier.padding(Weave.space.space4)) { content() }
     }
 }

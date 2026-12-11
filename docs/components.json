@@ -55,14 +55,14 @@
         "name": "WeaveAvatar",
         "category": "Display",
         "since": "0.1.0",
-        "summary": "A round avatar: the picture when given, otherwise the person's initials on a solid colour picked from\nthe theme palette by their name (the same name always gets the same colour).",
+        "summary": "A round avatar: the picture when given, otherwise the person's initials on the theme's brand colour.\nTo tell many people apart, pass `color = Weave.colors.paletteColor(name.hashCode())`.",
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt",
         "parameters": [
             {
                 "name": "name",
                 "type": "String",
                 "default": null,
-                "description": "the person's or workspace's name; used for the initials and colour."
+                "description": "the person's or workspace's name; used for the initials."
             },
             {
                 "name": "modifier",
@@ -81,6 +81,12 @@
                 "type": "Painter?",
                 "default": "null",
                 "description": "an optional loaded picture; it fades in over the initials."
+            },
+            {
+                "name": "color",
+                "type": "Color",
+                "default": "Weave.colors.brand",
+                "description": "the fill behind the initials; the initials take the theme's text or background colour,\nwhichever reads better on it."
             }
         ],
         "example": "WeavePreview { WeaveAvatar(\"Ada Lovelace\") }"
@@ -2903,7 +2909,7 @@
         "name": "WeaveThemeReveal",
         "category": "Layout",
         "since": "0.1.0",
-        "summary": "Switching theme or mode as a circle growing from the tapped control: wrap the app's content (inside\nits theme) and call `state.reveal(origin) { … }` instead of changing the mode directly.",
+        "summary": "Switching theme or mode as a circle growing from the tapped control: wrap the app's content (inside\nits theme) and call `state.reveal(origin) { … }` instead of changing the mode directly.\nGive the theme the reveal switches `animateColors = false`, so the circle uncovers the crisp new colours\nrather than a cross-fade in progress.",
         "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeavePatterns.kt",
         "parameters": [
             {

@@ -37,7 +37,7 @@ Core and the Tier 2/3 `@WeaveInternalApi` callers, deletes the debt and enables 
       `WeaveScreens` (default scroll preservation).
 - [x] **Enable the Konsist Layer 0 rule** (`ComponentRules.layerZeroViolations`, user confirmed) once Core and
       Tier 2/3 no longer call raw `.clickable()`, `.border()`, `.background()` and friends.
-- [ ] **Audit & wire all ~25 Core components** onto Layer 0:
+- [x] **Audit & wire all ~25 Core components** onto Layer 0:
   - Ripples: single ripple, exact shape clip, matching ink color; zero ripple on Switch, Chip,
     Segmented, Tabs, NavBar.
   - Press: container scales, text stays full size.
@@ -46,12 +46,17 @@ Core and the Tier 2/3 `@WeaveInternalApi` callers, deletes the debt and enables 
   - Menu: clean origin-scale reveal without clipping; consistent item background.
   - Scrolling & Navigation: plain smooth scrolling; `inPlace` transitions; back-navigation preserves
     scroll position.
-- [ ] **Quill visual parity check:** compare Core catalog screens side-by-side against
+- [x] **Quill visual parity check:** compare Core catalog screens side-by-side against
       `~/screenshots` (warm dark tones, terracotta `#DA7757` brand/focus/avatar, blue
       interactive accent, pill CTAs, sentence-case headers, icon-only nav).
-- [ ] **Adversarial QA pass on `installRelease`:** run the QA checklist (`docs/qa-checklist.md`)
+- [x] **Adversarial QA pass on `installRelease`:** run the QA checklist (`docs/qa-checklist.md`)
       across Northstar, Tide, and Quill in both light and dark modes. Fix every finding.
-- [ ] Run `recordRoborazziDebug`, `weaveAbiUpdate`, `weaveDocs`, and `./gradlew weaveCheck` green.
+- [x] Run `recordRoborazziDebug`, `weaveAbiUpdate`, `weaveDocs`, and `./gradlew weaveCheck` green.
+- [x] **Part 3 / 3b:** installRelease QA (3113e54) and the fix pass: `sheetGround` role (Quill dark `#151515`)
+      with its validator rule, catalog on `rememberWeaveScreensState` + saveable settings, placeholder snap,
+      SearchField focus border, Segmented pill on `surface`, system bars follow the mode,
+      `WeaveTheme(animateColors = false)` under `WeaveThemeReveal`, `WeaveGroupScope.animatedItem`, avatar on
+      `brand`. Every HIGH and MEDIUM re-verified on installRelease. **Phase C complete.**
 
 ## Phase D — Release `0.1.0` & Migrate Northstar
 - [ ] Publish `0.1.0` (tag `v0.1.0`) to GitHub Packages; verify consumer resolution from template.

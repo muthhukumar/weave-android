@@ -17,7 +17,7 @@ public final class com/muthukumar/weave/components/WeaveButtonKind : java/lang/E
 }
 
 public final class com/muthukumar/weave/components/WeaveDisplayKt {
-	public static final fun WeaveAvatar-942rkJo (Ljava/lang/String;Landroidx/compose/ui/Modifier;FLandroidx/compose/ui/graphics/painter/Painter;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveAvatar-i2-NWbI (Ljava/lang/String;Landroidx/compose/ui/Modifier;FLandroidx/compose/ui/graphics/painter/Painter;JLandroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveBadge (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/components/WeaveTone;ZLandroidx/compose/runtime/Composer;II)V
 }
 

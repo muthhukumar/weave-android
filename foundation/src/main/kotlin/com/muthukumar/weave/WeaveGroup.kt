@@ -1,5 +1,6 @@
 package com.muthukumar.weave
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,12 +40,26 @@ public val LocalGroupPosition: ProvidableCompositionLocal<WeaveGroupPosition?> =
 public interface WeaveGroupScope {
     /** One item; [key] keeps its state when items before it come and go. */
     public fun item(key: Any? = null, content: @Composable () -> Unit)
+
+    /**
+     * An item that comes and goes with [visible] (a row shown only while a switch is on): it and the
+     * separator above it expand and collapse together with `Weave.motion.expandCollapse()`, instead of
+     * popping in. Give it a [key] when items before it are conditional too.
+     */
+    public fun animatedItem(visible: Boolean, key: Any? = null, content: @Composable () -> Unit) {
+        if (visible) item(key, content)
+    }
 }
 
+private class GroupItem(val key: Any?, val visible: Boolean?, val content: @Composable () -> Unit)
+
 private class GroupItems : WeaveGroupScope {
-    val items = mutableListOf<Pair<Any?, @Composable () -> Unit>>()
+    val items = mutableListOf<GroupItem>()
     override fun item(key: Any?, content: @Composable () -> Unit) {
-        items += key to content
+        items += GroupItem(key, null, content)
+    }
+    override fun animatedItem(visible: Boolean, key: Any?, content: @Composable () -> Unit) {
+        items += GroupItem(key, visible, content)
     }
 }
 
@@ -69,20 +84,33 @@ public fun WeaveGroupLayout(
     val colors = Weave.colors
     val hairline = with(LocalDensity.current) { 1f.toDp() }
     val gap = Weave.space.space05
+    val (enter, exit) = Weave.motion.expandCollapse()
+    // Positions count the items that are (or are becoming) visible; one on its way out keeps Middle.
+    val shown = items.filter { it.visible != false }
     Column(modifier.fillMaxWidth().clip(Weave.shapes.container)) {
-        items.forEachIndexed { i, (k, itemContent) ->
-            key(k ?: i) {
-                if (i > 0) {
-                    when (separator) {
-                        WeaveGroupSeparator.Gap -> Spacer(Modifier.height(gap))
-                        WeaveGroupSeparator.Divider -> Box(Modifier.fillMaxWidth().background(colors.surface)) {
-                            Spacer(Modifier.padding(start = dividerInset).fillMaxWidth().height(hairline).background(colors.divider))
+        items.forEachIndexed { i, item ->
+            key(item.key ?: i) {
+                val at = shown.indexOf(item)
+                val pos = if (at < 0) WeaveGroupPosition.Middle else position(at, shown.size)
+                // A separator sits above an item only when something visible is above it.
+                val separated = items.subList(0, i).any { it.visible != false }
+                val body: @Composable () -> Unit = {
+                    Column {
+                        if (separated) {
+                            when (separator) {
+                                WeaveGroupSeparator.Gap -> Spacer(Modifier.height(gap))
+                                WeaveGroupSeparator.Divider -> Box(Modifier.fillMaxWidth().background(colors.surface)) {
+                                    Spacer(Modifier.padding(start = dividerInset).fillMaxWidth().height(hairline).background(colors.divider))
+                                }
+                            }
+                        }
+                        Box(Modifier.fillMaxWidth().background(colors.surface)) {
+                            CompositionLocalProvider(LocalGroupPosition provides pos) { item.content() }
                         }
                     }
                 }
-                Box(Modifier.fillMaxWidth().background(colors.surface)) {
-                    CompositionLocalProvider(LocalGroupPosition provides position(i, items.size)) { itemContent() }
-                }
+                val visible = item.visible
+                if (visible == null) body() else AnimatedVisibility(visible, enter = enter, exit = exit, label = "weave-group-item") { body() }
             }
         }
     }

@@ -196,6 +196,7 @@ class KotlinGenerator(private val m: ThemeModel, private val packageName: String
         appendLine(" * @param reduceMotion null follows the system \"Remove animations\" setting; true/false overrides it.")
         appendLine(" * @param compact compact list density.")
         appendLine(" * @param haptics haptics level.")
+        appendLine(" * @param animateColors false when a `WeaveThemeReveal` shows mode changes: colours switch at once under its circle.")
         appendLine(" */")
         appendLine("@Composable")
         appendLine("public fun ${app}Theme(")
@@ -203,13 +204,14 @@ class KotlinGenerator(private val m: ThemeModel, private val packageName: String
         appendLine("    reduceMotion: Boolean? = null,")
         appendLine("    compact: Boolean = false,")
         appendLine("    haptics: WeaveHapticsLevel = WeaveHapticsLevel.Full,")
+        appendLine("    animateColors: Boolean = true,")
         appendLine("    content: @Composable () -> Unit,")
         appendLine(") {")
         appendLine("    val resolved = when (mode) {")
         appendLine("        ${app}Mode.System -> null")
         for (mode in m.modes) appendLine("        ${app}Mode.${pascal(mode.key)} -> ${app}Theme.${pascal(mode.key)}")
         appendLine("    }")
-        appendLine("    WeaveTheme(${app}Theme.definition, resolved, reduceMotion, compact, haptics, content)")
+        appendLine("    WeaveTheme(${app}Theme.definition, resolved, reduceMotion, compact, haptics, animateColors, content)")
         appendLine("}")
     }
 }

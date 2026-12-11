@@ -6,17 +6,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveElevation
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,6 +66,37 @@ class WeaveInputsTest {
     @Test
     fun radioList() = compose.weaveSnapshot("WeaveRadioList", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
         WeaveRadioList(listOf("Light", "Dark", "System"), "System", {}, { it }, subtitle = { o -> "Follows the device".takeIf { o == "System" } })
+    }
+
+    @Test
+    fun segmentedPillStandsApartFromItsTrackInEveryMode() {
+        // The pill is `surface` on a `controlGround` track; under "borders" it also draws the hairline `border`.
+        fun ratio(a: Color, b: Color): Float {
+            val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
+            return (hi + 0.05f) / (lo + 0.05f)
+        }
+        val failures = TestThemes.all.flatMap { theme ->
+            theme.modes.mapNotNull { mode ->
+                val c = mode.colors
+                val tone = ratio(c.surface, c.controlGround)
+                val bordered = theme.style.elevation == WeaveElevation.Borders && ratio(c.border, c.controlGround) >= 1.06f
+                "${theme.name}/${mode.key}: pill ${"%.3f".format(tone)}:1 on its track".takeIf { tone < 1.06f && !bordered }
+            }
+        }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    @Test
+    fun placeholderLeavesTheMomentTextArrives() {
+        var text by mutableStateOf("")
+        compose.setContent { NorthstarTheme { WeaveTextField(text, { text = it }, placeholder = "What needs doing?") } }
+        compose.onNodeWithText("What needs doing?").assertExists()
+        compose.mainClock.autoAdvance = false
+        text = "a"
+        Snapshot.sendApplyNotifications()
+        // Not one frame of fade: the placeholder is gone in the frame the first character lands.
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithText("What needs doing?").assertDoesNotExist()
     }
 
     @Test

@@ -52,6 +52,24 @@ class WeaveSurfaceTest {
     private fun pixels(tag: String): PixelMap = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
 
     @Test
+    fun aThemeSwitchWithoutColorAnimationShowsTheNewGroundInTheNextFrame() {
+        var dark by mutableStateOf(false)
+        compose.setContent {
+            WeaveTheme(theme, mode = if (dark) theme.defaultDark else light, animateColors = false) {
+                // A surface (it animates its own ground) under the theme: it must jump with the switch, not ease.
+                WeaveSurface(Modifier.size(24.dp).testTag("ground"), ground = Weave.colors.surface) {}
+            }
+        }
+        compose.mainClock.autoAdvance = false
+        dark = true
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeByFrame()
+        val px = pixels("ground")[12, 12]
+        val want = theme.defaultDark.colors.surface
+        assertTrue("ground $px, wanted $want", abs(px.red - want.red) < 0.02f && abs(px.green - want.green) < 0.02f && abs(px.blue - want.blue) < 0.02f)
+    }
+
+    @Test
     fun explicitBorderReplacesTheRestingBorder() {
         val c = light.colors
         var explicit by mutableStateOf(false)

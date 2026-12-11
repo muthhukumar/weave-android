@@ -16,7 +16,6 @@ import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
-import kotlin.math.abs
 
 /**
  * A small pill label: "Pro", "Beta", "Recommended", a count. Tinted by [tone].
@@ -53,13 +52,15 @@ private fun WeaveBadgePreview() {
 }
 
 /**
- * A round avatar: the picture when given, otherwise the person's initials on a solid colour picked from
- * the theme palette by their name (the same name always gets the same colour).
+ * A round avatar: the picture when given, otherwise the person's initials on the theme's brand colour.
+ * To tell many people apart, pass `color = Weave.colors.paletteColor(name.hashCode())`.
  *
- * @param name the person's or workspace's name; used for the initials and colour.
+ * @param name the person's or workspace's name; used for the initials.
  * @param modifier applied to the avatar.
  * @param size the diameter.
  * @param picture an optional loaded picture; it fades in over the initials.
+ * @param color the fill behind the initials; the initials take the theme's text or background colour,
+ *   whichever reads better on it.
  */
 @WeaveComponent(WeaveCategory.Display, since = "0.1.0")
 @Composable
@@ -68,9 +69,10 @@ public fun WeaveAvatar(
     modifier: Modifier = Modifier,
     size: Dp = Weave.size.touchMin - Weave.space.space1,
     picture: Painter? = null,
+    color: Color = Weave.colors.brand,
 ) {
     val c = Weave.colors
-    val fill = c.palette.getOrElse(abs(name.hashCode()) % c.palette.size.coerceAtLeast(1)) { c.accent }
+    val fill = color
     // Whichever of the theme's text and background colours reads better on the fill.
     val ink = if (contrast(c.background, fill) >= contrast(c.text, fill)) c.background else c.text
     val initials = name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }

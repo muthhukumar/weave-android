@@ -553,17 +553,18 @@ WeavePreview { WeaveTimePicker(visible = true, onDismiss = {}, onConfirm = { _, 
 
 ### WeaveAvatar
 
-A round avatar: the picture when given, otherwise the person's initials on a solid colour picked from
-the theme palette by their name (the same name always gets the same colour).
+A round avatar: the picture when given, otherwise the person's initials on the theme's brand colour.
+To tell many people apart, pass `color = Weave.colors.paletteColor(name.hashCode())`.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `name` | `String` | — | the person's or workspace's name; used for the initials and colour. |
+| `name` | `String` | — | the person's or workspace's name; used for the initials. |
 | `modifier` | `Modifier` | `Modifier` | applied to the avatar. |
 | `size` | `Dp` | `Weave.size.touchMin - Weave.space.space1` | the diameter. |
 | `picture` | `Painter?` | `null` | an optional loaded picture; it fades in over the initials. |
+| `color` | `Color` | `Weave.colors.brand` | the fill behind the initials; the initials take the theme's text or background colour, whichever reads better on it. |
 
 ```kotlin
 WeavePreview { WeaveAvatar("Ada Lovelace") }
@@ -1088,6 +1089,8 @@ WeavePreview { WeaveSwipeActions(endAction = WeaveSwipeAction(Weave.icons.delete
 
 Switching theme or mode as a circle growing from the tapped control: wrap the app's content (inside
 its theme) and call `state.reveal(origin) { … }` instead of changing the mode directly.
+Give the theme the reveal switches `animateColors = false`, so the circle uncovers the crisp new colours
+rather than a cross-fade in progress.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeavePatterns.kt`
 

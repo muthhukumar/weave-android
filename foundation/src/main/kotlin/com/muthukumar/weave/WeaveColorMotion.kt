@@ -4,11 +4,13 @@ import androidx.compose.animation.VectorConverter
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /**
@@ -27,8 +29,13 @@ public fun animateWeaveColor(target: Color): State<Color> {
     val spec = Weave.motion.color<Color>()
     val driven = LocalWeaveColorDriven.current
     val anim = remember { Animatable(target, Color.VectorConverter(target.colorSpace)) }
-    LaunchedEffect(target, spec, driven) {
-        if (driven) {
+    // A theme or mode switch shown another way (WeaveTheme(animateColors = false)): every colour jumps with it.
+    val epoch = LocalWeaveColorEpoch.current
+    val seen = remember { arrayOf(epoch) }
+    val jump = seen[0] !== epoch
+    SideEffect { seen[0] = epoch }
+    LaunchedEffect(target, spec, driven, epoch) {
+        if (driven || jump) {
             anim.snapTo(target)
             return@LaunchedEffect
         }
@@ -41,7 +48,7 @@ public fun animateWeaveColor(target: Color): State<Color> {
         anim.animateTo(to, spec)
         if (target.alpha == 0f) anim.snapTo(target)
     }
-    return if (driven) rememberUpdatedState(target) else anim.asState()
+    return if (driven || jump) rememberUpdatedState(target) else anim.asState()
 }
 
 /**
@@ -57,3 +64,9 @@ internal fun lerpWeaveColor(a: Color, b: Color, fraction: Float): Color {
     val to = if (b.alpha == 0f) from.copy(alpha = 0f) else b
     return androidx.compose.ui.graphics.lerp(from, to, fraction.coerceIn(0f, 1f))
 }
+
+/**
+ * Changes when [WeaveTheme] switches theme or mode with `animateColors = false`; [animateWeaveColor] snaps
+ * to its target in that frame instead of easing, so the whole UI shows the new colours at once.
+ */
+internal val LocalWeaveColorEpoch: ProvidableCompositionLocal<Any?> = staticCompositionLocalOf { null }

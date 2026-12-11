@@ -326,6 +326,8 @@ class TokenParser(private val source: String) {
      *   [TokenSpec.BORDER_MIN]; `surfaceRaised` must still differ from `surface` by [TokenSpec.TIER_MIN].
      * - Every theme: `controlGround` differs from `background` and `surface` by [TokenSpec.TIER_MIN];
      *   `skeleton` (composited over `surface`, where placeholders are drawn) by [TokenSpec.SKELETON_MIN].
+     * - Every theme: `sheetGround` differs from `surface` (the rows grouped on a sheet) by [TokenSpec.TIER_MIN],
+     *   unless under `borders` the `border` separates both by [TokenSpec.BORDER_MIN].
      */
     private fun checkSurfaces(colors: Map<String, Map<String, Rgba>>, modes: List<Mode>, elevation: String) {
         for (mode in modes) {
@@ -379,10 +381,22 @@ class TokenParser(private val source: String) {
                 }
             }
             val control = c("controlGround")
-            for (role in listOf("background", "surface")) {
+            for (role in listOf("background", "surface", "sheetGround")) {
                 separate(
                     role, c(role), "controlGround", control, TokenSpec.TIER_MIN,
                     "make controlGround $away than $role in $m (or set it explicitly; it defaults to surfaceRaised) so round buttons and fields show on it",
+                )
+            }
+            val sheet = c("sheetGround")
+            val surface = c("surface")
+            val bordered = elevation == "borders" &&
+                Rgba.contrast(c("border"), sheet) >= TokenSpec.BORDER_MIN - 1e-9 &&
+                Rgba.contrast(c("border"), surface) >= TokenSpec.BORDER_MIN - 1e-9
+            if (!bordered) {
+                separate(
+                    "surface", surface, "sheetGround", sheet, TokenSpec.TIER_MIN,
+                    "set sheetGround apart from surface in $m so grouped rows show on sheets (it defaults to background; " +
+                        "set \"sheetGround\" in the theme to override)",
                 )
             }
             val skeleton = colors.getValue("skeleton").getValue(mode.key).over(c("surface"))

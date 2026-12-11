@@ -226,7 +226,13 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
         var on by remember { mutableStateOf(false) }
         WeaveChip("Today", on, { on = !on })
     },
-    CatalogEntry("WeaveChipRow", WeaveCategory.Inputs) { WeaveChipRow { WeaveChip("All", true, {}); WeaveChip("Open", false, {}) } },
+    CatalogEntry("WeaveChipRow", WeaveCategory.Inputs) {
+        // Single choice: tapping a chip hands the selection over (one owner, never two lit at once).
+        var picked by remember { mutableIntStateOf(0) }
+        WeaveChipRow(singleChoice = true) {
+            listOf("All", "Open", "Done", "Flagged").forEachIndexed { i, label -> WeaveChip(label, picked == i, { picked = i }) }
+        }
+    },
     CatalogEntry("WeaveSegmented", WeaveCategory.Inputs) {
         var i by remember { mutableIntStateOf(0) }
         WeaveSegmented(listOf("Day", "Week", "Month"), i, { i = it })

@@ -3,6 +3,7 @@ package com.muthukumar.weave.components
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -41,6 +42,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -60,11 +62,13 @@ import com.muthukumar.weave.WeaveEqualWidthRow
 import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.WeaveGroupLayout
 import com.muthukumar.weave.WeaveIndication
+import com.muthukumar.weave.WeaveLift
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.rememberWeaveSelection
 import com.muthukumar.weave.weaveInteractive
 import com.muthukumar.weave.weaveItemShape
+import kotlin.math.abs
 
 /**
  * A text field: optional label above, the field on a control ground, and a helper or error line below.
@@ -151,8 +155,9 @@ public fun WeaveTextField(
                     ) {
                         WeaveVisible(leadingIcon) { WeaveIcon(it, contentDescription = null, tint = c.textSecondary, size = Weave.size.iconSm) }
                         Box(Modifier.weight(1f)) {
-                            WeaveVisible(placeholder) {
-                                WeaveText(it, style = style, color = if (value.isEmpty()) c.textTertiary else Color.Transparent, maxLines = 1)
+                            // The placeholder leaves in the frame the first character lands: it never fades over typed text.
+                            if (value.isEmpty() && placeholder != null) {
+                                WeaveText(placeholder, style = style, color = c.textTertiary, maxLines = 1)
                             }
                             inner()
                         }
@@ -196,6 +201,8 @@ public fun WeaveSearchField(
     val motion = Weave.motion
     var open by rememberSaveable { mutableStateOf(!collapsible || query.isNotEmpty()) }
     val focus = remember { FocusRequester() }
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
     AnimatedContent(
         open || !collapsible,
         modifier,
@@ -211,6 +218,9 @@ public fun WeaveSearchField(
                 Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin),
                 shape = Weave.shapes.pill,
                 ground = c.surfaceRaised,
+                // One border slot, as in WeaveTextField: the focus ring fades in alpha-only when focused.
+                border = if (focused) c.focusRing else c.focusRing.copy(alpha = 0f),
+                borderWidth = Weave.space.space05,
                 contentAlignment = Alignment.CenterStart,
             ) {
             Row(
@@ -220,10 +230,11 @@ public fun WeaveSearchField(
             ) {
                 WeaveIcon(Weave.icons.search, contentDescription = null, tint = c.textSecondary, size = Weave.size.iconSm)
                 Box(Modifier.weight(1f)) {
-                    WeaveText(placeholder, color = if (query.isEmpty()) c.textTertiary else Color.Transparent, maxLines = 1)
+                    if (query.isEmpty()) WeaveText(placeholder, color = c.textTertiary, maxLines = 1)
                     BasicTextField(
                         query, onQueryChange, Modifier.fillMaxWidth().focusRequester(focus),
                         textStyle = Weave.type.body.copy(color = c.text), singleLine = true, cursorBrush = SolidColor(c.focusRing),
+                        interactionSource = source,
                     )
                 }
                 WeaveVisible(query.takeIf { it.isNotEmpty() || collapsible }) {
@@ -387,7 +398,7 @@ public fun <T : Any> WeaveRadioList(
                 subtitle = subtitle(option),
                 trailing = {
                     CompositionLocalProvider(LocalWeaveColorDriven provides true) {
-                        WeaveIcon(Weave.icons.check, contentDescription = null, tint = selection.color(option, on = c.accent, off = Color.Transparent))
+                        WeaveIcon(Weave.icons.check, contentDescription = null, tint = selection.color(option, on = c.accentText, off = Color.Transparent))
                     }
                 },
                 onClick = { onSelect(option) },
@@ -501,8 +512,9 @@ public fun WeaveSegmented(options: List<String>, selected: Int, onSelect: (Int) 
     val density = LocalDensity.current
     var width by remember { mutableIntStateOf(0) }
     val cell = with(density) { (width / options.size.coerceAtLeast(1)).toDp() }
-    val x by animateDpAsState(cell * selected, motion.gentle(), label = "weave-segmented-pill")
-    val selection = rememberWeaveSelection(selected)
+    // One progress drives the pill and the labels: a label is lit by how much of the pill sits under it,
+    // so the colour can never lag or lead the pill.
+    val pos by animateFloatAsState(selected.toFloat(), motion.gentle(), label = "weave-segmented-pill")
     WeaveSurface(
         modifier
             .fillMaxWidth()
@@ -512,10 +524,13 @@ public fun WeaveSegmented(options: List<String>, selected: Int, onSelect: (Int) 
         ground = c.controlGround,
     ) {
         Box(Modifier.fillMaxSize().padding(Weave.space.space05)) {
+            // surface on controlGround: the token validator keeps them apart in every mode; Raised adds the
+            // hairline under "borders" and the small shadow under "shadows".
             WeaveSurface(
-                Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(cell - Weave.space.space1).fillMaxHeight(),
+                Modifier.offset { IntOffset((cell * pos).roundToPx(), 0) }.width(cell - Weave.space.space1).fillMaxHeight(),
                 shape = Weave.shapes.pill,
-                ground = c.accentSubtle,
+                ground = c.surface,
+                lift = WeaveLift.Raised,
             ) {}
             WeaveEqualWidthRow(Modifier.fillMaxWidth().fillMaxHeight()) {
                 WeaveForEach(options.withIndex().toList(), key = { it.index }) { (i, text) ->
@@ -525,8 +540,15 @@ public fun WeaveSegmented(options: List<String>, selected: Int, onSelect: (Int) 
                         Modifier.fillMaxHeight().weaveInteractive(WeaveAction.Select(i == selected, { onSelect(i) }, Role.Tab), source),
                         contentAlignment = Alignment.Center,
                     ) {
+                        val lit = (1f - abs(pos - i)).coerceIn(0f, 1f)
                         CompositionLocalProvider(LocalWeaveColorDriven provides true) {
-                            WeaveText(text, style = Weave.type.label, color = selection.color(i, on = c.accentText, off = c.textSecondary), maxLines = 1)
+                            WeaveText(
+                                text,
+                                Modifier.padding(horizontal = Weave.space.space1),
+                                style = Weave.type.label,
+                                color = lerp(c.textSecondary, c.accentText, lit),
+                                maxLines = 1,
+                            )
                         }
                     }
                 }

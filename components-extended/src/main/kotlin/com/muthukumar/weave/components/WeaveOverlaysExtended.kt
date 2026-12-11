@@ -50,7 +50,7 @@ public fun <T : Any> WeaveOptionSheet(
                     Modifier.animateWeaveItem(this, motion),
                     trailing = {
                         CompositionLocalProvider(LocalWeaveColorDriven provides true) {
-                            WeaveIcon(Weave.icons.check, null, tint = selection.color(option, on = c.accent, off = Color.Transparent))
+                            WeaveIcon(Weave.icons.check, null, tint = selection.color(option, on = c.accentText, off = Color.Transparent))
                         }
                     },
                     onClick = { onSelect(option) },
