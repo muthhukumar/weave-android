@@ -1,4 +1,4 @@
-# Progress — 2026-12-11 (v2 rewrite: Phase C part 2 done — components on Layer 0, debt deleted; part 3 next, on the Architect's go)
+# Progress — 2026-12-11 (v2 rewrite: Phase C complete — part 3b fix pass verified on installRelease; Phase D waits for the Architect)
 
 ## Goal
 One shared Jetpack Compose design system ("Weave") with a theme per app (Northstar, Tide, Quill; Atlas and
@@ -60,11 +60,26 @@ vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveI
   (user-confirmed): `ComponentRules.unusedImports` live over every module's main+test sources (fixtures +
   mutation-checked: a `key` import used only as `key = …` fails); `weaveWindowSnapshot` in :testing with
   WeaveDialog / WeaveSheet / WeaveMenu window snapshots in every theme and mode.
+- [x] Phase C part 3 QA (installRelease, all 8 modes): handoff with pass/fail table and bug ledger.
+- [x] Phase C part 3b (this commit), every item re-verified on installRelease:
+  - `sheetGround` colour role (derived from `background`; Quill dark `#151515`), validator: sheetGround vs surface
+    and controlGround vs sheetGround ≥ 1.06 (borders: the border may separate instead). WeaveSheet draws on it.
+  - Catalog: stack on `rememberWeaveScreensState` (String saver), tab/settings/sheet in `rememberSaveable`,
+    rotation keeps page, theme and mode. Transitions demo on WeaveScreens (Back pops the detail first).
+  - Placeholders leave in the frame text arrives (TextField, SearchField, composer); SearchField focus ring.
+  - Segmented: pill = `surface` + Raised lift, labels lit by the pill's own position; test over all modes.
+  - System bar icons follow `Weave.mode.isDark` (catalog). `WeaveTheme(animateColors = false)` (also on generated
+    wrappers): no root cross-fade, and every `animateWeaveColor` snaps in that frame (epoch) under the reveal.
+  - `WeaveGroupScope.animatedItem(visible, key)`: item + separator expand/collapse (Settings "Quiet hours").
+  - WeaveAvatar on `brand` (`color =` to override); RadioList and option-sheet checks on `accentText`;
+    overlay windows inherit the caller's density (font scale); NavBar/Segmented label padding; interactive ChipRow;
+    sample frame on `background`; stale "X axis" copy; Settings text size + slider in one item.
 
 ## Next
-1. Part 3: installRelease QA across Northstar/Tide/Quill light+dark; Quill vs ~/Desktop/screenshots; real-device
-   rotation of WeaveScreens (Robolectric's recreate does not parcel the Bundle).
+1. Phase D (release 0.1.0, migrate Northstar) only after the Architect approves the Phase C completion handoff.
 2. After every task, stop with the ARCHITECT HANDOFF format. Never auto-advance; report only checks actually run.
+3. Open LOW items from 3b QA: the Transitions demo forces light while the status bar follows the catalog mode;
+   Tide foam Segmented reads as a darker well (surface on a white track); avatars no longer vary per person by default.
 
 How to work (user, 2026-12-11): the v2 rewrite is written directly in the session ("focus on writing it"), not
 orchestrated through subagents. Use a swarm of testing agents only when the user asks for it.
@@ -82,6 +97,8 @@ orchestrated through subagents. Use a swarm of testing agents only when the user
 - Skeleton fill = 17% text over surface (0.12 was too faint: 1.13:1); pixel test with reduceMotion = true.
 - surfaceRaised always means raised (no flat-theme exemption); if Quill needs a darker well, add an optional
   derived `surfaceSunken` role in Phase C after comparing with ~/Desktop/screenshots.
+- Part 3b: not `surfaceSunken` but an optional derived `sheetGround` (default `background`); Quill dark `#151515`,
+  Quill light keeps `#F0EFEB`. Avatar fill defaults to `brand`. Placeholders snap, never fade over typed text.
 
 ## Temporary debt — deleted in Phase C part 2
 All of it (WeaveInternals.kt, `@WeaveInternalApi`, opt-in flags, `pressFeedback`, the rule exemption) is gone.

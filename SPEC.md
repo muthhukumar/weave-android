@@ -96,7 +96,9 @@ sheets), `Floating` (FAB: shadow only). `WeaveRadioList` is its own group; don't
 Source of truth: `tokens/<theme>.tokens.json` (flat JSON). Generated into `build/` on every build.
 
 ### Semantic Tokens
-- **Grounds:** `background`, `surface`, `surfaceRaised`, `surfaceOverlay`, `controlGround`, `scrim`
+- **Grounds:** `background`, `surface`, `surfaceRaised`, `surfaceOverlay`, `controlGround`, `sheetGround`, `scrim`
+  (`sheetGround` is optional and derived from `background`: the ground of sheets, under their grouped
+  `surface` rows. Quill dark overrides it to `#151515`, between the `#0B0B0A` page and `#20201E` rows.)
 - **Lines:** `divider`, `border`, `borderStrong`
 - **Content:** `text`, `textSecondary`, `textTertiary`, `textDisabled`
 - **Brand & Action:** `brand`, `primary`, `onPrimary`, `accent`, `accentPressed`, `accentSubtle`,
@@ -125,9 +127,10 @@ forks:
 ### Token Validator Rules (Build-Time Errors)
 - Text contrast ≥ 4.5:1 on grounds; `on*` on fills ≥ 4.5:1; controls/status/`borderStrong` ≥ 3:1.
 - **Adjacent-surface separation (Light & Dark):** `surface` vs. `background`, `surfaceRaised` vs.
-  `surface`, and `skeleton` vs. `surface` must meet minimum luminance delta (or have a visible
+  `surface`, `skeleton` vs. `surface`, `sheetGround` vs. `surface`, and `controlGround` vs.
+  `background`, `surface` and `sheetGround` must meet minimum luminance delta (or have a visible
   border under `elevation = borders`) in **every** mode so light mode never collapses into a flat
-  blob and skeletons never vanish.
+  blob, skeletons never vanish, and grouped rows and segmented tracks always show on sheets.
 - `touchMin` ≥ 48dp; `rowHeight` ≥ `touchMin`; `instant` fade ≥ 60ms.
 
 ## Motion (Closed Physics Vocabulary)

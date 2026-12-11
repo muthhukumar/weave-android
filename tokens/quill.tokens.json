@@ -40,6 +40,7 @@
     "navSelected": {"dark": "#262624", "light": "#E4E3DE"},
     "onNavSelected": {"dark": "#F6F6F4", "light": "#0B0B0A"},
     "controlGround": {"dark": "#2F2F2D", "light": "#E9E8E3"},
+    "sheetGround": {"dark": "#151515", "light": "#F0EFEB"},
     "brand": {"dark": "#DA7757", "light": "#C0603F"},
     "focusRing": {"dark": "#DA7757", "light": "#C0603F"}
   },

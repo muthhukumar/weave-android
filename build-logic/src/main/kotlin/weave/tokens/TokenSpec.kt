@@ -39,8 +39,10 @@ object TokenSpec {
         "navSelected" to Derivation.Copy("accentSubtle"),
         "onNavSelected" to Derivation.Copy("accentText"),
         "brand" to Derivation.Copy("accent"),
-        // The loading placeholder's fill: 12% of the text colour over surface, visible on any ground.
+        // The loading placeholder's fill: 17% of the text colour over surface, visible on any ground.
         "skeleton" to Derivation.Mix("surface", "text", 0.17),
+        // The ground of sheets: grouped `surface` rows sit on it, so it must stay apart from surface.
+        "sheetGround" to Derivation.Copy("background"),
     )
 
     val allColors: List<String> = requiredColors + derivedColors.map { it.first }

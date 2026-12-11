@@ -67,11 +67,13 @@ internal fun SettingsRecipe(onBack: () -> Unit) {
                         onClick = { appearanceOpen = true },
                     )
                 }
-                item { WeaveListRow("Text size", leading = { WeaveIconTile(Weave.icons.file) }) }
-                // The slider takes a row's padding; the group paints its ground, so the group stays one stack of cards.
-                item {
-                    Box(Modifier.fillMaxWidth().padding(horizontal = Weave.space.space4, vertical = Weave.space.space2)) {
-                        WeaveSlider(textSize, { textSize = it })
+                // The label and its slider are one item: one card, no gap between a setting and its control.
+                item("text-size") {
+                    Column {
+                        WeaveListRow("Text size", leading = { WeaveIconTile(Weave.icons.file) })
+                        Box(Modifier.fillMaxWidth().padding(start = Weave.space.space4, end = Weave.space.space4, bottom = Weave.space.space3)) {
+                            WeaveSlider(textSize, { textSize = it })
+                        }
                     }
                 }
             }
@@ -84,9 +86,9 @@ internal fun SettingsRecipe(onBack: () -> Unit) {
                         trailing = { WeaveSwitch(notifications, { notifications = it }) },
                     )
                 }
-                // A conditional item: the group recomputes the corners when it comes and goes.
-                if (notifications) {
-                    item("quiet") { WeaveListRow("Quiet hours", subtitle = "22:00 – 07:00", trailing = { WeaveSwitch(quiet, { quiet = it }) }) }
+                // A conditional item: it and its separator expand in and collapse out with the switch.
+                animatedItem(notifications, "quiet") {
+                    WeaveListRow("Quiet hours", subtitle = "22:00 – 07:00", trailing = { WeaveSwitch(quiet, { quiet = it }) })
                 }
             }
             WeaveSectionHeader("Data")

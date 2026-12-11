@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
@@ -94,7 +93,7 @@ public fun WeaveComposer(
         Row(verticalAlignment = Alignment.Bottom) {
             WeaveVisible(onAdd) { WeaveIconButton(Weave.icons.add, "Add", it, ground = false, tint = c.textSecondary) }
             Box(Modifier.weight(1f).heightIn(min = Weave.size.touchMin).padding(horizontal = Weave.space.space2, vertical = Weave.space.space3)) {
-                WeaveText(placeholder, color = if (text.isEmpty()) c.textTertiary else Color.Transparent, maxLines = 1)
+                if (text.isEmpty()) WeaveText(placeholder, color = c.textTertiary, maxLines = 1)
                 BasicTextField(
                     text, onTextChange, Modifier.fillMaxWidth(),
                     textStyle = Weave.type.body.copy(color = c.text), maxLines = 6, cursorBrush = SolidColor(c.focusRing),

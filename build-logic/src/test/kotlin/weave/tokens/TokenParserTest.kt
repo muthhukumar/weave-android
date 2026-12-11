@@ -165,6 +165,22 @@ class TokenParserTest {
     }
 
     @Test
+    fun sheetGroundMatchingSurfaceFailsUnlessTheBorderSeparatesThem() {
+        // Under "borders" a strong border is enough on its own…
+        val ok = errorsFor { it.color("sheetGround", "light", "#FFFFFF"); it.color("sheetGround", "dark", "#101012") }
+        assertTrue(ok.joinToString("\n"), ok.none { "color.sheetGround" in it })
+        // …a faint one is not: grouped rows would vanish into the sheet.
+        val e = errorsFor { it.color("sheetGround", "light", "#FFFFFF"); it.color("sheetGround", "dark", "#101012"); it.color("border", "light", "#FAFAFA") }
+        assertTrue(e.joinToString("\n"), e.any { "color.sheetGround (mode \"light\"" in it && "sheetGround #FFFFFF vs surface #FFFFFF" in it })
+    }
+
+    @Test
+    fun sheetGroundDefaultsToBackground() {
+        val m = TokenParser("tokens/template.tokens.json").parse(tokensDir.resolve("template.tokens.json").readText())
+        assertEquals(m.colors.getValue("background"), m.colors.getValue("sheetGround"))
+    }
+
+    @Test
     fun skeletonIsDerivedFromTextAndSurface() {
         val m = TokenParser("tokens/template.tokens.json").parse(tokensDir.resolve("template.tokens.json").readText())
         val c = m.colors

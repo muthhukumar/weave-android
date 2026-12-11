@@ -40,6 +40,9 @@ The full list of roles, which ones are optional and how optional ones are derive
   background, surface and surfaceRaised; accentText ≥ 4.5:1; onAccent on accent and onDanger on danger
   ≥ 4.5:1; onNavSelected on navSelected ≥ 4.5:1; status colours, borderStrong, focusRing and brand ≥ 3:1
   on background.
+- Adjacent grounds differ by ≥ 1.06:1 in every mode: each surface tier from the one below, controlGround from
+  background, surface and sheetGround, sheetGround (the ground of sheets) from surface, and skeleton
+  (≥ 1.10:1) from background and surface. Under elevation `borders` a strong enough border may do the separating.
 - touchMin ≥ 48dp and rows ≥ touchMin; durations grow instant → deliberate.
 
 ## Adding a token role (Weave contributors)

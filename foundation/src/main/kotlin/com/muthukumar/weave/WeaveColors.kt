@@ -78,6 +78,8 @@ public data class WeaveColors(
     val brand: Color = accent,
     /** Fill of loading placeholders (`WeaveSkeleton`), visible on background and surface. Defaults to 17% text over [surface]. */
     val skeleton: Color = lerp(surface, text, 0.17f),
+    /** Ground of sheets; grouped [surface] rows sit on it. Defaults to [background]. */
+    val sheetGround: Color = background,
     /** Eight categorical colours for tags, projects and chart series. Index with [paletteColor]. */
     val palette: List<Color>,
 ) {

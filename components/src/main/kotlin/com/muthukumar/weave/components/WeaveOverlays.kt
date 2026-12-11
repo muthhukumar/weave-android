@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -77,6 +78,8 @@ import kotlinx.coroutines.launch
 private fun OverlayWindow(visible: Boolean, onDismiss: () -> Unit, content: @Composable (MutableTransitionState<Boolean>) -> Unit) {
     val state = remember { MutableTransitionState(false) }
     state.targetState = visible
+    // A window takes its density from the system: hand it the caller's, so an app-level font scale reaches it.
+    val density = LocalDensity.current
     if (state.currentState || state.targetState) {
         Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             val window = (LocalView.current.parent as? DialogWindowProvider)?.window
@@ -84,7 +87,7 @@ private fun OverlayWindow(visible: Boolean, onDismiss: () -> Unit, content: @Com
                 window?.setDimAmount(0f)
                 window?.setWindowAnimations(0)
             }
-            content(state)
+            CompositionLocalProvider(LocalDensity provides density) { content(state) }
         }
     }
 }
@@ -169,7 +172,7 @@ public fun WeaveSheet(
                         )
                         ,
                     shape = Weave.shapes.sheet,
-                    ground = Weave.colors.surfaceRaised,
+                    ground = Weave.colors.sheetGround,
                     lift = WeaveLift.Overlay,
                     propagateMinConstraints = true,
                 ) {
@@ -346,8 +349,10 @@ public fun WeaveMenu(expanded: Boolean, onDismiss: () -> Unit, modifier: Modifie
     val motion = Weave.motion
     val shape = Weave.shapes.container
     val position = remember { MenuPosition() }
+    val density = LocalDensity.current
     if (state.currentState || state.targetState) {
         Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
+          CompositionLocalProvider(LocalDensity provides density) {
             // Grows out of the corner touching its trigger and shrinks back into it: never clipped while it moves.
             val (enter, exit) = motion.popover(position.origin)
             // Items register their selection as the menu opens (it appears at once); a change then hands over single-owner.
@@ -376,6 +381,7 @@ public fun WeaveMenu(expanded: Boolean, onDismiss: () -> Unit, modifier: Modifie
                     }
                 }
             }
+          }
         }
     }
 }

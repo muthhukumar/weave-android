@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -29,6 +30,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -207,8 +209,10 @@ public fun WeaveTooltip(text: String, modifier: Modifier = Modifier, content: @C
         },
     ) {
         content()
+        val density = LocalDensity.current
         if (state.currentState || state.targetState) {
             Popup(popupPositionProvider = AboveAnchor, properties = PopupProperties(focusable = false)) {
+              CompositionLocalProvider(LocalDensity provides density) {
                 // Grows up out of the bottom edge, which points at the anchor.
                 val (enter, exit) = motion.popover(TransformOrigin(0.5f, 1f))
                 AnimatedVisibility(
@@ -226,6 +230,7 @@ public fun WeaveTooltip(text: String, modifier: Modifier = Modifier, content: @C
                         WeaveText(text, Modifier.padding(horizontal = Weave.space.space2, vertical = Weave.space.space1), style = Weave.type.caption)
                     }
                 }
+              }
             }
         }
     }

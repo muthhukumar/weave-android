@@ -107,6 +107,9 @@ private fun systemReducesMotion(): Boolean {
  * @param reduceMotion null follows the system "Remove animations" setting; true/false is an app override.
  * @param compact list density: compact rows when true.
  * @param haptics haptics level.
+ * @param animateColors true cross-fades every colour when the mode or theme changes. Pass false when the
+ *   change is shown another way, such as a `WeaveThemeReveal` circle: the new look is then crisp at once,
+ *   with no grey cross-fade under the circle.
  */
 @Composable
 public fun WeaveTheme(
@@ -115,12 +118,13 @@ public fun WeaveTheme(
     reduceMotion: Boolean? = null,
     compact: Boolean = false,
     haptics: WeaveHapticsLevel = WeaveHapticsLevel.Full,
+    animateColors: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val active = mode ?: if (isSystemInDarkTheme()) theme.defaultDark else theme.defaultLight
     val reduced = reduceMotion ?: systemReducesMotion()
     val motion = remember(theme.motion, reduced) { WeaveMotion(theme.motion, reduced) }
-    val colors = animatedColors(active.colors, motion)
+    val colors = if (animateColors) animatedColors(active.colors, motion) else active.colors
     val scheme = materialBridge(colors, active.isDark)
     MaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(
@@ -140,6 +144,7 @@ public fun WeaveTheme(
             LocalWeaveContentColor provides colors.text,
             // While the theme cross-fades, every colour is already animating: components follow it exactly.
             LocalWeaveColorDriven provides (colors != active.colors),
+            LocalWeaveColorEpoch provides if (animateColors) null else active.colors,
             LocalWeaveTextStyle provides theme.type.body,
             content = content,
         )
@@ -179,6 +184,6 @@ private fun animatedColors(target: WeaveColors, motion: WeaveMotion): WeaveColor
         info = a(target.info), infoSubtle = a(target.infoSubtle), focusRing = a(target.focusRing),
         selection = a(target.selection), controlGround = a(target.controlGround), navSelected = a(target.navSelected),
         onNavSelected = a(target.onNavSelected), brand = a(target.brand),
-        skeleton = a(target.skeleton), palette = target.palette.map { a(it) },
+        skeleton = a(target.skeleton), sheetGround = a(target.sheetGround), palette = target.palette.map { a(it) },
     )
 }

@@ -178,7 +178,10 @@ public fun WeaveNavBar(items: List<WeaveNavItem>, selected: Int, onSelect: (Int)
                             CompositionLocalProvider(LocalWeaveColorDriven provides true) {
                                 val ink = selection.color(i, on = c.onNavSelected, off = c.textSecondary)
                                 WeaveIcon(item.icon, contentDescription = null, tint = ink)
-                                WeaveVisible(item.label.takeIf { labels }) { WeaveText(it, style = Weave.type.caption, color = ink, maxLines = 1) }
+                                // Inside the pill's inset with room to spare: at large font scales it ellipsizes in the pill, never past it.
+                                WeaveVisible(item.label.takeIf { labels }) {
+                                    WeaveText(it, Modifier.padding(horizontal = Weave.space.space3), style = Weave.type.caption, color = ink, maxLines = 1)
+                                }
                             }
                         }
                     }

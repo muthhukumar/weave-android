@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -53,6 +54,7 @@ import com.muthukumar.weave.components.WeaveMenuItem
 import com.muthukumar.weave.components.WeaveNavBar
 import com.muthukumar.weave.components.WeaveNavItem
 import com.muthukumar.weave.components.WeaveScaffold
+import com.muthukumar.weave.components.WeaveScreens
 import com.muthukumar.weave.components.WeaveSearchField
 import com.muthukumar.weave.components.WeaveSectionHeader
 import com.muthukumar.weave.components.WeaveSegmented
@@ -65,6 +67,7 @@ import com.muthukumar.weave.components.WeaveTextField
 import com.muthukumar.weave.components.WeaveThemeReveal
 import com.muthukumar.weave.components.WeaveTooltip
 import com.muthukumar.weave.components.WeaveTopBar
+import com.muthukumar.weave.components.rememberWeaveScreensState
 import com.muthukumar.weave.components.rememberWeaveThemeRevealState
 import kotlinx.coroutines.launch
 
@@ -74,7 +77,7 @@ internal data class Demo(val name: String, val about: String, val recipe: Boolea
 
 internal val demos: List<Demo> = listOf(
     Demo("App shell", "Bottom nav with a sliding pill, side drawer, nav hiding with the keyboard", false) { AppShellDemo(it) },
-    Demo("Screen transitions", "Push and pop on the X axis; light/dark as a circular wipe", false) { TransitionsDemo(it) },
+    Demo("Screen transitions", "Push and pop in place, Back pops first; light/dark as a circular reveal", false) { TransitionsDemo(it) },
     Demo("Scroll behaviours", "Pinned search, chips scrolling under, a long keyed list", false) { ScrollDemo(it) },
     Demo("Overlays", "Sheet drilling into a sub-page, menu from its trigger, dialog, tooltip", false) { OverlaysDemo(it) },
     Demo("Micro-interactions", "Press scale, switch thumb, segmented glide, accordion chevron, Copied ✓", false) { MicroDemo(it) },
@@ -162,20 +165,21 @@ private fun AppShellDemo(onBack: () -> Unit) {
 
 @Composable
 private fun TransitionsDemo(onBack: () -> Unit) {
-    var open: Int? by remember { mutableStateOf(null) }
-    var dark by remember { mutableStateOf(false) }
+    // A real screen stack: system Back pops the detail first, then leaves the demo.
+    val screens = rememberWeaveScreensState("list")
+    var dark by rememberSaveable { mutableStateOf(false) }
     var origin by remember { mutableStateOf(Offset.Zero) }
     val reveal = rememberWeaveThemeRevealState()
     val scope = rememberCoroutineScope()
-    val motion = Weave.motion
     val theme = Weave.theme
     WeaveThemeReveal(reveal, Modifier.fillMaxSize()) {
-        WeaveTheme(theme, if (dark) theme.defaultDark else theme.defaultLight) {
+        // The reveal circle shows the switch: colours change at once under it, with no cross-fade.
+        WeaveTheme(theme, if (dark) theme.defaultDark else theme.defaultLight, animateColors = false) {
             WeaveScaffold(
                 topBar = {
                     WeaveTopBar(
                         "Transitions",
-                        onBack = { open?.let { open = null } ?: onBack() },
+                        onBack = { if (!screens.pop()) onBack() },
                         actions = {
                             Box(Modifier.onGloballyPositioned { origin = it.boundsInRoot().center }) {
                                 WeaveIconButton(Weave.icons.globe, "Switch light and dark", { scope.launch { reveal.reveal(origin) { dark = !dark } } })
@@ -184,23 +188,18 @@ private fun TransitionsDemo(onBack: () -> Unit) {
                     )
                 },
             ) {
-                AnimatedContent(
-                    open,
-                    transitionSpec = { motion.inPlace(forward = targetState != null) },
-                    label = "transitions",
-                ) { shown ->
+                WeaveScreens(screens, Modifier.fillMaxSize()) { shown ->
                     Column(Modifier.fillMaxSize().padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4)) {
-                        when (shown) {
+                        when (val task = sampleTasks.firstOrNull { it.id.toString() == shown }) {
                             null -> WeaveGroup {
-                                sampleTasks.forEach { task ->
-                                    item(task.id) { WeaveListRow(task.title, chevron = true, onClick = { open = task.id }) }
+                                sampleTasks.forEach { t ->
+                                    item(t.id) { WeaveListRow(t.title, chevron = true, onClick = { screens.push(t.id.toString()) }) }
                                 }
                             }
                             else -> {
-                                val task = sampleTasks.first { it.id == shown }
                                 WeaveText(task.title, style = Weave.type.headline)
                                 WeaveText("Due ${task.due}", color = Weave.colors.textSecondary)
-                                WeaveButton("Back", { open = null }, kind = WeaveButtonKind.Secondary)
+                                WeaveButton("Back", { screens.pop() }, kind = WeaveButtonKind.Secondary)
                             }
                         }
                     }
