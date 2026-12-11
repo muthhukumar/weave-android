@@ -395,7 +395,7 @@ public fun WeaveSnackbar(
             WeaveVisible(actionLabel) { label ->
                 WeaveSurface(
                     WeaveAction.Click(onAction),
-                    WeaveIndication.PressScale,
+                    WeaveIndication.TonalRipple,
                     Modifier.heightIn(min = Weave.size.touchMin),
                     shape = Weave.shapes.control,
                     contentAlignment = Alignment.Center,

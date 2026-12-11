@@ -28,6 +28,16 @@ class WeaveArchitectureTest {
         assertNone(ComponentRules.layerZeroViolations(scope))
     }
 
+    @Test fun `no source file has an unused import`() {
+        val dirs = listOf(
+            "foundation", "components", "components-extended", "components-data", "testing", "lint", "catalog",
+            "architecture", "themes/northstar", "themes/tide", "themes/quill",
+        ).flatMap { m -> listOf("$m/src/main", "$m/src/test") }.filter { File(root, it).exists() }
+        val scope = Konsist.scopeFromDirectories(dirs)
+            .slice { "/src/test/resources/" !in it.path && "/build/" !in it.path }
+        assertNone(ComponentRules.unusedImports(scope))
+    }
+
     @Test fun `component tiers depend only on Core`() {
         val core = ComponentRules.publicComposables(Konsist.scopeFromDirectory("components/src/main")).map { it.name }.toSet()
         val tiers = ComponentRules.MODULES.drop(1).associateWith { m ->
@@ -59,6 +69,17 @@ class RuleFixturesTest {
         has("reads MaterialTheme")
         assertTrue(v.joinToString("\n"), v.none { "Good.kt" in it })
         assertTrue(v.all { "Fix:" in it })
+    }
+
+    @Test fun `unused import rule ignores named arguments and member chains but accepts real uses`() {
+        val v = ComponentRules.unusedImports(Konsist.scopeFromDirectory("$fixtures/imports"))
+        fun has(s: String) = assertTrue("missing \"$s\" in\n${v.joinToString("\n")}", v.any { s in it })
+        has("Unused.kt:3: unused import `androidx.compose.runtime.key`. Fix: delete the line") // only `key = 1`
+        has("Unused.kt:4: unused import `androidx.compose.foundation.layout.size`") // only `Weave.size.iconSm`
+        has("Unused.kt:5: unused import `androidx.compose.ui.graphics.Color`")
+        has("Unused.kt:6: unused import `androidx.compose.foundation.layout.width`") // alias never used
+        assertEquals(v.joinToString("\n"), 4, v.size)
+        assertTrue(v.joinToString("\n"), v.none { "Used.kt" in it })
     }
 
     @Test fun `layer 0 rule reports each raw ground, border and tap call with a fix`() {

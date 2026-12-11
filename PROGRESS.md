@@ -55,6 +55,12 @@ vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveI
   WeaveRadioList is its own group. Foundation tests: driven colours, no flash on first composition,
   intrinsic size, first-frame selection.
 
+- [x] Phase C part 3 prep (this commit): text actions (WeaveLink, WeaveSectionAction, snackbar action) on
+  TonalRipple, WeaveCopyButton stays PressScale; WeaveRadioList KDoc "do not wrap inside WeaveGroup". Guardrails
+  (user-confirmed): `ComponentRules.unusedImports` live over every module's main+test sources (fixtures +
+  mutation-checked: a `key` import used only as `key = …` fails); `weaveWindowSnapshot` in :testing with
+  WeaveDialog / WeaveSheet / WeaveMenu window snapshots in every theme and mode.
+
 ## Next
 1. Part 3: installRelease QA across Northstar/Tide/Quill light+dark; Quill vs ~/Desktop/screenshots; real-device
    rotation of WeaveScreens (Robolectric's recreate does not parcel the Bundle).
