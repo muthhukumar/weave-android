@@ -16,8 +16,8 @@ import weave.app.WeaveAppCheck
 
 /**
  * `com.muthukumar.weave.app`: apply in every app module that uses Weave.
- * - Registers `weaveAppCheck` (no Weave rule disabled in lint.xml, a baseline or a Gradle file) and runs
- *   it before every build and lint run.
+ * - Registers `weaveAppCheck` (no Weave rule disabled in lint.xml, a baseline or a Gradle file; no app code
+ *   in a `com.muthukumar.weave` package) and runs it before every build and lint run.
  * - Forces lint's `abortOnError`, so Weave errors always fail `lint`/`check`.
  */
 class WeaveAppPlugin : Plugin<Project> {
@@ -27,9 +27,10 @@ class WeaveAppPlugin : Plugin<Project> {
             group = "verification"
             description = "Fails if lint.xml, a lint baseline or a Gradle file disables a Weave lint rule."
             rootDir.set(root)
+            weaveRepo.set(rootProject.name == "weave")
             sources.from(
                 root.asFileTree.matching {
-                    include("**/*.xml", "**/*.gradle.kts", "**/*.gradle")
+                    include("**/*.xml", "**/*.gradle.kts", "**/*.gradle", "**/*.kt")
                     exclude("**/build/**", "**/.gradle/**", "**/.git/**", "**/.idea/**", "**/node_modules/**", "**/.kotlin/**")
                 },
             )
@@ -50,6 +51,10 @@ abstract class WeaveAppCheckTask : DefaultTask() {
     @get:Internal
     abstract val rootDir: DirectoryProperty
 
+    /** The Weave repo itself (its catalog applies this plugin); Weave packages are expected there. */
+    @get:org.gradle.api.tasks.Input
+    abstract val weaveRepo: org.gradle.api.provider.Property<Boolean>
+
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val sources: ConfigurableFileCollection
@@ -60,7 +65,7 @@ abstract class WeaveAppCheckTask : DefaultTask() {
     @TaskAction
     fun run() {
         val root = rootDir.get().asFile
-        val violations = sources.files.sorted().flatMap { WeaveAppCheck.scanFile(it) }
+        val violations = sources.files.sorted().flatMap { WeaveAppCheck.scanFile(it, weaveRepo.get()) }
         if (violations.isNotEmpty()) throw GradleException(WeaveAppCheck.message(violations, root))
         marker.get().asFile.writeText("ok\n")
     }

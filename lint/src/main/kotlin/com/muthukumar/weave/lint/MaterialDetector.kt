@@ -18,6 +18,7 @@ class MaterialDetector : Detector(), SourceCodeScanner {
 
     override fun createUastHandler(context: JavaContext): UElementHandler = object : UElementHandler() {
         override fun visitCallExpression(node: UCallExpression) {
+            if (isWeaveLibrary(context)) return
             val method = node.resolve() ?: return
             val name = if (method.isConstructor) method.containingClass?.name ?: return else method.sourceName
             val pkg = packageOf(method)
@@ -33,6 +34,7 @@ class MaterialDetector : Detector(), SourceCodeScanner {
     override fun getApplicableReferenceNames(): List<String> = THEME_READS.keys.toList()
 
     override fun visitReference(context: JavaContext, reference: UReferenceExpression, referenced: PsiElement) {
+        if (isWeaveLibrary(context)) return
         if (MATERIAL.none { packageOf(referenced).inPackage(it) }) return
         if (ownerClassName(referenced)?.substringAfterLast('.') != "MaterialTheme") return
         val name = reference.resolvedName?.removePrefix("get")?.replaceFirstChar { it.lowercase() } ?: return

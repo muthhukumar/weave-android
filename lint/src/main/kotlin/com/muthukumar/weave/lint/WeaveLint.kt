@@ -51,5 +51,15 @@ internal val com.intellij.psi.PsiMethod.sourceName: String get() = name.substrin
 
 internal fun String.inPackage(pkg: String): Boolean = this == pkg || startsWith("$pkg.")
 
+/**
+ * True inside Weave's own libraries (foundation, components, themes), where Material and the foundation
+ * text primitives are the plumbing Weave components are built from. The catalog app is not exempt, and
+ * `weaveAppCheck` fails if an app declares a Weave package to get this exemption.
+ */
+internal fun isWeaveLibrary(context: com.android.tools.lint.detector.api.JavaContext): Boolean {
+    val pkg = context.uastFile?.packageName ?: return false
+    return pkg.inPackage("com.muthukumar.weave") && !pkg.inPackage("com.muthukumar.weave.catalog")
+}
+
 internal const val ANIMATION_CORE = "androidx.compose.animation.core"
 internal const val ANIMATION = "androidx.compose.animation"
