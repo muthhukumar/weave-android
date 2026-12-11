@@ -26,6 +26,7 @@ dependencies {
     implementation(project(":themes:northstar"))
     implementation(project(":themes:tide"))
     implementation(project(":themes:parcel"))
+    // weave:catalog-themes (newTheme adds themes above this line)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
 }

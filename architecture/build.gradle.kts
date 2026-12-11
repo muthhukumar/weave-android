@@ -5,9 +5,19 @@ plugins {
 kotlin { jvmToolchain(17) }
 
 dependencies {
-    testImplementation(libs.konsist)
+    implementation(libs.konsist)
+    implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
-    testImplementation(libs.kotlinx.serialization.json)
+}
+
+/** Regenerates docs/components.md and docs/components.json from the components' sources. */
+tasks.register<JavaExec>("weaveDocs") {
+    group = "documentation"
+    description = "Generates docs/components.md and docs/components.json."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("com.muthukumar.weave.architecture.DocsGeneratorKt")
+    workingDir = rootDir
+    args(rootDir.absolutePath)
 }
 
 /**
@@ -19,7 +29,7 @@ tasks.test {
     systemProperty("weave.root", root.absolutePath)
     inputs.files(
         fileTree(root) {
-            include("foundation/src/**", "components/src/**", "catalog/src/**", "tokens/motion.json")
+            include("foundation/src/**", "components/src/**", "catalog/src/**", "tokens/motion.json", "docs/components.*")
         },
     ).withPathSensitivity(PathSensitivity.RELATIVE)
 }

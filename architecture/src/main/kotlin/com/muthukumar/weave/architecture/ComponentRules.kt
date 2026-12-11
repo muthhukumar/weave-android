@@ -34,6 +34,7 @@ object ComponentRules {
                 add("missing @WeaveComponent", "annotate it @WeaveComponent(WeaveCategory.<Category>, since = \"<next version>\")")
             }
             if (!f.hasKDoc) add("missing KDoc", "add a KDoc saying what it is for and when to use it")
+            if (f.kDoc?.text?.contains("TODO") == true) add("KDoc still has a TODO", "write the KDoc and every @param")
 
             val firstOptional = f.parameters.firstOrNull { it.defaultValue != null }
             val mod = f.parameters.firstOrNull { it.name == "modifier" }

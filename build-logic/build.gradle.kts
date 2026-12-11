@@ -27,6 +27,10 @@ gradlePlugin {
             id = "com.muthukumar.weave.app"
             implementationClass = "WeaveAppPlugin"
         }
+        register("weaveRoot") {
+            id = "weave.root"
+            implementationClass = "WeaveRootPlugin"
+        }
         register("weavePublish") {
             id = "weave.publish"
             implementationClass = "WeavePublishPlugin"

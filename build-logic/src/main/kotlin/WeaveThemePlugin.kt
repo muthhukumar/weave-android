@@ -22,19 +22,28 @@ import weave.tokens.TokenParser
  * Kotlin API into build/ on every build. A token mistake fails the build with a message naming the fix.
  */
 class WeaveThemePlugin : Plugin<Project> {
+    companion object {
+        /**
+         * Validates tokens/<tokens>.tokens.json and generates its Kotlin into [project]'s build/ as part of
+         * every variant. Theme modules use it for their theme; foundation uses it for the neutral preview theme.
+         */
+        fun generateTokens(project: Project, tokens: String, packageName: String) = with(project) {
+            val generate = tasks.register("generateWeaveTokens", GenerateWeaveTokens::class.java) {
+                group = "weave"
+                description = "Validates tokens/$tokens.tokens.json and generates its Kotlin."
+                tokenFile.set(rootProject.layout.projectDirectory.file("tokens/$tokens.tokens.json"))
+                this.packageName.set(packageName)
+                outputDir.set(layout.buildDirectory.dir("generated/weave/kotlin"))
+            }
+            extensions.getByType(LibraryAndroidComponentsExtension::class.java).onVariants { variant ->
+                variant.sources.kotlin?.addGeneratedSourceDirectory(generate, GenerateWeaveTokens::outputDir)
+            }
+        }
+    }
+
     override fun apply(target: Project) = with(target) {
         pluginManager.apply("weave.android.library")
-        val themeName = name
-        val generate = tasks.register("generateWeaveTokens", GenerateWeaveTokens::class.java) {
-            group = "weave"
-            description = "Validates tokens/$themeName.tokens.json and generates the $themeName theme's Kotlin."
-            tokenFile.set(rootProject.layout.projectDirectory.file("tokens/$themeName.tokens.json"))
-            packageName.set("com.muthukumar.weave.theme.$themeName")
-            outputDir.set(layout.buildDirectory.dir("generated/weave/kotlin"))
-        }
-        extensions.getByType(LibraryAndroidComponentsExtension::class.java).onVariants { variant ->
-            variant.sources.kotlin?.addGeneratedSourceDirectory(generate, GenerateWeaveTokens::outputDir)
-        }
+        generateTokens(this, tokens = name, packageName = "com.muthukumar.weave.theme.$name")
     }
 }
 
