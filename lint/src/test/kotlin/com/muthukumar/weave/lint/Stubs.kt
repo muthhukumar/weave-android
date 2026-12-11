@@ -189,6 +189,10 @@ object Stubs {
         @Target(AnnotationTarget.VALUE_PARAMETER) annotation class WeaveAnimated
         @androidx.compose.runtime.Composable
         fun WeaveIcon(icon: String, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier, @WeaveAnimated tint: androidx.compose.ui.graphics.Color? = null) {}
+        @androidx.compose.runtime.Composable
+        fun <T : Any> WeaveSheetPages(stack: List<T>, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier, @WeaveAnimated page: @androidx.compose.runtime.Composable (T) -> Unit) {}
+        @androidx.compose.runtime.Composable
+        fun <T : Any> WeavePlainPages(stack: List<T>, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier, page: @androidx.compose.runtime.Composable (T) -> Unit) {}
         object Weave {
             val motion: WeaveMotion get() = TODO()
             val space: WeaveSpace get() = TODO()

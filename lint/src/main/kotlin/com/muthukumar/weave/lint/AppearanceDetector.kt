@@ -138,11 +138,23 @@ class AppearanceDetector : Detector(), SourceCodeScanner {
         while (p != null && p !is UMethod) {
             if (p is ULambdaExpression) {
                 val owner = p.uastParent as? UCallExpression
-                if ((owner?.methodName ?: owner?.methodIdentifier?.name) in ANIMATED) return true
+                if ((owner?.methodName ?: owner?.methodIdentifier?.name) in ANIMATED || feedsAnimatedParameter(p)) return true
             }
             p = p.uastParent
         }
         return false
+    }
+
+    /**
+     * [lambda] is passed to a content parameter marked `@WeaveAnimated`: the component swaps that content
+     * with motion itself (e.g. `WeaveSheetPages`' page), so branching inside it is animated.
+     */
+    private fun feedsAnimatedParameter(lambda: ULambdaExpression): Boolean {
+        val owner = lambda.uastParent as? UCallExpression ?: return false
+        val method = owner.resolve() ?: return false
+        return method.parameterList.parameters.withIndex().any { (i, param) ->
+            param.hasAnnotation(WEAVE_ANIMATED) && owner.getArgumentForParameter(i)?.let { it == lambda || it.sourcePsi == lambda.sourcePsi } == true
+        }
     }
 
     private fun isUiComposable(method: PsiMethod): Boolean {
@@ -168,7 +180,7 @@ class AppearanceDetector : Detector(), SourceCodeScanner {
                     val owner = parent.uastParent as? UCallExpression
                     val ownerName = owner?.methodName ?: owner?.methodIdentifier?.name
                     // Anything inside an animated container's or a lazy item's content animates.
-                    if (ownerName in ANIMATED || ownerName in LAZY_ITEMS) return null
+                    if (ownerName in ANIMATED || ownerName in LAZY_ITEMS || feedsAnimatedParameter(parent)) return null
                     if (cause == null && ownerName in LOOP_FUNCTIONS) cause = parent to Kind.Loop
                     if (cause == null && ownerName in SCOPE_FUNCTIONS &&
                         (owner?.uastParent as? UQualifiedReferenceExpression)?.asSourceString()?.contains("?.") == true

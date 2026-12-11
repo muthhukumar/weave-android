@@ -98,18 +98,21 @@ Wave 5 — content and data
       registered as proposed)
 
 ## Phase 4 — Catalog, recipes, release 0.1
-- [ ] catalog app: component browser, theme/mode/font-scale switcher
-- [ ] catalog Motion screen: plays every motion in every theme, reduce motion on/off; user approves
+- [x] catalog app: component browser, theme/mode/font-scale switcher
+- [x] catalog Motion screen: plays every motion in every theme, reduce motion on/off; user approves
       each motion here → `approved: true` in tokens/motion.json
-- [ ] Patterns / Navigation section: small demo screens, each runnable in all three themes:
+- [x] Patterns / Navigation section: small demo screens, each runnable in all three themes:
       app shell (bottom nav sliding pill, side drawer, nav hiding with the keyboard); screen transitions
       (push/pop, circular light/dark wipe); scroll behaviours (large title collapsing into the top bar,
       pinned search, filter chips scrolling under it); overlays (sheet drilling into a sub-page, popovers
       growing from their trigger, dialogs); states (skeleton → content, empty, error); micro-interactions
       (press scale, switch thumb, segmented pill glide, accordion chevron, "Copied ✓")
-- [ ] recipes: list, detail, form, settings, states, tabs + sheets
-- [ ] `weave` skill; update `new-android-app` template + skill
-- [ ] publish 0.1.0 to GitHub Packages; verify a consumer resolves it
+- [x] recipes: list, detail, form, settings, states, tabs + sheets
+- [x] `weave` skill; update `new-android-app` template + skill
+- [x] publishing set up: weave-catalog (version catalog), weave-gradle-plugin (app plugin), libraries;
+      `weave.local` source substitution verified with the template (build, Weave lint, weaveAppCheck)
+- [ ] user approves every motion in the catalog (`./gradlew approveMotion --name=…`)
+- [ ] publish 0.1.0 (tag v0.1.0); verify a consumer resolves it from GitHub Packages
 
 ## Phase 5 — Migrate Northstar
 - [ ] upgrade toolchain; add Weave; map theme; replace components; delete duplicates; emulator check

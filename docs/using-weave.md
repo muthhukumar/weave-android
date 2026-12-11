@@ -1,0 +1,77 @@
+# Using Weave in an app
+
+New apps get all of this from `~/workspace/templates/android-app-template` (the `new-android-app`
+skill). This page is for an existing app moving to Weave, and for knowing what the template does.
+
+## What Weave publishes
+
+GitHub Packages, `https://maven.pkg.github.com/muthhukumar/weave-android`, group `com.muthukumar.weave`:
+
+| Artifact | What |
+|---|---|
+| `weave-catalog` | Gradle version catalog: Weave's toolchain (AGP, Kotlin, Compose BOM, SDK levels, test libraries) and every Weave artifact at one version |
+| `weave-foundation` | `WeaveTheme`, `Weave.*` tokens, `Weave.motion`, `WeaveForEach`, `animateWeaveItem` |
+| `weave-components` | every component; carries Weave's lint rules, which then run on the app automatically |
+| `weave-theme-<name>` | one per theme: `northstar`, `tide`, `quill`, and each app theme made with `newTheme` |
+| `weave-testing` | `weaveSnapshot`, `weaveVariants` for an app's own screenshot tests |
+| plugin `com.muthukumar.weave.app` | `weaveAppCheck`: fails the build if a Weave lint rule is switched off, ignored or baselined anywhere |
+
+Releases are tagged `v<version>` in this repo. CI publishes them only when every motion with code is
+approved (`weaveMotionGate`).
+
+## settings.gradle.kts
+
+Copy `settings.gradle.kts` from the template. It does three things:
+
+1. Adds the Weave Maven repository with credentials. Locally these are `gpr.user` + `gpr.key` in
+   `~/.gradle/gradle.properties` (a GitHub token with `read:packages`). In CI they are `GITHUB_ACTOR` +
+   the `WEAVE_PACKAGES_TOKEN` secret.
+2. Makes `libs` Weave's catalog: `from("com.muthukumar.weave:weave-catalog:$weaveVersion")`. Delete
+   the app's own `gradle/libs.versions.toml`, because Gradle would register it as `libs` too. Libraries
+   only the app needs go in as plain coordinates or a second catalog (e.g. `appLibs`).
+3. **Local mode:** with `weave.local=true` in `local.properties`, the app builds against the Weave
+   sources at `../weave` (or `weave.dir=<path>`) instead of the packages:
+   - `includeBuild(weaveDir)`, with a `dependencySubstitution` for each Weave module and theme;
+   - `pluginManagement { includeBuild("$weaveDir/build-logic") }` for the app plugin;
+   - `libs` read from `$weaveDir/gradle/libs.versions.toml`.
+
+   Use local mode to build against unreleased Weave changes. Weave's lint and the app check still
+   run.
+
+## app/build.gradle.kts
+
+```kotlin
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.weave.app)
+}
+
+android {
+    compileSdk { version = release(37) { minorApiLevel = 1 } } // what Weave compiles against
+    defaultConfig { minSdk = 26; targetSdk = 37 }
+}
+
+dependencies {
+    implementation(libs.weave.components)
+    implementation(libs.weave.theme.northstar) // or the app's own theme
+    implementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.weave.testing)
+}
+```
+
+Wrap the content in the theme (`NorthstarTheme { … }`). Every `Weave.*` read outside a theme fails at
+runtime with the fix in the message.
+
+## Upgrading Weave
+
+Change `weaveVersion` in `settings.gradle.kts`. That one line moves Weave and the whole toolchain
+(AGP, Kotlin, Compose) together. Then run the app's build and lint, and fix what the new rules name.
+
+## Releasing Weave (maintainers)
+
+1. The user approves every motion on the catalog's Motion screen (`./gradlew approveMotion --name=…`).
+2. Set `weave.version` in `gradle.properties` and `weave` in `gradle/libs.versions.toml` to the release
+   (`weaveCatalogVersionCheck` fails if they differ), then `./gradlew weaveCheck`.
+3. Tag `v<version>` and push the tag. CI runs `weaveCheck`, publishes the libraries and `weave-catalog`,
+   then the app plugin.

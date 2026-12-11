@@ -66,15 +66,31 @@ Migrate Northstar → Tide → Parcel onto it, upgrading each app to the latest 
   lint understands the overlay "keep the window while the transition runs" pattern and lazy grids.
   Architecture rule: `rememberXState()` composables that return a value are not components.
 
+- [x] 2026-12-11: Phase 3 pushed; CI green (macOS-recorded snapshots also pass on Linux).
+- [x] 2026-12-11: Phase 4 (all but the release). Catalog app: Components (search, every mode of the
+  theme), Motion (live registry from assets, demo per motion, copy-approve command), Patterns (5
+  interaction demos + 6 recipes), settings sheet (theme with reveal, mode, font scale, reduce motion).
+  `CatalogSmokeTest` renders every entry/demo/recipe in every theme; app-side Weave lint runs on the
+  catalog. `./gradlew approveMotion --name=X` (user only). `docs/recipes/`, `docs/using-weave.md`.
+  Publishing: `:version-catalog` → weave-catalog (= gradle/libs.versions.toml, version guard),
+  build-logic → weave-gradle-plugin; CI publishes both on tag. `weave` skill in kit; design-direction and
+  ui-polish archived; template + new-android-app skill start apps on Weave (`weave.local=true` verified:
+  build, Weave lint and weaveAppCheck all enforce in the app). Fixes found on device: FAB lifts above
+  the snackbar, snackbar clears the gesture bar, WeaveCanvas rounded on all corners.
+
 ## In progress
-Nothing half-done. Phase 3 is complete and committed locally; not pushed.
+Nothing half-done. Waiting on the user to approve motions before the 0.1.0 release.
 
 ## Next
-1. `cd ~/workspace/apps/weave && ./gradlew weaveCheck` — confirm green.
-2. Push (3 local commits) and watch CI. Risk: Roborazzi snapshots recorded on macOS may differ on Linux
-   beyond the 1% threshold; if so, raise the threshold slightly or record on CI.
+1. User: review motions on the catalog's Motion screen (`./gradlew :catalog:installDebug`) and run
+   `./gradlew approveMotion --name=<m>` for each one approved. themeReveal/menuOriginScale are proposed:
+   approve to make them public API (WeaveThemeReveal already ships; see Known issues).
+2. Release 0.1.0: `weave.version=0.1.0` + toml `weave = "0.1.0"`, tag `v0.1.0`; then build the template
+   without `weave.local` to verify a consumer resolves it from GitHub Packages (needs a read:packages token).
 3. Quill visual check against the reference screenshots (PLAN Phase 1 open item), now that components exist.
-4. Phase 4: catalog (browser on `catalogEntries`, Motion screen), recipes, `weave` skill, publish 0.1.0
+4. Uncommitted outside this repo: ~/workspace/kit (weave skill, archived skills, references) and
+   ~/workspace/templates/android-app-template (Weave setup). Review and commit there.
+5. (was Phase 4 remainder): catalog (browser on `catalogEntries`, Motion screen), recipes, `weave` skill, publish 0.1.0
    (also publish build-logic's `com.muthukumar.weave.app` plugin so apps can apply it).
 5. Phases 5–7: migrate Northstar, Tide → 1.0 (Parcel dropped for now).
 
@@ -137,5 +153,7 @@ Nothing half-done. Phase 3 is complete and committed locally; not pushed.
 - Lint is strict (warnings = errors). Version-gated constants need an inline `Build.VERSION.SDK_INT`
   check; lint cannot see through helper functions.
 - `ls` is aliased to eza and hangs in this repo; use /bin/ls.
+- WeaveThemeReveal is public code for `themeReveal`, which is still `proposed`; SPEC says proposed motions
+  have no public code. Either the user approves it, or it moves behind the catalog until then.
 - Overlays (sheet, dialog, menu, pickers, option sheet) open their own windows, which Roborazzi's
   compose capture does not include; they are covered by behaviour tests, their inline parts by snapshots.

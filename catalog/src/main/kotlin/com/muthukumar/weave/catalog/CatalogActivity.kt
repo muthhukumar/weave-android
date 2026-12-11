@@ -1,13 +1,15 @@
 package com.muthukumar.weave.catalog
 
 import android.os.Bundle
-import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 
-/** Placeholder; Phase 4 builds the real component browser (on Weave components, which pass Weave lint). */
+/** The Weave catalog: every component, every motion and the recipes, in every theme. */
 class CatalogActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContentView(TextView(this).apply { text = "Weave catalog" })
+        setContent { CatalogApp() }
     }
 }

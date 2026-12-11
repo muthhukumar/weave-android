@@ -64,7 +64,7 @@ weave/
 ├── testing/            screenshot harness + theme matrix (published; apps use it for their screens)
 ├── themes/<app>/       generated tokens + fonts + icons + extras for one app
 ├── catalog/            Android app showing every component in every theme
-├── bom/ , catalog-toml/  version alignment for consumers
+├── version-catalog/    publishes gradle/libs.versions.toml as weave-catalog (toolchain + Weave versions)
 └── docs/               generated component index + hand-written guides and recipes
 ```
 
@@ -284,8 +284,9 @@ mentions a Weave ID.
 ## Distribution
 
 - Published to **GitHub Packages** (private Maven) from the `muthhukumar/weave-android` repo (the name `weave` was taken by an unrelated project) by CI on tag `v*`.
-- Apps pin a version via the Weave version catalog. CI in each app needs a `WEAVE_PACKAGES_TOKEN`
-  secret (read:packages).
+- Apps pin a version via the Weave version catalog (`weave-catalog`, which is `gradle/libs.versions.toml`)
+  and apply the `com.muthukumar.weave.app` plugin (build-logic, published as `weave-gradle-plugin`).
+  CI in each app needs a `WEAVE_PACKAGES_TOKEN` secret (read:packages). Setup: `docs/using-weave.md`.
 - Local development: set `weave.local=true` in an app's `local.properties` to substitute the source via
   `includeBuild("../weave")`, so library edits show up without publishing.
 

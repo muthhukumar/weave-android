@@ -23,12 +23,15 @@ that; do not suppress, baseline or work around a Weave check.
   through `animate*AsState(…, Weave.motion.<spec>())`; changing text/numbers/icons through `AnimatedContent`;
   screens use `sharedAxis`; overlays use `WeaveDialog`/`WeaveSheet`. Weave components follow this too.
 - A component parameter whose changes the component animates itself (a tint, an icon swap) is marked
-  `@WeaveAnimated`; lint then accepts an `if`/`when` passed straight to it.
+  `@WeaveAnimated`; lint then accepts an `if`/`when` passed straight to it. On a content lambda the
+  component swaps with motion (`WeaveSheetPages`' `page`), it lets callers branch inside the lambda.
 - Overlays keep their window only while their transition runs: `if (state.currentState || state.targetState)
   Popup { AnimatedVisibility(state, …) }` with a `MutableTransitionState` (lint accepts exactly this pattern).
 - `rememberXState()` composables that return a value are state holders, not components.
 - Shared components animate only through `Weave.motion`. A new motion starts as `proposed` in
-  `tokens/motion.json` (catalog preview only). Only the user sets `approved`, from the catalog Motion screen.
+  `tokens/motion.json` (catalog preview only), with a demo in `catalog/…/MotionScreen.kt`. Only the user
+  approves, by running `./gradlew approveMotion --name=<motion>` after reviewing it on the catalog's
+  Motion screen. Never run it yourself.
 - Token values live in `tokens/<theme>.tokens.json`; Kotlin token files are generated — never edit them.
 - Public API changes are deliberate: update the ABI dump in the same change.
 - Components used by only one app stay in that app.
@@ -41,6 +44,13 @@ that; do not suppress, baseline or work around a Weave check.
 - Theme: `./gradlew newTheme --name=<app>`, edit `tokens/<app>.tokens.json`, then
   `./gradlew :components:recordRoborazziDebug :themes:<app>:weaveAbiUpdate` and `./gradlew weaveCheck`.
 - Previews of Weave components wrap content in `WeavePreview { }` (neutral template theme).
+- Every component needs a catalog entry in `catalog/…/CatalogEntries.kt` (`newComponent` adds a stub;
+  make it show the component in a realistic state). `CatalogSmokeTest` renders every entry, demo and
+  recipe in every theme. Interactive overlays use `OverlayDemo`.
+- Recipe: a complete screen in `catalog/…/recipes/`, listed in `PatternsScreen.kt`'s `demos` and
+  described in `docs/recipes/README.md`. The catalog is an app, so app-side Weave lint applies to it.
+- Toolchain bump: change `gradle/libs.versions.toml`. It is also the published `weave-catalog` apps
+  build with, so every app moves with it.
 
 ## When weaveCheck fails
 
@@ -54,9 +64,17 @@ Every failure names its fix. The usual ones:
 
 ## For apps
 
-Apply `id("com.muthukumar.weave.app")` in the app module. It runs `weaveAppCheck` before every build
+Setup (packages, the `weave-catalog`, `weave.local=true` for building against these sources):
+`docs/using-weave.md`. Screens start from `docs/recipes/`. The `weave` skill is the workflow.
+Apply `alias(libs.plugins.weave.app)` in the app module. It runs `weaveAppCheck` before every build
 (no Weave rule disabled in lint.xml, a baseline or Gradle; no app code in a `com.muthukumar.weave` package)
 and forces lint `abortOnError`. The lint rules come with `weave-components`.
+
+## Catalog app
+
+`./gradlew :catalog:installDebug` installs it: Components (every component in every mode of the chosen
+theme), Motion (every registry entry with a demo, status and its approve command), Patterns
+(interaction demos and the recipes). The gear icon switches theme, mode, font scale and reduce motion.
 
 ## Shell note
 

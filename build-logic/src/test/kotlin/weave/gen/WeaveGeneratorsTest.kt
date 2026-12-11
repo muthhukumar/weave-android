@@ -30,6 +30,8 @@ class WeaveGeneratorsTest {
             "settings.gradle.kts",
             "catalog/build.gradle.kts",
             "components/build.gradle.kts",
+            "catalog/src/main/kotlin/com/muthukumar/weave/catalog/CatalogApp.kt",
+            "gradle/libs.versions.toml",
         ).forEach(::copy)
     }
 
@@ -76,6 +78,12 @@ class WeaveGeneratorsTest {
         val themes = read("components/src/test/kotlin/com/muthukumar/weave/components/TestThemes.kt")
         assertTrue(themes.contains("import com.muthukumar.weave.theme.atlas.AtlasTheme"))
         assertTrue(themes.contains("        AtlasTheme.definition,\n        // weave:themes"))
+        val app = read("catalog/src/main/kotlin/com/muthukumar/weave/catalog/CatalogApp.kt")
+        assertTrue(app.contains("import com.muthukumar.weave.theme.atlas.AtlasTheme\n// weave:catalog-theme-imports"))
+        assertTrue(app.contains("    AtlasTheme.definition,\n    // weave:catalog-theme-list"))
+        assertTrue(read("gradle/libs.versions.toml").contains(
+            "weave-theme-atlas = { group = \"com.muthukumar.weave\", name = \"weave-theme-atlas\", version.ref = \"weave\" }\n# weave:toml-themes",
+        ))
         assertThrows(GeneratorException::class.java) { WeaveGenerators.newTheme(root, "atlas") }
         assertThrows(GeneratorException::class.java) { WeaveGenerators.newTheme(root, "Atlas2!") }
     }

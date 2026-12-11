@@ -1,5 +1,6 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.foundation.layout.navigationBars
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -335,14 +336,22 @@ public fun WeaveScaffold(
     snackbarHostState: WeaveSnackbarHostState? = null,
     content: @Composable () -> Unit,
 ) {
+    val density = LocalDensity.current
+    var barHeight by remember { mutableIntStateOf(0) }
+    // The part of the navigation-bar inset the bottom bar does not already cover (all of it with no bar).
+    val navInset = WindowInsets.navigationBars.getBottom(density)
+    val lift = with(density) { (navInset - barHeight).coerceAtLeast(0).toDp() }
     Column(modifier.fillMaxSize().background(Weave.colors.background)) {
         topBar()
         Box(Modifier.weight(1f).fillMaxWidth()) {
             content()
-            Box(Modifier.align(Alignment.BottomEnd).padding(Weave.space.space4)) { floatingAction() }
-            WeaveVisible(snackbarHostState, Modifier.align(Alignment.BottomCenter)) { WeaveSnackbarHost(it) }
+            // The FAB sits above the snackbar; the host expands and collapses, so the FAB glides up and back.
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = lift), horizontalAlignment = Alignment.End) {
+                Box(Modifier.padding(Weave.space.space4)) { floatingAction() }
+                WeaveVisible(snackbarHostState, Modifier.fillMaxWidth()) { WeaveSnackbarHost(it) }
+            }
         }
-        bottomBar()
+        Box(Modifier.onSizeChanged { barHeight = it.height }) { bottomBar() }
     }
 }
 

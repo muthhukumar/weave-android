@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Weave catalog launcher icon: two interlaced strands on a dark tile. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#111111" android:pathData="M0,0h108v108h-108z" />
+    <path android:strokeColor="#F2C14E" android:strokeWidth="7" android:strokeLineCap="round"
+        android:pathData="M30,38 L42,72 L54,46 L66,72 L78,38" />
+    <path android:strokeColor="#FFFFFF" android:strokeAlpha="0.55" android:strokeWidth="3" android:strokeLineCap="round"
+        android:pathData="M26,56 C40,44 68,68 82,56" />
+</vector>
