@@ -1,13 +1,11 @@
 package com.muthukumar.weave.catalog
 
 import android.app.Activity
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -18,7 +16,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -36,6 +33,7 @@ import com.muthukumar.weave.components.WeaveNavItem
 import com.muthukumar.weave.components.WeaveScaffold
 import com.muthukumar.weave.components.WeaveScreens
 import com.muthukumar.weave.components.WeaveScreensState
+import com.muthukumar.weave.components.WeaveTabScreens
 import com.muthukumar.weave.components.WeaveThemeReveal
 import com.muthukumar.weave.components.WeaveThemeRevealState
 import com.muthukumar.weave.components.rememberWeaveScreensState
@@ -152,17 +150,27 @@ internal fun CatalogApp() {
     }
 }
 
-/** Status and navigation bar icons light on a dark mode and dark on a light one, whatever the system mode. */
+/**
+ * Status and navigation bar icons light on a dark mode and dark on a light one, whatever the system mode.
+ * A nested theme (a demo forcing its own mode) calls it again: it applies its own polarity while shown and
+ * puts back the one it found when it leaves.
+ */
 @Composable
-private fun SystemBarsFollowMode() {
+internal fun SystemBarsFollowMode() {
     val dark = Weave.mode.isDark
     val view = LocalView.current
     if (view.isInEditMode) return
-    SideEffect {
-        val window = (view.context as? Activity)?.window ?: return@SideEffect
-        WindowCompat.getInsetsController(window, view).apply {
-            isAppearanceLightStatusBars = !dark
-            isAppearanceLightNavigationBars = !dark
+    DisposableEffect(dark) {
+        val window = (view.context as? Activity)?.window
+        val bars = window?.let { WindowCompat.getInsetsController(it, view) }
+        val before = bars?.isAppearanceLightStatusBars
+        bars?.isAppearanceLightStatusBars = !dark
+        bars?.isAppearanceLightNavigationBars = !dark
+        onDispose {
+            if (bars != null && before != null) {
+                bars.isAppearanceLightStatusBars = before
+                bars.isAppearanceLightNavigationBars = before
+            }
         }
     }
 }
@@ -186,8 +194,6 @@ private fun CatalogShell(settings: CatalogSettings, changer: CatalogChanger) {
 
 @Composable
 private fun CatalogTabs(nav: CatalogNavigation, settings: CatalogSettings, onSettings: () -> Unit) {
-    val motion = Weave.motion
-    val holder = rememberSaveableStateHolder()
     val items = listOf(
         WeaveNavItem(Weave.icons.menu, "Components"),
         WeaveNavItem(Weave.icons.refresh, "Motion"),
@@ -196,16 +202,12 @@ private fun CatalogTabs(nav: CatalogNavigation, settings: CatalogSettings, onSet
     WeaveScaffold(
         bottomBar = { WeaveNavBar(items, nav.tab.ordinal, { nav.tab = CatalogTab.entries[it] }) },
     ) {
-        AnimatedContent(nav.tab, Modifier.fillMaxSize(), transitionSpec = { motion.fadeThrough() }, label = "catalog-tabs") { tab ->
-            // Every tab keeps its own state (scroll position, search) while the user is on another tab.
-            Box(Modifier.fillMaxSize()) {
-                holder.SaveableStateProvider("tab:${tab.name}") {
-                    when (tab) {
-                    CatalogTab.Components -> ComponentsScreen(onOpen = { nav.push(CatalogPage.Component(it)) }, onSettings = onSettings)
-                    CatalogTab.Motion -> MotionScreen(settings, onSettings = onSettings)
-                    CatalogTab.Patterns -> PatternsScreen(onOpen = { nav.push(CatalogPage.Demo(it)) }, onSettings = onSettings)
-                    }
-                }
+        // Every tab keeps its own state (scroll position, search) while the user is on another tab.
+        WeaveTabScreens(nav.tab) { tab ->
+            when (tab) {
+                CatalogTab.Components -> ComponentsScreen(onOpen = { nav.push(CatalogPage.Component(it)) }, onSettings = onSettings)
+                CatalogTab.Motion -> MotionScreen(settings, onSettings = onSettings)
+                CatalogTab.Patterns -> PatternsScreen(onOpen = { nav.push(CatalogPage.Demo(it)) }, onSettings = onSettings)
             }
         }
     }

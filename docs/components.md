@@ -1571,6 +1571,30 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 WeavePreview { WeaveScreens(listOf("Inbox", "Task")) { WeaveText(it) } }
 ```
 
+### WeaveTabScreens
+
+The screens behind a bottom nav bar: one per tab, switched in place. Each tab keeps its own state
+(scroll position, search text) while another is shown, and draws on the page's `background`. Switching
+fades the new tab in over the old one (`Weave.motion.tabSwitch()`), so the page never empties or flashes.
+
+```
+WeaveScaffold(bottomBar = { WeaveNavBar(items, tab.ordinal, { tab = Tab.entries[it] }) }) {
+WeaveTabScreens(tab) { t -> when (t) { Tab.Home -> HomeScreen(); Tab.Search -> SearchScreen() } }
+}
+```
+
+Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigation.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `selected` | `T` | — | the tab shown; its `toString()` keys its saved state, so tabs need distinct names (an enum is ideal). |
+| `modifier` | `Modifier` | `Modifier` | applied to the container. |
+| `screen` | `@Composable (T) -> Unit` | — | the content of one tab. |
+
+```kotlin
+WeavePreview { WeaveTabScreens("Inbox") { WeaveText(it) } }
+```
+
 ### WeaveTabs
 
 Tabs across the top of a section, equal width, with an underline that slides to the selected tab (no

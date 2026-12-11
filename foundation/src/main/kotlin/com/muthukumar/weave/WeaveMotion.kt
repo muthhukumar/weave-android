@@ -182,6 +182,23 @@ public class WeaveMotion internal constructor(
         }
 
     /**
+     * Switching whole screens in place (bottom-nav tabs; `WeaveTabScreens` uses it): the new screen fades in
+     * over the old one, which stays fully drawn until the new one is opaque. The page never empties, so
+     * nothing flashes; give each screen an opaque ground. For small swaps inside a screen use [fadeThrough].
+     */
+    public fun tabSwitch(): ContentTransform {
+        val ms = if (reduced) t.instantMs else t.baseMs * 7 / 10
+        return ContentTransform(
+            targetContentEnter = if (reduced) quickFadeIn() else fadeIn(enterTween(ms)),
+            // The old screen stays fully drawn until the new one is opaque, then leaves in one frame unseen.
+            // (An alpha 1 → 1 "hold" would be dropped at once as already finished: a blank frame.)
+            initialContentExit = fadeOut(tween(durationMillis = 1, delayMillis = ms)),
+            targetContentZIndex = 1f,
+            sizeTransform = null,
+        )
+    }
+
+    /**
      * Revealing and hiding a section (accordions, form sections): it grows and fades in, then shrinks and
      * fades away, on the gentle spring with an `enter` fade.
      * `val (enter, exit) = Weave.motion.expandCollapse()`, then `AnimatedVisibility(open, enter = enter, exit = exit)`.

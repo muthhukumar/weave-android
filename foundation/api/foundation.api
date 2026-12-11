@@ -416,6 +416,7 @@ public final class com/muthukumar/weave/WeaveMotion {
 	public final fun shimmer ()Landroidx/compose/animation/core/InfiniteRepeatableSpec;
 	public final fun snappy ()Landroidx/compose/animation/core/FiniteAnimationSpec;
 	public final fun spin ()Landroidx/compose/animation/core/InfiniteRepeatableSpec;
+	public final fun tabSwitch ()Landroidx/compose/animation/ContentTransform;
 }
 
 public final class com/muthukumar/weave/WeaveMotionModifiersKt {

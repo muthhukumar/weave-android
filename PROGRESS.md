@@ -1,4 +1,4 @@
-# Progress — 2026-12-11 (v2 rewrite: Phase C complete — part 3b fix pass verified on installRelease; Phase D waits for the Architect)
+# Progress — 2026-12-11 (v2 rewrite: Phase C complete + final polish; Phase D part 1 (skill sync, Northstar audit) in progress)
 
 ## Goal
 One shared Jetpack Compose design system ("Weave") with a theme per app (Northstar, Tide, Quill; Atlas and
@@ -74,6 +74,11 @@ vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveI
   - WeaveAvatar on `brand` (`color =` to override); RadioList and option-sheet checks on `accentText`;
     overlay windows inherit the caller's density (font scale); NavBar/Segmented label padding; interactive ChipRow;
     sample frame on `background`; stale "X axis" copy; Settings text size + slider in one item.
+- [x] Phase C final polish (this commit): bottom-nav tab switch flash (whole screens dipped through the empty page
+  in `fadeThrough`) fixed with Core `WeaveTabScreens` + `Weave.motion.tabSwitch()` (new tab fades in over the
+  held old one; per-tab saved state; opaque background) and a frame-by-frame no-empty-page test (mutation-checked);
+  Segmented pill = lighter of surface/controlGround, track = darker (test over all 8 modes); Transitions demo
+  status bar follows the demo's own mode and restores the catalog's on leave.
 
 ## Next
 1. Phase D (release 0.1.0, migrate Northstar) only after the Architect approves the Phase C completion handoff.
