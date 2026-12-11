@@ -13,6 +13,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -67,16 +69,27 @@ internal sealed interface CatalogPage {
 /** The tabs of the catalog. */
 internal enum class CatalogTab { Components, Motion, Patterns }
 
-/** Back stack and tab; pages slide on the X axis. */
+/**
+ * Back stack and tab; pages slide on the X axis. Each page and tab keeps its saved state (scroll
+ * position, search text) in [holder] while it is in the stack, so coming back lands where the user
+ * left. A popped page's state is dropped: opening it again starts fresh.
+ */
 @Stable
-internal class CatalogNavigation {
+internal class CatalogNavigation(private val holder: SaveableStateHolder) {
     var tab by mutableStateOf(CatalogTab.Components)
     var stack: List<CatalogPage> by mutableStateOf(emptyList())
     fun push(page: CatalogPage) {
         stack = stack + page
     }
     fun pop() {
+        val top = stack.lastOrNull() ?: return
+        holder.removeState(pageKey(stack.size, top))
         stack = stack.dropLast(1)
+    }
+
+    companion object {
+        /** Saved-state key of the page at [depth] (1 = first pushed); depth 0 is the tabs. */
+        fun pageKey(depth: Int, page: CatalogPage?): String = "$depth:$page"
     }
 }
 
@@ -109,7 +122,8 @@ internal fun CatalogApp() {
 
 @Composable
 private fun CatalogShell(settings: CatalogSettings, changer: CatalogChanger) {
-    val nav = remember { CatalogNavigation() }
+    val holder = rememberSaveableStateHolder()
+    val nav = remember(holder) { CatalogNavigation(holder) }
     val motion = Weave.motion
     var settingsOpen by remember { mutableStateOf(false) }
     BackHandler(enabled = nav.stack.isNotEmpty()) { nav.pop() }
@@ -120,17 +134,20 @@ private fun CatalogShell(settings: CatalogSettings, changer: CatalogChanger) {
         contentKey = { it.size to it.lastOrNull() },
         label = "catalog-pages",
     ) { stack ->
-        when (val page = stack.lastOrNull()) {
-            null -> CatalogTabs(nav, settings, onSettings = { settingsOpen = true })
-            is CatalogPage.Component -> ComponentPage(page.entry, settings, onBack = nav::pop)
-            is CatalogPage.Demo -> DemoPage(page.demo, onBack = nav::pop)
+        val page = stack.lastOrNull()
+        holder.SaveableStateProvider(CatalogNavigation.pageKey(stack.size, page)) {
+            when (page) {
+                null -> CatalogTabs(nav, holder, settings, onSettings = { settingsOpen = true })
+                is CatalogPage.Component -> ComponentPage(page.entry, settings, onBack = nav::pop)
+                is CatalogPage.Demo -> DemoPage(page.demo, onBack = nav::pop)
+            }
         }
     }
     SettingsSheet(settingsOpen, onDismiss = { settingsOpen = false }, settings, changer)
 }
 
 @Composable
-private fun CatalogTabs(nav: CatalogNavigation, settings: CatalogSettings, onSettings: () -> Unit) {
+private fun CatalogTabs(nav: CatalogNavigation, holder: SaveableStateHolder, settings: CatalogSettings, onSettings: () -> Unit) {
     val motion = Weave.motion
     val items = listOf(
         WeaveNavItem(Weave.icons.menu, "Components"),
@@ -141,11 +158,14 @@ private fun CatalogTabs(nav: CatalogNavigation, settings: CatalogSettings, onSet
         bottomBar = { WeaveNavBar(items, nav.tab.ordinal, { nav.tab = CatalogTab.entries[it] }) },
     ) {
         AnimatedContent(nav.tab, Modifier.fillMaxSize(), transitionSpec = { motion.fadeThrough() }, label = "catalog-tabs") { tab ->
+            // Every tab keeps its own state (scroll position, search) while the user is on another tab.
             Box(Modifier.fillMaxSize()) {
-                when (tab) {
+                holder.SaveableStateProvider("tab:${tab.name}") {
+                    when (tab) {
                     CatalogTab.Components -> ComponentsScreen(onOpen = { nav.push(CatalogPage.Component(it)) }, onSettings = onSettings)
                     CatalogTab.Motion -> MotionScreen(settings, onSettings = onSettings)
                     CatalogTab.Patterns -> PatternsScreen(onOpen = { nav.push(CatalogPage.Demo(it)) }, onSettings = onSettings)
+                    }
                 }
             }
         }

@@ -18,9 +18,8 @@ Patterns tab → Recipes.
 
 ## What each recipe shows
 
-**List**: `WeaveScaffold` + `WeaveTopBar(state = rememberWeaveTopBarState())` with
-`Modifier.nestedScroll(state.nestedScrollConnection)`, so the large title collapses and the search stays
-pinned. `LazyColumn` items have a `key` and `Modifier.animateWeaveItem(this, Weave.motion)`. Rows are
+**List**: `WeaveScaffold` + `WeaveTopBar(search = { WeaveSearchField(…) })`, so the search stays pinned
+above the list. `LazyColumn` items have a `key` and `Modifier.animateWeaveItem(this, Weave.motion)`. Rows are
 `WeaveSwipeActions` around `WeaveListRow`. Delete calls `WeaveSnackbarHostState.show(…, "Undo")` and
 restores the list on `ActionPerformed`. The empty state is a `WeaveVisible` item, never an `if`. A
 `WeaveFab` adds rows, which animate in.

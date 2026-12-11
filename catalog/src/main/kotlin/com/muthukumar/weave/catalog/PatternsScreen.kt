@@ -23,7 +23,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.muthukumar.weave.Weave
@@ -68,7 +67,6 @@ import com.muthukumar.weave.components.WeaveThemeReveal
 import com.muthukumar.weave.components.WeaveTooltip
 import com.muthukumar.weave.components.WeaveTopBar
 import com.muthukumar.weave.components.rememberWeaveThemeRevealState
-import com.muthukumar.weave.components.rememberWeaveTopBarState
 import kotlinx.coroutines.launch
 
 /** A pattern demo or recipe on the Patterns tab. */
@@ -78,7 +76,7 @@ internal data class Demo(val name: String, val about: String, val recipe: Boolea
 internal val demos: List<Demo> = listOf(
     Demo("App shell", "Bottom nav with a sliding pill, side drawer, nav hiding with the keyboard", false) { AppShellDemo(it) },
     Demo("Screen transitions", "Push and pop on the X axis; light/dark as a circular wipe", false) { TransitionsDemo(it) },
-    Demo("Scroll behaviours", "Large title collapsing into the bar, pinned search, chips scrolling under", false) { ScrollDemo(it) },
+    Demo("Scroll behaviours", "Pinned search, chips scrolling under, a long keyed list", false) { ScrollDemo(it) },
     Demo("Overlays", "Sheet drilling into a sub-page, menu from its trigger, dialog, tooltip", false) { OverlaysDemo(it) },
     Demo("Micro-interactions", "Press scale, switch thumb, segmented glide, accordion chevron, Copied ✓", false) { MicroDemo(it) },
     Demo("List", "Search, filter, swipe to delete with undo, empty state, FAB", true) { ListRecipe(it) },
@@ -100,13 +98,19 @@ internal fun PatternsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) {
             )
         },
     ) {
+        // One flat lazy list (a lazy row per demo): nothing inside a row is composed or animated while scrolling.
+        val motion = Weave.motion
+        val lines: List<Pair<String, Demo?>> = listOf(false, true).flatMap { recipe ->
+            val title = if (recipe) "Recipes · catalog/…/recipes" else "Interaction"
+            listOf(title to null) + demos.filter { it.recipe == recipe }.map { it.name to it }
+        }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(Weave.space.space4)) {
-            items(listOf(false, true), key = { it }) { recipe ->
-                val title = if (recipe) "Recipes · catalog/…/recipes" else "Interaction"
-                Column(Modifier.animateWeaveItem(this, Weave.motion)) {
-                    WeaveSectionHeader(title)
-                    WeaveGroup {
-                        WeaveForEach(demos.filter { it.recipe == recipe }, key = { it.name }) { demo ->
+            items(lines, key = { it.first }) { (name, demo) ->
+                when (demo) {
+                    null -> WeaveSectionHeader(name, Modifier.animateWeaveItem(this, motion))
+                    else -> {
+                        val group = demos.filter { it.recipe == demo.recipe }
+                        GroupedRow(demo == group.first(), demo == group.last(), Modifier.animateWeaveItem(this, motion)) {
                             WeaveListRow(demo.name, subtitle = demo.about, chevron = true, onClick = { onOpen(demo.name) })
                         }
                     }
@@ -208,15 +212,13 @@ private fun TransitionsDemo(onBack: () -> Unit) {
 
 @Composable
 private fun ScrollDemo(onBack: () -> Unit) {
-    val bar = rememberWeaveTopBarState()
     var query by remember { mutableStateOf("") }
     var chip by remember { mutableIntStateOf(0) }
     val chips = listOf("All", "Today", "Flagged", "Done")
     val rows = (1..40).map { "Item $it" }.filter { it.contains(query.trim(), ignoreCase = true) }
     WeaveScaffold(
-        Modifier.nestedScroll(bar.nestedScrollConnection),
         topBar = {
-            WeaveTopBar("Library", onBack = onBack, state = bar, search = { WeaveSearchField(query, { query = it }) })
+            WeaveTopBar("Library", onBack = onBack, search = { WeaveSearchField(query, { query = it }) })
         },
     ) {
         LazyColumn(Modifier.fillMaxSize()) {

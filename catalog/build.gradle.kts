@@ -33,7 +33,16 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
-    testOptions { unitTests.isIncludeAndroidResources = true } // the Motion screen reads assets/motion.json
+    testOptions { unitTests.isIncludeAndroidResources = true }
+    buildTypes {
+        // Review motion and scrolling on this build: a debuggable Compose app is several times slower
+        // and stutters on its own. Debug-signed because the catalog is never published.
+        release {
+            isMinifyEnabled = true
+            signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+    } // the Motion screen reads assets/motion.json
 }
 
 val copyMotionRegistry = tasks.register<CopyMotionRegistry>("copyMotionRegistry") {
