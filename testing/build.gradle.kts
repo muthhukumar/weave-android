@@ -1,6 +1,7 @@
 plugins {
     id("weave.android.library")
     id("weave.publish")
+    alias(libs.plugins.roborazzi)
 }
 
 android { namespace = "com.muthukumar.weave.testing" }

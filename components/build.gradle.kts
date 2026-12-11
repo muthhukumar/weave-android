@@ -1,6 +1,7 @@
 plugins {
     id("weave.android.library")
     id("weave.publish")
+    alias(libs.plugins.roborazzi)
 }
 
 android { namespace = "com.muthukumar.weave.components" }
@@ -11,5 +12,9 @@ dependencies {
     // Ship the Weave rules to apps, and hold Weave's own components to them (raw motion, colour, type…).
     lintPublish(project(":lint")) { isTransitive = false }
     lintChecks(project(":lint"))
+    testImplementation(project(":testing"))
+    testImplementation(project(":themes:northstar"))
+    testImplementation(project(":themes:tide"))
+    testImplementation(project(":themes:parcel"))
     testImplementation(libs.junit)
 }
