@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveAnimated
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveElevation
@@ -62,7 +61,7 @@ public fun WeaveListRow(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
-    @WeaveAnimated enabled: Boolean = true,
+    enabled: Boolean = true,
 ) {
     val titleColor = if (enabled) Weave.colors.text else Weave.colors.textDisabled
     val ground = LocalRowGround.current

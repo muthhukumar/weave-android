@@ -5,20 +5,20 @@ Refactor Layer 0, quarantine Tier 2/3, make Core 100% harmonious on real emulato
 then graduate Tier 2/3.
 
 ## Phase A — Snapshot & Safety Net
-- [ ] Commit all current uncommitted fix-pass changes on `main` with a clear snapshot message
+- [x] Commit all current uncommitted fix-pass changes on `main` with a clear snapshot message
       (e.g., `chore: snapshot v1 fix pass before v2 modular refactor`) so full history is preserved.
-- [ ] Save updated `SPEC.md`, `PLAN.md`, `AGENTS.md`, `docs/qa-checklist.md`, and global agent rules.
+- [x] Save updated `SPEC.md`, `PLAN.md`, `AGENTS.md`, `docs/qa-checklist.md`, and global agent rules.
 
 ## Phase B — Architecture, Validator & Guardrail Cleanup
-- [ ] **Split Gradle modules:** create `:components-extended` and `:components-data` (both depending
+- [x] **Split Gradle modules:** create `:components-extended` and `:components-data` (both depending
       on `:components`, applying `weave.android.library` and `weave.publish`). Register them in
       `settings.gradle.kts` and `gradle/libs.versions.toml` (`weave-catalog`).
-- [ ] **Move Tier 2 & Tier 3 components** (and their tests/snapshots) out of `:components` into
+- [x] **Move Tier 2 & Tier 3 components** (and their tests/snapshots) out of `:components` into
       `:components-extended` and `:components-data`. Keep them compiling; do not fix them yet.
-- [ ] **Simplify Motion:** remove `tokens/motion.json`, `weaveMotionGate`, `approveMotion`,
+- [x] **Simplify Motion:** remove `tokens/motion.json`, `weaveMotionGate`, `approveMotion`,
       `@WeaveMotionApi`, and unused `easing.exit` from `TokenSpec` and all theme JSONs. Expose the
       closed Spatial/Effects spring vocabulary in `foundation`.
-- [ ] **Trim harmful lint rules:** remove `WeaveInstantAppearance` and `WeaveInstantChange` (and
+- [x] **Trim harmful lint rules:** remove `WeaveInstantAppearance` and `WeaveInstantChange` (and
       their tests). Scope `WeaveListItemMotion` to require stable `key`s only.
 - [ ] **Upgrade Token Validator:** add adjacent-surface luminance/border separation checks for both
       light and dark modes (`background` vs `surface`, `surface` vs `surfaceRaised`, `skeleton` vs

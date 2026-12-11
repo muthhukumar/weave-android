@@ -230,14 +230,23 @@ class TokenParser(private val source: String) {
         }
         val s = obj(m, "springs", "motion") ?: emptyMap<Any, Any>()
         unknownKeys("motion.springs", s, TokenSpec.springs.toSet())
-        val springs = TokenSpec.springs.associateWith { k ->
+        val springs = TokenSpec.spatialSprings.associateWith { k ->
             val o = s[k] as? Map<*, *>
+            unknownKeys("motion.springs.$k", o ?: emptyMap<Any, Any>(), setOf("damping", "stiffness"))
             val damping = (o?.get("damping") as? Number)?.toDouble()
             val stiffness = (o?.get("stiffness") as? Number)?.toDouble()
             if (damping == null || damping <= 0 || stiffness == null || stiffness <= 0) {
                 err("motion.springs.$k", "needs positive \"damping\" and \"stiffness\"", "e.g. {\"damping\": 0.9, \"stiffness\": 700}")
                 SpringDef(1.0, 400.0)
             } else SpringDef(damping, stiffness)
+        } + TokenSpec.effectsSprings.associateWith { k ->
+            val o = s[k] as? Map<*, *>
+            unknownKeys("motion.springs.$k", o ?: emptyMap<Any, Any>(), setOf("stiffness"))
+            val stiffness = (o?.get("stiffness") as? Number)?.toDouble()
+            if (stiffness == null || stiffness <= 0) {
+                err("motion.springs.$k", "needs a positive \"stiffness\" (effects springs have no damping: it is always 1.0)", "e.g. {\"stiffness\": 700}")
+                SpringDef(1.0, 700.0)
+            } else SpringDef(1.0, stiffness)
         }
         val press = (m["pressScale"] as? Number)?.toDouble()
         if (press == null || press !in 0.85..1.0) err("motion.pressScale", "\"${m["pressScale"]}\" is out of range", "use 0.85–1.0 (1.0 = no press scale)")

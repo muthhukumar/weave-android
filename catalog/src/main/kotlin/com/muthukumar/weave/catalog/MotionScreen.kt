@@ -69,33 +69,42 @@ import kotlin.math.PI
 import kotlin.math.sin
 import org.json.JSONObject
 
-/** One entry of tokens/motion.json, copied into the app's assets at build time. */
+/** One entry of Weave's closed motion vocabulary (SPEC › Motion). */
 @Immutable
-internal data class MotionEntry(val name: String, val kind: String, val purpose: String, val status: String)
+internal data class MotionEntry(val name: String, val kind: String, val purpose: String)
 
-internal fun parseMotionRegistry(json: String): List<MotionEntry> {
-    val list = JSONObject(json).getJSONArray("motions")
-    return List(list.length()) { i ->
-        val m = list.getJSONObject(i)
-        MotionEntry(m.getString("name"), m.getString("kind"), m.getString("purpose"), m.getString("status"))
-    }
-}
+/** Every public `Weave.motion` spec and transition, in SPEC order. The vocabulary is closed: this is all of it. */
+internal val motionVocabulary: List<MotionEntry> = listOf(
+    MotionEntry("snappy", "Spatial spring", "Small controls: switches, checkboxes, press scale, the segmented pill."),
+    MotionEntry("gentle", "Spatial spring", "Larger layout changes: sheets, accordions, screen settle, list reorder."),
+    MotionEntry("enter", "Effects spring", "Opacity of things arriving and leaving. No overshoot; there is no exit curve."),
+    MotionEntry("color", "Effects spring", "Colour, border and theme cross-fades. No overshoot."),
+    MotionEntry("pulse", "Loop", "Calm attention loop: thinking dots, a live dot."),
+    MotionEntry("spin", "Loop", "Steady rotation for spinners."),
+    MotionEntry("shimmer", "Loop", "A highlight sweeping across skeleton placeholders."),
+    MotionEntry("ambientLoop", "Loop", "Slow loop for an app's custom drawing (Tide's wave, Northstar's star)."),
+    MotionEntry("inPlace", "Transition", "Screen push and pop: a calm fade with a slight size settle. Nothing slides."),
+    MotionEntry("sheet", "Transition", "Sheets and dialogs rising over a fading scrim."),
+    MotionEntry("popover", "Transition", "Menus and tooltips growing out of their trigger and back into it."),
+    MotionEntry("fadeThrough", "Transition", "Loading → content and tab content swaps, without overlap."),
+    MotionEntry("expandCollapse", "Transition", "Accordions and revealed sections growing open and shut."),
+    MotionEntry("numberRoll", "Transition", "Digits rolling up or down when a number changes."),
+    MotionEntry("sharedAxis", "Transition", "Paging between siblings inside one container (sheet pages, months)."),
+    MotionEntry("listItemPlacement", "Transition", "Opt-in insert, remove and move for lists that change on screen."),
+)
 
 /**
- * Every motion in the registry with a live demo. Play them in each theme (settings) with reduce motion
- * on and off; approve one by running the command on its card, which sets `approved` in tokens/motion.json.
+ * Weave's whole motion vocabulary with a live demo of each. Play them in every theme (settings), with
+ * reduce motion on and off.
  */
 @Composable
 internal fun MotionScreen(settings: CatalogSettings, onSettings: () -> Unit) {
-    val context = LocalContext.current
-    val motions = remember { parseMotionRegistry(context.assets.open("motion.json").bufferedReader().use { it.readText() }) }
-    val waiting = motions.count { it.status != "approved" }
     WeaveScaffold(
         topBar = {
             WeaveTopBar(
                 "Motion",
                 largeTitle = true,
-                subtitle = "$waiting of ${motions.size} waiting for approval · ${settings.theme.displayName}",
+                subtitle = "${motionVocabulary.size} motions · ${settings.theme.displayName}",
                 actions = { WeaveIconButton(Weave.icons.settings, "Theme and settings", onSettings) },
             )
         },
@@ -106,17 +115,15 @@ internal fun MotionScreen(settings: CatalogSettings, onSettings: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(Weave.space.space3),
         ) {
             item(key = "reduce") {
-                WeaveGroup(Modifier.animateWeaveItem(this, Weave.motion)) {
+                WeaveGroup {
                     WeaveListRow(
                         "Reduce motion",
-                        subtitle = "Loops hold still, transitions cut; drag stays a spring",
+                        subtitle = "Movement snaps, fades get short, loops hold still",
                         trailing = { WeaveSwitch(settings.reduceMotion, { settings.reduceMotion = it }) },
                     )
                 }
             }
-            items(motions, key = { it.name }) { motion ->
-                MotionCard(motion, Modifier.animateWeaveItem(this, Weave.motion))
-            }
+            items(motionVocabulary, key = { it.name }) { motion -> MotionCard(motion) }
         }
     }
 }
@@ -124,58 +131,43 @@ internal fun MotionScreen(settings: CatalogSettings, onSettings: () -> Unit) {
 @Composable
 private fun MotionCard(entry: MotionEntry, modifier: Modifier = Modifier) {
     var played by remember { mutableStateOf(false) }
-    val tone = when (entry.status) {
-        "approved" -> WeaveTone.Success
-        "proposed" -> WeaveTone.Warning
-        else -> WeaveTone.Neutral
-    }
     WeaveCard(modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
                 WeaveText(entry.name, Modifier.weight(1f), style = Weave.type.mono)
-                WeaveBadge(entry.status, tone = tone)
+                WeaveBadge(entry.kind)
             }
             WeaveText(entry.purpose, style = Weave.type.caption, color = Weave.colors.textSecondary)
             Box(
                 Modifier.fillMaxWidth().height(Weave.space.space18 + Weave.space.space8).clip(Weave.shapes.control).background(Weave.colors.background),
                 contentAlignment = Alignment.Center,
             ) { MotionDemo(entry.name, played) }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
-                WeaveButton("Play", { played = !played }, kind = WeaveButtonKind.Tonal, icon = Weave.icons.refresh)
-                WeaveVisible("./gradlew approveMotion --name=${entry.name}".takeIf { entry.status != "approved" }) {
-                    WeaveCopyButton(it, label = "Copy approve command")
-                }
-            }
+            WeaveButton("Play", { played = !played }, kind = WeaveButtonKind.Tonal, icon = Weave.icons.refresh)
         }
     }
 }
 
 /** Demo per motion name. [Boolean] flips on every tap of Play; loops run on their own. */
 private val motionDemos: Map<String, @Composable (played: Boolean) -> Unit> = mapOf(
-    "enter" to { EnterDemo(it) },
     "snappy" to { SpecDemo("snappy", it) },
     "gentle" to { SpecDemo("gentle", it) },
-    "bouncy" to { SpecDemo("bouncy", it) },
-    "drag" to { SpecDemo("drag", it) },
+    "enter" to { EnterDemo(it) },
     "color" to { ColorDemo(it) },
-    "fadeThrough" to { SwapDemo(it, shared = false) },
-    "sharedAxis" to { SwapDemo(it, shared = true) },
     "inPlace" to { ScreenDemo(it) },
-    "expand" to { ExpandDemo(it) },
-    "collapse" to { ExpandDemo(it) },
-    "listItemPlacement" to { ListDemo(it) },
-    "pressFeedback" to { WeaveButton("Press and hold me", {}) },
     "sheet" to { SheetDemo(it) },
+    "popover" to { PopoverDemo(it) },
+    "fadeThrough" to { SwapDemo(it, shared = false) },
+    "expandCollapse" to { ExpandDemo(it) },
     "numberRoll" to { NumberDemo(it) },
+    "sharedAxis" to { SwapDemo(it, shared = true) },
+    "listItemPlacement" to { ListDemo(it) },
     "ambientLoop" to { WaveDemo() },
     "pulse" to { WeaveThinking(verbs = listOf("Thinking", "Reading", "Writing")) },
     "spin" to { WeaveSpinner(size = Weave.size.iconLg) },
     "shimmer" to { WeaveSkeleton(loading = true, Modifier.fillMaxWidth()) { WeaveText("Placeholder line one\nline two") } },
-    "themeReveal" to { RevealDemo(it) },
-    "menuOriginScale" to { MenuOriginDemo(it) },
 )
 
-/** A motion added to the registry before its demo: says so instead of showing nothing. */
+/** A motion without a demo yet: says so instead of showing nothing. */
 private val missingDemo: @Composable (Boolean) -> Unit = { WeaveText("No demo yet", color = Weave.colors.textTertiary) }
 
 @Composable
@@ -194,15 +186,11 @@ private fun Dot(modifier: Modifier = Modifier) {
     Box(modifier.size(Weave.space.space8).clip(Weave.shapes.pill).background(Weave.colors.accent))
 }
 
-/** Play moves the dot one way on `enter` and back the other way on the same spec: leaving uses it too. */
+/** Play fades the card in on `enter`, and out again on the same spring: leaving uses it too. */
 @Composable
 private fun EnterDemo(played: Boolean) {
-    val motion = Weave.motion
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val far = maxWidth - Weave.space.space8 - Weave.space.space4
-        val x by animateDpAsState(if (played) far else Weave.space.space4, motion.enter(), label = "demo-enter")
-        Dot(Modifier.align(Alignment.CenterStart).offset { IntOffset(x.roundToPx(), 0) })
-    }
+    val alpha by animateFloatAsState(if (played) 1f else 0f, Weave.motion.enter(), label = "demo-enter")
+    WeaveCard(Modifier.graphicsLayer { this.alpha = alpha }) { WeaveText("Arrived") }
 }
 
 @Composable
@@ -210,9 +198,7 @@ private fun SpecDemo(name: String, played: Boolean) {
     val motion = Weave.motion
     val spec = when (name) {
         "snappy" -> motion.snappy<androidx.compose.ui.unit.Dp>()
-        "gentle" -> motion.gentle()
-        "bouncy" -> motion.bouncy()
-        else -> motion.drag()
+        else -> motion.gentle()
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val far = maxWidth - Weave.space.space8 - Weave.space.space4
@@ -273,7 +259,8 @@ private fun ExpandDemo(played: Boolean) {
     val motion = Weave.motion
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         WeaveText("Always here")
-        AnimatedVisibility(!played, enter = motion.expand(), exit = motion.collapse(), label = "demo-expand") {
+        val reveal = motion.expandCollapse()
+        AnimatedVisibility(!played, enter = reveal.enter, exit = reveal.exit, label = "demo-expand") {
             WeaveText("Revealed section", color = Weave.colors.accentText)
         }
     }
@@ -311,40 +298,16 @@ private fun WaveDemo() {
     }
 }
 
+/** Play opens a menu growing out of the top-end corner of its trigger; Play again closes it into the corner. */
 @Composable
-private fun RevealDemo(played: Boolean) {
-    val reveal = rememberWeaveThemeRevealState()
-    var dark by remember { mutableStateOf(false) }
-    var first by remember { mutableStateOf(true) }
-    LaunchedEffect(played) {
-        if (first) first = false else reveal.reveal(Offset.Zero) { dark = !dark }
-    }
-    val theme = Weave.theme
-    val mode = if (dark) theme.defaultDark else theme.defaultLight
-    WeaveThemeReveal(reveal, Modifier.fillMaxSize()) {
-        WeaveTheme(theme, mode) {
-            Box(Modifier.fillMaxSize().background(Weave.colors.background), contentAlignment = Alignment.Center) {
-                WeaveText(mode.key, style = Weave.type.title)
+private fun PopoverDemo(played: Boolean) {
+    val (enter, exit) = Weave.motion.popover(TransformOrigin(1f, 0f))
+    Box(Modifier.fillMaxSize().padding(Weave.space.space2), contentAlignment = Alignment.TopEnd) {
+        AnimatedVisibility(played, enter = enter, exit = exit, label = "demo-popover") {
+            Column(Modifier.clip(Weave.shapes.container).background(Weave.colors.surfaceOverlay)) {
+                WeaveListRow("Rename")
+                WeaveListRow("Delete")
             }
-        }
-    }
-}
-
-/** Preview of the proposed menu motion: scales out of the trigger's top-end corner. */
-@Composable
-private fun MenuOriginDemo(played: Boolean) {
-    val motion = Weave.motion
-    val scale by animateFloatAsState(if (played) 1f else 0.6f, motion.enter(), label = "demo-menu-scale")
-    val alpha by animateFloatAsState(if (played) 1f else 0f, motion.enter(), label = "demo-menu-alpha")
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
-        Column(
-            Modifier
-                .graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha; transformOrigin = TransformOrigin(1f, 0f) }
-                .clip(Weave.shapes.container)
-                .background(Weave.colors.surfaceOverlay),
-        ) {
-            WeaveListRow("Rename")
-            WeaveListRow("Delete")
         }
     }
 }

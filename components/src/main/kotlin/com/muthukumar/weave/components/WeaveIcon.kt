@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveAnimated
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
@@ -34,10 +33,10 @@ import com.muthukumar.weave.WeavePreview
 @WeaveComponent(WeaveCategory.Display, since = "0.1.0")
 @Composable
 public fun WeaveIcon(
-    @WeaveAnimated icon: ImageVector,
+    icon: ImageVector,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    @WeaveAnimated tint: Color = Weave.colors.text,
+    tint: Color = Weave.colors.text,
     size: Dp = Weave.size.iconMd,
 ) {
     val motion = Weave.motion

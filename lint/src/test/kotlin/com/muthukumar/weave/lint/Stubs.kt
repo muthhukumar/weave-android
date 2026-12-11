@@ -180,19 +180,14 @@ object Stubs {
         class WeaveMotion {
             fun <T> snappy(): AnimationSpec<T> = TODO()
             fun <T> gentle(): AnimationSpec<T> = TODO()
-            fun expand(): EnterTransition = TODO()
-            fun collapse(): ExitTransition = TODO()
+            fun expandCollapse(): WeaveVisibilityMotion = TODO()
             fun fadeThrough(): ContentTransform = TODO()
         }
+        class WeaveVisibilityMotion(val enter: EnterTransition, val exit: ExitTransition)
         class WeaveSpace { val rowGap: Dp get() = TODO() }
         fun androidx.compose.ui.Modifier.animateWeaveItem(scope: androidx.compose.foundation.lazy.LazyItemScope, motion: WeaveMotion): androidx.compose.ui.Modifier = TODO()
-        @Target(AnnotationTarget.VALUE_PARAMETER) annotation class WeaveAnimated
         @androidx.compose.runtime.Composable
-        fun WeaveIcon(icon: String, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier, @WeaveAnimated tint: androidx.compose.ui.graphics.Color? = null) {}
-        @androidx.compose.runtime.Composable
-        fun <T : Any> WeaveSheetPages(stack: List<T>, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier, @WeaveAnimated page: @androidx.compose.runtime.Composable (T) -> Unit) {}
-        @androidx.compose.runtime.Composable
-        fun <T : Any> WeavePlainPages(stack: List<T>, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier, page: @androidx.compose.runtime.Composable (T) -> Unit) {}
+        fun WeaveIcon(icon: String, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier, tint: androidx.compose.ui.graphics.Color? = null) {}
         object Weave {
             val motion: WeaveMotion get() = TODO()
             val space: WeaveSpace get() = TODO()

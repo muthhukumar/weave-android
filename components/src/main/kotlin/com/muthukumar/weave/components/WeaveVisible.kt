@@ -29,11 +29,12 @@ public fun <T : Any> WeaveVisible(
     // The last non-null value, so the content keeps its text while it collapses away.
     val last = remember { LastValue<T>() }
     if (value != null) last.value = value
+    val (enter, exit) = Weave.motion.expandCollapse()
     AnimatedVisibility(
         visible = value != null,
         modifier = modifier,
-        enter = Weave.motion.expand(),
-        exit = Weave.motion.collapse(),
+        enter = enter,
+        exit = exit,
         label = "weave-visible",
     ) {
         last.value?.let { content(it) }

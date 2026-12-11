@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveAnimated
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveForEach
@@ -80,7 +79,7 @@ private fun WeaveThumbnailCardPreview() {
 @Composable
 public fun WeaveAccordion(
     title: String,
-    @WeaveAnimated expanded: Boolean,
+    expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
@@ -105,7 +104,8 @@ public fun WeaveAccordion(
             WeaveIcon(Weave.icons.chevronDown, contentDescription = null, Modifier.rotate(turn), tint = Weave.colors.textSecondary)
         }
         WeaveVisible(progress) { WeaveProgressBar(it, Modifier.padding(horizontal = Weave.space.space4)) }
-        AnimatedVisibility(expanded, enter = motion.expand(), exit = motion.collapse(), label = "weave-accordion-body") {
+        val reveal = motion.expandCollapse()
+        AnimatedVisibility(expanded, enter = reveal.enter, exit = reveal.exit, label = "weave-accordion-body") {
             Column(Modifier.padding(Weave.space.space4), verticalArrangement = Arrangement.spacedBy(Weave.space.space2), content = content)
         }
     }
@@ -131,7 +131,7 @@ private fun WeaveAccordionPreview() {
 @Composable
 public fun WeaveDisclosureRow(
     text: String,
-    @WeaveAnimated expanded: Boolean,
+    expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
@@ -150,7 +150,8 @@ public fun WeaveDisclosureRow(
             WeaveText(text, style = Weave.type.callout, color = Weave.colors.textSecondary)
             WeaveIcon(Weave.icons.chevron, contentDescription = null, Modifier.rotate(turn), tint = Weave.colors.textSecondary, size = Weave.size.iconSm)
         }
-        AnimatedVisibility(expanded, enter = motion.expand(), exit = motion.collapse(), label = "weave-disclosure-body") {
+        val reveal = motion.expandCollapse()
+        AnimatedVisibility(expanded, enter = reveal.enter, exit = reveal.exit, label = "weave-disclosure-body") {
             Column(Modifier.padding(start = Weave.space.space4), content = content)
         }
     }

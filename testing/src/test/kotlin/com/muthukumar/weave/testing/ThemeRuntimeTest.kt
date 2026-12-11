@@ -2,6 +2,7 @@ package com.muthukumar.weave.testing
 
 import androidx.compose.animation.core.SnapSpec
 import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.TweenSpec
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.muthukumar.weave.Weave
@@ -51,17 +52,24 @@ class ThemeRuntimeTest {
     }
 
     @Test
-    fun reduceMotionSnapsMovementButKeepsDrag() {
-        var reduced: Pair<Any, Any>? = null
-        var normal: Any? = null
+    fun reduceMotionSnapsMovementAndShortensEffects() {
+        var reduced: List<Any>? = null
+        var normal: List<Any>? = null
         compose.setContent {
-            NorthstarTheme(reduceMotion = true) { reduced = Weave.motion.enter<Float>() to Weave.motion.drag<Float>() }
-            NorthstarTheme(reduceMotion = false) { normal = Weave.motion.snappy<Float>() }
+            NorthstarTheme(reduceMotion = true) { reduced = listOf(Weave.motion.snappy<Float>(), Weave.motion.enter<Float>(), Weave.motion.color<Float>()) }
+            NorthstarTheme(reduceMotion = false) { normal = listOf(Weave.motion.snappy<Float>(), Weave.motion.enter<Float>(), Weave.motion.color<Float>()) }
         }
         compose.waitForIdle()
-        assertTrue(reduced!!.first is SnapSpec<*>)
-        assertTrue(reduced!!.second is SpringSpec<*>)
-        assertTrue(normal is SpringSpec<*>)
+        // Spatial springs snap: zero travel.
+        assertTrue(reduced!![0] is SnapSpec<*>)
+        // Effects become a short fade: never an instant cut.
+        for (spec in reduced!!.drop(1)) {
+            assertTrue(spec is TweenSpec<*>)
+            assertTrue((spec as TweenSpec<*>).durationMillis >= 60)
+        }
+        // Normally effects are springs that never overshoot.
+        assertTrue(normal!!.all { it is SpringSpec<*> })
+        for (spec in normal!!.drop(1)) assertEquals(1f, (spec as SpringSpec<*>).dampingRatio)
     }
 
     @Test

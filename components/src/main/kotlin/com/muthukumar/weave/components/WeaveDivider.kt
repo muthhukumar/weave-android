@@ -14,7 +14,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveAnimated
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
@@ -32,7 +31,7 @@ import com.muthukumar.weave.WeavePreview
 public fun WeaveDivider(
     modifier: Modifier = Modifier,
     inset: Dp = 0.dp,
-    @WeaveAnimated color: Color = Weave.colors.divider,
+    color: Color = Weave.colors.divider,
 ) {
     val animated = animateColorAsState(color, Weave.motion.color(), label = "weave-divider-color")
     val onePixel = with(LocalDensity.current) { 1.toDp() }

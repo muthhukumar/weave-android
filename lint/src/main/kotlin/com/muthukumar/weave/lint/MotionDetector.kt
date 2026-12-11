@@ -74,7 +74,8 @@ class MotionDetector : Detector(), SourceCodeScanner {
         if (pkg.inPackage("androidx.compose.foundation.lazy") && (name == "animateItem" || name == "animateItemPlacement")) {
             context.report(
                 DEFAULT_ISSUE, node, context.getLocation(node),
-                "`Modifier.$name()` uses Compose's own list motion. Use `Modifier.animateWeaveItem(this, Weave.motion)` instead.",
+                "`Modifier.$name()` uses Compose's own list motion. For a list whose items are added, removed or " +
+                    "reordered on screen, use `Modifier.animateWeaveItem(this, Weave.motion)`; a plain scrolling list needs neither.",
             )
             return
         }
@@ -96,7 +97,7 @@ class MotionDetector : Detector(), SourceCodeScanner {
         if (!pkg.inPackage(ANIMATION)) return
         val required: Map<String, String> = when {
             name == "AnimatedVisibility" || name == "animateEnterExit" ->
-                mapOf("enter" to "Weave.motion.expand()", "exit" to "Weave.motion.collapse()")
+                mapOf("enter" to "Weave.motion.expandCollapse().enter", "exit" to "Weave.motion.expandCollapse().exit")
             name == "AnimatedContent" -> mapOf("transitionSpec" to "{ Weave.motion.fadeThrough() }")
             name == "Crossfade" -> mapOf("animationSpec" to "Weave.motion.color()")
             name == "animateContentSize" -> mapOf("animationSpec" to "Weave.motion.gentle()")
@@ -129,12 +130,18 @@ class MotionDetector : Detector(), SourceCodeScanner {
         private const val LOOPS = "Loops come from `Weave.motion` too: `rememberInfiniteTransition().animateFloat(0f, 1f, " +
             "Weave.motion.spin())`, or `pulse()`, `shimmer()`, `ambientLoop()`."
 
+        private const val CHOREOGRAPHY = "Custom choreography is not allowed in apps. Use a `Weave.motion` transition " +
+            "(`inPlace`, `sheet`, `popover`, `fadeThrough`, `expandCollapse`, `numberRoll`, `sharedAxis`); Weave's motion " +
+            "vocabulary is closed, so a new motion is a change to Weave itself."
+
         private val RAW_SPECS = mapOf(
-            "tween" to "Use `Weave.motion.enter()` (arriving and leaving), `gentle()` (layout) or `color()` (cross-fades).",
-            "spring" to "Use `Weave.motion.snappy()` (small state changes), `gentle()` (layout), `bouncy()` or `drag()` (following a finger).",
+            "tween" to "Use an effects spec: `Weave.motion.enter()` (opacity of arriving and leaving things) or `color()` " +
+                "(colour cross-fades); for movement or size use `snappy()` or `gentle()`.",
+            "spring" to "Use a spatial spec: `Weave.motion.snappy()` (small controls) or `gentle()` (larger layout); for " +
+                "opacity or colour use `enter()` or `color()`.",
             "snap" to "Reduce motion is handled by Weave; use any `Weave.motion` spec and it snaps when it should.",
-            "keyframes" to "Custom choreography is not allowed in apps. Add the motion to Weave as `proposed` in tokens/motion.json.",
-            "keyframesWithSpline" to "Custom choreography is not allowed in apps. Add the motion to Weave as `proposed` in tokens/motion.json.",
+            "keyframes" to CHOREOGRAPHY,
+            "keyframesWithSpline" to CHOREOGRAPHY,
             "repeatable" to LOOPS,
             "infiniteRepeatable" to LOOPS,
         )

@@ -24,7 +24,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveAnimated
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
@@ -41,7 +40,7 @@ import com.muthukumar.weave.WeavePreview
 @WeaveComponent(WeaveCategory.Navigation, since = "0.1.0")
 @Composable
 public fun WeaveDrawer(
-    @WeaveAnimated open: Boolean,
+    open: Boolean,
     onOpenChange: (Boolean) -> Unit,
     drawerContent: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,

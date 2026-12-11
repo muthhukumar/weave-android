@@ -31,7 +31,6 @@ private class ForEachState<T> {
  * @param key a stable, unique id per item.
  * @param content one item's UI.
  */
-@WeaveMotionApi("listItemPlacement")
 @Composable
 public fun <T> WeaveForEach(items: List<T>, key: (T) -> Any, content: @Composable (T) -> Unit) {
     val motion = Weave.motion
@@ -42,7 +41,8 @@ public fun <T> WeaveForEach(items: List<T>, key: (T) -> Any, content: @Composabl
     holder.started = true
     for (entry in shown.toList()) {
         key(entry.key) {
-            AnimatedVisibility(entry.state, enter = motion.expand(), exit = motion.collapse()) { content(entry.item) }
+            val reveal = motion.expandCollapse()
+            AnimatedVisibility(entry.state, enter = reveal.enter, exit = reveal.exit) { content(entry.item) }
         }
         // Drop an item once its exit has finished.
         if (!entry.state.targetState && entry.state.isIdle && !entry.state.currentState) shown.remove(entry)

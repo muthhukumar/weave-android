@@ -25,19 +25,11 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 
-/**
- * Marks a public motion API. `name` must match an entry in tokens/motion.json whose status is
- * `named-in-spec` or `approved` (checked by the architecture tests). New motions are added only in Weave,
- * as `proposed`, and become public only after the user approves them from the catalog app's Motion screen.
- */
-@Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY)
-@Retention(AnnotationRetention.BINARY)
-public annotation class WeaveMotionApi(val name: String)
-
-/** A spring from the theme's tokens. */
+/** A spring from the theme's tokens. Effects springs (`enter`, `color`) always have damping 1.0. */
 @Immutable
 public data class WeaveSpringTokens(val damping: Float, val stiffness: Float)
 
@@ -51,11 +43,14 @@ public data class WeaveMotionTokens(
     val deliberateMs: Int,
     val standardEasing: Easing,
     val enterEasing: Easing,
-    val exitEasing: Easing,
+    /** Spatial: small controls. */
     val snappy: WeaveSpringTokens,
+    /** Spatial: larger layout changes. */
     val gentle: WeaveSpringTokens,
-    val bouncy: WeaveSpringTokens,
-    val drag: WeaveSpringTokens,
+    /** Effects: opacity of arriving and departing things. Damping 1.0. */
+    val enter: WeaveSpringTokens,
+    /** Effects: colour, border and theme cross-fades. Damping 1.0. */
+    val color: WeaveSpringTokens,
     /** Scale of a pressed item (1.0 = no scale). */
     val pressScale: Float,
 )
@@ -63,6 +58,16 @@ public data class WeaveMotionTokens(
 /** Size a screen settles from when it opens (just under full) and when back reveals it (just over). */
 private const val IN_PLACE_SCALE_IN = 0.97f
 private const val IN_PLACE_SCALE_BACK = 1.03f
+
+/** Size a popover grows from and shrinks back to. */
+private const val POPOVER_START_SCALE = 0.8f
+
+/**
+ * A matching enter and exit, for `AnimatedVisibility(visible, enter = m.enter, exit = m.exit)` or
+ * `val (enter, exit) = Weave.motion.expandCollapse()`. Returned as a pair so the two always belong together.
+ */
+@Immutable
+public data class WeaveVisibilityMotion(val enter: EnterTransition, val exit: ExitTransition)
 
 /** Axis for [WeaveMotion.sharedAxis]. */
 public enum class WeaveAxis { X, Y, Z }
@@ -85,10 +90,19 @@ public data class WeaveSheetMotion(
 )
 
 /**
- * Every animation in a Weave app comes from here: `Weave.motion.enter()`, `Weave.motion.fadeThrough()`…
- * Values come from the current theme. When reduce motion is on (system "remove animations" or the app's
- * override on its theme), movement snaps to its end and transitions become short fades; no caller checks
- * the setting itself. Never use tween/spring/keyframes or a millisecond literal outside Weave.
+ * Weave's closed motion vocabulary. Every animation in a Weave app comes from here; values are tuned per
+ * theme. Never use tween/spring/keyframes or a millisecond literal outside Weave.
+ *
+ * - Spatial springs, for movement, size and scale: [snappy] (small controls), [gentle] (larger layout).
+ * - Effects springs, for opacity and colour, never overshoot: [enter] (arriving and leaving: there is no
+ *   exit curve), [color].
+ * - Loops, for `rememberInfiniteTransition`: [pulse], [spin], [shimmer], [ambientLoop].
+ * - Transitions: [inPlace] (screens), [sheet], [popover], [fadeThrough], [expandCollapse], [numberRoll],
+ *   and [sharedAxis] for paging between siblings inside one container.
+ *
+ * Reduce motion (the system "Remove animations" setting or the app's override on its theme) is handled
+ * here, so no caller checks it: spatial springs snap (zero travel), effects become a short `instant` fade
+ * (never a cut), loops hold still at their start value, and transitions become short fades.
  */
 @Stable
 public class WeaveMotion internal constructor(
@@ -98,35 +112,25 @@ public class WeaveMotion internal constructor(
 ) {
     // region specs
 
-    /** Things arriving: decelerates into place. Also what leaves and reverts use: there is no separate exit spec. */
-    @WeaveMotionApi("enter")
-    public fun <T> enter(): FiniteAnimationSpec<T> = if (reduced) snap() else tween(t.baseMs, easing = t.enterEasing)
-
-    /** Small state changes: toggles, checks, selection, press. */
-    @WeaveMotionApi("snappy")
+    /** Spatial: small controls (switches, checkboxes, press scale, the segmented pill). */
     public fun <T> snappy(): FiniteAnimationSpec<T> =
         if (reduced) snap() else spring(t.snappy.damping, t.snappy.stiffness)
 
-    /** Larger layout or position changes. */
-    @WeaveMotionApi("gentle")
+    /** Spatial: larger layout changes (sheets, accordions, screen settle, list reorder). */
     public fun <T> gentle(): FiniteAnimationSpec<T> =
         if (reduced) snap() else spring(t.gentle.damping, t.gentle.stiffness)
 
-    /** A playful settle with a small overshoot. Use sparingly. */
-    @WeaveMotionApi("bouncy")
-    public fun <T> bouncy(): FiniteAnimationSpec<T> =
-        if (reduced) snap() else spring(t.bouncy.damping, t.bouncy.stiffness)
-
     /**
-     * Following a finger, and settling on release. Stays a spring under reduce motion because the user
-     * is moving the thing directly.
+     * Effects: opacity of things arriving and departing (overlays, revealed content). A spring with no
+     * overshoot. Leaving and reverting use it too: there is no exit curve.
      */
-    @WeaveMotionApi("drag")
-    public fun <T> drag(): FiniteAnimationSpec<T> = spring(t.drag.damping, t.drag.stiffness)
+    public fun <T> enter(): FiniteAnimationSpec<T> = if (reduced) shortFade() else spring(1f, t.enter.stiffness)
 
-    /** Colour and theme cross-fades. */
-    @WeaveMotionApi("color")
-    public fun <T> color(): FiniteAnimationSpec<T> = if (reduced) snap() else tween(t.slowMs, easing = t.standardEasing)
+    /** Effects: colour, border and theme cross-fades. A spring with no overshoot. */
+    public fun <T> color(): FiniteAnimationSpec<T> = if (reduced) shortFade() else spring(1f, t.color.stiffness)
+
+    /** What effects become under reduce motion: a short fade, never an instant cut. */
+    private fun <T> shortFade(): FiniteAnimationSpec<T> = tween(t.instantMs)
 
     // endregion
     // region loops (for rememberInfiniteTransition; under reduce motion they hold still at the start value)
@@ -135,22 +139,18 @@ public class WeaveMotion internal constructor(
     private fun <T> still(): InfiniteRepeatableSpec<T> = infiniteRepeatable(tween(t.deliberateMs, easing = { 0f }))
 
     /** Slow continuous loop for custom drawing (Tide's swell, Northstar's star): there and back. */
-    @WeaveMotionApi("ambientLoop")
     public fun <T> ambientLoop(): InfiniteRepeatableSpec<T> =
         if (reduced) still() else infiniteRepeatable(tween(t.deliberateMs * 8, easing = t.standardEasing), RepeatMode.Reverse)
 
     /** Attention loop: a slow, even breath there and back (loading glyphs, a live dot). */
-    @WeaveMotionApi("pulse")
     public fun <T> pulse(): InfiniteRepeatableSpec<T> =
         if (reduced) still() else infiniteRepeatable(tween(t.deliberateMs * 4, easing = t.standardEasing), RepeatMode.Reverse)
 
     /** Steady rotation, 0 → 1 turn, for spinners and indeterminate rings. */
-    @WeaveMotionApi("spin")
     public fun <T> spin(): InfiniteRepeatableSpec<T> =
         if (reduced) still() else infiniteRepeatable(tween(t.deliberateMs * 3, easing = LinearEasing))
 
     /** A highlight sweeping across loading placeholders, start → end, then again. */
-    @WeaveMotionApi("shimmer")
     public fun <T> shimmer(): InfiniteRepeatableSpec<T> =
         if (reduced) still() else infiniteRepeatable(tween(t.deliberateMs * 4, easing = t.standardEasing))
 
@@ -170,7 +170,6 @@ public class WeaveMotion internal constructor(
      * Swapping whole content (tabs, loading → list): the old content leaves first, then the new arrives,
      * so two half-transparent layouts never overlap. For `AnimatedContent(transitionSpec = { Weave… })`.
      */
-    @WeaveMotionApi("fadeThrough")
     public fun fadeThrough(): ContentTransform =
         if (reduced) {
             transform(quickFadeIn(), quickFadeOut())
@@ -182,15 +181,34 @@ public class WeaveMotion internal constructor(
             )
         }
 
-    /** Revealing a section: grows and fades in. For `AnimatedVisibility(enter = …)`. */
-    @WeaveMotionApi("expand")
-    public fun expand(): EnterTransition =
-        if (reduced) quickFadeIn() else expandVertically(gentle<IntSize>()) + fadeIn(enter())
+    /**
+     * Revealing and hiding a section (accordions, form sections): it grows and fades in, then shrinks and
+     * fades away, on the gentle spring with an `enter` fade.
+     * `val (enter, exit) = Weave.motion.expandCollapse()`, then `AnimatedVisibility(open, enter = enter, exit = exit)`.
+     */
+    public fun expandCollapse(): WeaveVisibilityMotion =
+        if (reduced) {
+            WeaveVisibilityMotion(quickFadeIn(), quickFadeOut())
+        } else {
+            WeaveVisibilityMotion(
+                expandVertically(gentle<IntSize>()) + fadeIn(enter()),
+                shrinkVertically(gentle<IntSize>()) + fadeOut(enter()),
+            )
+        }
 
-    /** Hiding a section: shrinks and fades away together on the gentle spring. For `AnimatedVisibility(exit = …)`. */
-    @WeaveMotionApi("collapse")
-    public fun collapse(): ExitTransition =
-        if (reduced) quickFadeOut() else shrinkVertically(gentle<IntSize>()) + fadeOut(gentle())
+    /**
+     * An anchored menu or tooltip: it grows out of [origin] (the corner or edge touching its trigger) and
+     * shrinks back into it, scale and fade together on the `enter` spring, so it never grows past full size.
+     */
+    public fun popover(origin: TransformOrigin): WeaveVisibilityMotion =
+        if (reduced) {
+            WeaveVisibilityMotion(quickFadeIn(), quickFadeOut())
+        } else {
+            WeaveVisibilityMotion(
+                scaleIn(enter(), POPOVER_START_SCALE, origin) + fadeIn(enter()),
+                scaleOut(enter(), POPOVER_START_SCALE, origin) + fadeOut(enter()),
+            )
+        }
 
     /**
      * Opening or leaving a screen without moving it across the display: the old screen drops away in a
@@ -201,7 +219,6 @@ public class WeaveMotion internal constructor(
      * flashes. Nothing slides or changes size. Use through `WeaveScreens`, or in
      * `AnimatedContent(transitionSpec = { Weave.motion.inPlace(forward) })`.
      */
-    @WeaveMotionApi("inPlace")
     public fun inPlace(forward: Boolean): ContentTransform {
         if (reduced) return ContentTransform(quickFadeIn(), quickFadeOut(), 0f, sizeTransform = null)
         val from = if (forward) IN_PLACE_SCALE_IN else IN_PLACE_SCALE_BACK
@@ -214,10 +231,10 @@ public class WeaveMotion internal constructor(
     }
 
     /**
-     * Moving between related screens: X for siblings (forward = next), Y for stacked steps, Z for
-     * going into / out of detail. `forward = false` plays it backwards.
+     * Paging between siblings inside one container: sheet pages, calendar months, wizard steps, a
+     * changing label. X for siblings (forward = next), Y for stacked steps, Z for into / out of detail;
+     * `forward = false` plays it backwards. Never for full-screen navigation: screens use [inPlace].
      */
-    @WeaveMotionApi("sharedAxis")
     public fun sharedAxis(axis: WeaveAxis, forward: Boolean = true): ContentTransform {
         if (reduced) return transform(quickFadeIn(), quickFadeOut())
         val dir = if (forward) 1 else -1
@@ -239,8 +256,10 @@ public class WeaveMotion internal constructor(
         }
     }
 
-    /** List insert, remove and move. Use through `Modifier.animateWeaveItem(this, Weave.motion)`. */
-    @WeaveMotionApi("listItemPlacement")
+    /**
+     * Insert, remove and move in a list whose items change while it is on screen. Use through the opt-in
+     * `Modifier.animateWeaveItem(this, Weave.motion)`; plain scrolling lists need nothing.
+     */
     public fun listItemPlacement(): WeaveListItemMotion =
         if (reduced) {
             WeaveListItemMotion(fadeIn = tween(t.instantMs), placement = null, fadeOut = tween(t.instantMs))
@@ -249,7 +268,6 @@ public class WeaveMotion internal constructor(
         }
 
     /** A bottom sheet or dialog sliding up over a fading scrim. */
-    @WeaveMotionApi("sheet")
     public fun sheet(): WeaveSheetMotion =
         if (reduced) {
             WeaveSheetMotion(quickFadeIn(), quickFadeOut(), quickFadeIn(), quickFadeOut())
@@ -269,7 +287,6 @@ public class WeaveMotion internal constructor(
      * after another. For `AnimatedContent(digit, transitionSpec = { Weave.motion.numberRoll(up, place) })`;
      * `WeaveNumber` does this per digit.
      */
-    @WeaveMotionApi("numberRoll")
     public fun numberRoll(increasing: Boolean, place: Int = 0): ContentTransform {
         if (reduced) return ContentTransform(quickFadeIn(), quickFadeOut(), 0f, SizeTransform(clip = true))
         val d = if (increasing) 1 else -1
