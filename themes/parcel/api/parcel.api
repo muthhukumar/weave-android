@@ -1,0 +1,42 @@
+public final class com/muthukumar/weave/theme/parcel/ParcelExtraColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-0d7_KjU ()J
+	public final fun component4-0d7_KjU ()J
+	public final fun component5-0d7_KjU ()J
+	public final fun copy-t635Npw (JJJJJ)Lcom/muthukumar/weave/theme/parcel/ParcelExtraColors;
+	public static synthetic fun copy-t635Npw$default (Lcom/muthukumar/weave/theme/parcel/ParcelExtraColors;JJJJJILjava/lang/Object;)Lcom/muthukumar/weave/theme/parcel/ParcelExtraColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getShadow-0d7_KjU ()J
+	public final fun getStoneA-0d7_KjU ()J
+	public final fun getStoneB-0d7_KjU ()J
+	public final fun getStoneC-0d7_KjU ()J
+	public final fun getTopo-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/muthukumar/weave/theme/parcel/ParcelMode : java/lang/Enum {
+	public static final field Paper Lcom/muthukumar/weave/theme/parcel/ParcelMode;
+	public static final field Slate Lcom/muthukumar/weave/theme/parcel/ParcelMode;
+	public static final field System Lcom/muthukumar/weave/theme/parcel/ParcelMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/theme/parcel/ParcelMode;
+	public static fun values ()[Lcom/muthukumar/weave/theme/parcel/ParcelMode;
+}
+
+public final class com/muthukumar/weave/theme/parcel/ParcelTheme {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/muthukumar/weave/theme/parcel/ParcelTheme;
+	public final fun getDefinition ()Lcom/muthukumar/weave/WeaveThemeDefinition;
+	public final fun getExtras (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/theme/parcel/ParcelExtraColors;
+	public final fun getPaper ()Lcom/muthukumar/weave/WeaveMode;
+	public final fun getSlate ()Lcom/muthukumar/weave/WeaveMode;
+}
+
+public final class com/muthukumar/weave/theme/parcel/ParcelThemeKt {
+	public static final fun ParcelTheme (Lcom/muthukumar/weave/theme/parcel/ParcelMode;Ljava/lang/Boolean;ZLcom/muthukumar/weave/WeaveHapticsLevel;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
