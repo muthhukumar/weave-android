@@ -10,7 +10,7 @@ Do not edit by hand; `./gradlew weaveCheck` fails when this file is stale.
 A block of code: mono type on a raised ground, scrolling sideways for long lines, with the language
 and a copy button in a header.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt`
+Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveMarkdown.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -26,7 +26,7 @@ WeavePreview { WeaveCodeBlock("fun main() = println(\"hi\")", language = "kotlin
 
 A short piece of code inside running text: mono type on a quiet ground.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt`
+Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveMarkdown.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -41,7 +41,7 @@ WeavePreview { WeaveInlineCode("./gradlew weaveCheck") }
 
 Tappable text in the accent text colour, underlined: "Learn more", "See all", an external link.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt`
+Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveMarkdown.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -60,7 +60,7 @@ Light Markdown rendered in the theme's prose style: `#`/`##` headings, paragraph
 `**bold**`, `*italic*`, `` `code` ``, `[links](url)` and fenced code blocks. Not a full CommonMark
 renderer: for chat answers, notes and help text.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt`
+Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveMarkdown.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -124,7 +124,7 @@ WeavePreview { WeaveButton("Save", onClick = {}) }
 
 Copies [text] to the clipboard. The button flips to "Copied" with a check, then back after a moment.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveActions.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveActionsExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -259,7 +259,7 @@ The message composer of a chat screen: a rounded field that grows with its lines
 button, an optional context chip above the text, and a primary circle that morphs between voice
 (empty), send (has text) and stop (a reply is running).
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveContent.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveContent.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -284,7 +284,7 @@ WeavePreview { WeaveComposer("", {}, {}, onVoice = {}, onAdd = {}) }
 A date picker in a [WeaveDialog]: the month name between previous / next buttons over a
 [WeaveCalendarMonth]; months slide sideways and the chosen day fills in.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveInputsExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -303,7 +303,7 @@ WeavePreview { WeaveDatePicker(visible = true, onDismiss = {}, onConfirm = {}) }
 
 Pick days of the week: a row of seven round toggles (S M T W T F S).
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveInputsExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -321,7 +321,7 @@ WeavePreview { WeaveDayPicker(setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), {}) 
 A field-shaped button showing the current choice and a chevron; tapping it opens a [WeaveMenu] or
 [WeaveOptionSheet] that the caller shows.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveInputsExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -397,7 +397,7 @@ WeavePreview { WeaveSegmented(listOf("Day", "Week", "Month"), 1, {}) }
 A slider for a value in a range. The thumb follows the finger with the drag spring; a tap jumps there.
 With [steps] it snaps to evenly spaced values.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveInputsExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -418,7 +418,7 @@ A number with minus and plus buttons; as it changes each digit rolls on its own 
 down when it shrinks), clipped to the number's line. The buttons disable
 at the ends of [range].
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveInputsExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -437,7 +437,7 @@ WeavePreview { WeaveStepper(3, {}) }
 Cards that preview colour choices (themes, modes, accents): each shows its colours and name; the
 chosen one gets an accent ring.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveInputsExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -509,7 +509,7 @@ WeavePreview { WeaveTextField("", {}, label = "Title", placeholder = "What needs
 
 A time picker in a [WeaveDialog] (Material 3's clock, themed by Weave).
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveInputsExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -568,7 +568,7 @@ WeavePreview { WeaveBadge("Beta", tone = WeaveTone.Accent) }
 A bar chart: one bar per value with a label under it. Bars grow from the baseline; a new data set
 fades through.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt`
+Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -587,7 +587,7 @@ WeavePreview { WeaveBarChart(listOf(3f, 5f, 2f, 6f, 4f), listOf("M", "T", "W", "
 A month calendar: weekday header and a grid of days; tap a day to select it, and marked days show a
 dot. Changing month slides sideways.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveCalendar.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -607,7 +607,7 @@ WeavePreview { WeaveCalendarMonth(YearMonth.of(2026, 12), selected = LocalDate.o
 Swipeable cards that snap one at a time; the cards beside the current one shrink and dim. Pair with
 [WeavePageDots].
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplayExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -623,7 +623,7 @@ WeavePreview { WeaveCarousel(rememberPagerState { 3 }) { WeaveCard { WeaveText("
 
 A grid of cells shaded by value (activity per day, habit streaks). Cells fade up to their shade.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt`
+Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -660,7 +660,7 @@ WeavePreview { WeaveIcon(Weave.icons.search, contentDescription = "Search") }
 
 An icon on a soft rounded tile, for leading slots of rows and feature lists.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplayExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -702,7 +702,7 @@ WeavePreview {
 A line chart for one or more series over the same steps, on a dashed grid, with a legend. Lines draw
 in from the left; a new data set fades through.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt`
+Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -719,7 +719,7 @@ WeavePreview { WeaveLineChart(listOf(WeaveSeries("Done", listOf(2f, 4f, 3f, 6f))
 
 A small meta label with an optional icon (date, author, location) for card and row footers.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveListsExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -735,7 +735,7 @@ WeavePreview { WeaveMetaChip("Dec 11", icon = Weave.icons.calendar) }
 
 Page indicator dots; the current page's dot widens into a pill.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplayExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -751,7 +751,7 @@ WeavePreview { WeavePageDots(count = 4, current = 1) }
 
 A tiny trend line with no axes, for rows and stat tiles. Draws in from the left.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt`
+Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -768,7 +768,7 @@ WeavePreview { WeaveSparkline(listOf(1f, 3f, 2f, 5f, 4f, 6f)) }
 One horizontal bar split into parts (where the time or money went), with a legend row per part
 showing its value. Parts grow in from the start.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt`
+Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -785,7 +785,7 @@ WeavePreview { WeaveStackedBar(listOf(WeaveSegment("Rent", 1200f), WeaveSegment(
 Two or three metrics side by side (label, big value, optional caption). A changing value rolls digit
 by digit.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveListsExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -803,7 +803,7 @@ WeavePreview { WeaveStatRow(listOf(WeaveStat("Done", "12"), WeaveStat("Streak", 
 An expandable card: the header shows a title, optional subtitle and progress, and a chevron that
 rotates as the body expands. Height, chevron and progress all animate together.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveListsExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -824,7 +824,7 @@ WeavePreview { WeaveAccordion("Week 1", expanded = true, onExpandedChange = {}, 
 The rounded-top content panel that sits inside an app's shell (under a top bar, over the background),
 as in Quill. Content scrolls inside it.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveListsExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -857,7 +857,7 @@ WeavePreview { WeaveCard { WeaveText("Weekly review", style = Weave.type.title);
 A quiet one-line toggle that reveals detail underneath ("Ran 4 commands ›"), as in an assistant's
 transcript. The chevron turns as the detail expands.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveListsExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -953,7 +953,7 @@ WeavePreview { WeaveListRow("Notifications", subtitle = "Daily summary at 9:00",
 A full-screen onboarding or "what's new" page: an illustration, a large title, a few icon bullets
 and a full-width call to action at the bottom.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeavePatterns.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeavePatterns.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -982,7 +982,7 @@ WeavePreview {
 Pull down at the top of [content] to refresh: a spinner follows the pull, and letting go past the
 threshold calls [onRefresh] and keeps it spinning while [refreshing].
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveGestures.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveGestures.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -1000,7 +1000,7 @@ WeavePreview { WeavePullToRefresh(refreshing = false, onRefresh = {}) { WeaveTex
 A lazy list whose rows can be dragged into a new order after a long press. The lifted row follows the
 finger; the others glide out of its way.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveGestures.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveGestures.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -1038,7 +1038,7 @@ A row that reveals an action when swiped: crossing the threshold blends the acti
 haptic tick; letting go past it slides the row off and triggers the action (remove the item in
 [WeaveSwipeAction.onTrigger] and the list closes the gap). Letting go before it springs the row back.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveGestures.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveGestures.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -1056,7 +1056,7 @@ WeavePreview { WeaveSwipeActions(endAction = WeaveSwipeAction(Weave.icons.delete
 Switching theme or mode as a circle growing from the tapped control: wrap the app's content (inside
 its theme) and call `state.reveal(origin) { … }` instead of changing the mode directly.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeavePatterns.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeavePatterns.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -1072,7 +1072,7 @@ WeavePreview { WeaveThemeReveal(rememberWeaveThemeRevealState()) { WeaveText("Ap
 
 A card with a preview on top and a title and meta line underneath (documents, projects, artifacts).
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveListsExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -1169,7 +1169,7 @@ WeavePreview { WeaveProgressBar(0.6f) }
 A progress ring with the percentage inside. The ring fills from empty when it first appears; the number
 rolls when it changes.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedback.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedbackExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -1258,7 +1258,7 @@ The "working on it" indicator for an assistant: three dots in the brand colour h
 (each rises, swells and brightens, then settles) and a verb that changes every few seconds
 ("Thinking", "Reading", …) with a short vertical slide.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedback.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedbackExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -1274,7 +1274,7 @@ WeavePreview { WeaveThinking(verbs = listOf("Thinking", "Reading files")) }
 A small label that appears above [content] on long-press and hides again after a moment. Use for
 icon-only controls whose meaning is not obvious.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedback.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedbackExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -1359,7 +1359,7 @@ WeavePreview { WeaveMenu(expanded = true, onDismiss = {}) { WeaveMenuItem("Renam
 
 A sheet listing many single-choice options (languages, time zones): scrolls, and marks the chosen one.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveOverlays.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveOverlaysExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -1422,7 +1422,7 @@ WeavePreview { WeaveSheetPages(listOf("Settings", "Theme")) { WeaveText(it) } }
 A push drawer: opening slides the drawer in from the start and pushes the screen aside under a scrim.
 Tap the scrim or press back to close.
 
-Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigation.kt`
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigationExtended.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|

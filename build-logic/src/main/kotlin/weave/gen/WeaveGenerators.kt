@@ -12,10 +12,10 @@ class GeneratorException(message: String) : Exception(message)
  * just above the marker.
  */
 object WeaveGenerators {
-    private const val COMPONENTS = "components/src/main/kotlin/com/muthukumar/weave/components"
-    private const val COMPONENT_TESTS = "components/src/test/kotlin/com/muthukumar/weave/components"
+    /** `--tier` → module: Core, or one of the opt-in tiers (SPEC "Component Tiers"). */
+    val TIERS: Map<String, String> = linkedMapOf("core" to "components", "extended" to "components-extended", "data" to "components-data")
+    private const val PACKAGE_DIR = "kotlin/com/muthukumar/weave/components"
     private const val CATALOG_ENTRIES = "catalog/src/main/kotlin/com/muthukumar/weave/catalog/CatalogEntries.kt"
-    private const val TEST_THEMES = "$COMPONENT_TESTS/TestThemes.kt"
     private const val CATALOG_APP = "catalog/src/main/kotlin/com/muthukumar/weave/catalog/CatalogApp.kt"
 
     fun categories(root: File): List<String> {
@@ -25,7 +25,7 @@ object WeaveGenerators {
     }
 
     /** @return the paths created or changed, relative to [root]. */
-    fun newComponent(root: File, rawName: String?, rawCategory: String?, version: String): List<String> {
+    fun newComponent(root: File, rawName: String?, rawCategory: String?, version: String, rawTier: String? = null): List<String> {
         val base = rawName?.trim()?.removePrefix("Weave")
         if (base.isNullOrEmpty() || !Regex("^[A-Z][A-Za-z0-9]*$").matches(base)) {
             throw GeneratorException("--name must be PascalCase, e.g. --name=Button (\"Weave\" is added). Got: ${rawName ?: "nothing"}.")
@@ -33,9 +33,11 @@ object WeaveGenerators {
         val cats = categories(root)
         val category = cats.firstOrNull { it.equals(rawCategory?.trim(), ignoreCase = true) }
             ?: throw GeneratorException("--category must be one of ${cats.joinToString()}. Got: ${rawCategory ?: "nothing"}.")
+        val module = TIERS[rawTier?.trim()?.lowercase() ?: "core"]
+            ?: throw GeneratorException("--tier must be one of ${TIERS.keys.joinToString()} (default core). Got: $rawTier.")
         val name = "Weave$base"
-        val main = File(root, "$COMPONENTS/$name.kt")
-        val test = File(root, "$COMPONENT_TESTS/${name}Test.kt")
+        val main = File(root, "$module/src/main/$PACKAGE_DIR/$name.kt")
+        val test = File(root, "$module/src/test/$PACKAGE_DIR/${name}Test.kt")
         for (f in listOf(main, test)) {
             if (f.exists()) throw GeneratorException("${f.relativeTo(root)} already exists. Pick another name or edit that file.")
         }
@@ -65,8 +67,9 @@ object WeaveGenerators {
         if (tokens.exists() || module.exists()) throw GeneratorException("Theme \"$name\" already exists (tokens/$name.tokens.json or themes/$name).")
         val settings = File(root, "settings.gradle.kts")
         val catalogBuild = File(root, "catalog/build.gradle.kts")
-        val componentsBuild = File(root, "components/build.gradle.kts")
-        val testThemes = File(root, TEST_THEMES)
+        // Every component module screenshots every theme.
+        val componentBuilds = TIERS.values.map { File(root, "$it/build.gradle.kts") }.filter { it.exists() }
+        val testThemeFiles = TIERS.values.map { File(root, "$it/src/test/$PACKAGE_DIR/TestThemes.kt") }.filter { it.exists() }
         val catalogApp = File(root, CATALOG_APP)
         val toml = File(root, "gradle/libs.versions.toml")
         requireMarker(settings, "weave:themes")
@@ -74,9 +77,12 @@ object WeaveGenerators {
         requireMarker(catalogApp, "weave:catalog-theme-list")
         requireMarker(toml, "weave:toml-themes")
         requireMarker(catalogBuild, "weave:catalog-themes")
-        requireMarker(componentsBuild, "weave:test-themes")
-        requireMarker(testThemes, "weave:theme-imports")
-        requireMarker(testThemes, "weave:themes")
+        if (componentBuilds.isEmpty()) throw GeneratorException("No component module found (components/build.gradle.kts).")
+        componentBuilds.forEach { requireMarker(it, "weave:test-themes") }
+        testThemeFiles.forEach {
+            requireMarker(it, "weave:theme-imports")
+            requireMarker(it, "weave:themes")
+        }
 
         val template = File(root, "tokens/template.tokens.json").readText()
         val comment = Regex("\"[$]comment\"\\s*:\\s*\"[^\"]*\"")
@@ -106,13 +112,15 @@ object WeaveGenerators {
         File(module, "consumer-rules.pro").writeText("")
         insertAbove(settings, "weave:themes", "include(\":themes:$name\")")
         insertAbove(catalogBuild, "weave:catalog-themes", "implementation(project(\":themes:$name\"))")
-        insertAbove(componentsBuild, "weave:test-themes", "testImplementation(project(\":themes:$name\"))")
-        insertAbove(testThemes, "weave:theme-imports", "import com.muthukumar.weave.theme.$name.${app}Theme")
-        insertAbove(testThemes, "weave:themes", "${app}Theme.definition,")
+        componentBuilds.forEach { insertAbove(it, "weave:test-themes", "testImplementation(project(\":themes:$name\"))") }
+        testThemeFiles.forEach {
+            insertAbove(it, "weave:theme-imports", "import com.muthukumar.weave.theme.$name.${app}Theme")
+            insertAbove(it, "weave:themes", "${app}Theme.definition,")
+        }
         insertAbove(catalogApp, "weave:catalog-theme-imports", "import com.muthukumar.weave.theme.$name.${app}Theme")
         insertAbove(catalogApp, "weave:catalog-theme-list", "${app}Theme.definition,")
         insertAbove(toml, "weave:toml-themes", "weave-theme-$name = { group = \"com.muthukumar.weave\", name = \"weave-theme-$name\", version.ref = \"weave\" }")
-        return listOf(tokens, File(module, "build.gradle.kts"), File(module, "consumer-rules.pro"), settings, catalogBuild, componentsBuild, testThemes, catalogApp, toml)
+        return (listOf(tokens, File(module, "build.gradle.kts"), File(module, "consumer-rules.pro"), settings, catalogBuild) + componentBuilds + testThemeFiles + listOf(catalogApp, toml))
             .map { it.relativeTo(root).path }
     }
 

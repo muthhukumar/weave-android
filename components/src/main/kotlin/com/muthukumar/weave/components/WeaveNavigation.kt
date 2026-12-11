@@ -1,24 +1,14 @@
 package com.muthukumar.weave.components
 
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.SideEffect
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.navigationBars
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -29,34 +19,31 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.Stable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -241,61 +228,6 @@ public fun WeaveTabs(tabs: List<String>, @WeaveAnimated selected: Int, onSelect:
 @Composable
 private fun WeaveTabsPreview() {
     WeavePreview { WeaveTabs(listOf("Open", "Done"), 0, {}) }
-}
-
-/**
- * A push drawer: opening slides the drawer in from the start and pushes the screen aside under a scrim.
- * Tap the scrim or press back to close.
- *
- * @param open whether the drawer is open.
- * @param onOpenChange called with the new state (scrim tap, back).
- * @param drawerContent the drawer's content.
- * @param modifier applied to the whole layout.
- * @param content the screen.
- */
-@WeaveComponent(WeaveCategory.Navigation, since = "0.1.0")
-@Composable
-public fun WeaveDrawer(
-    @WeaveAnimated open: Boolean,
-    onOpenChange: (Boolean) -> Unit,
-    drawerContent: @Composable ColumnScope.() -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    val motion = Weave.motion
-    val progress by animateFloatAsState(if (open) 1f else 0f, motion.gentle(), label = "weave-drawer")
-    val scrim = Weave.colors.scrim
-    BackHandler(enabled = open) { onOpenChange(false) }
-    BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
-        val drawerWidth = maxWidth * 0.87f
-        Box(Modifier.fillMaxSize().graphicsLayer { translationX = drawerWidth.toPx() * progress }) {
-            content()
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .graphicsLayer { alpha = progress }
-                    .background(scrim)
-                    .pointerInput(open) { if (open) detectTapGestures { onOpenChange(false) } },
-            )
-        }
-        Column(
-            Modifier
-                .width(drawerWidth)
-                .fillMaxHeight()
-                .graphicsLayer { translationX = -drawerWidth.toPx() * (1f - progress) }
-                .background(Weave.colors.surfaceRaised)
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(Weave.space.space4),
-            content = drawerContent,
-        )
-    }
-}
-
-@Preview
-@Composable
-private fun WeaveDrawerPreview() {
-    WeavePreview { WeaveDrawer(open = false, onOpenChange = {}, drawerContent = { WeaveText("Projects") }) { WeaveText("Screen") } }
 }
 
 /**

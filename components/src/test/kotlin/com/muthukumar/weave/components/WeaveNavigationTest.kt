@@ -27,7 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Top bars, the nav bar, tabs, the drawer and the scaffold. */
+/** Top bars, the nav bar, tabs, the scaffold and screens. */
 @RunWith(RobolectricTestRunner::class)
 class WeaveNavigationTest {
     @get:Rule val compose = createComposeRule()
@@ -50,8 +50,8 @@ class WeaveNavigationTest {
     }
 
     @Test
-    fun scaffoldAndDrawer() = compose.weaveSnapshot("WeaveScaffold", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
-        WeaveDrawer(open = false, onOpenChange = {}, drawerContent = { WeaveText("Projects") }, modifier = Modifier.height(Weave.space.space18 * 4)) {
+    fun scaffold() = compose.weaveSnapshot("WeaveScaffold", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
+        Box(Modifier.height(Weave.space.space18 * 4)) {
             WeaveScaffold(
                 topBar = { WeaveTopBar("Today") },
                 bottomBar = { WeaveNavBar(navItems, 0, {}) },

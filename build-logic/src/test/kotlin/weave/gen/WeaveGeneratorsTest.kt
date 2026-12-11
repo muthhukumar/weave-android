@@ -26,6 +26,10 @@ class WeaveGeneratorsTest {
             "foundation/src/main/kotlin/com/muthukumar/weave/WeaveComponent.kt",
             "catalog/src/main/kotlin/com/muthukumar/weave/catalog/CatalogEntries.kt",
             "components/src/test/kotlin/com/muthukumar/weave/components/TestThemes.kt",
+            "components-extended/src/test/kotlin/com/muthukumar/weave/components/TestThemes.kt",
+            "components-data/src/test/kotlin/com/muthukumar/weave/components/TestThemes.kt",
+            "components-extended/build.gradle.kts",
+            "components-data/build.gradle.kts",
             "tokens/template.tokens.json",
             "settings.gradle.kts",
             "catalog/build.gradle.kts",
@@ -48,6 +52,13 @@ class WeaveGeneratorsTest {
         val catalog = read("catalog/src/main/kotlin/com/muthukumar/weave/catalog/CatalogEntries.kt")
         assertTrue(catalog.contains("import com.muthukumar.weave.components.WeaveBadge\n// weave:catalog-imports"))
         assertTrue(catalog.contains("    CatalogEntry(\"WeaveBadge\", WeaveCategory.Display) { WeaveBadge(\"WeaveBadge\") },\n    // weave:catalog-entries"))
+    }
+
+    @Test fun `newComponent puts an opt-in component in its tier module`() {
+        WeaveGenerators.newComponent(root, "Gauge", "Display", "0.1.0", "data")
+        assertTrue(File(root, "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveGauge.kt").exists())
+        assertTrue(File(root, "components-data/src/test/kotlin/com/muthukumar/weave/components/WeaveGaugeTest.kt").exists())
+        assertThrows(GeneratorException::class.java) { WeaveGenerators.newComponent(root, "Dial", "Display", "0.1.0", "charts") }
     }
 
     @Test fun `newComponent rejects bad input and existing components`() {
@@ -75,9 +86,12 @@ class WeaveGeneratorsTest {
         assertTrue(read("settings.gradle.kts").contains("include(\":themes:atlas\")\n// weave:themes"))
         assertTrue(read("catalog/build.gradle.kts").contains("implementation(project(\":themes:atlas\"))"))
         assertTrue(read("components/build.gradle.kts").contains("testImplementation(project(\":themes:atlas\"))"))
-        val themes = read("components/src/test/kotlin/com/muthukumar/weave/components/TestThemes.kt")
-        assertTrue(themes.contains("import com.muthukumar.weave.theme.atlas.AtlasTheme"))
-        assertTrue(themes.contains("        AtlasTheme.definition,\n        // weave:themes"))
+        for (module in listOf("components", "components-extended", "components-data")) {
+            assertTrue(read("$module/build.gradle.kts").contains("testImplementation(project(\":themes:atlas\"))"))
+            val themes = read("$module/src/test/kotlin/com/muthukumar/weave/components/TestThemes.kt")
+            assertTrue(themes.contains("import com.muthukumar.weave.theme.atlas.AtlasTheme"))
+            assertTrue(themes.contains("        AtlasTheme.definition,\n        // weave:themes"))
+        }
         val app = read("catalog/src/main/kotlin/com/muthukumar/weave/catalog/CatalogApp.kt")
         assertTrue(app.contains("import com.muthukumar.weave.theme.atlas.AtlasTheme\n// weave:catalog-theme-imports"))
         assertTrue(app.contains("    AtlasTheme.definition,\n    // weave:catalog-theme-list"))

@@ -8,6 +8,34 @@ import com.lemonappdev.konsist.api.declaration.KoFunctionDeclaration
  * line: where, what is wrong, and `Fix:` what to do.
  */
 object ComponentRules {
+    /** The component modules: Core first, then the opt-in tiers (SPEC "Component Tiers"). */
+    val MODULES: List<String> = listOf("components", "components-extended", "components-data")
+
+    /**
+     * A tier may use Core and itself, never another tier: `components-extended` and `components-data`
+     * both depend only on `:components`. [tiers] maps a tier module to its public composables;
+     * [sources] gives a module's main source text.
+     */
+    fun tierViolations(core: Set<String>, tiers: Map<String, Set<String>>, sources: (String) -> String): List<String> {
+        val out = mutableListOf<String>()
+        val coreText = sources(MODULES.first())
+        for ((module, names) in tiers) {
+            for (name in names) {
+                if (Regex("""\b$name\s*[({]""").containsMatchIn(coreText)) {
+                    out += "components (Core) calls $name from $module. Fix: Core must not use an opt-in tier; build it from Core parts"
+                }
+            }
+            for ((other, otherText) in tiers.keys.filter { it != module }.map { it to sources(it) }) {
+                for (name in names) {
+                    if (Regex("""\b$name\s*[({]""").containsMatchIn(otherText)) {
+                        out += "$other calls $name from $module. Fix: tiers depend only on Core; use a Core component or a private helper"
+                    }
+                }
+            }
+        }
+        return out
+    }
+
     /** dp literals other than 0.dp: components take sizes and spacing from `Weave.space`/`Weave.size`. */
     private val DP_LITERAL = Regex("""(?<![\w.])(\d+(?:\.\d+)?f?)\.dp\b""")
 
@@ -19,12 +47,13 @@ object ComponentRules {
         scope.functions(false, false).filter {
             it.isTopLevel && it.hasPublicOrDefaultModifier &&
                 it.hasAnnotationWithName("Composable") && !it.hasAnnotationWithName("Preview") &&
+                !it.hasAnnotationWithName("WeaveInternalApi") &&
                 (it.returnType == null || it.returnType?.name == "Unit")
         }
 
     /**
-     * @param scope main sources of `components`.
-     * @param testSources text of the components' screenshot tests.
+     * @param scope main sources of every module in [MODULES].
+     * @param testSources text of those modules' screenshot tests.
      * @param catalogSources text of the catalog app's sources.
      */
     fun violations(scope: KoScope, testSources: String, catalogSources: String): List<String> {
@@ -57,7 +86,7 @@ object ComponentRules {
             }
             if (!hasPreview) add("no @Preview", "add a private @Preview function in the same file that shows $name")
             if (!call.containsMatchIn(testSources)) {
-                add("no screenshot test", "add a screenshot test in components/src/test that renders $name with weaveSnapshot { }")
+                add("no screenshot test", "add a screenshot test in its module's src/test that renders $name with weaveSnapshot { }")
             }
             if (!Regex("""\b$name\b""").containsMatchIn(catalogSources)) {
                 add("no catalog entry", "add $name to the catalog app's component list")

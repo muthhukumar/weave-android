@@ -40,9 +40,15 @@ object DocsGenerator {
                 summary = kdoc?.description?.trim().orEmpty(),
                 params = f.parameters.map { p -> Param(p.name, p.type.text, p.defaultValue, paramDocs[p.name].orEmpty()) },
                 example = example(f),
-                file = f.containingFile.path.substringAfter("/components/").let { "components/$it" },
+                file = modulePath(f.containingFile.path),
             )
         }.sortedBy { it.name }
+
+    /** `components-extended/src/main/…/X.kt`: the path from the component's module down. */
+    private fun modulePath(path: String): String {
+        val module = ComponentRules.MODULES.sortedByDescending { it.length }.firstOrNull { "/$it/src/" in path }
+        return if (module != null) "$module/src/" + path.substringAfter("/$module/src/") else "components/" + path.substringAfter("/components/")
+    }
 
     /** The body of the component's @Preview function, which shows typical use. */
     private fun example(f: KoFunctionDeclaration): String {
@@ -130,7 +136,7 @@ object DocsGenerator {
 
     /** (markdown, json) for the real sources; paths are relative to the project root. */
     fun generate(root: File): Pair<String, String> {
-        val components = components(Konsist.scopeFromDirectory("components/src/main"))
+        val components = components(Konsist.scopeFromDirectories(ComponentRules.MODULES.map { "$it/src/main" }))
         val cats = categories(File(root, "foundation/src/main/kotlin/com/muthukumar/weave/WeaveComponent.kt").readText())
         return markdown(components, cats) to json(components)
     }

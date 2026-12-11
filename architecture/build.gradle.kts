@@ -29,7 +29,7 @@ tasks.test {
     systemProperty("weave.root", root.absolutePath)
     inputs.files(
         fileTree(root) {
-            include("foundation/src/**", "components/src/**", "catalog/src/**", "tokens/motion.json", "docs/components.*")
+            include("foundation/src/**", "components/src/**", "components-extended/src/**", "components-data/src/**", "catalog/src/**", "tokens/motion.json", "docs/components.*")
         },
     ).withPathSensitivity(PathSensitivity.RELATIVE)
 }

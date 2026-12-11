@@ -18,7 +18,7 @@ class WeaveRootPlugin : Plugin<Project> {
         val version = providers.gradleProperty("weave.version")
         tasks.register("newComponent", NewComponentTask::class.java) {
             group = "weave"
-            description = "Creates a component: ./gradlew newComponent --name=Button --category=Actions"
+            description = "Creates a component: ./gradlew newComponent --name=Button --category=Actions [--tier=core|extended|data]"
             root.set(layout.projectDirectory)
             this.version.set(version.map { it.removeSuffix("-SNAPSHOT") })
         }
@@ -48,17 +48,22 @@ abstract class NewComponentTask : DefaultTask() {
     @get:Option(option = "category", description = "One of WeaveCategory: Text, Actions, Inputs, Display, Layout, Feedback, Overlays, Navigation.")
     abstract val category: Property<String>
 
+    @get:Input @get:Optional
+    @get:Option(option = "tier", description = "core (default, :components), extended (:components-extended) or data (:components-data).")
+    abstract val tier: Property<String>
+
     init { outputs.upToDateWhen { false } }
 
     @TaskAction
     fun run() {
         val dir = root.get().asFile
         val changed = try {
-            WeaveGenerators.newComponent(dir, componentName.orNull, category.orNull, version.get())
+            WeaveGenerators.newComponent(dir, componentName.orNull, category.orNull, version.get(), tier.orNull)
         } catch (e: GeneratorException) {
             throw GradleException(e.message!!)
         }
         val component = "Weave" + componentName.get().removePrefix("Weave")
+        val module = WeaveGenerators.TIERS[tier.orNull?.lowercase() ?: "core"]
         logger.lifecycle(
             """
             |Created $component:
@@ -66,7 +71,7 @@ abstract class NewComponentTask : DefaultTask() {
             |Next:
             |  1. Write the component and its KDoc (replace every TODO), using only Weave.* tokens and Weave.motion.
             |  2. Add screenshot tests for its states in ${component}Test.kt.
-            |  3. ./gradlew :components:recordRoborazziDebug weaveDocs :components:weaveAbiUpdate
+            |  3. ./gradlew :$module:recordRoborazziDebug weaveDocs :$module:weaveAbiUpdate
             |  4. ./gradlew weaveCheck   (must pass; it tells you what to fix)
             """.trimMargin(),
         )

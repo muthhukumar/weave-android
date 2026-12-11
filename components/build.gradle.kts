@@ -6,6 +6,8 @@ plugins {
 
 android { namespace = "com.muthukumar.weave.components" }
 
+kotlin { compilerOptions { optIn.add("com.muthukumar.weave.components.WeaveInternalApi") } }
+
 dependencies {
     api(project(":foundation"))
     implementation(libs.androidx.compose.material3)
