@@ -33,6 +33,13 @@ Migrate Northstar → Tide → Parcel onto it, upgrading each app to the latest 
     weaveCheck only on its TODO KDoc + the printed steps, then passes; a generated theme compiles everywhere.
   - Template theme generated into foundation (`com.muthukumar.weave.preview`) + `WeavePreview { }`.
 
+- [x] Phase 2b "nothing appears instantly" (user rule 2026-12-11): SPEC principle; `instant` ≥ 60 ms;
+  lint WeaveInstantAppearance (conditional UI outside AnimatedVisibility/AnimatedContent/Crossfade, once
+  per branch; lazy items and effects exempt) and WeaveListItemMotion (lazy items need key +
+  animateWeaveItem); NavHost without Weave transitions; window Dialog/Popup → WeaveDialog/WeaveSheet.
+  Verified on real Compose via a catalog probe; found and fixed lint's broken argument mapping for compiled
+  composable extensions (`passedParameters` reads names from the Kotlin source).
+
 ## In progress
 Nothing half-done. Phase 2 is complete; working tree clean after the last commit.
 
@@ -41,6 +48,9 @@ Nothing half-done. Phase 2 is complete; working tree clean after the last commit
 2. Push and watch CI (first CI run of Phase 2). Risk: Roborazzi snapshots recorded on macOS may differ
    on Linux beyond the 1% threshold; if so, raise the threshold slightly or record on CI.
 3. Phase 3 (PLAN.md): WeaveIcons roles, then components wave 1, each via `./gradlew newComponent`.
+   Every component must obey "nothing appears instantly" for its own optional parts (lint enforces it);
+   consider `WeaveVisible(value) { }` for nullable content (AnimatedVisibility + last non-null value) and
+   a `WeaveImage` that cross-fades on load, plus an `animateWeaveItem` overload for lazy grids.
    Lint messages already name the planned replacements (WeaveText, WeaveButton, WeaveTabBar, …);
    keep component names matching them. Remove `failOnNoDiscoveredTests = false` from components once
    the first component test exists.
@@ -81,6 +91,9 @@ Nothing half-done. Phase 2 is complete; working tree clean after the last commit
 - Kotlin's built-in `abiValidation` fails on AGP 9 built-in Kotlin ("provider has no value"), so Weave
   uses its own `weaveAbiCheck` built on org.jetbrains.kotlin:abi-tools.
 - Lint's own abort text says "or create a baseline"; that route is blocked by weaveAppCheck in apps.
+- Appearance rule gaps: UI after an early `return`, and items added to a non-lazy `Column` via `forEach`,
+  are not detected; lazy grids are not covered yet (no grid `animateWeaveItem`). NavHost rule is tested
+  with stubs only (navigation is not a dependency yet).
 - In lint tests, TestMode.SUPPRESSIBLE is skipped (Weave issues are non-suppressible by design); lint
   itself reports "Issue … is not allowed to be suppressed" (LintError) on any suppression attempt.
 - Built-in Kotlin (AGP 9): library modules do not apply org.jetbrains.kotlin.android.

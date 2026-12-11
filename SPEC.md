@@ -117,6 +117,18 @@ into `build/` on every build, so it is never edited and never stale.
 Weave owns every animation an app shows. Apps and shared components animate only through
 `Weave.motion.*`; nothing outside Weave picks a duration, easing or spring.
 
+**Nothing appears or disappears instantly** (the user's rule, 2026-12-11). Everything that shows up
+on screen arrives with motion and leaves with motion: conditional UI (`if`/`when`/`?.let`, loading →
+content, empty → list), list items, screens, dialogs and sheets, and content swaps. Concretely:
+- conditional UI sits inside `AnimatedVisibility` (`Weave.motion.expand()`/`collapse()`) or
+  `AnimatedContent` (`Weave.motion.fadeThrough()`, `numberRoll`, `sharedAxis`);
+- lazy list items have a stable `key` and `Modifier.animateWeaveItem(this, Weave.motion)`;
+- navigation uses Weave screen transitions (`sharedAxis`); dialogs and sheets use `Weave.motion.sheet()`
+  (through `WeaveDialog`/`WeaveSheet`), never a bare window `Dialog`/`Popup`;
+- Weave components follow the same rule for their own optional parts (icons, badges, error text).
+Lint enforces each of these (see Guardrails). Under reduce motion, appearance becomes a short fade
+(the theme's `instant` duration, which must be ≥ 60 ms), never a cut.
+
 **Vocabulary** (in `foundation`, values set per theme in its token JSON):
 
 | Kind | Name | Purpose |
@@ -143,8 +155,8 @@ Specs are typed (`Weave.motion.enter<T>()` returns a `FiniteAnimationSpec<T>`; l
 `EnterTransition`/`ExitTransition`/`ContentTransform`/modifiers.
 
 **Reduce motion** is handled once, in `WeaveTheme`: when the system "remove animations" setting (or an
-app override) is on, every spec collapses to an instant change or a short fade, loops stop, and
-transitions become fades. No app or component checks the setting itself.
+app override) is on, movement specs snap to their end, loops stop, and every enter/exit/swap becomes a
+short fade (`instant` duration, never 0), so nothing ever pops in. No app or component checks the setting itself.
 
 **Registry.** `tokens/motion.json` lists every public motion with `name`, `kind`, `purpose`,
 `status` and `approvedOn`. Status is one of:
@@ -183,6 +195,9 @@ code, but its timing must come from `Weave.motion` specs (e.g. `rememberInfinite
 | dp literal not on the spacing scale in padding/spacing | warning | `Weave.space.*` |
 | Raw `tween`, `spring`, `keyframes`, `snap`, `repeatable`, `infiniteRepeatable`, `CubicBezierEasing`, or a millisecond literal in an animation call | error | the matching `Weave.motion.<spec>` |
 | `AnimatedVisibility`, `AnimatedContent`, `Crossfade`, `animate*AsState`, `animateContentSize`, `Modifier.animateItem()`, `Animatable.animateTo`, `Transition.animate*`, `InfiniteTransition.animate*` called without a `Weave.motion` spec/transition (Compose's hidden defaults) | error | the `Weave.motion` spec or transition to pass |
+| UI composable shown conditionally (`if`/`when` branch, `?.let`, early return) outside an `AnimatedVisibility`/`AnimatedContent`/`Crossfade` | error | wrap it: `AnimatedVisibility(…, enter = Weave.motion.expand(), exit = Weave.motion.collapse())` or `AnimatedContent(state, transitionSpec = { Weave.motion.fadeThrough() })` |
+| Lazy list `items`/`itemsIndexed` without `key`, or `item`/`items` content without `Modifier.animateWeaveItem` | error | add the key and the modifier |
+| `NavHost` without Weave enter/exit transitions; window `Dialog`/`Popup` | error | `Weave.motion.sharedAxis(…)`; `WeaveDialog`/`WeaveSheet` |
 | `@Suppress`/`@SuppressLint` naming any Weave lint ID | error | fix the call instead; Weave rules cannot be suppressed |
 | Weave API used outside `<App>Theme { }` | runtime error with fix text | wrap in the theme |
 

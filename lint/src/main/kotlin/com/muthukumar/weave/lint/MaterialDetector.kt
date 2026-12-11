@@ -62,6 +62,9 @@ class MaterialDetector : Detector(), SourceCodeScanner {
             "androidx.compose.foundation.text.BasicText" to "`WeaveText`",
             "androidx.compose.foundation.text.BasicTextField" to "`WeaveTextField`",
             "androidx.compose.foundation.text.BasicSecureTextField" to "`WeaveTextField(secure = true)`",
+            // Window dialogs and popups appear instantly; Weave's overlays animate in and out.
+            "androidx.compose.ui.window.Dialog" to "`WeaveDialog` or `WeaveSheet` (they animate in and out)",
+            "androidx.compose.ui.window.Popup" to "a Weave overlay (`WeaveDialog`, `WeaveSheet`), which animates in and out",
         )
 
         private val THEME_READS = mapOf(

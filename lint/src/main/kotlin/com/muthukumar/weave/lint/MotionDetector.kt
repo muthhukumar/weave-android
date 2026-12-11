@@ -78,6 +78,21 @@ class MotionDetector : Detector(), SourceCodeScanner {
             )
             return
         }
+        if (name == "NavHost" && pkg == "androidx.navigation.compose") {
+            val passed = passedParameters(context, node, method)
+            val missing = listOf("enterTransition", "exitTransition").filter { it !in passed }
+            if (missing.isNotEmpty()) {
+                context.report(
+                    DEFAULT_ISSUE, node, context.getLocation(node),
+                    "`NavHost(…)` without ${missing.joinToString(" and ") { "`$it`" }} uses Compose Navigation's default fade. " +
+                        "Read `val motion = Weave.motion` first, then pass " +
+                        "`enterTransition = { motion.sharedAxis(WeaveAxis.X).targetContentEnter }`, " +
+                        "`exitTransition = { motion.sharedAxis(WeaveAxis.X).initialContentExit }`, and the pop transitions " +
+                        "with `forward = false`.",
+                )
+            }
+            return
+        }
         if (!pkg.inPackage(ANIMATION)) return
         val required: Map<String, String> = when {
             name == "AnimatedVisibility" || name == "animateEnterExit" ->
@@ -92,7 +107,7 @@ class MotionDetector : Detector(), SourceCodeScanner {
                 mapOf("transitionSpec" to "{ Weave.motion.snappy() }")
             else -> return
         }
-        val passed = context.evaluator.computeArgumentMapping(node, method).values.map { it.name }.toSet()
+        val passed = passedParameters(context, node, method)
         val missing = required.filterKeys { it in method.parameterList.parameters.map { p -> p.name } && it !in passed }
         if (missing.isEmpty()) return
         val call = if (node.methodName == "AnimatedVisibility" || node.methodName == "animateEnterExit") name else "$name(…)"

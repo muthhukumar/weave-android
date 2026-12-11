@@ -57,8 +57,8 @@ object Stubs {
         fun Modifier.padding(horizontal: Dp? = null, vertical: Dp? = null): Modifier = TODO()
         fun Modifier.height(height: Dp): Modifier = TODO()
         fun Modifier.size(size: Dp): Modifier = TODO()
-        fun Spacer(modifier: Modifier) {}
-        fun Box(modifier: Modifier, content: () -> Unit = {}) {}
+        @androidx.compose.runtime.Composable fun Spacer(modifier: Modifier) {}
+        @androidx.compose.runtime.Composable fun Box(modifier: Modifier, content: () -> Unit = {}) {}
         object Arrangement { fun spacedBy(space: Dp): Any = TODO() }
         """,
     ).indented()
@@ -66,7 +66,7 @@ object Stubs {
     private val basicText = kotlin(
         """
         package androidx.compose.foundation.text
-        fun BasicText(text: String) {}
+        @androidx.compose.runtime.Composable fun BasicText(text: String) {}
         """,
     ).indented()
 
@@ -77,6 +77,34 @@ object Stubs {
         interface LazyItemScope {
             fun Modifier.animateItem(fadeInSpec: Any? = null, placementSpec: Any? = null, fadeOutSpec: Any? = null): Modifier
         }
+        interface LazyListScope {
+            fun item(key: Any? = null, content: LazyItemScope.() -> Unit)
+            fun items(count: Int, key: ((Int) -> Any)? = null, itemContent: LazyItemScope.(Int) -> Unit)
+        }
+        @androidx.compose.runtime.Composable fun LazyColumn(content: LazyListScope.() -> Unit) {}
+        """,
+    ).indented()
+
+    private val runtime = kotlin(
+        """
+        package androidx.compose.runtime
+        annotation class Composable
+        @Composable fun LaunchedEffect(key: Any?, block: suspend () -> Unit) {}
+        """,
+    ).indented()
+
+    private val window = kotlin(
+        """
+        package androidx.compose.ui.window
+        @androidx.compose.runtime.Composable fun Dialog(onDismissRequest: () -> Unit, content: () -> Unit) {}
+        """,
+    ).indented()
+
+    private val navigation = kotlin(
+        """
+        package androidx.navigation.compose
+        @androidx.compose.runtime.Composable
+        fun NavHost(startDestination: String, enterTransition: (() -> Any)? = null, exitTransition: (() -> Any)? = null, builder: () -> Unit) {}
         """,
     ).indented()
 
@@ -85,9 +113,9 @@ object Stubs {
         package androidx.compose.material3
         import androidx.compose.ui.graphics.Color
         import androidx.compose.ui.unit.TextUnit
-        fun Text(text: String, fontSize: TextUnit? = null) {}
-        fun Button(onClick: () -> Unit, content: () -> Unit) {}
-        fun RadioButton(selected: Boolean) {}
+        @androidx.compose.runtime.Composable fun Text(text: String, fontSize: TextUnit? = null) {}
+        @androidx.compose.runtime.Composable fun Button(onClick: () -> Unit, content: () -> Unit) {}
+        @androidx.compose.runtime.Composable fun RadioButton(selected: Boolean) {}
         fun MaterialTheme(content: () -> Unit) {}
         class ColorScheme(val primary: Color)
         class Typography
@@ -129,9 +157,9 @@ object Stubs {
         class EnterTransition
         class ExitTransition
         class ContentTransform
-        fun AnimatedVisibility(visible: Boolean, enter: EnterTransition? = null, exit: ExitTransition? = null, content: () -> Unit) {}
-        fun <S> AnimatedContent(targetState: S, transitionSpec: (() -> ContentTransform)? = null, content: (S) -> Unit) {}
-        fun <T> Crossfade(targetState: T, animationSpec: AnimationSpec<Float>? = null, content: (T) -> Unit) {}
+        @androidx.compose.runtime.Composable fun AnimatedVisibility(visible: Boolean, enter: EnterTransition? = null, exit: ExitTransition? = null, content: () -> Unit) {}
+        @androidx.compose.runtime.Composable fun <S> AnimatedContent(targetState: S, transitionSpec: (() -> ContentTransform)? = null, content: (S) -> Unit) {}
+        @androidx.compose.runtime.Composable fun <T> Crossfade(targetState: T, animationSpec: AnimationSpec<Float>? = null, content: (T) -> Unit) {}
         fun Modifier.animateContentSize(animationSpec: AnimationSpec<Any>? = null): Modifier = TODO()
         """,
     ).indented()
@@ -152,6 +180,7 @@ object Stubs {
             fun fadeThrough(): ContentTransform = TODO()
         }
         class WeaveSpace { val rowGap: Dp get() = TODO() }
+        fun androidx.compose.ui.Modifier.animateWeaveItem(scope: androidx.compose.foundation.lazy.LazyItemScope, motion: WeaveMotion): androidx.compose.ui.Modifier = TODO()
         object Weave {
             val motion: WeaveMotion get() = TODO()
             val space: WeaveSpace get() = TODO()
@@ -159,5 +188,5 @@ object Stubs {
         """,
     ).indented()
 
-    val all: Array<TestFile> = arrayOf(graphics, unit, ui, text, layout, basicText, lazy, material3, animationCore, animation, weave)
+    val all: Array<TestFile> = arrayOf(runtime, window, navigation, graphics, unit, ui, text, layout, basicText, lazy, material3, animationCore, animation, weave)
 }

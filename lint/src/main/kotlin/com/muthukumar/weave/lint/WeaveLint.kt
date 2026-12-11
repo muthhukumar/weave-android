@@ -49,6 +49,32 @@ internal fun ownerClassName(e: PsiElement): String? =
 /** Kotlin source name of a method: compiled value-class signatures are mangled (`Text-Nvy7gAk`). */
 internal val com.intellij.psi.PsiMethod.sourceName: String get() = name.substringBefore('-')
 
+/**
+ * Names of the parameters a call passes. Lint's argument mapping is wrong for compiled composable
+ * extension functions (e.g. `ColumnScope.AnimatedVisibility` shifts every argument by one), so for Kotlin
+ * the names come from the source: named arguments by name, positional ones by position, trailing lambdas
+ * to the last parameter. Compose's synthetic `$composer`/`$changed` parameters are ignored.
+ */
+internal fun passedParameters(
+    context: com.android.tools.lint.detector.api.JavaContext,
+    call: org.jetbrains.uast.UCallExpression,
+    method: com.intellij.psi.PsiMethod,
+): Set<String> {
+    val kt = call.sourcePsi as? org.jetbrains.kotlin.psi.KtCallElement
+        ?: return context.evaluator.computeArgumentMapping(call, method).values.map { it.name }.toSet()
+    val params = method.parameterList.parameters.map { it.name }.filter { !it.startsWith("$") }
+    val passed = mutableSetOf<String>()
+    kt.valueArguments.forEachIndexed { i, arg ->
+        val named = arg.getArgumentName()?.asName?.identifier
+        when {
+            named != null -> passed += named
+            arg is org.jetbrains.kotlin.psi.KtLambdaArgument -> {}
+            i < params.size -> passed += params[i]
+        }
+    }
+    return passed
+}
+
 internal fun String.inPackage(pkg: String): Boolean = this == pkg || startsWith("$pkg.")
 
 /**
