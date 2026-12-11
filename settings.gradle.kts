@@ -25,6 +25,8 @@ rootProject.name = "weave"
 
 include(":foundation")
 include(":components")
+include(":components-extended")
+include(":components-data")
 include(":lint")
 include(":testing")
 include(":themes:northstar")

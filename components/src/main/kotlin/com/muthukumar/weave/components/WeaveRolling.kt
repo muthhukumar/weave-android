@@ -3,7 +3,9 @@ package com.muthukumar.weave.components
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -18,7 +20,8 @@ import com.muthukumar.weave.WeaveForEach
  * the right, so "9" → "10" rolls the units and brings the tens in.
  */
 @Composable
-internal fun RollingNumber(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+@WeaveInternalApi
+public fun RollingNumber(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
     val motion = Weave.motion
     val previous = remember { Previous() }
     val up = numberOf(text) >= numberOf(previous.text ?: text)

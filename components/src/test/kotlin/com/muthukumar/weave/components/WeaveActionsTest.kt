@@ -16,7 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Buttons in every kind and state; icon buttons, the joined pair, the FAB and the copy button. */
+/** Buttons in every kind and state; icon buttons, the joined pair, and the FAB. */
 @RunWith(RobolectricTestRunner::class)
 class WeaveActionsTest {
     @get:Rule val compose = createComposeRule()
@@ -57,7 +57,6 @@ class WeaveActionsTest {
                 WeaveFab(Weave.icons.add, "New task", {})
                 WeaveFab(Weave.icons.add, "New task", {}, text = "New task")
             }
-            WeaveCopyButton("npm install")
         }
     }
 

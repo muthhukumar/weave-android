@@ -58,6 +58,8 @@ androidComponents {
 dependencies {
     lintChecks(project(":lint")) // the catalog is checked like any app that uses Weave
     implementation(project(":components"))
+    implementation(project(":components-extended"))
+    implementation(project(":components-data"))
     implementation(project(":themes:northstar"))
     implementation(project(":themes:tide"))
     implementation(project(":themes:quill"))

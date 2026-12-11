@@ -11,8 +11,10 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -31,14 +33,15 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 /** A colour that follows [target] with the snappy spec (state changes: press, select, enable). */
 @Composable
-internal fun snappyColor(target: Color, label: String): State<Color> =
+@WeaveInternalApi
+public fun snappyColor(target: Color, label: String): State<Color> =
     animateColorAsState(target, Weave.motion.snappy(), label = label)
 
 /**
@@ -47,7 +50,8 @@ internal fun snappyColor(target: Color, label: String): State<Color> =
  * and two choices never look selected at once.
  */
 @Composable
-internal fun selectionColor(selected: Boolean, target: Color, label: String): State<Color> {
+@WeaveInternalApi
+public fun selectionColor(selected: Boolean, target: Color, label: String): State<Color> {
     val motion = Weave.motion
     return animateColorAsState(target, if (selected) motion.gentle() else motion.snappy(), label = label)
 }
@@ -67,7 +71,8 @@ internal val LocalRowShape = staticCompositionLocalOf<Shape?> { null }
  * full size; the ripple spreads from the finger in [ink] (the component's content colour) and is
  * clipped to [shape], so it always matches the component's corners and size.
  */
-internal fun Modifier.weavePress(
+@WeaveInternalApi
+public fun Modifier.weavePress(
     source: InteractionSource,
     shape: Shape,
     ink: Color,
@@ -128,7 +133,8 @@ internal fun Modifier.weavePress(
  * A component's resting ground and border in [shape], drawn like [weavePress] draws them (the border
  * inset inside the edge, so corners never show a halo of the ground outside the border).
  */
-internal fun Modifier.weaveGround(shape: Shape, ground: Color, border: Color = Color.Transparent, borderWidth: Dp = Dp.Hairline): Modifier =
+@WeaveInternalApi
+public fun Modifier.weaveGround(shape: Shape, ground: Color, border: Color = Color.Transparent, borderWidth: Dp = Dp.Hairline): Modifier =
     drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
         val stroke = borderWidth.toPx().coerceAtLeast(1f)
@@ -145,7 +151,8 @@ private val Offset.isSpecified: Boolean get() = this != Offset.Unspecified
  * Tappable with Weave's press (see [weavePress]): ground, border and ripple in [shape], content colour
  * [ink]. Put it before the component's padding so the press covers the whole component.
  */
-internal fun Modifier.weaveTap(
+@WeaveInternalApi
+public fun Modifier.weaveTap(
     onClick: () -> Unit,
     shape: Shape,
     ink: Color,
@@ -164,7 +171,8 @@ internal fun Modifier.weaveTap(
 }
 
 /** [weaveTap] for on/off controls (checkbox rows, day toggles). */
-internal fun Modifier.weaveToggle(
+@WeaveInternalApi
+public fun Modifier.weaveToggle(
     value: Boolean,
     onValueChange: (Boolean) -> Unit,
     shape: Shape,
@@ -181,7 +189,8 @@ internal fun Modifier.weaveToggle(
 }
 
 /** [weaveTap] for one-of-many choices (tabs, segments, swatches, chips). */
-internal fun Modifier.weaveSelect(
+@WeaveInternalApi
+public fun Modifier.weaveSelect(
     selected: Boolean,
     onClick: () -> Unit,
     shape: Shape,
@@ -204,13 +213,15 @@ internal fun rowShape(): Shape = LocalRowShape.current ?: Weave.shapes.control
 
 /** An optional slot that expands in and collapses out when it is given or taken away. */
 @Composable
-internal fun OptionalSlot(content: (@Composable () -> Unit)?, modifier: Modifier = Modifier) {
+@WeaveInternalApi
+public fun OptionalSlot(content: (@Composable () -> Unit)?, modifier: Modifier = Modifier) {
     WeaveVisible(content, modifier) { it() }
 }
 
 /** Lays its children out side by side, each the same width (an equal share of the width it is given). */
 @Composable
-internal fun EqualWidthRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+@WeaveInternalApi
+public fun EqualWidthRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     androidx.compose.ui.layout.Layout(content, modifier) { measurables, constraints ->
         val n = measurables.size.coerceAtLeast(1)
         val cell = constraints.maxWidth / n

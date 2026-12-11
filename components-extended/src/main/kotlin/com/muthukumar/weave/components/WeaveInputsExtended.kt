@@ -1,0 +1,414 @@
+package com.muthukumar.weave.components
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveAnimated
+import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.WeaveComponent
+import com.muthukumar.weave.WeaveForEach
+import com.muthukumar.weave.WeavePreview
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneOffset
+import java.time.format.TextStyle as JavaTextStyle
+import kotlin.math.roundToInt
+/**
+ * A slider for a value in a range. The thumb follows the finger with the drag spring; a tap jumps there.
+ * With [steps] it snaps to evenly spaced values.
+ *
+ * @param value the current value.
+ * @param onValueChange called while dragging.
+ * @param modifier applied to the slider.
+ * @param valueRange the allowed range.
+ * @param steps how many values between the ends; 0 for continuous.
+ * @param enabled false mutes it and ignores input.
+ */
+@WeaveComponent(WeaveCategory.Inputs, since = "0.1.0")
+@Composable
+public fun WeaveSlider(
+    @WeaveAnimated value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    steps: Int = 0,
+    @WeaveAnimated enabled: Boolean = true,
+) {
+    val c = Weave.colors
+    val motion = Weave.motion
+    val span = (valueRange.endInclusive - valueRange.start).takeIf { it > 0f } ?: 1f
+    val fraction = ((value - valueRange.start) / span).coerceIn(0f, 1f)
+    val shown by animateFloatAsState(fraction, motion.drag(), label = "weave-slider")
+    val onChange by rememberUpdatedState(onValueChange)
+    fun pick(x: Float, width: Int) {
+        var f = (x / width.coerceAtLeast(1)).coerceIn(0f, 1f)
+        if (steps > 0) f = (f * (steps + 1)).roundToInt() / (steps + 1).toFloat()
+        onChange(valueRange.start + f * span)
+    }
+    val fill by snappyColor(if (enabled) c.accent else c.textDisabled, "weave-slider-fill")
+    val track = c.surfaceRaised
+    val thumbColor = c.background
+    val edge = c.border
+    Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(Weave.size.touchMin)
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(value, valueRange, steps)
+                setProgress { v -> onChange(v.coerceIn(valueRange)); true }
+            }
+            .pointerInput(enabled, steps, valueRange) {
+                if (enabled) detectTapGestures { pick(it.x, size.width) }
+            }
+            .pointerInput(enabled, steps, valueRange) {
+                if (enabled) detectHorizontalDragGestures { change, _ -> pick(change.position.x, size.width) }
+            },
+    ) {
+        val r = size.height / 5f
+        val y = size.height / 2
+        val x = r + (size.width - 2 * r) * shown
+        val line = r / 2.5f
+        drawLine(track, Offset(r, y), Offset(size.width - r, y), line * 2, StrokeCap.Round)
+        drawLine(fill, Offset(r, y), Offset(x, y), line * 2, StrokeCap.Round)
+        drawCircle(edge, r + 1f, Offset(x, y))
+        drawCircle(thumbColor, r, Offset(x, y))
+    }
+}
+
+@Preview
+@Composable
+private fun WeaveSliderPreview() {
+    WeavePreview { WeaveSlider(0.4f, {}) }
+}
+
+/**
+ * A number with minus and plus buttons; as it changes each digit rolls on its own (up when it grows,
+ * down when it shrinks), clipped to the number's line. The buttons disable
+ * at the ends of [range].
+ *
+ * @param value the current number.
+ * @param onValueChange called with the new number.
+ * @param modifier applied to the row.
+ * @param range the allowed numbers.
+ * @param step how much one tap changes it.
+ */
+@WeaveComponent(WeaveCategory.Inputs, since = "0.1.0")
+@Composable
+public fun WeaveStepper(
+    value: Int,
+    onValueChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    range: IntRange = 0..99,
+    step: Int = 1,
+) {
+    val motion = Weave.motion
+    val haptics = Weave.haptics
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        WeaveIconButton(Weave.icons.minus, "Decrease", onClick = {
+            haptics.tick()
+            onValueChange((value - step).coerceIn(range))
+        }, enabled = value > range.first)
+        Box(Modifier.width(Weave.space.space14), contentAlignment = Alignment.Center) {
+            RollingNumber("$value", style = Weave.type.numeral, color = Weave.colors.text)
+        }
+        WeaveIconButton(Weave.icons.add, "Increase", onClick = {
+            haptics.tick()
+            onValueChange((value + step).coerceIn(range))
+        }, enabled = value < range.last)
+    }
+}
+
+@Preview
+@Composable
+private fun WeaveStepperPreview() {
+    WeavePreview { WeaveStepper(3, {}) }
+}
+
+/**
+ * A field-shaped button showing the current choice and a chevron; tapping it opens a [WeaveMenu] or
+ * [WeaveOptionSheet] that the caller shows.
+ *
+ * @param value the current choice, or null for none.
+ * @param onClick open the choices.
+ * @param modifier applied to the field.
+ * @param label a label above the field.
+ * @param placeholder shown when [value] is null.
+ */
+@WeaveComponent(WeaveCategory.Inputs, since = "0.1.0")
+@Composable
+public fun WeaveDropdownField(
+    value: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    placeholder: String = "Choose",
+) {
+    val c = Weave.colors
+    val motion = Weave.motion
+    val shape = Weave.shapes.control
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
+        WeaveVisible(label) { WeaveText(it, style = Weave.type.label, color = c.textSecondary) }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = Weave.size.touchMin)
+                .weaveTap(onClick, shape, ink = c.text, ground = c.surface, border = c.border, press = false)
+                .padding(horizontal = Weave.space.space3, vertical = Weave.space.space3),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AnimatedContent(value ?: placeholder, Modifier.weight(1f), transitionSpec = { motion.fadeThrough() }, label = "weave-dropdown") { text ->
+                WeaveText(text, color = if (value == null) c.textTertiary else c.text, maxLines = 1)
+            }
+            WeaveIcon(Weave.icons.chevronDown, contentDescription = null, tint = c.textSecondary, size = Weave.size.iconSm)
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun WeaveDropdownFieldPreview() {
+    WeavePreview { WeaveDropdownField("Weekly", onClick = {}, label = "Repeat") }
+}
+
+/**
+ * Pick days of the week: a row of seven round toggles (S M T W T F S).
+ *
+ * @param selected the chosen days.
+ * @param onSelectedChange called with the new set.
+ * @param modifier applied to the row.
+ * @param firstDay the day the week starts on.
+ */
+@WeaveComponent(WeaveCategory.Inputs, since = "0.1.0")
+@Composable
+public fun WeaveDayPicker(
+    selected: Set<DayOfWeek>,
+    onSelectedChange: (Set<DayOfWeek>) -> Unit,
+    modifier: Modifier = Modifier,
+    firstDay: DayOfWeek = DayOfWeek.SUNDAY,
+) {
+    val c = Weave.colors
+    val haptics = Weave.haptics
+    val days = remember(firstDay) { (0L until 7L).map { firstDay.plus(it) } }
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    EqualWidthRow(modifier.fillMaxWidth()) {
+        WeaveForEach(days, key = { it }) { day ->
+            val on = day in selected
+            val ground by snappyColor(if (on) c.accent else c.controlGround, "weave-day-ground")
+            Box(Modifier.heightIn(min = Weave.size.touchMin), contentAlignment = Alignment.Center) {
+                val ink by snappyColor(if (on) c.onAccent else c.text, "weave-day-ink")
+                Box(
+                    Modifier
+                        .size(Weave.space.space10)
+                        .weaveToggle(on, {
+                            haptics.toggle(it)
+                            onSelectedChange(if (it) selected + day else selected - day)
+                        }, Weave.shapes.pill, ink = Color.Transparent, ground = ground, role = Role.Checkbox),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    WeaveText(day.getDisplayName(JavaTextStyle.NARROW, locale), style = Weave.type.label, color = ink)
+                }
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun WeaveDayPickerPreview() {
+    WeavePreview { WeaveDayPicker(setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), {}) }
+}
+
+/** One option of a [WeaveSwatchPicker]: a name and the colours that preview it. */
+@Immutable
+public data class WeaveSwatch(val label: String, val colors: List<Color>)
+
+/**
+ * Cards that preview colour choices (themes, modes, accents): each shows its colours and name; the
+ * chosen one gets an accent ring.
+ *
+ * @param swatches the options.
+ * @param selected the chosen index.
+ * @param onSelect called with the tapped index.
+ * @param modifier applied to the row.
+ */
+@WeaveComponent(WeaveCategory.Inputs, since = "0.1.0")
+@Composable
+public fun WeaveSwatchPicker(swatches: List<WeaveSwatch>, @WeaveAnimated selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val c = Weave.colors
+    val motion = Weave.motion
+    val shape = Weave.shapes.container
+    EqualWidthRow(modifier.fillMaxWidth()) {
+        WeaveForEach(swatches.withIndex().toList(), key = { it.index }) { (i, swatch) ->
+            val isSelected = i == selected
+            val ring by selectionColor(isSelected, if (isSelected) c.accent else c.borderStrong, "weave-swatch-ring")
+            val ringWidth by animateDpAsState(if (isSelected) Weave.space.space05 else Dp.Hairline, motion.snappy(), label = "weave-swatch-width")
+            Column(
+                Modifier
+                    .padding(Weave.space.space1)
+                    .weaveSelect(isSelected, { onSelect(i) }, shape, ink = Color.Transparent, ground = c.surface, border = ring, borderWidth = ringWidth, role = Role.RadioButton)
+                    .padding(Weave.space.space2),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Weave.space.space2),
+            ) {
+                Canvas(Modifier.fillMaxWidth().height(Weave.space.space10).clip(Weave.shapes.control)) {
+                    val n = swatch.colors.size.coerceAtLeast(1)
+                    val w = size.width / n
+                    swatch.colors.forEachIndexed { k, color ->
+                        drawRect(color, Offset(k * w, 0f), size.copy(width = w))
+                    }
+                }
+                WeaveText(swatch.label, style = Weave.type.caption, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun WeaveSwatchPickerPreview() {
+    WeavePreview {
+        WeaveSwatchPicker(
+            listOf(WeaveSwatch("Light", listOf(Weave.colors.background, Weave.colors.accent)), WeaveSwatch("Dark", listOf(Weave.colors.text, Weave.colors.accent))),
+            selected = 0,
+            onSelect = {},
+        )
+    }
+}
+
+/**
+ * A date picker in a [WeaveDialog]: the month name between previous / next buttons over a
+ * [WeaveCalendarMonth]; months slide sideways and the chosen day fills in.
+ *
+ * @param visible whether the dialog shows.
+ * @param onDismiss called when it is dismissed without choosing.
+ * @param onConfirm called with the chosen date (UTC millis at midnight), or null.
+ * @param modifier applied to the dialog card.
+ * @param initialMillis the date selected when it opens.
+ * @param title the dialog title.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@WeaveComponent(WeaveCategory.Inputs, since = "0.1.0")
+@Composable
+public fun WeaveDatePicker(
+    visible: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (Long?) -> Unit,
+    modifier: Modifier = Modifier,
+    initialMillis: Long? = null,
+    title: String = "Pick a date",
+) {
+    val initial = remember(initialMillis) { initialMillis?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() } }
+    var picked by remember(initial) { mutableStateOf(initial) }
+    var month by remember(initial) { mutableStateOf(YearMonth.from(initial ?: LocalDate.now())) }
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val motion = Weave.motion
+    WeaveDialog(
+        visible, onDismiss, title, modifier, confirmText = "Done",
+        onConfirm = { onConfirm(picked?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()) },
+    ) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // The chevron turned around, so previous and next mirror each other.
+                WeaveIconButton(Weave.icons.chevron, "Previous month", onClick = { month = month.minusMonths(1) }, Modifier.rotate(180f), ground = false)
+                AnimatedContent(month, Modifier.weight(1f), transitionSpec = { motion.fadeThrough() }, label = "weave-date-month") { m ->
+                    WeaveText(
+                        "${m.month.getDisplayName(JavaTextStyle.FULL, locale)} ${m.year}",
+                        Modifier.fillMaxWidth(),
+                        style = Weave.type.titleSmall,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                WeaveIconButton(Weave.icons.chevron, "Next month", onClick = { month = month.plusMonths(1) }, ground = false)
+            }
+            WeaveCalendarMonth(month, Modifier.fillMaxWidth(), selected = picked, onSelect = { picked = it })
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun WeaveDatePickerPreview() {
+    WeavePreview { WeaveDatePicker(visible = true, onDismiss = {}, onConfirm = {}) }
+}
+
+/**
+ * A time picker in a [WeaveDialog] (Material 3's clock, themed by Weave).
+ *
+ * @param visible whether the dialog shows.
+ * @param onDismiss called when it is dismissed without choosing.
+ * @param onConfirm called with the chosen hour (0–23) and minute.
+ * @param modifier applied to the dialog card.
+ * @param initialHour the hour shown when it opens.
+ * @param initialMinute the minute shown when it opens.
+ * @param is24Hour a 24-hour clock instead of AM/PM.
+ * @param title the dialog title.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@WeaveComponent(WeaveCategory.Inputs, since = "0.1.0")
+@Composable
+public fun WeaveTimePicker(
+    visible: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (hour: Int, minute: Int) -> Unit,
+    modifier: Modifier = Modifier,
+    initialHour: Int = 9,
+    initialMinute: Int = 0,
+    is24Hour: Boolean = false,
+    title: String = "Pick a time",
+) {
+    val state = rememberTimePickerState(initialHour, initialMinute, is24Hour)
+    WeaveDialog(visible, onDismiss, title, modifier, confirmText = "Done", onConfirm = { onConfirm(state.hour, state.minute) }) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimePicker(state) }
+    }
+}
+
+@Preview
+@Composable
+private fun WeaveTimePickerPreview() {
+    WeavePreview { WeaveTimePicker(visible = true, onDismiss = {}, onConfirm = { _, _ -> }) }
+}

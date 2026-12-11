@@ -31,13 +31,10 @@ class WeaveFeedbackTest {
         Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
             WeaveProgressBar(0.6f)
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
-                WeaveProgressRing(0.42f)
-                WeaveProgressRing(0.8f, size = Weave.size.iconLg, showNumber = false)
                 WeaveSpinner()
             }
             WeaveSkeleton(loading = true) { WeaveText("A title that is still loading") }
             WeaveSkeleton(loading = false) { WeaveText("Loaded title") }
-            WeaveThinking(verbs = listOf("Thinking"))
         }
     }
 
@@ -47,7 +44,6 @@ class WeaveFeedbackTest {
             WeaveBanner("You're offline. Changes sync later.", tone = WeaveTone.Warning, onDismiss = {})
             WeaveSnackbar("Task deleted", actionLabel = "Undo")
             WeaveSnackbarHost(remember { WeaveSnackbarHostState() })
-            WeaveTooltip("Pin to top") { WeaveIcon(Weave.icons.pin, "Pin") }
         }
     }
 

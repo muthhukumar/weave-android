@@ -18,12 +18,21 @@ class WeaveArchitectureTest {
         assertTrue("\n" + violations.joinToString("\n"), violations.isEmpty())
 
     @Test fun `every public component has the Weave shape`() {
-        val scope = Konsist.scopeFromDirectory("components/src/main")
-        assertNone(ComponentRules.violations(scope, text("components/src/test"), text("catalog/src/main")))
+        val scope = Konsist.scopeFromDirectories(ComponentRules.MODULES.map { "$it/src/main" })
+        val tests = ComponentRules.MODULES.joinToString("\n") { text("$it/src/test") }
+        assertNone(ComponentRules.violations(scope, tests, text("catalog/src/main")))
+    }
+
+    @Test fun `component tiers depend only on Core`() {
+        val core = ComponentRules.publicComposables(Konsist.scopeFromDirectory("components/src/main")).map { it.name }.toSet()
+        val tiers = ComponentRules.MODULES.drop(1).associateWith { m ->
+            ComponentRules.publicComposables(Konsist.scopeFromDirectory("$m/src/main")).map { it.name }.toSet()
+        }
+        assertNone(ComponentRules.tierViolations(core, tiers) { m -> text("$m/src/main") })
     }
 
     @Test fun `motion registry and motion code agree`() {
-        val scope = Konsist.scopeFromDirectories(listOf("foundation/src/main", "components/src/main"))
+        val scope = Konsist.scopeFromDirectories(listOf("foundation/src/main") + ComponentRules.MODULES.map { "$it/src/main" })
         val entries = MotionRules.parse(File(root, "tokens/motion.json").readText())
         val apis = MotionRules.apis(scope)
         assertTrue("found no @WeaveMotionApi declarations; is the scope right?", apis.size >= 10)

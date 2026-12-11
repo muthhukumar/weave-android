@@ -164,7 +164,7 @@ ABI check prevent unauthorized motion additions.)*
 
 ### Tier 2 — `:components-extended` (Opt-in, fixed/rebuilt after Core is rock-solid)
 `WeaveCopyButton`, `WeaveSlider`, `WeaveStepper`, `WeaveDropdownField`, `WeaveDayPicker`,
-`WeaveSwatchPicker`, `WeaveDatePicker`, `WeaveTimePicker`, `WeaveComposer`, `WeaveOptionSheet`,
+`WeaveSwatchPicker`, `WeaveDatePicker`, `WeaveTimePicker`, `WeaveCalendarMonth`, `WeaveComposer`, `WeaveOptionSheet`,
 `WeaveProgressRing`, `WeaveThinking`, `WeaveTooltip`, `WeaveDrawer`, `WeaveCanvas`, `WeaveAccordion`,
 `WeaveDisclosureRow`, `WeaveStatRow`, `WeaveMetaChip`, `WeaveThumbnailCard`, `WeaveCarousel`,
 `WeavePageDots`, `WeaveIconTile`, `WeaveOnboardingPage`, `WeaveSwipeActions`, `WeaveReorderableList`,
@@ -172,7 +172,7 @@ ABI check prevent unauthorized motion additions.)*
 
 ### Tier 3 — `:components-data` (Opt-in, fixed/rebuilt after Tier 2)
 `WeaveInlineCode`, `WeaveLink`, `WeaveMarkdown`, `WeaveCodeBlock`, `WeaveLineChart`,
-`WeaveBarChart`, `WeaveStackedBar`, `WeaveSparkline`, `WeaveHeatmap`, `WeaveCalendarMonth`.
+`WeaveBarChart`, `WeaveStackedBar`, `WeaveSparkline`, `WeaveHeatmap`.
 
 ## Guardrails (`./gradlew weaveCheck`)
 

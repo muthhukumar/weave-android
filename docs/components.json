@@ -4,7 +4,7 @@
         "category": "Layout",
         "since": "0.1.0",
         "summary": "An expandable card: the header shows a title, optional subtitle and progress, and a chevron that\nrotates as the body expands. Height, chevron and progress all animate together.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveListsExtended.kt",
         "parameters": [
             {
                 "name": "title",
@@ -176,7 +176,7 @@
         "category": "Display",
         "since": "0.1.0",
         "summary": "A bar chart: one bar per value with a label under it. Bars grow from the baseline; a new data set\nfades through.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt",
+        "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt",
         "parameters": [
             {
                 "name": "values",
@@ -274,7 +274,7 @@
         "category": "Display",
         "since": "0.1.0",
         "summary": "A month calendar: weekday header and a grid of days; tap a day to select it, and marked days show a\ndot. Changing month slides sideways.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveCalendar.kt",
         "parameters": [
             {
                 "name": "month",
@@ -320,7 +320,7 @@
         "category": "Layout",
         "since": "0.1.0",
         "summary": "The rounded-top content panel that sits inside an app's shell (under a top bar, over the background),\nas in Quill. Content scrolls inside it.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveListsExtended.kt",
         "parameters": [
             {
                 "name": "modifier",
@@ -370,7 +370,7 @@
         "category": "Display",
         "since": "0.1.0",
         "summary": "Swipeable cards that snap one at a time; the cards beside the current one shrink and dim. Pair with\n[WeavePageDots].",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplayExtended.kt",
         "parameters": [
             {
                 "name": "state",
@@ -500,7 +500,7 @@
         "category": "Text",
         "since": "0.1.0",
         "summary": "A block of code: mono type on a raised ground, scrolling sideways for long lines, with the language\nand a copy button in a header.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt",
+        "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveMarkdown.kt",
         "parameters": [
             {
                 "name": "code",
@@ -528,7 +528,7 @@
         "category": "Inputs",
         "since": "0.1.0",
         "summary": "The message composer of a chat screen: a rounded field that grows with its lines, a leading add\nbutton, an optional context chip above the text, and a primary circle that morphs between voice\n(empty), send (has text) and stop (a reply is running).",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveContent.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveContent.kt",
         "parameters": [
             {
                 "name": "text",
@@ -604,7 +604,7 @@
         "category": "Actions",
         "since": "0.1.0",
         "summary": "Copies [text] to the clipboard. The button flips to \"Copied\" with a check, then back after a moment.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveActions.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveActionsExtended.kt",
         "parameters": [
             {
                 "name": "text",
@@ -638,7 +638,7 @@
         "category": "Inputs",
         "since": "0.1.0",
         "summary": "A date picker in a [WeaveDialog]: the month name between previous / next buttons over a\n[WeaveCalendarMonth]; months slide sideways and the chosen day fills in.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveInputsExtended.kt",
         "parameters": [
             {
                 "name": "visible",
@@ -684,7 +684,7 @@
         "category": "Inputs",
         "since": "0.1.0",
         "summary": "Pick days of the week: a row of seven round toggles (S M T W T F S).",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveInputsExtended.kt",
         "parameters": [
             {
                 "name": "selected",
@@ -806,7 +806,7 @@
         "category": "Layout",
         "since": "0.1.0",
         "summary": "A quiet one-line toggle that reveals detail underneath (\"Ran 4 commands ›\"), as in an assistant's\ntranscript. The chevron turns as the detail expands.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveListsExtended.kt",
         "parameters": [
             {
                 "name": "text",
@@ -874,7 +874,7 @@
         "category": "Navigation",
         "since": "0.1.0",
         "summary": "A push drawer: opening slides the drawer in from the start and pushes the screen aside under a scrim.\nTap the scrim or press back to close.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigation.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigationExtended.kt",
         "parameters": [
             {
                 "name": "open",
@@ -914,7 +914,7 @@
         "category": "Inputs",
         "since": "0.1.0",
         "summary": "A field-shaped button showing the current choice and a chevron; tapping it opens a [WeaveMenu] or\n[WeaveOptionSheet] that the caller shows.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveInputsExtended.kt",
         "parameters": [
             {
                 "name": "value",
@@ -1084,7 +1084,7 @@
         "category": "Display",
         "since": "0.1.0",
         "summary": "A grid of cells shaded by value (activity per day, habit streaks). Cells fade up to their shade.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt",
+        "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt",
         "parameters": [
             {
                 "name": "values",
@@ -1238,7 +1238,7 @@
         "category": "Display",
         "since": "0.1.0",
         "summary": "An icon on a soft rounded tile, for leading slots of rows and feature lists.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplayExtended.kt",
         "parameters": [
             {
                 "name": "icon",
@@ -1312,7 +1312,7 @@
         "category": "Text",
         "since": "0.1.0",
         "summary": "A short piece of code inside running text: mono type on a quiet ground.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt",
+        "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveMarkdown.kt",
         "parameters": [
             {
                 "name": "text",
@@ -1334,7 +1334,7 @@
         "category": "Display",
         "since": "0.1.0",
         "summary": "A line chart for one or more series over the same steps, on a dashed grid, with a legend. Lines draw\nin from the left; a new data set fades through.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt",
+        "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt",
         "parameters": [
             {
                 "name": "series",
@@ -1368,7 +1368,7 @@
         "category": "Text",
         "since": "0.1.0",
         "summary": "Tappable text in the accent text colour, underlined: \"Learn more\", \"See all\", an external link.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt",
+        "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveMarkdown.kt",
         "parameters": [
             {
                 "name": "text",
@@ -1466,7 +1466,7 @@
         "category": "Text",
         "since": "0.1.0",
         "summary": "Light Markdown rendered in the theme's prose style: `#`/`##` headings, paragraphs, `-` and `1.` lists,\n`**bold**`, `*italic*`, `` `code` ``, `[links](url)` and fenced code blocks. Not a full CommonMark\nrenderer: for chat answers, notes and help text.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt",
+        "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveMarkdown.kt",
         "parameters": [
             {
                 "name": "markdown",
@@ -1580,7 +1580,7 @@
         "category": "Display",
         "since": "0.1.0",
         "summary": "A small meta label with an optional icon (date, author, location) for card and row footers.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveListsExtended.kt",
         "parameters": [
             {
                 "name": "text",
@@ -1642,7 +1642,7 @@
         "category": "Layout",
         "since": "0.1.0",
         "summary": "A full-screen onboarding or \"what's new\" page: an illustration, a large title, a few icon bullets\nand a full-width call to action at the bottom.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeavePatterns.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeavePatterns.kt",
         "parameters": [
             {
                 "name": "title",
@@ -1700,7 +1700,7 @@
         "category": "Overlays",
         "since": "0.1.0",
         "summary": "A sheet listing many single-choice options (languages, time zones): scrolls, and marks the chosen one.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveOverlays.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveOverlaysExtended.kt",
         "parameters": [
             {
                 "name": "visible",
@@ -1758,7 +1758,7 @@
         "category": "Display",
         "since": "0.1.0",
         "summary": "Page indicator dots; the current page's dot widens into a pill.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplay.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveDisplayExtended.kt",
         "parameters": [
             {
                 "name": "count",
@@ -1814,7 +1814,7 @@
         "category": "Feedback",
         "since": "0.1.0",
         "summary": "A progress ring with the percentage inside. The ring fills from empty when it first appears; the number\nrolls when it changes.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedback.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedbackExtended.kt",
         "parameters": [
             {
                 "name": "progress",
@@ -1854,7 +1854,7 @@
         "category": "Layout",
         "since": "0.1.0",
         "summary": "Pull down at the top of [content] to refresh: a spinner follows the pull, and letting go past the\nthreshold calls [onRefresh] and keeps it spinning while [refreshing].",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveGestures.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveGestures.kt",
         "parameters": [
             {
                 "name": "refreshing",
@@ -1934,7 +1934,7 @@
         "category": "Layout",
         "since": "0.1.0",
         "summary": "A lazy list whose rows can be dragged into a new order after a long press. The lifted row follows the\nfinger; the others glide out of its way.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveGestures.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveGestures.kt",
         "parameters": [
             {
                 "name": "items",
@@ -2282,7 +2282,7 @@
         "category": "Inputs",
         "since": "0.1.0",
         "summary": "A slider for a value in a range. The thumb follows the finger with the drag spring; a tap jumps there.\nWith [steps] it snaps to evenly spaced values.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveInputsExtended.kt",
         "parameters": [
             {
                 "name": "value",
@@ -2384,7 +2384,7 @@
         "category": "Display",
         "since": "0.1.0",
         "summary": "A tiny trend line with no axes, for rows and stat tiles. Draws in from the left.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt",
+        "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt",
         "parameters": [
             {
                 "name": "values",
@@ -2440,7 +2440,7 @@
         "category": "Display",
         "since": "0.1.0",
         "summary": "One horizontal bar split into parts (where the time or money went), with a legend row per part\nshowing its value. Parts grow in from the start.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt",
+        "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveCharts.kt",
         "parameters": [
             {
                 "name": "segments",
@@ -2468,7 +2468,7 @@
         "category": "Display",
         "since": "0.1.0",
         "summary": "Two or three metrics side by side (label, big value, optional caption). A changing value rolls digit\nby digit.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveListsExtended.kt",
         "parameters": [
             {
                 "name": "stats",
@@ -2490,7 +2490,7 @@
         "category": "Inputs",
         "since": "0.1.0",
         "summary": "A number with minus and plus buttons; as it changes each digit rolls on its own (up when it grows,\ndown when it shrinks), clipped to the number's line. The buttons disable\nat the ends of [range].",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveInputsExtended.kt",
         "parameters": [
             {
                 "name": "value",
@@ -2530,7 +2530,7 @@
         "category": "Inputs",
         "since": "0.1.0",
         "summary": "Cards that preview colour choices (themes, modes, accents): each shows its colours and name; the\nchosen one gets an accent ring.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveInputsExtended.kt",
         "parameters": [
             {
                 "name": "swatches",
@@ -2564,7 +2564,7 @@
         "category": "Layout",
         "since": "0.1.0",
         "summary": "A row that reveals an action when swiped: crossing the threshold blends the action's colour in with a\nhaptic tick; letting go past it slides the row off and triggers the action (remove the item in\n[WeaveSwipeAction.onTrigger] and the list closes the gap). Letting go before it springs the row back.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveGestures.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveGestures.kt",
         "parameters": [
             {
                 "name": "modifier",
@@ -2818,7 +2818,7 @@
         "category": "Layout",
         "since": "0.1.0",
         "summary": "Switching theme or mode as a circle growing from the tapped control: wrap the app's content (inside\nits theme) and call `state.reveal(origin) { … }` instead of changing the mode directly.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeavePatterns.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeavePatterns.kt",
         "parameters": [
             {
                 "name": "state",
@@ -2846,7 +2846,7 @@
         "category": "Feedback",
         "since": "0.1.0",
         "summary": "The \"working on it\" indicator for an assistant: three dots in the brand colour hop one after another\n(each rises, swells and brightens, then settles) and a verb that changes every few seconds\n(\"Thinking\", \"Reading\", …) with a short vertical slide.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedback.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedbackExtended.kt",
         "parameters": [
             {
                 "name": "modifier",
@@ -2868,7 +2868,7 @@
         "category": "Layout",
         "since": "0.1.0",
         "summary": "A card with a preview on top and a title and meta line underneath (documents, projects, artifacts).",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveLists.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveListsExtended.kt",
         "parameters": [
             {
                 "name": "title",
@@ -2908,7 +2908,7 @@
         "category": "Inputs",
         "since": "0.1.0",
         "summary": "A time picker in a [WeaveDialog] (Material 3's clock, themed by Weave).",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveInputsExtended.kt",
         "parameters": [
             {
                 "name": "visible",
@@ -2966,7 +2966,7 @@
         "category": "Feedback",
         "since": "0.1.0",
         "summary": "A small label that appears above [content] on long-press and hides again after a moment. Use for\nicon-only controls whose meaning is not obvious.",
-        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedback.kt",
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedbackExtended.kt",
         "parameters": [
             {
                 "name": "text",

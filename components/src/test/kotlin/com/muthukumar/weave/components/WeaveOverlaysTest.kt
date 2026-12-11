@@ -11,7 +11,6 @@ import com.muthukumar.weave.Weave
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -70,16 +69,12 @@ class WeaveOverlaysTest {
     }
 
     @Test
-    fun menuAndOptionSheetShowTheirItems() {
-        var picked: String? = null
+    fun menuShowsItsItems() {
         compose.setContent {
             NorthstarTheme(reduceMotion = true) {
                 WeaveMenu(expanded = true, onDismiss = {}) { WeaveMenuItem("Rename", {}) }
-                WeaveOptionSheet(true, {}, "Language", listOf("English", "Tamil"), "English", { picked = it }, { it })
             }
         }
         compose.onNodeWithText("Rename").assertExists()
-        compose.onNodeWithText("Tamil").performClick()
-        assertEquals("Tamil", picked)
     }
 }

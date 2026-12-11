@@ -182,129 +182,42 @@ class WeaveLintTest {
     }
 
     // endregion
-    // region nothing appears instantly
+    // region lists and conditional UI
 
-    @Test fun `conditional UI is an error, once per branch`() {
-        check(app("""
-            @Composable fun s(loading: Boolean, error: String?, state: Int) {
-                if (loading) { Box(Modifier); Box(Modifier) } else Box(Modifier)
-                error?.let { Box(Modifier) }
-                when (state) { 1 -> Box(Modifier); else -> {} }
-            }
-        """))
-            .expectContains("WeaveInstantAppearance")
-            .expectContains("Weave.motion.expand()")
-            .expectErrorCount(4) // then-branch, else-branch, ?.let, when branch
-    }
-
-    @Test fun `conditional UI inside an animated container or lazy item is fine`() {
-        check(app("""
-            @Composable fun s(loading: Boolean, n: Int) {
-                AnimatedVisibility(loading, enter = Weave.motion.expand(), exit = Weave.motion.collapse()) { Box(Modifier) }
-                AnimatedContent(loading, transitionSpec = { Weave.motion.fadeThrough() }) { l -> if (l) Box(Modifier) else Box(Modifier) }
-                if (loading) LaunchedEffect(Unit) {}
-                LazyColumn {
-                    items(n, key = { it }) { i -> if (i > 0) Box(Modifier.animateWeaveItem(this, Weave.motion)) }
-                }
-                Box(if (loading) Modifier else Modifier)
-            }
-        """)).expectClean()
-    }
-
-    @Test fun `loops and early returns that emit UI are errors`() {
-        check(app("""
-            @Composable fun s(rows: List<String>, data: String?) {
-                rows.forEach { Box(Modifier) }
-                for (r in rows) Box(Modifier)
-                if (data == null) return
-                Box(Modifier)
-                Box(Modifier)
-            }
-        """))
-            .expectContains("WeaveForEach(items, key = { it.id })")
-            .expectContains("early return")
-            .expectErrorCount(3) // forEach, for, one early-return report
-    }
-
-    @Test fun `values picked by if or when and passed to UI must animate`() {
-        check(app("""
-            @Composable fun s(on: Boolean, a: Color, b: Color, n: Int) {
-                Label(if (on) "On" else "Off")
-                Box(Modifier.alpha(if (on) 1f else 0.5f))
-                Box(Modifier.background(if (on) a else b))
-                Box(Modifier.size(if (on) 24.dp else 16.dp))
-                Label("x", color = when (n) { 0 -> a; else -> b })
-            }
-        """))
-            .expectContains("[WeaveInstantChange]")
-            .expectContains("AnimatedContent(<state>")
-            .expectContains("animateFloatAsState")
-            .expectContains("animateColorAsState")
-            .expectContains("animateDpAsState")
-            .expectErrorCount(5)
-    }
-
-    @Test fun `a parameter the component animates itself is fine, others are not`() {
-        check(app("""
-            @Composable fun s(on: Boolean, a: Color, b: Color) {
-                com.muthukumar.weave.WeaveIcon("x", tint = if (on) a else b)
-                com.muthukumar.weave.WeaveIcon(if (on) "x" else "y")
-            }
-        """)).expectContains("switches the value given to WeaveIcon instantly").expectErrorCount(1)
-    }
-
-    @Test fun `lazy grid items need a key and animateWeaveItem too`() {
-        check(app("""
-            @Composable fun s(n: Int) {
-                androidx.compose.foundation.lazy.grid.LazyVerticalGrid { items(n) { Label("x") } }
-            }
-        """)).expectContains("without key").expectContains("animateWeaveItem").expectErrorCount(2)
-    }
-
-    @Test fun `keeping a window while its transition runs is fine`() {
-        check(app("""
-            class Hold { var currentState = false; var targetState = false }
-            @Composable fun s(state: Hold, shown: Boolean) {
-                if (state.currentState || state.targetState) Box(Modifier) { }
-                if (shown) Box(Modifier) { }
-            }
-        """)).expectErrorCount(1)
-    }
-
-    @Test fun `branching inside a content lambda the component animates is fine`() {
-        check(app("""
-            import com.muthukumar.weave.WeaveSheetPages
-            import com.muthukumar.weave.WeavePlainPages
-            @Composable fun s(pages: List<String>) {
-                WeaveSheetPages(pages) { p -> when (p) { "a" -> Box(Modifier) { }; else -> Label("b") } }
-                WeavePlainPages(pages) { p -> when (p) { "a" -> Box(Modifier) { }; else -> Label("b") } }
-            }
-        """)).expectErrorCount(2) // only the unmarked lambda's two branches
-    }
-
-    @Test fun `animated values and non-UI ifs are fine`() {
-        check(app("""
-            @Composable fun s(on: Boolean, a: Color, b: Color) {
-                val c = animateColorAsState(if (on) a else b, Weave.motion.snappy())
-                Box(Modifier.background(c))
-                val label = if (on) "x" else "y"
-                AnimatedContent(on, transitionSpec = { Weave.motion.fadeThrough() }) { s -> Label(if (s) "On" else "Off") }
-            }
-        """)).expectClean()
-    }
-
-    @Test fun `lazy items need a key and animateWeaveItem`() {
+    @Test fun `lazy items need a stable key`() {
         check(app("""
             @Composable fun s(n: Int) {
                 LazyColumn {
                     items(n) { Box(Modifier) }
                     item { Box(Modifier) }
+                    items(n, key = { it }) { Box(Modifier) }
                 }
             }
         """))
-            .expectContains("without key")
-            .expectContains("animateWeaveItem(this, Weave.motion)")
-            .expectErrorCount(3) // items: key + modifier; item: modifier
+            .expectContains("[WeaveListItemMotion]")
+            .expectContains("key = { it.id }")
+            .expectErrorCount(1) // items without key; item and keyed items are fine
+    }
+
+    @Test fun `lazy grid items need a key too`() {
+        check(app("""
+            @Composable fun s(n: Int) {
+                androidx.compose.foundation.lazy.grid.LazyVerticalGrid { items(n) { Label("x") } }
+            }
+        """)).expectContains("without key").expectErrorCount(1)
+    }
+
+    @Test fun `conditional UI, loops and if-picked values are allowed`() {
+        // v2 removed WeaveInstantAppearance and WeaveInstantChange: they forced mechanical over-animation.
+        check(app("""
+            @Composable fun s(on: Boolean, error: String?, rows: List<String>, a: Color, b: Color) {
+                if (on) Box(Modifier) else Label("off")
+                error?.let { Label(it) }
+                rows.forEach { Label(it) }
+                Label(if (on) "On" else "Off")
+                Box(Modifier.alpha(if (on) 1f else 0.5f))
+            }
+        """)).expectClean()
     }
 
     @Test fun `NavHost without transitions and window Dialog are errors`() {

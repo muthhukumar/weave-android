@@ -1,19 +1,15 @@
 package com.muthukumar.weave.components
 
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
@@ -36,24 +32,26 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -71,9 +69,8 @@ import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveElevation
 import com.muthukumar.weave.WeavePreview
-import com.muthukumar.weave.animateWeaveItem
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /**
  * A full-screen window that stays while [visible]'s enter or exit transition runs. The system dim and
@@ -240,54 +237,6 @@ public fun <T : Any> WeaveSheetPages(stack: List<T>, modifier: Modifier = Modifi
 @Composable
 private fun WeaveSheetPagesPreview() {
     WeavePreview { WeaveSheetPages(listOf("Settings", "Theme")) { WeaveText(it) } }
-}
-
-/**
- * A sheet listing many single-choice options (languages, time zones): scrolls, and marks the chosen one.
- *
- * @param visible whether the sheet shows.
- * @param onDismiss called when it is dismissed.
- * @param title the header title.
- * @param options the choices.
- * @param selected the chosen option, or null.
- * @param onSelect called with the tapped option (the sheet stays; dismiss it from here if you want).
- * @param label the text for an option.
- * @param modifier applied to the sheet panel.
- */
-@WeaveComponent(WeaveCategory.Overlays, since = "0.1.0")
-@Composable
-public fun <T : Any> WeaveOptionSheet(
-    visible: Boolean,
-    onDismiss: () -> Unit,
-    title: String,
-    options: List<T>,
-    selected: T?,
-    onSelect: (T) -> Unit,
-    label: (T) -> String,
-    modifier: Modifier = Modifier,
-) {
-    val c = Weave.colors
-    val motion = Weave.motion
-    WeaveSheet(visible, onDismiss, modifier, title = title) {
-        LazyColumn {
-            items(options, key = { it }) { option ->
-                val isSelected = option == selected
-                val check by selectionColor(isSelected, if (isSelected) c.accent else Color.Transparent, "weave-option-check")
-                WeaveListRow(
-                    label(option),
-                    Modifier.animateWeaveItem(this, motion),
-                    trailing = { WeaveIcon(Weave.icons.check, null, tint = check) },
-                    onClick = { onSelect(option) },
-                )
-            }
-        }
-    }
-}
-
-@Preview
-@Composable
-private fun WeaveOptionSheetPreview() {
-    WeavePreview { WeaveOptionSheet(true, {}, "Language", listOf("English", "Tamil"), "English", {}, { it }) }
 }
 
 /**
