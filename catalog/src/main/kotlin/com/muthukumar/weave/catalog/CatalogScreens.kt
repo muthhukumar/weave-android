@@ -1,5 +1,9 @@
 package com.muthukumar.weave.catalog
 
+import androidx.compose.foundation.shape.ZeroCornerSize
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +21,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveForEach
@@ -39,7 +42,6 @@ import com.muthukumar.weave.components.WeaveSwitch
 import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.components.WeaveTopBar
 import com.muthukumar.weave.components.WeaveVisible
-import com.muthukumar.weave.components.rememberWeaveTopBarState
 
 /** Font scales offered in settings; 2.0 is the largest Android allows. */
 private val fontScales = listOf(0.85f, 1f, 1.3f, 2f)
@@ -82,39 +84,65 @@ internal fun SettingsSheet(visible: Boolean, onDismiss: () -> Unit, settings: Ca
     }
 }
 
-/** Every component, grouped by category, with a search field. */
+/** A row of a flat lazy list drawn as part of a group: the group's ground, rounded at its first and last row. */
+@Composable
+internal fun GroupedRow(first: Boolean, last: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val corners = Weave.shapes.container
+    val shape = corners.copy(
+        topStart = if (first) corners.topStart else ZeroCornerSize,
+        topEnd = if (first) corners.topEnd else ZeroCornerSize,
+        bottomStart = if (last) corners.bottomStart else ZeroCornerSize,
+        bottomEnd = if (last) corners.bottomEnd else ZeroCornerSize,
+    )
+    val gap = if (last) Weave.space.space0 else Weave.space.space05
+    Box(modifier.fillMaxWidth().padding(bottom = gap).clip(shape).background(Weave.colors.surface)) { content() }
+}
+
+/** One line of the components list: a category header or a component row. */
+private sealed interface ComponentLine {
+    val key: String
+    data class Header(val category: WeaveCategory) : ComponentLine { override val key = "header:${category.name}" }
+    data class Row(val name: String, val first: Boolean, val last: Boolean) : ComponentLine { override val key = name }
+}
+
+/**
+ * Every component, grouped by category, with a search field. One flat lazy list (a lazy row per
+ * component), so nothing inside a row is composed or animated while scrolling.
+ */
 @Composable
 internal fun ComponentsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) {
-    var query by remember { mutableStateOf("") }
-    val bar = rememberWeaveTopBarState()
-    val groups = WeaveCategory.entries.map { category ->
-        category to catalogEntries.filter { it.category == category && it.name.contains(query.trim(), ignoreCase = true) }
-    }.filter { it.second.isNotEmpty() }
+    var query by rememberSaveable { mutableStateOf("") }
+    val motion = Weave.motion
+    val lines = WeaveCategory.entries.flatMap { category ->
+        val names = catalogEntries.filter { it.category == category && it.name.contains(query.trim(), ignoreCase = true) }.map { it.name }
+        if (names.isEmpty()) {
+            emptyList()
+        } else {
+            listOf(ComponentLine.Header(category)) +
+                names.mapIndexed { i, n -> ComponentLine.Row(n, first = i == 0, last = i == names.lastIndex) }
+        }
+    }
     WeaveScaffold(
-        Modifier.nestedScroll(bar.nestedScrollConnection),
         topBar = {
             WeaveTopBar(
                 "Components",
                 subtitle = "${catalogEntries.size} in Weave",
-                state = bar,
                 actions = { WeaveIconButton(Weave.icons.settings, "Theme and settings", onSettings) },
                 search = { WeaveSearchField(query, { query = it }, placeholder = "Find a component") },
             )
         },
     ) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(Weave.space.space4)) {
-            items(groups, key = { it.first }) { (category, entries) ->
-                Column(Modifier.animateWeaveItem(this, Weave.motion)) {
-                    WeaveSectionHeader(category.name)
-                    WeaveGroup {
-                        WeaveForEach(entries, key = { it.name }) { entry ->
-                            WeaveListRow(entry.name, chevron = true, onClick = { onOpen(entry.name) })
-                        }
+            items(lines, key = { it.key }) { line ->
+                when (line) {
+                    is ComponentLine.Header -> WeaveSectionHeader(line.category.name, Modifier.animateWeaveItem(this, motion))
+                    is ComponentLine.Row -> GroupedRow(line.first, line.last, Modifier.animateWeaveItem(this, motion)) {
+                        WeaveListRow(line.name, chevron = true, onClick = { onOpen(line.name) })
                     }
                 }
             }
             item(key = "empty") {
-                WeaveVisible(query.takeIf { groups.isEmpty() }, Modifier.animateWeaveItem(this, Weave.motion)) {
+                WeaveVisible(query.takeIf { lines.isEmpty() }, Modifier.animateWeaveItem(this, motion)) {
                     WeaveEmptyState("No component matches “$it”", message = "Names start with Weave, e.g. WeaveButton.", icon = Weave.icons.search)
                 }
             }

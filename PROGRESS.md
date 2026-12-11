@@ -78,10 +78,37 @@ Migrate Northstar → Tide → Parcel onto it, upgrading each app to the latest 
   build, Weave lint and weaveAppCheck all enforce in the app). Fixes found on device: FAB lifts above
   the snackbar, snackbar clears the gesture bar, WeaveCanvas rounded on all corners.
 
+- [x] 2026-12-11: Catalog scrolling (catalog-only, by request; no library change): review on
+  `installRelease` (minified; debug build stutters: p99 150 ms → 19 ms); no collapsing title in the
+  catalog's screens; Components/Patterns are flat lazy lists (a lazy row per entry, `GroupedRow`), so
+  nothing composes or expands while scrolling; pages and tabs keep saved state (scroll, search) through a
+  `SaveableStateHolder`, popped pages forget theirs. Verified on device: back and tab switches return to
+  the same position.
+
 ## In progress
-Nothing half-done. Waiting on the user to approve motions before the 0.1.0 release.
+User is re-testing the catalog. Then fix the issue list below together (library code).
 
 ## Next
+0. **User's issue list (2026-12-11), fix together after the re-test.** Library fix already written:
+   `git stash list` → "Library fix for later: WeaveForEach…" (items present at first composition show
+   at once instead of expanding; test included). Issues:
+   - Expand animation looks bad (WeaveForEach/expand: also the stash above).
+   - Two ripples on a button tap; the ripple shape/size doesn't match the control (nav bar and most
+     places); pressing a button also scales its text — only the button should feel pressed.
+   - Top bar: title jumps; the large title should translate up into the bar; UI/border inconsistencies.
+   - Exit animations feel rigid.
+   - numberRoll: each digit should roll on its own, not the whole number at once.
+   - pulse: too fast, bad pattern. Thinking dots: timing and pattern should be playful, not jumpy.
+   - spin: needs a new animation.
+   - Inputs: focus colour and border colour disagree, and both show at the same time.
+   - Scaffold UI issues. Drawer animation does nothing.
+   - Menu: item background differs from the menu; opening animation looks cut off before it finishes.
+   - Dialog and option sheet button borders look bad.
+   - Tooltip shows nothing.
+   - Skeleton not visible in either theme.
+   - Avatar ground invisible in light modes (seen on device).
+   - Scroll position must survive back navigation in apps too: a Weave rule/helper for consumers
+     (a screen may opt out of keeping it). The catalog does it by hand with SaveableStateHolder.
 1. User: review motions on the catalog's Motion screen (`./gradlew :catalog:installDebug`) and run
    `./gradlew approveMotion --name=<m>` for each one approved. themeReveal/menuOriginScale are proposed:
    approve to make them public API (WeaveThemeReveal already ships; see Known issues).

@@ -72,7 +72,8 @@ and forces lint `abortOnError`. The lint rules come with `weave-components`.
 
 ## Catalog app
 
-`./gradlew :catalog:installDebug` installs it: Components (every component in every mode of the chosen
+`./gradlew :catalog:installRelease` installs it. Review motion and scrolling on this build: a debuggable
+Compose app stutters on its own (measured p99 150 ms vs 19 ms). It shows: Components (every component in every mode of the chosen
 theme), Motion (every registry entry with a demo, status and its approve command), Patterns
 (interaction demos and the recipes). The gear icon switches theme, mode, font scale and reduce motion.
 

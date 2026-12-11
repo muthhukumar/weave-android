@@ -14,7 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.animateWeaveItem
 import com.muthukumar.weave.components.WeaveCheckbox
@@ -31,7 +30,6 @@ import com.muthukumar.weave.components.WeaveSwipeActions
 import com.muthukumar.weave.components.WeaveTone
 import com.muthukumar.weave.components.WeaveTopBar
 import com.muthukumar.weave.components.WeaveVisible
-import com.muthukumar.weave.components.rememberWeaveTopBarState
 import kotlinx.coroutines.launch
 
 /** A row of the sample data the recipes share. */
@@ -48,7 +46,7 @@ internal val sampleTasks: List<RecipeTask> = listOf(
 )
 
 /**
- * Recipe: a list screen. Collapsing title with pinned search, a filter, keyed rows that animate in and
+ * Recipe: a list screen. Pinned search, a filter, keyed rows that animate in and
  * out, swipe to delete with undo, an empty state, and a FAB.
  */
 @Composable
@@ -58,7 +56,6 @@ internal fun ListRecipe(onBack: () -> Unit) {
     var query by remember { mutableStateOf("") }
     val snackbar = remember { WeaveSnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val bar = rememberWeaveTopBarState()
     val motion = Weave.motion
     val shown = tasks.filter { task ->
         task.title.contains(query.trim(), ignoreCase = true) &&
@@ -78,13 +75,11 @@ internal fun ListRecipe(onBack: () -> Unit) {
     }
 
     WeaveScaffold(
-        Modifier.nestedScroll(bar.nestedScrollConnection),
         topBar = {
             WeaveTopBar(
                 "Tasks",
                 subtitle = "${tasks.count { !it.done }} open",
                 onBack = onBack,
-                state = bar,
                 search = { WeaveSearchField(query, { query = it }, placeholder = "Search tasks") },
             )
         },
