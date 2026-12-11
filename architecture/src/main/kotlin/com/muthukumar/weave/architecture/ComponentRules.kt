@@ -146,4 +146,60 @@ object ComponentRules {
         }
         return out
     }
+
+    /** Operators used through syntax (`by`, `+`, `[]`, destructuring), not by name. */
+    private val OPERATORS = setOf(
+        "getValue", "setValue", "provideDelegate", "plus", "minus", "times", "div", "rem", "unaryMinus", "unaryPlus",
+        "not", "inc", "dec", "contains", "get", "set", "invoke", "compareTo", "rangeTo", "rangeUntil", "iterator",
+        "next", "hasNext", "plusAssign", "minusAssign", "equals",
+    ) + (1..9).map { "component$it" }
+
+    private val INFIX = setOf("to", "until", "downTo", "step", "and", "or", "xor", "shl", "shr", "ushr", "zip", "into")
+
+    /**
+     * One line per import the file never uses, judged on the code with comments removed (KDoc links `[name]`
+     * still count). An occurrence is not a use when it is a named argument (`key = …` inside a call), a
+     * declaration (`val key`, `key: Int`), or a `Weave.` theme accessor (`Weave.size.iconSm`). Operator imports
+     * count when the file uses the syntax (`by` for delegates).
+     */
+    fun unusedImports(scope: KoScope): List<String> {
+        val out = mutableListOf<String>()
+        for (file in scope.files) {
+            val rel = file.path.substringAfter("/src/")
+            val lines = file.text.lines()
+            val body = lines.filterNot { it.trimStart().startsWith("import ") || it.trimStart().startsWith("package ") }
+                .joinToString("\n")
+            val code = body.replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), " ")
+                .replace(Regex("""(?<![:"])//.*"""), "")
+            lines.forEachIndexed { i, raw ->
+                val m = Regex("""^\s*import\s+([\w.`]+?)(?:\s+as\s+(\w+))?\s*;?\s*$""").matchEntire(raw) ?: return@forEachIndexed
+                val path = m.groupValues[1]
+                val name = m.groupValues[2].ifEmpty { path.substringAfterLast('.') }.trim('`')
+                if (!isUsed(name, code, body)) out += "$rel:${i + 1}: unused import `$path`. Fix: delete the line"
+            }
+        }
+        return out
+    }
+
+    private fun isUsed(name: String, code: String, body: String): Boolean {
+        val q = Regex.escape(name)
+        if (name in OPERATORS) return name !in setOf("getValue", "setValue", "provideDelegate") || Regex("""\bby\b""").containsMatchIn(code)
+        if (Regex("""\[$q]""").containsMatchIn(body)) return true
+        if (name in INFIX) return Regex("""\s$q\s""").containsMatchIn(code)
+        if (name.first().isUpperCase()) return Regex("""(?<![\w$])$q(?![\w$])""").containsMatchIn(code)
+        return Regex("""(?<![\w$])$q(?![\w$])""").findAll(code).any { hit ->
+            val before = code.substring(0, hit.range.first)
+            val after = code.substring(hit.range.last + 1)
+            val lineBefore = before.substringAfterLast('\n')
+            when {
+                before.endsWith("Weave.") -> false
+                Regex("""(val|var|fun|class|object)\s+$""").containsMatchIn(lineBefore) -> false
+                Regex("""^\s*:(?!:)""").containsMatchIn(after) -> false
+                Regex("""^\s*=(?!=)""").containsMatchIn(after) ->
+                    // An assignment statement (`contentDescription = …` in `semantics { }`) is a use; a named argument is not.
+                    before.endsWith(".") || Regex("""(^|[{;])\s*$""").containsMatchIn(lineBefore)
+                else -> true
+            }
+        }
+    }
 }

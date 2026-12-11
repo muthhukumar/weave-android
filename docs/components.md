@@ -361,7 +361,7 @@ WeavePreview { WeaveDropdownField("Weekly", onClick = {}, label = "Repeat") }
 ### WeaveRadioList
 
 A single-choice list: one row per option, with a check on the chosen one and an optional subtitle.
-The options form their own group (one item per option); don't wrap it in a [WeaveGroup].
+Renders as its own grouped card; do not wrap inside `WeaveGroup`.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
 

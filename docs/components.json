@@ -1905,7 +1905,7 @@
         "name": "WeaveRadioList",
         "category": "Inputs",
         "since": "0.1.0",
-        "summary": "A single-choice list: one row per option, with a check on the chosen one and an optional subtitle.\nThe options form their own group (one item per option); don't wrap it in a [WeaveGroup].",
+        "summary": "A single-choice list: one row per option, with a check on the chosen one and an optional subtitle.\nRenders as its own grouped card; do not wrap inside `WeaveGroup`.",
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
         "parameters": [
             {

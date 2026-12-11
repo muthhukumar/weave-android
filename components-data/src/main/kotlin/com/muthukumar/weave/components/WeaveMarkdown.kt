@@ -72,7 +72,7 @@ private fun WeaveInlineCodePreview() {
 @WeaveComponent(WeaveCategory.Text, since = "0.1.0")
 @Composable
 public fun WeaveLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, external: Boolean = false) {
-    WeaveSurface(WeaveAction.Click(onClick), WeaveIndication.PressScale, modifier, shape = Weave.shapes.indicator, contentColor = Weave.colors.accentText) {
+    WeaveSurface(WeaveAction.Click(onClick), WeaveIndication.TonalRipple, modifier, shape = Weave.shapes.indicator, contentColor = Weave.colors.accentText) {
         Row(
             Modifier.padding(horizontal = Weave.space.space1, vertical = Weave.space.space1),
             verticalAlignment = Alignment.CenterVertically,

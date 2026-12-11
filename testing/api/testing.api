@@ -5,6 +5,8 @@ public final class com/muthukumar/weave/testing/WeaveTestingKt {
 	public static final fun weaveSnapshot (Landroidx/compose/ui/test/junit4/ComposeContentTestRule;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function2;)V
 	public static final fun weaveVariants (Ljava/util/List;Ljava/util/List;)Ljava/util/List;
 	public static synthetic fun weaveVariants$default (Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun weaveWindowSnapshot (Landroidx/compose/ui/test/junit4/ComposeContentTestRule;Ljava/lang/String;Ljava/util/List;Landroidx/compose/ui/test/SemanticsMatcher;Lkotlin/jvm/functions/Function2;)V
+	public static synthetic fun weaveWindowSnapshot$default (Landroidx/compose/ui/test/junit4/ComposeContentTestRule;Ljava/lang/String;Ljava/util/List;Landroidx/compose/ui/test/SemanticsMatcher;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
 }
 
 public final class com/muthukumar/weave/testing/WeaveVariant {

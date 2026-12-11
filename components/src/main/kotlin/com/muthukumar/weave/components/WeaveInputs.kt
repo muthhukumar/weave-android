@@ -356,7 +356,7 @@ private fun WeaveCheckboxPreview() {
 
 /**
  * A single-choice list: one row per option, with a check on the chosen one and an optional subtitle.
- * The options form their own group (one item per option); don't wrap it in a [WeaveGroup].
+ * Renders as its own grouped card; do not wrap inside `WeaveGroup`.
  *
  * @param options the choices.
  * @param selected the chosen option, or null.
