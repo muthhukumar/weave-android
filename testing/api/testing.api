@@ -1,0 +1,26 @@
+public final class com/muthukumar/weave/testing/WeaveTestingKt {
+	public static final fun WeaveVariantContent (Lcom/muthukumar/weave/testing/WeaveVariant;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun getWeaveFontScales ()Ljava/util/List;
+	public static final fun getWeaveRoborazziOptions ()Lcom/github/takahirom/roborazzi/RoborazziOptions;
+	public static final fun weaveSnapshot (Landroidx/compose/ui/test/junit4/ComposeContentTestRule;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function2;)V
+	public static final fun weaveVariants (Ljava/util/List;Ljava/util/List;)Ljava/util/List;
+	public static synthetic fun weaveVariants$default (Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ljava/util/List;
+}
+
+public final class com/muthukumar/weave/testing/WeaveVariant {
+	public static final field $stable I
+	public fun <init> (Lcom/muthukumar/weave/WeaveThemeDefinition;Lcom/muthukumar/weave/WeaveMode;F)V
+	public final fun component1 ()Lcom/muthukumar/weave/WeaveThemeDefinition;
+	public final fun component2 ()Lcom/muthukumar/weave/WeaveMode;
+	public final fun component3 ()F
+	public final fun copy (Lcom/muthukumar/weave/WeaveThemeDefinition;Lcom/muthukumar/weave/WeaveMode;F)Lcom/muthukumar/weave/testing/WeaveVariant;
+	public static synthetic fun copy$default (Lcom/muthukumar/weave/testing/WeaveVariant;Lcom/muthukumar/weave/WeaveThemeDefinition;Lcom/muthukumar/weave/WeaveMode;FILjava/lang/Object;)Lcom/muthukumar/weave/testing/WeaveVariant;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFontScale ()F
+	public final fun getId ()Ljava/lang/String;
+	public final fun getMode ()Lcom/muthukumar/weave/WeaveMode;
+	public final fun getTheme ()Lcom/muthukumar/weave/WeaveThemeDefinition;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

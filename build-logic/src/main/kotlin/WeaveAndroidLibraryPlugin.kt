@@ -46,6 +46,7 @@ class WeaveAndroidLibraryPlugin : Plugin<Project> {
         tasks.withType(Test::class.java).configureEach {
             javaLauncher.set(toolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
         }
+        WeaveAbi.apply(this, v("kotlin"))
         extensions.configure<KotlinAndroidProjectExtension> {
             explicitApi()
             compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
