@@ -166,6 +166,7 @@ private fun animatedColors(target: WeaveColors, motion: WeaveMotion): WeaveColor
         successSubtle = a(target.successSubtle), warning = a(target.warning), warningSubtle = a(target.warningSubtle),
         info = a(target.info), infoSubtle = a(target.infoSubtle), focusRing = a(target.focusRing),
         selection = a(target.selection), controlGround = a(target.controlGround), navSelected = a(target.navSelected),
-        onNavSelected = a(target.onNavSelected), brand = a(target.brand), palette = target.palette.map { a(it) },
+        onNavSelected = a(target.onNavSelected), brand = a(target.brand),
+        skeleton = a(target.skeleton), palette = target.palette.map { a(it) },
     )
 }

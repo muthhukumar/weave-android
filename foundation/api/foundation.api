@@ -39,8 +39,8 @@ public final class com/muthukumar/weave/WeaveCategory : java/lang/Enum {
 
 public final class com/muthukumar/weave/WeaveColors {
 	public static final field $stable I
-	public synthetic fun <init> (JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJLjava/util/List;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJLjava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJLjava/util/List;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJLjava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-0d7_KjU ()J
 	public final fun component10-0d7_KjU ()J
 	public final fun component11-0d7_KjU ()J
@@ -69,15 +69,16 @@ public final class com/muthukumar/weave/WeaveColors {
 	public final fun component32-0d7_KjU ()J
 	public final fun component33-0d7_KjU ()J
 	public final fun component34-0d7_KjU ()J
-	public final fun component35 ()Ljava/util/List;
+	public final fun component35-0d7_KjU ()J
+	public final fun component36 ()Ljava/util/List;
 	public final fun component4-0d7_KjU ()J
 	public final fun component5-0d7_KjU ()J
 	public final fun component6-0d7_KjU ()J
 	public final fun component7-0d7_KjU ()J
 	public final fun component8-0d7_KjU ()J
 	public final fun component9-0d7_KjU ()J
-	public final fun copy-Cdn_-70 (JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJLjava/util/List;)Lcom/muthukumar/weave/WeaveColors;
-	public static synthetic fun copy-Cdn_-70$default (Lcom/muthukumar/weave/WeaveColors;JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJLjava/util/List;IILjava/lang/Object;)Lcom/muthukumar/weave/WeaveColors;
+	public final fun copy-puWDGvM (JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJLjava/util/List;)Lcom/muthukumar/weave/WeaveColors;
+	public static synthetic fun copy-puWDGvM$default (Lcom/muthukumar/weave/WeaveColors;JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJLjava/util/List;IILjava/lang/Object;)Lcom/muthukumar/weave/WeaveColors;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAccent-0d7_KjU ()J
 	public final fun getAccentPressed-0d7_KjU ()J
@@ -103,6 +104,7 @@ public final class com/muthukumar/weave/WeaveColors {
 	public final fun getPrimary-0d7_KjU ()J
 	public final fun getScrim-0d7_KjU ()J
 	public final fun getSelection-0d7_KjU ()J
+	public final fun getSkeleton-0d7_KjU ()J
 	public final fun getSuccess-0d7_KjU ()J
 	public final fun getSuccessSubtle-0d7_KjU ()J
 	public final fun getSurface-0d7_KjU ()J

@@ -8,10 +8,11 @@
   "color": {
     "background": {"dark": "#101012", "light": "#FAFAF9"},
     "surface": {"dark": "#18181B", "light": "#FFFFFF"},
-    "surfaceRaised": {"dark": "#202024", "light": "#FFFFFF"},
+    "surfaceRaised": {"dark": "#202024", "light": "#F3F3F1"},
+    "surfaceOverlay": {"dark": "#202024", "light": "#FFFFFF"},
     "scrim": {"dark": {"hex": "#000000", "alpha": 0.6}, "light": {"hex": "#000000", "alpha": 0.32}},
     "divider": {"dark": "#232327", "light": "#EEEEEC"},
-    "border": {"dark": "#2E2E33", "light": "#E4E4E1"},
+    "border": {"dark": "#2E2E33", "light": "#DDDDDA"},
     "borderStrong": {"dark": "#6B6B73", "light": "#8C8C86"},
     "text": {"dark": "#EDEDEF", "light": "#18181B"},
     "textSecondary": {"dark": "#A1A1AA", "light": "#52525B"},

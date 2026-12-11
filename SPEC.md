@@ -91,6 +91,8 @@ Source of truth: `tokens/<theme>.tokens.json` (flat JSON). Generated into `build
 - **Status:** `danger`, `dangerSubtle`, `onDanger`, `success`, `successSubtle`, `warning`,
   `warningSubtle`, `info`, `infoSubtle`
 - **Interaction & Categorical:** `focusRing`, `selection`, `palette[8]`
+- **Loading:** `skeleton` (optional; derived as 17% `text` over `surface`; validated against `background` and
+  `surface`; `WeaveSkeleton` fills with it)
 - **Typography:** `display`, `headline`, `title`, `titleSmall`, `body`, `bodyStrong`, `prose`,
   `callout`, `label`, `caption`, `overline`, `mono`, `numeral`
 - **Shapes:** `control`, `button`, `container`, `sheet`, `dialog`, `pill`, `indicator`

@@ -12,8 +12,8 @@
   "color": {
     "background": {"dark": "#0B0B0A", "light": "#F0EFEB"},
     "surface": {"dark": "#20201E", "light": "#FFFFFF"},
-    "surfaceRaised": {"dark": "#151514", "light": "#E9E8E3"},
-    "surfaceOverlay": {"dark": "#262624", "light": "#FFFFFF"},
+    "surfaceRaised": {"dark": "#252523", "light": "#E9E8E3"},
+    "surfaceOverlay": {"dark": "#2A2A28", "light": "#FFFFFF"},
     "scrim": {"dark": {"hex": "#000000", "alpha": 0.5}, "light": {"hex": "#000000", "alpha": 0.32}},
     "divider": {"dark": "#2A2A27", "light": "#E4E3DE"},
     "border": {"dark": "#3B3B36", "light": "#D9D8D2"},
@@ -39,7 +39,7 @@
     "info": {"dark": "#75A6E2", "light": "#2D6FC4"},
     "navSelected": {"dark": "#262624", "light": "#E4E3DE"},
     "onNavSelected": {"dark": "#F6F6F4", "light": "#0B0B0A"},
-    "controlGround": {"dark": "#2F2F2D", "light": "#FFFFFF"},
+    "controlGround": {"dark": "#2F2F2D", "light": "#E9E8E3"},
     "brand": {"dark": "#DA7757", "light": "#C0603F"},
     "focusRing": {"dark": "#DA7757", "light": "#C0603F"}
   },

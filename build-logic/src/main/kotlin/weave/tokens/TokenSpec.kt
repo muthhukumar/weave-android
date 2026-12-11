@@ -39,6 +39,8 @@ object TokenSpec {
         "navSelected" to Derivation.Copy("accentSubtle"),
         "onNavSelected" to Derivation.Copy("accentText"),
         "brand" to Derivation.Copy("accent"),
+        // The loading placeholder's fill: 12% of the text colour over surface, visible on any ground.
+        "skeleton" to Derivation.Mix("surface", "text", 0.17),
     )
 
     val allColors: List<String> = requiredColors + derivedColors.map { it.first }
@@ -64,6 +66,23 @@ object TokenSpec {
         add(Triple("onNavSelected", "navSelected", 4.5))
         add(Triple("brand", "background", 3.0))
     }
+
+    /**
+     * Adjacent-surface separation (SPEC › Token Validator Rules), checked in every mode as WCAG contrast
+     * ratios after compositing over `background`. Grounds that should read as different layers must differ
+     * by at least [TIER_MIN]; a border that is the only thing separating two grounds by at least [BORDER_MIN].
+     */
+    const val TIER_MIN = 1.06
+    const val BORDER_MIN = 1.30
+
+    /** The surface tiers from lowest to highest. */
+    val surfaceTiers = listOf("background", "surface", "surfaceRaised", "surfaceOverlay")
+
+    /** `skeleton` (the loading placeholder's fill) must stand out from both `background` and `surface` by this. */
+    const val SKELETON_MIN = 1.10
+
+    /** Effects springs (`enter`, `color`) settle to 95% in about 4.74/√stiffness s: 330–1600 keeps that 120–260 ms. */
+    val effectsStiffness: ClosedFloatingPointRange<Double> = 330.0..1600.0
 
     val requiredTypeRoles = listOf(
         "display", "headline", "title", "titleSmall", "body", "bodyStrong",

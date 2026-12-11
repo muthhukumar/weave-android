@@ -1,4 +1,4 @@
-# Progress — 2026-12-11 (v2 rewrite: Phase B parts 1–2 done)
+# Progress — 2026-12-11 (v2 rewrite: Phase B complete; Phase C Layer 0 blueprint awaiting Architect approval)
 
 ## Goal
 One shared Jetpack Compose design system ("Weave") with a theme per app (Northstar, Tide, Quill; Atlas and
@@ -11,8 +11,8 @@ Full intent in the user's words: INTENT.md. Every issue they have raised: FEEDBA
 SPEC.md, PLAN.md, AGENTS.md and docs/qa-checklist.md were written verbatim from the user's handoff
 (/Users/muthu/Downloads/weave_v2_master_handoff.md). The user said its decisions are **final** and override
 anything earlier (including the motion approval gate, the "never instantly" lint rules and the v1 motion
-vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveInteractive`…) and the tier
-modules do not exist yet.
+vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveInteractive`…) does not exist
+yet (Phase C).
 
 ## Done
 - [x] v1 Phases 0–4 (to 2c60ec6) and the v1 fix pass. History and v1 notes: `git show 3613ad4:PROGRESS.md`.
@@ -23,24 +23,41 @@ modules do not exist yet.
 - [x] Phase B, part 1 (938ba50): module split (Core / :components-extended / :components-data), tier rule in
   architecture tests, `newComponent --tier`, lint trim (InstantAppearance/InstantChange removed, ListItemMotion =
   key only). WeaveCalendarMonth moved to extended by the user's decision.
-- [x] Phase B, part 2: closed motion vocabulary (snappy/gentle spatial; enter/color zero-overshoot springs with
+- [x] Phase B, part 2 (4aab6f5): closed motion vocabulary (snappy/gentle spatial; enter/color zero-overshoot springs with
   stiffness-only tokens; pulse/spin/shimmer/ambientLoop; inPlace/sheet/popover/fadeThrough/expandCollapse/
   numberRoll/sharedAxis; opt-in listItemPlacement). Registry, gate, approveMotion, @WeaveMotionApi, easing.exit,
   bouncy, drag and @WeaveAnimated deleted. Catalog Motion screen lists the vocabulary from code.
 - [x] Global agent rules saved to ~/.claude/CLAUDE.md (handoff Section 3 + adversarial testers + swarm only
   when the user asks).
 
-## In progress
-Nothing half-edited.
+- [x] Phase B, part 3 (this commit): adjacent-surface token validator (build-logic TokenParser.checkSurfaces +
+  TokenSpec: surface tiers ≥ 1.06, dark non-inversion, border ≥ 1.30 when surface ≈ background, controlGround
+  ≥ 1.06, skeleton ≥ 1.10, effects stiffness 330–1600) and the derived colour role `skeleton` =
+  `Mix("surface", "text", 0.17)` (Architect: 0.17, 1.27:1 on Quill light). WeaveFeedbackTest.skeletonPaintsTheSkeletonRole
+  asserts the skeleton's centre pixel equals Weave.colors.skeleton in every theme/mode (reduceMotion = true);
+  mutation-checked. Approved token edits for Tide pool, Quill dark/light and template applied.
+  **Phase B is complete.**
 
 ## Next
-1. Wait for the Architect's go-ahead (the user relays an Architect review after each task; use the ARCHITECT
-   HANDOFF format, never auto-advance).
-2. PLAN.md Phase B rest: adjacent-surface checks in the token validator (only after the Architect approves).
-3. Phase C: Layer 0 primitives, then wire the ~25 Core components onto them; QA with docs/qa-checklist.md.
+1. Phase C, step 0: the Layer 0 API blueprint was sent to the Architect (Status: Needs Decision). Do not edit
+   any Core component until it is approved. Then build Layer 0 in `:foundation`, delete the temporary debt
+   below, enable the Konsist rule (after the user confirms it), and wire the ~25 Core components.
+2. How the work runs: the user relays an external Architect's directives. After every task, or at any spec
+   conflict, stop and reply with the ARCHITECT HANDOFF format. Never auto-advance; report only checks actually run.
 
 How to work (user, 2026-12-11): the v2 rewrite is written directly in the session ("focus on writing it"), not
 orchestrated through subagents. Use a swarm of testing agents only when the user asks for it.
+
+## Architect decisions so far (2026-12-11)
+- WeaveCalendarMonth lives in :components-extended; WeaveCodeBlock has a private copy action; tiers depend only on Core.
+- WeaveThemeReveal is Tier 2; WeaveIconButtonPair, WeaveChipRow, WeaveSheetPages, WeaveSnackbarHost are Tier 1.
+- Motion: snappy/gentle, enter/color (damping 1.0), 4 loops, 7 transitions + sharedAxis (public, in-container
+  only) + opt-in listItemPlacement. bouncy, drag, @WeaveAnimated deleted. pressFeedback stays until Phase C.
+- snappyColor/selectionColor move to Weave.motion.color() + single-owner selection in Phase C.
+- Internal tweens in sheet/fadeThrough/sharedAxis/numberRoll stay; judge them on installRelease in Phase C/D.
+- Skeleton fill = 17% text over surface (0.12 was too faint: 1.13:1); pixel test with reduceMotion = true.
+- surfaceRaised always means raised (no flat-theme exemption); if Quill needs a darker well, add an optional
+  derived `surfaceSunken` role in Phase C after comparing with ~/Desktop/screenshots.
 
 ## Temporary debt (remove in Phase C, when Layer 0 moves into foundation)
 - `@WeaveInternalApi` (components/…/WeaveInternalApi.kt) and every symbol behind it: `weavePress`, `weaveGround`,

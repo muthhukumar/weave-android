@@ -48,7 +48,8 @@ class TokenParserTest {
     fun derivesOptionalRoles() {
         val m = TokenParser("tokens/template.tokens.json").parse(tokensDir.resolve("template.tokens.json").readText())
         assertEquals(TokenSpec.allColors.toSet(), m.colors.keys)
-        assertEquals(m.colors.getValue("surfaceRaised"), m.colors.getValue("surfaceOverlay"))
+        // controlGround is left out of the template, so it copies surfaceRaised.
+        assertEquals(m.colors.getValue("surfaceRaised"), m.colors.getValue("controlGround"))
         assertEquals(0.30, m.colors.getValue("selection").getValue("dark").a, 1e-9)
     }
 
@@ -94,6 +95,84 @@ class TokenParserTest {
         val e = errorsFor { it.obj("motion").obj("springs")["bouncy"] = mapOf("damping" to 0.6, "stiffness" to 500) }
         assertTrue(e.joinToString(), e.any { "bouncy" in it })
     }
+
+    @Test
+    fun effectsSpringsSettleInAReasonableTime() {
+        val slow = errorsFor { it.obj("motion").obj("springs").obj("color")["stiffness"] = 120 }
+        assertTrue(slow.joinToString(), slow.any { "motion.springs.color" in it && "120–260 ms" in it })
+        val fast = errorsFor { it.obj("motion").obj("springs").obj("enter")["stiffness"] = 5000 }
+        assertTrue(fast.joinToString(), fast.any { "motion.springs.enter" in it })
+    }
+
+    // region adjacent surfaces
+
+    private fun MutableMap<String, Any?>.color(role: String, mode: String, hex: String) {
+        val c = obj("color")
+        val byMode = (c[role] as? MutableMap<String, Any?>) ?: mutableMapOf<String, Any?>().also { c[role] = it }
+        byMode[mode] = hex
+    }
+
+    @Test
+    fun templatePassesTheSurfaceChecks() {
+        assertTrue(errorsFor { }.joinToString("\n"), errorsFor { }.isEmpty())
+    }
+
+    @Test
+    fun collapsedLightSurfacesFailUnderTonalElevation() {
+        val e = errorsFor {
+            it.obj("style")["elevation"] = "flat"
+            it.color("surface", "light", "#FAFAF9") // same as background
+        }
+        assertTrue(e.joinToString("\n"), e.any { "color.surface (mode \"light\"" in it && "below 1.06:1" in it && "#FAFAF9" in it })
+    }
+
+    @Test
+    fun invertedDarkElevationFails() {
+        val e = errorsFor {
+            it.obj("style")["elevation"] = "shadows"
+            it.color("surfaceRaised", "dark", "#08080A") // darker than surface #18181B
+        }
+        assertTrue(e.joinToString("\n"), e.any { "dark elevation is inverted" in it && "surfaceRaised #08080A" in it })
+    }
+
+    @Test
+    fun bordersThemeMayMatchSurfaceToBackgroundWithAClearBorder() {
+        val ok = errorsFor { it.color("surface", "light", "#FAFAF9") }
+        assertTrue(ok.joinToString("\n"), ok.isEmpty())
+        val weak = errorsFor {
+            it.color("surface", "light", "#FAFAF9")
+            it.color("border", "light", "#EEEEEC")
+        }
+        assertTrue(weak.joinToString("\n"), weak.any { "color.border (mode \"light\"" in it && "below 1.3:1" in it })
+    }
+
+    @Test
+    fun bordersThemeStillNeedsARaisedTier() {
+        val e = errorsFor { it.color("surfaceRaised", "light", "#FFFFFF") }
+        assertTrue(e.joinToString("\n"), e.any { "surfaceRaised #FFFFFF vs surface #FFFFFF" in it })
+    }
+
+    @Test
+    fun invisibleControlGroundFails() {
+        val e = errorsFor { it.color("controlGround", "light", "#FFFFFF"); it.color("controlGround", "dark", "#202024") }
+        assertTrue(e.joinToString("\n"), e.any { "controlGround #FFFFFF vs surface #FFFFFF" in it })
+    }
+
+    @Test
+    fun invisibleSkeletonFails() {
+        val e = errorsFor { it.color("skeleton", "light", "#FFFFFF"); it.color("skeleton", "dark", "#31313A") }
+        assertTrue(e.joinToString("\n"), e.any { "color.skeleton (mode \"light\"" in it && "skeleton #FFFFFF vs surface #FFFFFF" in it })
+    }
+
+    @Test
+    fun skeletonIsDerivedFromTextAndSurface() {
+        val m = TokenParser("tokens/template.tokens.json").parse(tokensDir.resolve("template.tokens.json").readText())
+        val c = m.colors
+        val expected = c.getValue("surface").getValue("light").mix(c.getValue("text").getValue("light"), 0.17)
+        assertEquals(expected, c.getValue("skeleton").getValue("light"))
+    }
+
+    // endregion
 
     @Test
     fun instantDurationCannotBeACut() {

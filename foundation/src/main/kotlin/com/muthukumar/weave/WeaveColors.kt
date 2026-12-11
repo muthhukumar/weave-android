@@ -2,6 +2,7 @@ package com.muthukumar.weave
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 
 /**
  * Colour roles. Every theme sets every role in every mode (tokens/<theme>.tokens.json); optional roles
@@ -75,6 +76,8 @@ public data class WeaveColors(
     val onNavSelected: Color = accentText,
     /** The app's signature colour: brand mark, the assistant's thinking indicator. Defaults to [accent]. */
     val brand: Color = accent,
+    /** Fill of loading placeholders (`WeaveSkeleton`), visible on background and surface. Defaults to 17% text over [surface]. */
+    val skeleton: Color = lerp(surface, text, 0.17f),
     /** Eight categorical colours for tags, projects and chart series. Index with [paletteColor]. */
     val palette: List<Color>,
 ) {
