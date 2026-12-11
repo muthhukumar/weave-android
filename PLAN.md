@@ -29,20 +29,20 @@ and a PROGRESS.md update.
 - [x] unit tests: contrast, derivations, each theme generates and validates
 
 ## Phase 2 — Guardrails
-- [ ] lint checks (raw colour, Material component, MaterialTheme reads, fontSize/TextStyle, dp scale)
+- [x] lint checks (raw colour, Material component, MaterialTheme reads, fontSize/TextStyle, dp scale)
       with tests; packaged via `lintPublish` from components
-- [ ] motion lint (errors): raw tween/spring/keyframes/snap/repeatable/infiniteRepeatable/
+- [x] motion lint (errors): raw tween/spring/keyframes/snap/repeatable/infiniteRepeatable/
       CubicBezierEasing/ms literals; animation APIs called without a Weave.motion spec
       (AnimatedVisibility, AnimatedContent, Crossfade, animate*AsState, animateContentSize,
       animateItem, Animatable.animateTo, Transition/InfiniteTransition.animate*); @Suppress of Weave IDs;
       all Weave issues non-suppressible; `weaveAppCheck` for lint.xml/baseline overrides
-- [ ] Konsist: motion registry ↔ @WeaveMotionApi / public motion API (statuses per SPEC); publish blocked until all approved; components animate only via Weave.motion
-- [ ] `@WeaveComponent` annotation + Konsist architecture tests
-- [ ] testing module: theme matrix, Roborazzi rule, font-scale variants
-- [ ] ABI validation + explicit API
-- [ ] docs generator (`components.md`/`.json`) + freshness check
-- [ ] `newComponent` / `newTheme` generators with templates
-- [ ] `weaveCheck` runs all of the above
+- [x] Konsist: motion registry ↔ @WeaveMotionApi / public motion API (statuses per SPEC); publish blocked until all approved; components animate only via Weave.motion
+- [x] `@WeaveComponent` annotation + Konsist architecture tests
+- [x] testing module: theme matrix, Roborazzi rule, font-scale variants
+- [x] ABI validation + explicit API
+- [x] docs generator (`components.md`/`.json`) + freshness check
+- [x] `newComponent` / `newTheme` generators with templates
+- [x] `weaveCheck` runs all of the above
 
 ## Phase 3 — Components wave 1
 Each: style with token-derived defaults, preview, screenshot test, catalog entry, KDoc.
