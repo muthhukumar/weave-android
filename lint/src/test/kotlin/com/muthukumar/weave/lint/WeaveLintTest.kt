@@ -244,6 +244,15 @@ class WeaveLintTest {
             .expectErrorCount(5)
     }
 
+    @Test fun `a parameter the component animates itself is fine, others are not`() {
+        check(app("""
+            @Composable fun s(on: Boolean, a: Color, b: Color) {
+                com.muthukumar.weave.WeaveIcon("x", tint = if (on) a else b)
+                com.muthukumar.weave.WeaveIcon(if (on) "x" else "y")
+            }
+        """)).expectContains("switches the value given to WeaveIcon instantly").expectErrorCount(1)
+    }
+
     @Test fun `animated values and non-UI ifs are fine`() {
         check(app("""
             @Composable fun s(on: Boolean, a: Color, b: Color) {

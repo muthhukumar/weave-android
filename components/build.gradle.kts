@@ -19,7 +19,3 @@ dependencies {
     // weave:test-themes (newTheme adds themes above this line)
     testImplementation(libs.junit)
 }
-
-// Until Phase 3 adds the first component, the test sources hold only shared helpers (TestThemes).
-// Remove this once a component test exists.
-tasks.withType<Test>().configureEach { failOnNoDiscoveredTests = false }

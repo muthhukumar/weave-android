@@ -66,7 +66,7 @@ Wave 1 — basics
 - [x] `WeaveIcons` roles (add, close, back, check, more, search, delete, edit, chevron, chevronDown,
       sort, share, copy, settings, info, warning, external, lock, globe, calendar, clock, mic, send, stop,
       attach, camera, photo, file, pin, archive, refresh, link, menu, thumbs) with a default set; themes override
-- [ ] Text, Icon, Divider, Image (cross-fade), Visible
+- [x] Text, Icon, Divider, Image (cross-fade), Visible
 - [ ] Button (primary / secondary / tonal / text / danger; full-width; loading), IconButton (+ joined pair), Fab, CopyButton
 - [ ] ListRow, Group, SectionHeader, Footnote, Card, Badge, Avatar, IconTile
 

@@ -1,0 +1,58 @@
+package com.muthukumar.weave.components
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveAnimated
+import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.WeaveComponent
+import com.muthukumar.weave.WeavePreview
+
+/**
+ * Text in one of the theme's type roles. Use it for every piece of text; pick the role with [style]
+ * (`Weave.type.title`, `Weave.type.caption`, …) and the colour with [color] (`Weave.colors.textSecondary`).
+ * A changing colour cross-fades. Changing the words does not animate here: wrap a changing value in
+ * `AnimatedContent(transitionSpec = { Weave.motion.fadeThrough() })`.
+ *
+ * @param text the text to show.
+ * @param modifier applied to the text layout.
+ * @param style a type role from `Weave.type`.
+ * @param color a text colour from `Weave.colors`; changes cross-fade.
+ * @param maxLines lines before the text is cut with [overflow].
+ * @param overflow how text past [maxLines] ends.
+ * @param textAlign horizontal alignment; null keeps the style's.
+ */
+@WeaveComponent(WeaveCategory.Text, since = "0.1.0")
+@Composable
+public fun WeaveText(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = Weave.type.body,
+    @WeaveAnimated color: Color = Weave.colors.text,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Ellipsis,
+    textAlign: TextAlign? = null,
+) {
+    val animated = animateColorAsState(color, Weave.motion.color(), label = "weave-text-color")
+    BasicText(
+        text = text,
+        modifier = modifier,
+        style = if (textAlign == null) style else style.copy(textAlign = textAlign),
+        overflow = overflow,
+        maxLines = maxLines,
+        color = { animated.value },
+    )
+}
+
+@Preview
+@Composable
+private fun WeaveTextPreview() {
+    WeavePreview { WeaveText("The quick brown fox", style = Weave.type.title) }
+}

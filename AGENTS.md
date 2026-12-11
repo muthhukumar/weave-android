@@ -22,6 +22,8 @@ that; do not suppress, baseline or work around a Weave check.
   children in a Column/Row use `WeaveForEach(items, key) { }`; state-dependent colours/sizes/alpha go
   through `animate*AsState(…, Weave.motion.<spec>())`; changing text/numbers/icons through `AnimatedContent`;
   screens use `sharedAxis`; overlays use `WeaveDialog`/`WeaveSheet`. Weave components follow this too.
+- A component parameter whose changes the component animates itself (a tint, an icon swap) is marked
+  `@WeaveAnimated`; lint then accepts an `if`/`when` passed straight to it.
 - Shared components animate only through `Weave.motion`. A new motion starts as `proposed` in
   `tokens/motion.json` (catalog preview only). Only the user sets `approved`, from the catalog Motion screen.
 - Token values live in `tokens/<theme>.tokens.json`; Kotlin token files are generated — never edit them.
