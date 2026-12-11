@@ -1,0 +1,95 @@
+{
+  "$comment": "Quill: warm editorial dark. Sampled from the reference screenshots (2026-12-11): warm near-black shell, tonal steps instead of shadows (shell → canvas → card), white primary CTAs, blue for interactive state, terracotta for focus and the brand mark, serif for display and reading text. Substituted where the screenshots show nothing: light-mode primary (black, the inversion of dark), light status colours, palette slots 5–8, numeral style, motion values (stills cannot show timing; tuned fast and damped, 75–380 ms).",
+  "name": "quill",
+  "displayName": "Quill",
+  "modes": {"dark": {"dark": true}, "light": {"dark": false}},
+  "defaultModes": {"dark": "dark", "light": "light"},
+  "fonts": {
+    "serif": {"resource": "source_serif_4_variable", "variable": true, "weights": [400, 500, 600]},
+    "sans": {"resource": "inter_variable", "variable": true, "weights": [400, 500, 600, 700]},
+    "mono": {"resource": "jetbrains_mono_variable", "variable": true, "weights": [400, 500]}
+  },
+  "color": {
+    "background": {"dark": "#0B0B0A", "light": "#F0EFEB"},
+    "surface": {"dark": "#151514", "light": "#FFFFFF"},
+    "surfaceRaised": {"dark": "#20201E", "light": "#FFFFFF"},
+    "surfaceOverlay": {"dark": "#20201E", "light": "#FFFFFF"},
+    "scrim": {"dark": {"hex": "#000000", "alpha": 0.5}, "light": {"hex": "#000000", "alpha": 0.32}},
+    "divider": {"dark": "#2A2A27", "light": "#E4E3DE"},
+    "border": {"dark": "#3B3B36", "light": "#D9D8D2"},
+    "borderStrong": {"dark": "#85847E", "light": "#807F79"},
+    "text": {"dark": "#F6F6F4", "light": "#0B0B0A"},
+    "textSecondary": {"dark": "#C2C1B7", "light": "#4E4D48"},
+    "textTertiary": {"dark": "#98938C", "light": "#6E6D67"},
+    "textDisabled": {"dark": "#6B6A65", "light": "#B2B1AB"},
+    "accent": {"dark": "#2775CE", "light": "#2D72D0"},
+    "accentSubtle": {"dark": "#1F2B33", "light": "#E3EDFA"},
+    "onAccent": {"dark": "#FFFFFF", "light": "#FFFFFF"},
+    "accentText": {"dark": "#75A6E2", "light": "#1F63BE"},
+    "primary": {"dark": "#FFFFFF", "light": "#0B0B0A"},
+    "onPrimary": {"dark": "#0B0B0A", "light": "#FFFFFF"},
+    "danger": {"dark": "#CF3E3E", "light": "#C2362F"},
+    "onDanger": {"dark": "#FFFFFF", "light": "#FFFFFF"},
+    "success": {"dark": "#3CD454", "light": "#1E8A3C"},
+    "warning": {"dark": "#D3961C", "light": "#9A5B00"},
+    "warningSubtle": {"dark": "#331A00", "light": "#FCEFD9"},
+    "info": {"dark": "#75A6E2", "light": "#2D6FC4"},
+    "focusRing": {"dark": "#D97452", "light": "#C0603F"}
+  },
+  "palette": [
+    {"dark": "#3C84E4", "light": "#2F74D0"},
+    {"dark": "#DC5C24", "light": "#C24E1A"},
+    {"dark": "#1C9C6C", "light": "#15835A"},
+    {"dark": "#CC8404", "light": "#A86C00"},
+    {"dark": "#9349F2", "light": "#7A35D6"},
+    {"dark": "#4B938C", "light": "#33786F"},
+    {"dark": "#D97452", "light": "#B85A3B"},
+    {"dark": "#98938C", "light": "#6E6D67"}
+  ],
+  "type": {
+    "display": {"font": "serif", "size": 30, "lineHeight": 36, "weight": 500, "tracking": -0.4},
+    "headline": {"font": "sans", "size": 28, "lineHeight": 34, "weight": 600, "tracking": -0.5},
+    "title": {"font": "serif", "size": 24, "lineHeight": 30, "weight": 400, "tracking": -0.2},
+    "titleSmall": {"font": "sans", "size": 17, "lineHeight": 22, "weight": 600, "tracking": -0.1},
+    "body": {"font": "sans", "size": 16, "lineHeight": 24, "weight": 400},
+    "bodyStrong": {"font": "sans", "size": 16, "lineHeight": 24, "weight": 500},
+    "callout": {"font": "sans", "size": 14, "lineHeight": 20, "weight": 400},
+    "label": {"font": "sans", "size": 14, "lineHeight": 18, "weight": 400},
+    "caption": {"font": "sans", "size": 12, "lineHeight": 16, "weight": 400},
+    "overline": {"font": "sans", "size": 11, "lineHeight": 14, "weight": 500, "tracking": 0.1},
+    "mono": {"font": "mono", "size": 14, "lineHeight": 20, "weight": 400},
+    "numeral": {"font": "sans", "size": 40, "lineHeight": 44, "weight": 500, "tracking": -1, "tabular": true},
+    "prose": {"font": "serif", "size": 17, "lineHeight": 26, "weight": 400}
+  },
+  "shape": {"control": 12, "container": 16, "sheet": 28, "dialog": 20, "pill": "full", "indicator": 6},
+  "space": {"screenGutter": 16, "sectionGap": 24, "rowGap": 2, "sheetInset": 16},
+  "size": {"touchMin": 48, "rowComfortable": 56, "rowCompact": 48, "iconSm": 16, "iconMd": 20, "iconLg": 24},
+  "motion": {
+    "durations": {"instant": 75, "fast": 140, "base": 200, "slow": 260, "deliberate": 380},
+    "easing": {
+      "standard": [0.2, 0, 0, 1],
+      "enter": [0.2, 0.9, 0.3, 1],
+      "exit": [0.4, 0, 1, 1]
+    },
+    "springs": {
+      "snappy": {"damping": 0.88, "stiffness": 650},
+      "gentle": {"damping": 0.92, "stiffness": 520},
+      "bouncy": {"damping": 0.7, "stiffness": 500},
+      "drag": {"damping": 0.85, "stiffness": 1500}
+    },
+    "pressScale": 0.97
+  },
+  "style": {"elevation": "flat"},
+  "extras": {
+    "color": {
+      "brand": {"dark": "#D97452", "light": "#C0603F"},
+      "thinking": {"dark": "#D97452", "light": "#C0603F"},
+      "codeInline": {"dark": "#75A6E2", "light": "#1F63BE"},
+      "codeInlineGround": {"dark": "#262838", "light": "#E8EEF8"},
+      "diffAdded": {"dark": "#3CD454", "light": "#1E8A3C"},
+      "chartGrid": {"dark": "#2A2A27", "light": "#E4E3DE"},
+      "controlGround": {"dark": "#2F2F2F", "light": "#FFFFFF"},
+      "navSelected": {"dark": "#262626", "light": "#E4E3DE"}
+    }
+  }
+}

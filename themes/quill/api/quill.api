@@ -1,0 +1,48 @@
+public final class com/muthukumar/weave/theme/quill/QuillExtraColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-0d7_KjU ()J
+	public final fun component4-0d7_KjU ()J
+	public final fun component5-0d7_KjU ()J
+	public final fun component6-0d7_KjU ()J
+	public final fun component7-0d7_KjU ()J
+	public final fun component8-0d7_KjU ()J
+	public final fun copy-FD3wquc (JJJJJJJJ)Lcom/muthukumar/weave/theme/quill/QuillExtraColors;
+	public static synthetic fun copy-FD3wquc$default (Lcom/muthukumar/weave/theme/quill/QuillExtraColors;JJJJJJJJILjava/lang/Object;)Lcom/muthukumar/weave/theme/quill/QuillExtraColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBrand-0d7_KjU ()J
+	public final fun getChartGrid-0d7_KjU ()J
+	public final fun getCodeInline-0d7_KjU ()J
+	public final fun getCodeInlineGround-0d7_KjU ()J
+	public final fun getControlGround-0d7_KjU ()J
+	public final fun getDiffAdded-0d7_KjU ()J
+	public final fun getNavSelected-0d7_KjU ()J
+	public final fun getThinking-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/muthukumar/weave/theme/quill/QuillMode : java/lang/Enum {
+	public static final field Dark Lcom/muthukumar/weave/theme/quill/QuillMode;
+	public static final field Light Lcom/muthukumar/weave/theme/quill/QuillMode;
+	public static final field System Lcom/muthukumar/weave/theme/quill/QuillMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/theme/quill/QuillMode;
+	public static fun values ()[Lcom/muthukumar/weave/theme/quill/QuillMode;
+}
+
+public final class com/muthukumar/weave/theme/quill/QuillTheme {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/muthukumar/weave/theme/quill/QuillTheme;
+	public final fun getDark ()Lcom/muthukumar/weave/WeaveMode;
+	public final fun getDefinition ()Lcom/muthukumar/weave/WeaveThemeDefinition;
+	public final fun getExtras (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/theme/quill/QuillExtraColors;
+	public final fun getLight ()Lcom/muthukumar/weave/WeaveMode;
+}
+
+public final class com/muthukumar/weave/theme/quill/QuillThemeKt {
+	public static final fun QuillTheme (Lcom/muthukumar/weave/theme/quill/QuillMode;Ljava/lang/Boolean;ZLcom/muthukumar/weave/WeaveHapticsLevel;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+

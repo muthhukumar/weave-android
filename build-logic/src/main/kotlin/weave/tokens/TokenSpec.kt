@@ -24,6 +24,8 @@ object TokenSpec {
         "surfaceOverlay" to Derivation.Copy("surfaceRaised"),
         "textDisabled" to Derivation.Mix("background", "text", 0.38),
         "accentText" to Derivation.Copy("accent"),
+        "primary" to Derivation.Copy("accent"),
+        "onPrimary" to Derivation.Copy("onAccent"),
         "accentPressed" to Derivation.Mix("accent", "text", 0.16),
         "accentSubtle" to Derivation.Mix("background", "accent", 0.16),
         "onDanger" to Derivation.BestContrast("danger"),
@@ -50,16 +52,24 @@ object TokenSpec {
         add(Triple("accentText", "background", 4.5))
         add(Triple("accentText", "surface", 4.5))
         add(Triple("onAccent", "accent", 4.5))
+        add(Triple("onPrimary", "primary", 4.5))
         add(Triple("onDanger", "danger", 4.5))
         for (s in listOf("danger", "success", "warning", "info")) add(Triple(s, "background", 3.0))
         add(Triple("borderStrong", "background", 3.0))
         add(Triple("focusRing", "background", 3.0))
     }
 
-    val typeRoles = listOf(
+    val requiredTypeRoles = listOf(
         "display", "headline", "title", "titleSmall", "body", "bodyStrong",
         "callout", "label", "caption", "overline", "mono", "numeral",
     )
+
+    /** Optional type roles and the role each copies when a theme leaves it out. */
+    val derivedTypeRoles: List<Pair<String, String>> = listOf(
+        "prose" to "body",
+    )
+
+    val typeRoles: List<String> = requiredTypeRoles + derivedTypeRoles.map { it.first }
 
     val shapeRoles = listOf("control", "container", "sheet", "dialog", "pill", "indicator")
 

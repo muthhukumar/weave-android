@@ -155,6 +155,11 @@ class TokenParser(private val source: String) {
         val out = linkedMapOf<String, TypeStyle>()
         for (role in TokenSpec.typeRoles) {
             val o = t[role] as? Map<*, *>
+            val copyOf = TokenSpec.derivedTypeRoles.firstOrNull { it.first == role }?.second
+            if (o == null && copyOf != null) {
+                out[copyOf]?.let { out[role] = it }
+                continue
+            }
             if (o == null) {
                 err("type.$role", "required type role is missing", "add \"$role\": {\"font\": \"${fontKeys.firstOrNull() ?: "sans"}\", \"size\": 15, \"lineHeight\": 22, \"weight\": 400}")
                 continue

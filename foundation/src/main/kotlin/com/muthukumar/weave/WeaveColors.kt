@@ -34,7 +34,7 @@ public data class WeaveColors(
     val textTertiary: Color,
     /** Disabled labels only. Never for information. */
     val textDisabled: Color,
-    /** The brand fill: primary button, selected state, progress. */
+    /** Interactive state: switch on, progress, checkmarks, the selected item. Also the default [primary]. */
     val accent: Color,
     /** Pressed state of accent fills. */
     val accentPressed: Color,
@@ -44,6 +44,10 @@ public data class WeaveColors(
     val onAccent: Color,
     /** Accent used as text or a thin icon on background/surface (≥ 4.5:1). */
     val accentText: Color,
+    /** The strongest call to action: primary button, FAB, send. Same as [accent] unless a theme splits them. */
+    val primary: Color,
+    /** Text and icons on [primary] fills. */
+    val onPrimary: Color,
     /** Errors, destructive actions, overdue. Always paired with a word or icon. */
     val danger: Color,
     /** Ground for error banners and the delete swipe track. */

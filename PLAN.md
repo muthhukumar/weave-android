@@ -27,6 +27,10 @@ and a PROGRESS.md update.
 - [x] motion registry `tokens/motion.json` (name, kind, purpose, status: named-in-spec / proposed / approved, approvedOn)
 - [x] themes: northstar (from northstar.tokens.json, incl. geist palette), tide (Pool/Foam), parcel (Slate/Paper)
 - [x] unit tests: contrast, derivations, each theme generates and validates
+- [x] theme quill (2026-12-11): from the reference screenshots (warm near-black, tonal depth, white CTAs,
+      blue interactive state, terracotta focus/brand, Source Serif 4 + Inter + JetBrains Mono, OFL);
+      substitutes listed in its `$comment`. Contract grew optional `primary`/`onPrimary` and `prose`
+- [ ] Quill visual check against the screenshots once wave 1 exists (side-by-side catalog screenshots)
 
 ## Phase 2 — Guardrails
 - [x] lint checks (raw colour, Material component, MaterialTheme reads, fontSize/TextStyle, dp scale)
@@ -54,21 +58,52 @@ and a PROGRESS.md update.
 - [x] loops and early returns: `WeaveInstantAppearance` covers them; `WeaveForEach` for non-lazy lists
 - [ ] Phase 3 components obey it for their optional parts and state changes; `WeaveImage` cross-fades when it loads
 
-## Phase 3 — Components wave 1
-Each: style with token-derived defaults, preview, screenshot test, catalog entry, KDoc.
-- [ ] `WeaveIcons` roles (add, close, back, check, more, search, delete, edit, chevron, …) with a default set; themes override
-- [ ] Text, Icon, Divider, Spacer helpers
-- [ ] Button (primary / secondary / text / danger), IconButton, Fab
-- [ ] TextField, Switch, Checkbox, Chip, Segmented
-- [ ] ListRow, SectionHeader, Card/Tile, Badge, Avatar/IconTile
-- [ ] Sheet, Dialog, Snackbar/Undo, Banner
-- [ ] EmptyState, Loading, Skeleton, ProgressBar, ProgressRing
-- [ ] TopBar/Header, TabBar/NavBar, Scaffold (tab, detail), SwipeActions
+## Phase 3 — Components (inventory and sources in SPEC "Component inventory")
+Each: `newComponent`, style with token-derived defaults, preview, screenshot test in all four themes,
+catalog entry, KDoc; obeys the motion rule. Behaviour column of the SPEC table is the acceptance test.
+
+Wave 1 — basics
+- [ ] `WeaveIcons` roles (add, close, back, check, more, search, delete, edit, chevron, chevronDown,
+      sort, share, copy, settings, info, warning, external, lock, globe, calendar, clock, mic, send, stop,
+      attach, camera, photo, file, pin, archive, refresh, link, menu, thumbs) with a default set; themes override
+- [ ] Text, Icon, Divider, Image (cross-fade), Visible
+- [ ] Button (primary / secondary / tonal / text / danger; full-width; loading), IconButton (+ joined pair), Fab, CopyButton
+- [ ] ListRow, Group, SectionHeader, Footnote, Card, Badge, Avatar, IconTile
+
+Wave 2 — inputs
+- [ ] TextField (single/multi/mono, helper/error, focus bloom), SearchField (expand from icon, clear)
+- [ ] Switch (incl. disabled-on), Checkbox, RadioList, Chip + filter row, Segmented (gliding pill)
+- [ ] Slider, Stepper, DropdownField, DayPicker, SwatchPicker, Date/TimePicker (M3 wrapped)
+
+Wave 3 — overlays and feedback
+- [ ] Sheet (handle, header, drill-in sub-pages), OptionSheet, Dialog, Menu (anchored, corner origin)
+- [ ] ProgressBar, ProgressRing (with number), Spinner, Skeleton, Thinking, EmptyState
+- [ ] Snackbar + undo, Banner, Tooltip
+
+Wave 4 — navigation and structure
+- [ ] TopBar (collapsing large title, pinned search), NavBar (sliding pill, hides with keyboard), Drawer,
+      Tabs, Scaffold (tab, detail), Canvas panel
+- [ ] Accordion, DisclosureRow, StatRow, MetaChip, ThumbnailCard, Carousel + PageDots
+- [ ] SwipeActions, reorderable list, pull to refresh, grid item motion (`animateWeaveItem` for grids)
+
+Wave 5 — content and data
+- [ ] Composer (morphing voice/send/stop, context chip, grows with lines)
+- [ ] InlineCode, Link, Markdown/prose block, CodeBlock
+- [ ] LineChart, BarChart, StackedBar + legend, Sparkline, Heatmap, CalendarMonth
+- [ ] OnboardingPage
+- [ ] new motions as `proposed` in tokens/motion.json (theme reveal, menu origin scale, sheet drill-in,
+      collapsing title, shimmer, thinking pulse); user approves each in the catalog
 
 ## Phase 4 — Catalog, recipes, release 0.1
 - [ ] catalog app: component browser, theme/mode/font-scale switcher
 - [ ] catalog Motion screen: plays every motion in every theme, reduce motion on/off; user approves
       each motion here → `approved: true` in tokens/motion.json
+- [ ] Patterns / Navigation section: small demo screens, each runnable in all four themes:
+      app shell (bottom nav sliding pill, side drawer, nav hiding with the keyboard); screen transitions
+      (push/pop, circular light/dark wipe); scroll behaviours (large title collapsing into the top bar,
+      pinned search, filter chips scrolling under it); overlays (sheet drilling into a sub-page, popovers
+      growing from their trigger, dialogs); states (skeleton → content, empty, error); micro-interactions
+      (press scale, switch thumb, segmented pill glide, accordion chevron, "Copied ✓")
 - [ ] recipes: list, detail, form, settings, states, tabs + sheets
 - [ ] `weave` skill; update `new-android-app` template + skill
 - [ ] publish 0.1.0 to GitHub Packages; verify a consumer resolves it
