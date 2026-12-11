@@ -8,8 +8,8 @@ import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveThemeDefinition
 import com.muthukumar.weave.theme.northstar.NorthstarMode
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
-import com.muthukumar.weave.theme.parcel.ParcelMode
-import com.muthukumar.weave.theme.parcel.ParcelTheme
+import com.muthukumar.weave.theme.quill.QuillMode
+import com.muthukumar.weave.theme.quill.QuillTheme
 import com.muthukumar.weave.theme.tide.TideMode
 import com.muthukumar.weave.theme.tide.TideTheme
 import org.junit.Assert.assertEquals
@@ -37,16 +37,16 @@ class ThemeRuntimeTest {
     fun eachThemeAppliesItsChosenMode() {
         var ns: Color? = null
         var tide: Color? = null
-        var parcel: Color? = null
+        var quill: Color? = null
         compose.setContent {
             NorthstarTheme(mode = NorthstarMode.Daylight) { ns = Weave.colors.background }
             TideTheme(mode = TideMode.Pool) { tide = Weave.colors.background }
-            ParcelTheme(mode = ParcelMode.Paper) { parcel = Weave.colors.background }
+            QuillTheme(mode = QuillMode.Light) { quill = Weave.colors.background }
         }
         compose.waitForIdle()
         assertEquals(NorthstarTheme.Daylight.colors.background, ns)
         assertEquals(TideTheme.Pool.colors.background, tide)
-        assertEquals(ParcelTheme.Paper.colors.background, parcel)
+        assertEquals(QuillTheme.Light.colors.background, quill)
     }
 
     @Test
@@ -65,7 +65,7 @@ class ThemeRuntimeTest {
 
     @Test
     fun everyThemeDefinesEveryModeCompletely() {
-        val defs: List<WeaveThemeDefinition> = listOf(NorthstarTheme.definition, TideTheme.definition, ParcelTheme.definition)
+        val defs: List<WeaveThemeDefinition> = listOf(NorthstarTheme.definition, TideTheme.definition, QuillTheme.definition)
         for (d in defs) {
             assertTrue(d.name, d.modes.any { it.isDark } && d.modes.any { !it.isDark })
             for (m in d.modes) assertEquals("${d.name}/${m.key} palette", 8, m.colors.palette.size)
