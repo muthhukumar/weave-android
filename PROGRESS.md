@@ -1,4 +1,4 @@
-# Progress — 2026-12-12 (Phase D step 4: Weave fixes done locally, nothing pushed; NEXT: the Architect's go for Northstar Slice 2b)
+# Progress — 2026-12-12 (Phase D step 4: Northstar Slice 2b-1 done locally, nothing pushed; NEXT: the Architect's go for Slice 2b-2)
 
 ## Goal
 One shared Jetpack Compose design system ("Weave") with a theme per app (Northstar, Tide, Quill; Atlas and
@@ -128,18 +128,20 @@ vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveI
   groups, 12dp under `WeaveListRow(control =)`, `WeaveButtonKind.DangerText`, `WeaveListRow(quiet, selected)`,
   `WeaveSectionHeader(color, onClick)`; plus two gaps 2b needs: `<App>Theme.extrasOf(mode)` (widgets) and lint allowing
   `Color.Black` as an icon path's mask. `weaveCheck` passes. Part 2 (Northstar 2b) is read and planned, not started.
+- [x] 2026-12-12 Phase D step 4, Slice 2b-1. Northstar `feat/weave-migration @ eba3413` (local): tab bar, swipe, task row, check
+  and skeleton rebuilt on Layer 0; Today, Insights, Review, Find, Setup, Auth, Attachments, the lists and Settings have no Weave
+  findings; `NsListRow`, `NsSectionHeader`, `NsHeader`, `NsProgressRing`, `NsCrossfade`, `NsIcon` deleted. Build and 30 unit tests
+  pass. Not run on a device (the user tests the release APK after 2b-2).
 
-## Next: Northstar Slice 2b (waits for the Architect)
-- Lint left, `:app` + `:core:design`: WeaveMaterialComponent 123, WeaveRawColor 140, WeaveOffScaleDp 80 (warnings),
-  WeaveRawMotion 59, WeaveDefaultMotion 34, WeaveHardcodedType 16, WeaveMaterialThemeRead 1.
-- Weave gaps found in 2a: `WeaveListRow(control =)` leaves no room under a segmented control (Settings pads it); no quiet
-  title state or selected state on `WeaveListRow`; no colour or click on `WeaveSectionHeader`; `WeaveBanner` takes one action;
-  `WeaveSearchField` has no tap-through mode; `WeaveSwatchPicker` can't show a mini preview; no "Subtle" haptics level.
-- Weave bug: `WeaveTimePicker` in Northstar Daylight writes the selected hour in black on dark brown.
-- Until `:app` has no Weave errors, `assembleRelease` fails in `lintVitalRelease`. For emulator checks only:
-  `./gradlew :app:assembleRelease -PnoBump -Pbackend=demo -x lintVitalRelease`.
-- Proposed order: design-module replacement → screen by screen → local Layer 0 rebuilds of `NsTabBar`, `SwipeActions`,
-  `TaskRow` → `WeaveFullScreenSheet` for creation and heavy flows → `NavDisplay` with `screenPush` + `WeaveTabScreens`.
+## Next: Northstar Slice 2b-2 (waits for the Architect)
+- New Task and Move to as `WeaveFullScreenSheet`s from the shell; `NavDisplay` (`screenPush`) + `WeaveTabScreens`; time sheet
+  "Another time…" → `WeaveTimePicker`; `MonthGrid` (date sheet and project calendar) → `WeaveCalendarMonth`; delete `NsTheme` and
+  `NorthstarTokens.kt`; `lintVitalRelease` + demo APK.
+- Also in the way of deleting `NsTheme`: Sheets, TimeSheets, StructureSheets, PlanDay, BulkBar, Project, TaskDetail, Widgets, `NsSheet`
+  and Settings' `PalettePicker`.
+- Weave lint left (app + core): WeaveRawColor 132, WeaveMaterialComponent 55, WeaveRawMotion 40, WeaveDefaultMotion 16,
+  WeaveHardcodedType 12, WeaveMaterialThemeRead 1, WeaveOffScaleDp 32 (warnings).
+- Until `:app` has no Weave errors, `assembleRelease` fails in `lintVitalRelease`.
 - The branch can't merge to Northstar's `main` before Weave `v0.1.0` is published and the repo has `WEAVE_PACKAGES_TOKEN`:
   a push to `main` releases from CI, which has no Weave sources.
 
