@@ -147,7 +147,7 @@ vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveI
   `WeaveKeyboardTest`). "Upstream first" rule in AGENTS.md and the weave skill (kit, not committed there).
 
 - [x] 2026-12-12 Phase D step 5, Northstar part: `feat/weave-migration` (local), all 9 issues applied; `WeaveText(AnnotatedString)` added
-  for notes with links. Build, tests and lint pass; demo release build still running at this commit. **Not run on a device.**
+  for notes with links. Build, tests, lint and the demo release build pass. **Not run on a device.**
 
 ## Next: the user's second phone test of Northstar's demo release APK
 - APK: `~/workspace/apps/northstar/android/app/build/outputs/apk/release/app-release.apk` (package `…northstar.demo`).
