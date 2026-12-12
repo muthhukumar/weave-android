@@ -44,12 +44,12 @@ class ThemeRuntimeTest {
         var tide: Color? = null
         var quill: Color? = null
         compose.setContent {
-            NorthstarTheme(mode = NorthstarMode.Daylight) { ns = Weave.colors.background }
+            NorthstarTheme(mode = NorthstarMode.GeistLight) { ns = Weave.colors.background }
             TideTheme(mode = TideMode.Pool) { tide = Weave.colors.background }
             QuillTheme(mode = QuillMode.Light) { quill = Weave.colors.background }
         }
         compose.waitForIdle()
-        assertEquals(NorthstarTheme.Daylight.colors.background, ns)
+        assertEquals(NorthstarTheme.GeistLight.colors.background, ns)
         assertEquals(TideTheme.Pool.colors.background, tide)
         assertEquals(QuillTheme.Light.colors.background, quill)
     }

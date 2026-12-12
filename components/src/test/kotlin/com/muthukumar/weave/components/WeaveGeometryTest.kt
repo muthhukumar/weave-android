@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
@@ -14,10 +15,12 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -26,6 +29,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.up
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
+import kotlin.math.abs
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -126,5 +130,74 @@ class WeaveGeometryTest {
         compose.mainClock.advanceTimeBy(1_000)
         assertEquals(44f, bounds("pill").width, 0f)
         compose.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    /** Text edited in place takes the room of the text it looks like, and tapping it moves nothing: not it, not what is under it. */
+    @Test
+    fun inlineFieldsNeverMoveWhenTapped() {
+        val title = "Water the plants on the balcony before the weekend"
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                Column(Modifier.padding(Weave.space.space4)) {
+                    WeaveText(title, Modifier.testTag("read"), style = Weave.type.headline)
+                    WeaveInlineTextField(title, {}, Modifier.testTag("title"), style = Weave.type.headline, singleLine = false)
+                    WeaveInlineTextField("", {}, Modifier.testTag("notes"), placeholder = "Notes", singleLine = false, minLines = 3)
+                    WeaveInlineTextField("Balcony", {}, Modifier.testTag("item"))
+                    WeaveInlineTextField("Tall", {}, Modifier.testTag("tall").heightIn(min = Weave.size.touchMin))
+                    Box(Modifier.testTag("below").size(Weave.space.space4))
+                }
+            }
+        }
+        val tags = listOf("title", "notes", "item", "tall", "below")
+        val rest = tags.associateWith { bounds(it) }
+        assertEquals("as tall as the text it looks like", bounds("read").height, rest.getValue("title").height, 0f)
+        assertEquals(48f, rest.getValue("tall").height, 0f)
+        for (tag in tags - "below") {
+            compose.onNodeWithTag(tag).performClick()
+            compose.onNodeWithTag(tag).assertIsFocused()
+            for (t in tags) assertEquals("$t while $tag is edited", rest.getValue(t), bounds(t))
+        }
+    }
+
+    /** The first character lands where the placeholder was: an empty field is as tall as one line of text, read or edited. */
+    @Test
+    fun anEmptyInlineFieldIsOneLineTall() {
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                Column {
+                    WeaveText("Notes", Modifier.testTag("read"))
+                    for (single in listOf(true, false)) {
+                        WeaveInlineTextField("", {}, Modifier.testTag("empty$single"), singleLine = single)
+                        WeaveInlineTextField("", {}, Modifier.testTag("placeholder$single"), placeholder = "Notes", singleLine = single)
+                        WeaveInlineTextField("Notes", {}, Modifier.testTag("filled$single"), singleLine = single)
+                    }
+                }
+            }
+        }
+        val heights = listOf("empty", "placeholder", "filled").flatMap { listOf("${it}true", "${it}false") }.associateWith { bounds(it).height }
+        assertEquals(heights.mapValues { bounds("read").height }, heights)
+    }
+
+    /** The control that only opens a search looks exactly like the search field: same shape, border, ground and text. */
+    @Test
+    fun theSearchTriggerLooksLikeTheSearchField() {
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                Column {
+                    WeaveSearchField("", {}, Modifier.testTag("field"), placeholder = "Search tasks")
+                    WeaveSearchField(onClick = {}, Modifier.testTag("trigger"), placeholder = "Search tasks")
+                }
+            }
+        }
+        val field = compose.onNodeWithTag("field").captureToImage().toPixelMap()
+        val trigger = compose.onNodeWithTag("trigger").captureToImage().toPixelMap()
+        assertEquals(field.width to field.height, trigger.width to trigger.height)
+        // The pill itself, left of the icon and right of the words: shape, border and ground.
+        val pill = (0 until field.width).filter { it < 12 || it > 200 }
+        val off = (0 until field.height).sumOf { y -> pill.count { x -> abs(field[x, y].red - trigger[x, y].red) > 0.02f } }
+        assertEquals("pixels of the pill that differ", 0, off)
+        val (inField, inTrigger) = compose.onAllNodesWithText("Search tasks", useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+        assertEquals(inField.left, inTrigger.left, 0f)
+        assertEquals(inField.top - bounds("field").top, inTrigger.top - bounds("trigger").top, 1f)
     }
 }

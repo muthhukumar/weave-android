@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.unit.height
@@ -19,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
+import com.muthukumar.weave.theme.northstar.NorthstarMode
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -55,6 +59,10 @@ class WeaveActionsTest {
                 WeaveButton("Skip", {}, kind = WeaveButtonKind.Secondary, size = WeaveButtonSize.Small)
                 WeaveButton("New", {}, kind = WeaveButtonKind.Tonal, size = WeaveButtonSize.Small, icon = Weave.icons.add)
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
+                WeaveButton("Add task", {}, kind = WeaveButtonKind.Text, size = WeaveButtonSize.Small, icon = Weave.icons.add)
+                WeaveButton("Delete", {}, kind = WeaveButtonKind.DangerText, size = WeaveButtonSize.Small)
+            }
         }
     }
 
@@ -74,6 +82,19 @@ class WeaveActionsTest {
         assertTrue("${bounds.width} wide", bounds.width >= touch)
         compose.onNodeWithTag("small").performTouchInput { click(topCenter + Offset(0f, 1f)) }
         assertEquals(1, taps)
+    }
+
+    /** Compact and the same in every kind: 28dp drawn, whatever the touch target around it. */
+    @Test
+    fun aSmallButtonDrawsCompact() {
+        compose.setContent {
+            NorthstarTheme(mode = NorthstarMode.GeistLight, reduceMotion = true) {
+                WeaveButton("Go to inbox", {}, Modifier.testTag("small"), size = WeaveButtonSize.Small)
+            }
+        }
+        val map = compose.onNodeWithTag("small").captureToImage().toPixelMap()
+        val drawn = (0 until map.height).count { y -> map[INSIDE_THE_PADDING, y].luminance() < 0.2f }
+        assertEquals(28, drawn)
     }
 
     @Test
@@ -111,3 +132,6 @@ class WeaveActionsTest {
         assertEquals(1, taps)
     }
 }
+
+/** A column of pixels between a small button's edge and its label, past the corner. */
+private const val INSIDE_THE_PADDING = 11

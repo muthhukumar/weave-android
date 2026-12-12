@@ -181,7 +181,7 @@ class WeaveFeedbackTest {
     @Test
     fun restingTracksShowInEveryMode() {
         val cases = TestThemes.all.flatMap { t -> t.modes.map { t to it } }
-        assertEquals(8, cases.size)
+        assertEquals(6, cases.size)
         var case by mutableStateOf<Pair<WeaveThemeDefinition, WeaveMode>>(cases.first())
         var track = Color.Unspecified
         compose.setContent { WeaveTheme(case.first, mode = case.second, reduceMotion = true, animateColors = false) { track = weaveTrackColor() } }

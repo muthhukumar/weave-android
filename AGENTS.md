@@ -51,8 +51,19 @@ baseline, or disable a Weave check.
 - **Generated files:** Never hand-edit generated token Kotlin files in `build/`. Edit
   `tokens/<theme>.tokens.json` instead.
 
+- **Text fields:** `WeaveTextField` = the boxed field of a form. `WeaveInlineTextField` = text edited where it is read
+  (a title, notes, a checklist line): no box, no padding, nothing moves when it is tapped.
+- **Text buttons:** an action without a fill is `WeaveButton(kind = WeaveButtonKind.Text)`, never `WeaveLink` (underlined,
+  only for text that opens something to read).
+- **Keyboard and sheets:** overlays take the focus from the field underneath and ignore its keyboard
+  (`Modifier.ownImePadding`). Never put plain `imePadding()` in an overlay window, and never hide the keyboard by hand.
+
 ## Adding Things
 
+- **Upstream first:** when building or migrating an app shows that Weave lacks a reusable component, variant or size
+  (an inline borderless input, a text button, a compact button), add it here on Layer 0. Never substitute the wrong
+  component (`WeaveLink` for a text button) and never build an app-local workaround. UI that only one app's domain
+  needs stays in that app.
 - **Component:** `./gradlew newComponent --name=<Name> --category=<Category>`. Build on Layer 0,
   add KDoc + `@Preview` (`WeavePreview { }`) + screenshot test + catalog entry, then run:
   `./gradlew :components:recordRoborazziDebug weaveDocs :components:weaveAbiUpdate weaveCheck`

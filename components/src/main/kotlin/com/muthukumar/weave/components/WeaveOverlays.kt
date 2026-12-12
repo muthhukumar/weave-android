@@ -18,18 +18,21 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -39,9 +42,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.compositeOver
@@ -50,9 +56,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -76,6 +84,7 @@ import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -85,16 +94,29 @@ import kotlinx.coroutines.launch
  *
  * The window has status-bar icons of its own: they are dark or light, whichever is easier to read on [behindStatusBar]
  * (the page under the scrim, unless the panel itself covers the bar).
+ *
+ * With [leavesFieldBelow] the field being typed in underneath loses its focus as the window opens: its keyboard goes
+ * away for good, instead of coming back up when the window closes.
  */
 @Composable
 internal fun OverlayWindow(
     visible: Boolean,
     onSystemBack: () -> Unit,
     behindStatusBar: Color = Weave.colors.scrim.compositeOver(Weave.colors.background),
+    leavesFieldBelow: Boolean = false,
     content: @Composable (MutableTransitionState<Boolean>) -> Unit,
 ) {
     val state = remember { MutableTransitionState(false) }
     state.targetState = visible
+    val own = remember { OpenWindow() }
+    val below by rememberUpdatedState(LocalFocusManager.current)
+    LaunchedEffect(visible) {
+        if (visible && leavesFieldBelow) {
+            // The caller may sit beside the window it opens over, not in it: every Weave window underneath lets go.
+            openWindows.forEach { if (it !== own) it.focus?.clearFocus(force = true) }
+            below.clearFocus(force = true)
+        }
+    }
     // A window takes its density from the system: hand it the caller's, so an app-level font scale reaches it.
     val density = LocalDensity.current
     if (!state.isIdle || state.targetState) {
@@ -108,9 +130,53 @@ internal fun OverlayWindow(
                 // Black beats white on anything lighter than this luminance.
                 if (window != null) WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = behindStatusBar.luminance() > 0.18f
             }
+            val focus = LocalFocusManager.current
+            DisposableEffect(focus) {
+                own.focus = focus
+                openWindows += own
+                onDispose { openWindows -= own }
+            }
             CompositionLocalProvider(LocalDensity provides density) { content(state) }
         }
     }
+}
+
+/** The overlay windows on screen, each with the focus of its own content. Main thread only, like all of composition. */
+private val openWindows = mutableListOf<OpenWindow>()
+
+private class OpenWindow {
+    var focus: FocusManager? = null
+}
+
+/**
+ * `imePadding()` for a sheet's panel, for this window's own keyboard only.
+ *
+ * A new window is told the height of the keyboard that is still up for the field *underneath*. Plain `imePadding()`
+ * follows it: the sheet opens lifted by a keyboard that is not its own, then falls as that one slides away. So the
+ * keyboard counts only once a field in here has taken focus, or once the old keyboard is gone and the sheet has arrived
+ * ([state] is idle). A field in here that takes focus while the old keyboard is still up lifts the sheet smoothly.
+ */
+@Composable
+internal fun Modifier.ownImePadding(state: MutableTransitionState<Boolean>): Modifier {
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    val lift = Weave.motion.gentle<Float>()
+    val share = remember { Animatable(0f) }
+    var typing by remember { mutableStateOf(false) }
+    LaunchedEffect(ime) {
+        snapshotFlow { typing || (state.isIdle && ime.getBottom(density) == 0) }.first { it }
+        if (ime.getBottom(density) == 0) share.snapTo(1f) else share.animateTo(1f, lift)
+    }
+    val own = remember(ime) { SharedIme(ime) { share.value } }
+    return onFocusChanged { if (it.hasFocus) typing = true }.windowInsetsPadding(own)
+}
+
+/** [share] of the keyboard's height; read while measuring, so a moving keyboard never recomposes the sheet. */
+private class SharedIme(private val ime: WindowInsets, private val share: () -> Float) : WindowInsets {
+    override fun getBottom(density: Density): Int = (ime.getBottom(density) * share()).roundToInt()
+    override fun getTop(density: Density): Int = 0
+    override fun getLeft(density: Density, layoutDirection: LayoutDirection): Int = 0
+    override fun getRight(density: Density, layoutDirection: LayoutDirection): Int = 0
 }
 
 /** The scrim and a panel, entering and leaving together with [motion]. */
@@ -150,13 +216,16 @@ internal fun Modifier.keepTaps(): Modifier = pointerInput(Unit) { detectTapGestu
  * long scrolling content or pickers opening over it is a [WeaveFullScreenSheet]; a short confirmation is a
  * [WeaveDialog].
  *
+ * Opening it takes the focus from a field underneath, wherever the sheet is called from: the keyboard drops away
+ * behind it and the sheet rises to its place without moving for it. Do not hide the keyboard by hand first.
+ *
  * @param visible whether the sheet shows; set false (in [onDismiss]) to slide it away.
  * @param onDismiss called on scrim tap, drag down, close, or system Back when there is no [onBack].
  * @param modifier applied to the sheet panel.
  * @param title the header title.
  * @param onBack shows a back button instead of close (inside drill-in pages), and system Back does the same: one page
  * back, not the whole sheet away. Null on the first page, where both close it.
- * @param action an optional header action (a [WeaveButton] of kind Text).
+ * @param action an optional header action (a small [WeaveButton] of kind Text).
  * @param content the sheet's content.
  */
 @WeaveComponent(WeaveCategory.Overlays, since = "0.1.0")
@@ -175,7 +244,7 @@ public fun WeaveSheet(
     val scope = rememberCoroutineScope()
     val haptics = Weave.haptics
     LaunchedEffect(visible) { if (visible) drag.snapTo(0f) }
-    OverlayWindow(visible, onBack ?: onDismiss) { state ->
+    OverlayWindow(visible, onBack ?: onDismiss, leavesFieldBelow = true) { state ->
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val maxSheet = maxHeight * 0.92f
             val dismissPx = constraints.maxHeight * 0.18f
@@ -206,7 +275,7 @@ public fun WeaveSheet(
                     lift = WeaveLift.Overlay,
                     propagateMinConstraints = true,
                 ) {
-                Column(Modifier.navigationBarsPadding().imePadding()) {
+                Column(Modifier.navigationBarsPadding().ownImePadding(state)) {
                     Box(Modifier.fillMaxWidth().padding(top = Weave.space.space2), contentAlignment = Alignment.Center) {
                         WeaveSurface(Modifier.size(Weave.space.space8, Weave.space.space1), shape = Weave.shapes.pill, ground = Weave.colors.border) {}
                     }

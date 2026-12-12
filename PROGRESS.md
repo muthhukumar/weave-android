@@ -1,4 +1,4 @@
-# Progress — 2026-12-12 (Phase D step 4: Northstar fully on Weave, local, nothing pushed; NEXT: the user tests the demo release APK on the phone)
+# Progress — 2026-12-12 (Phase D step 5: fixes from the user's phone test, local, nothing pushed; NEXT: the user re-tests the demo release APK)
 
 ## Goal
 One shared Jetpack Compose design system ("Weave") with a theme per app (Northstar, Tide, Quill; Atlas and
@@ -137,11 +137,20 @@ vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveI
   Geist copies and Material 3 gone. Weave lint: 371 errors + 80 warnings at the start, now 0 + 0. Build, 35 unit tests, lint and the
   demo release build (with `lintVitalRelease`) pass. **Not run on a device.**
 
-## Next: the user's phone test of Northstar's demo release APK
+- [x] 2026-12-12 Phase D step 5, Weave part (the user's 9 phone-test issues). `WeaveInlineTextField` (no box; the same text at rest
+  and in editing); every field puts the cursor after the text when focus comes from code; the section header's action is a small
+  text button, no longer underlined; `WeaveButtonSize.Small` is 28dp with caption text (48dp touch target); Northstar has only
+  `geistDark`/`geistLight` and a neutral focus ring; one search shape, with `WeaveSearchField(onClick =)` as the link to a search
+  screen; `WeaveFullScreenSheet(bottomBar =, contentInset =)`. Sheet jump: a new window is told the height of the keyboard that is
+  still up for the field *under* it, so `imePadding()` opened the sheet that much too high and it fell as the keyboard left. Opening
+  an overlay now clears the focus below it, and a sheet only makes room for a keyboard of its own (`ownImePadding`,
+  `WeaveKeyboardTest`). "Upstream first" rule in AGENTS.md and the weave skill (kit, not committed there).
+
+## Next: the user's second phone test of Northstar's demo release APK
 - APK: `~/workspace/apps/northstar/android/app/build/outputs/apk/release/app-release.apk` (package `…northstar.demo`).
-- Weave gaps the migration worked around, for the Architect to rank: cursor position and `AnnotatedString` in text components; Markdown
+- Weave gaps the migration worked around, for the Architect to rank: `AnnotatedString` in text components; Markdown
   bare links, check items and line breaks; a way to keep an overlay composed while it closes (Northstar's `OverlayHost`); a duration
-  for `screenPush`; calendar month header, day labels for TalkBack, today and past days; a bottom slot in `WeaveFullScreenSheet`;
+  for `screenPush`; calendar month header, day labels for TalkBack, today and past days;
   `NorthstarMode` → `WeaveMode`.
 - The branch can't merge to Northstar's `main` before Weave `v0.1.0` is published and the repo has `WEAVE_PACKAGES_TOKEN`:
   a push to `main` releases from CI, which has no Weave sources.

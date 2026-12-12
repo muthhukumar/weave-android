@@ -46,10 +46,20 @@ class WeaveInputsTest {
             WeaveTextField("", {}, label = "Title", placeholder = "What needs doing?", helper = "Keep it short")
             WeaveTextField("ab", {}, label = "Name", error = "At least 3 letters")
             WeaveSearchField("milk", {})
+            WeaveSearchField(onClick = {}, placeholder = "Search tasks")
             WeaveTextField("hunter2", {}, label = "Password", visualTransformation = PasswordVisualTransformation(), leadingIcon = Weave.icons.lock, trailing = {
                 WeaveIconButton(Weave.icons.visible, "Show password", {}, ground = false)
             })
             WeaveTextField("72", {}, label = "Weight", trailing = { WeaveText("kg") })
+        }
+    }
+
+    @Test
+    fun inlineFields() = compose.weaveSnapshot("WeaveInlineTextField", weaveVariants(TestThemes.all)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
+            WeaveInlineTextField("Water the plants before the weekend", {}, style = Weave.type.headline, singleLine = false)
+            WeaveInlineTextField("", {}, placeholder = "Notes", singleLine = false, minLines = 3)
+            WeaveInlineTextField("Balcony first", {})
         }
     }
 
@@ -125,7 +135,7 @@ class WeaveInputsTest {
                 }
             }
         }
-        assertEquals(8, TestThemes.all.sumOf { it.modes.size })
+        assertEquals(6, TestThemes.all.sumOf { it.modes.size })
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 

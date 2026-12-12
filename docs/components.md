@@ -39,7 +39,8 @@ WeavePreview { WeaveInlineCode("./gradlew weaveCheck") }
 
 ### WeaveLink
 
-Tappable text in the accent text colour, underlined: "Learn more", "See all", an external link.
+Tappable text in the accent text colour, underlined: "Learn more", a web address, an external link. Only for text
+that opens something to read. An action ("Add", "Save", "See all") is a `WeaveButton(kind = WeaveButtonKind.Text)`.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveMarkdown.kt`
 
@@ -141,7 +142,7 @@ WeavePreview { WeaveText("The quick brown fox", style = Weave.type.title) }
 ### WeaveButton
 
 A button with a label and an optional leading icon, in the theme's button shape. Pressing shrinks the
-button's shape (not its label) and spreads a ripple in the label colour;
+button's shape (not its label) and spreads a ripple in the label colour; the two text kinds only ripple;
 disabled buttons get a muted fill; while [loading] the label swaps for a spinner and taps are ignored.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveActions.kt`
@@ -380,6 +381,65 @@ Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/compone
 WeavePreview { WeaveDropdownField("Weekly", onClick = {}, label = "Repeat") }
 ```
 
+### WeaveInlineTextField
+
+Text that is edited where it is read: a task's title, its notes, a line of a checklist. No box, no border, no
+padding: it looks like a [WeaveText] in [style], takes exactly the same room, and nothing moves when it is tapped;
+only the cursor appears. The boxed field of a form is [WeaveTextField].
+
+It starts with the cursor after the text, so a field that is focused by code is ready to continue typing; a tap puts
+the cursor where the finger is. For a cursor of your own, use the overload with a [TextFieldValue].
+
+Leave the field in place all the time instead of swapping a text for it. Give a short line a bigger target with
+`Modifier.heightIn(min = Weave.size.touchMin)`: the text stays centred in it and the whole height takes the tap.
+A title that wraps but takes no line breaks: `singleLine = false`, drop `"\n"` in [onValueChange], `ImeAction.Done`.
+
+Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInlineTextField.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `value` | `String` | — | the text. |
+| `onValueChange` | `(String) -> Unit` | — | called with the new text. |
+| `modifier` | `Modifier` | `Modifier` | applied to the field. |
+| `placeholder` | `String?` | `null` | shown in the same place while the field is empty. |
+| `style` | `TextStyle` | `Weave.type.body` | the type role the text is read in (`Weave.type.headline` for a title). |
+| `color` | `Color` | `Weave.colors.text` | the text's colour. |
+| `singleLine` | `Boolean` | `true` | false lets the text wrap; the field grows with its lines. |
+| `minLines` | `Int` | `1` | minimum visible lines when not single-line. |
+| `enabled` | `Boolean` | `true` | false greys the text and blocks input. |
+| `keyboardOptions` | `KeyboardOptions` | `KeyboardOptions.Default` | keyboard type and IME action. |
+| `keyboardActions` | `KeyboardActions` | `KeyboardActions.Default` | what the IME action does. |
+| `visualTransformation` | `VisualTransformation` | `VisualTransformation.None` | restyles what is typed, e.g. to highlight words. |
+
+```kotlin
+WeavePreview { WeaveInlineTextField("Water the plants", {}, style = Weave.type.headline, singleLine = false) }
+```
+
+### WeaveInlineTextField
+
+[WeaveInlineTextField] with the cursor in the caller's hands: select a word, jump to the end, restore a selection.
+
+Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInlineTextField.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `value` | `TextFieldValue` | — | the text with its selection. |
+| `onValueChange` | `(TextFieldValue) -> Unit` | — | called with the new text and selection. |
+| `modifier` | `Modifier` | `Modifier` | applied to the field. |
+| `placeholder` | `String?` | `null` | shown in the same place while the field is empty. |
+| `style` | `TextStyle` | `Weave.type.body` | the type role the text is read in. |
+| `color` | `Color` | `Weave.colors.text` | the text's colour. |
+| `singleLine` | `Boolean` | `true` | false lets the text wrap; the field grows with its lines. |
+| `minLines` | `Int` | `1` | minimum visible lines when not single-line. |
+| `enabled` | `Boolean` | `true` | false greys the text and blocks input. |
+| `keyboardOptions` | `KeyboardOptions` | `KeyboardOptions.Default` | keyboard type and IME action. |
+| `keyboardActions` | `KeyboardActions` | `KeyboardActions.Default` | what the IME action does. |
+| `visualTransformation` | `VisualTransformation` | `VisualTransformation.None` | restyles what is typed, e.g. to highlight words. |
+
+```kotlin
+WeavePreview { WeaveInlineTextField("Water the plants", {}, style = Weave.type.headline, singleLine = false) }
+```
+
 ### WeaveRadioList
 
 A single-choice list: one row per option, with a check on the chosen one and an optional subtitle. Moving the
@@ -403,7 +463,9 @@ WeavePreview { WeaveRadioList(listOf("Light", "Dark", "System"), "System", {}, {
 
 ### WeaveSearchField
 
-A search field with a search icon and a clear button that appears once there is text. With
+A search field with a search icon and a clear button that appears once there is text: a pill with the text fields'
+one border, a hairline at rest and the focus ring while typing. A control that only looks like it and opens a search
+screen is the overload with `onClick`. With
 [collapsible] it starts as a round search button and grows into the field when tapped: one pill that
 widens from its start edge with the icon pinned inside it, while the text fades in. Growing is the answer to
 the tap, so it does not ripple. Its close button clears
@@ -418,6 +480,23 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `modifier` | `Modifier` | `Modifier` | applied to the field. |
 | `placeholder` | `String` | `"Search"` | shown while empty. |
 | `collapsible` | `Boolean` | `false` | true starts collapsed to an icon button. |
+
+```kotlin
+WeavePreview { WeaveSearchField("", {}) }
+```
+
+### WeaveSearchField
+
+A search field that only opens a search screen: the same pill, border, icon and placeholder as the field, but a tap
+calls [onClick] instead of bringing up the keyboard. Use it at the top of a browse screen; never draw one by hand.
+
+Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `onClick` | `() -> Unit` | — | called on tap: open the search screen. |
+| `modifier` | `Modifier` | `Modifier` | applied to the field. |
+| `placeholder` | `String` | `"Search"` | what can be searched. |
 
 ```kotlin
 WeavePreview { WeaveSearchField("", {}) }
@@ -528,7 +607,10 @@ WeavePreview { WeaveSwitch(checked = true, onCheckedChange = {}) }
 A text field: optional label above, the field on a control ground, and a helper or error line below.
 One border: at rest a hairline in the border colour; on focus it grows and turns the focus colour (the
 cursor matches it); an error turns it and the line below to danger. Helper and
-error lines expand in and out.
+error lines expand in and out. Focus given by code puts the cursor after the text.
+
+This is the boxed field of a form. Text edited where it is read (a title, notes, a checklist line) is a
+[WeaveInlineTextField].
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
 
@@ -1424,7 +1506,8 @@ The body scrolls, stays clear of the keyboard and the system bars, and brings th
 
 Use it for every creation or editing flow, for more than one field, for content that would overflow a
 [WeaveSheet], and for flows that open pickers of their own. [onDismiss] is also where unsaved work is
-protected: show a [WeaveDialog] there instead of closing.
+protected: show a [WeaveDialog] there instead of closing. Like a [WeaveSheet], it takes the focus from a field
+underneath as it opens.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveFullScreenSheet.kt`
 
@@ -1438,6 +1521,8 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `modifier` | `Modifier` | `Modifier` | applied to the sheet. |
 | `actionEnabled` | `Boolean` | `true` | false greys the action out until the form is complete. |
 | `actionLoading` | `Boolean` | `false` | true shows a spinner in the action while the work is saved. |
+| `bottomBar` | `(@Composable () -> Unit)?` | `null` | what stays in reach under the scrolling body, above the keyboard, below a hairline: a second way to finish ("Save & new"), or a way out of a list ("New project"). Null for none. |
+| `contentInset` | `Dp` | `Weave.space.screenGutter` | the left and right inset of the body. Zero for a body of plain [WeaveListRow]s and [WeaveSectionHeader]s, which bring their own and then press edge to edge. |
 | `content` | `@Composable ColumnScope.() -> Unit` | — | the form: fields stacked with the space between form sections. |
 
 ```kotlin
@@ -1519,6 +1604,9 @@ For quick, light choices: a few options, toggles, filters. Anything with a keybo
 long scrolling content or pickers opening over it is a [WeaveFullScreenSheet]; a short confirmation is a
 [WeaveDialog].
 
+Opening it takes the focus from a field underneath, wherever the sheet is called from: the keyboard drops away
+behind it and the sheet rises to its place without moving for it. Do not hide the keyboard by hand first.
+
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveOverlays.kt`
 
 | Parameter | Type | Default | Description |
@@ -1528,7 +1616,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `modifier` | `Modifier` | `Modifier` | applied to the sheet panel. |
 | `title` | `String?` | `null` | the header title. |
 | `onBack` | `(() -> Unit)?` | `null` | shows a back button instead of close (inside drill-in pages), and system Back does the same: one page back, not the whole sheet away. Null on the first page, where both close it. |
-| `action` | `(@Composable () -> Unit)?` | `null` | an optional header action (a [WeaveButton] of kind Text). |
+| `action` | `(@Composable () -> Unit)?` | `null` | an optional header action (a small [WeaveButton] of kind Text). |
 | `content` | `@Composable ColumnScope.() -> Unit` | — | the sheet's content. |
 
 ```kotlin

@@ -331,7 +331,7 @@ class WeaveExtendedTest {
             return (hi + 0.05f) / (lo + 0.05f)
         }
         val cases = TestThemes.all.flatMap { theme -> theme.modes.map { theme to it } }
-        assertEquals(8, cases.size)
+        assertEquals(6, cases.size)
         var case by mutableStateOf(cases.first())
         val failures = mutableListOf<String>()
         compose.setContent {
