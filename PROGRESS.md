@@ -1,4 +1,4 @@
-# Progress — 2026-12-12 (Phase D on HOLD; performance, transitions and consistency pass: Milestones 1 and 2 and the motion timing recalibration done, waiting for review)
+# Progress — 2026-12-12 (hold pass finished and approved on the device; NEXT: Phase D step 2, migrate Northstar, in a fresh session)
 
 ## Goal
 One shared Jetpack Compose design system ("Weave") with a theme per app (Northstar, Tide, Quill; Atlas and
@@ -109,12 +109,50 @@ vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveI
   pattern); a row its swipe action keeps never came back; shimmer pause; List recipe's Undo restored an old list; the
   Transitions demo ignored a dark app mode.
 
-## Next
-0. Wait for the review of the timing recalibration; the user tests the release build on their device.
-   No more performance work or "after" benchmark unless the user feels slowness (user's call, 2026-12-12).
-1. Phase D (release 0.1.0, migrate Northstar) is on HOLD by the Architect. Do not edit Northstar.
-2. After every task, stop with the ARCHITECT HANDOFF format. Never auto-advance; report only checks actually run.
-3. Open LOW items from 3b QA: Tide foam Segmented reads as a darker well (surface on a white track); avatars no longer vary per person by default.
+- [x] 2026-12-12 Phase D step 1. The user approved the release build on their device. System Back in a sheet's sub-page goes
+  one page back (`WeaveSheet(onBack)`); the catalog's theme choice closes the sheet, then plays the circle; resting tracks
+  use `weaveTrackColor()` (dark: `border`). Konsist rule against `launch { x.snapTo() }` in drag handlers. In kit (not
+  committed there): `emu` refuses swipes starting at a screen edge, and Back without a fresh screenshot.
+
+## Next: Phase D step 2 — migrate Northstar, Slice 1 only (Architect directive, 2026-12-12)
+The user wants this in a fresh session. Do 1, then 2, then stop with the ARCHITECT HANDOFF. Nothing of it is started.
+
+**1. Weave: Core API additions for Northstar.** Commit on local `main`; do NOT push until Northstar has validated them.
+- `WeaveButton`: `size: WeaveButtonSize = WeaveButtonSize.Medium` (`Small` / `Medium`), touch target stays 48dp or more.
+- `WeaveTextField`: optional `trailing: (@Composable () -> Unit)? = null`.
+- `WeaveSectionHeader`: optional `leading` and `trailing` slots; the simple defaults stay as they are.
+- `WeaveTopBar`: optional `leading` and `titleLeading` slots.
+- `WeaveChip`: optional `leading` icon slot, stays interactive (it already has `icon`: check the overlap first).
+  `WeaveMetaChip`: optional `color` / `tint` for coloured tags that are not interactive.
+- `WeaveNavBar`: optional badge on `WeaveNavItem` (dot or short count).
+- `WeaveProgressRing` (extended): optional `center` slot.
+- `Weave.icons`: add missing icons only if universal (`tools/icons/build.mjs`); Northstar's own glyphs stay in Northstar.
+- Check whether the navigation lint rule should know Navigation 3's `NavDisplay` beside `NavHost` (the push transition is
+  `screenPush`, not `inPlace`).
+- Run `./gradlew weaveAbiUpdate weaveDocs recordRoborazziDebug` and `./gradlew weaveCheck`.
+
+**2. Northstar (`~/workspace/apps/northstar/android`), Slice 1: toolchain, theme, foundation wiring.**
+- First check its git tree. If there are uncommitted changes, STOP and report before any edit. On 2026-12-12 the repo was on
+  `main` @ `6851106`, 3 commits ahead of origin, with one untracked folder: `design/tools/__pycache__/` (Python cache).
+- New branch (`feat/weave-migration`); record the base hash.
+- Toolchain (Gradle, AGP, Kotlin, Compose BOM, lifecycle, SDK levels) to match `weave-catalog`; Northstar-only
+  dependencies (Navigation 3, Glance, Work, DataStore, Firebase) in a second catalog, `appLibs`.
+- `weave.local=true` (`includeBuild`), apply `com.muthukumar.weave.app`, depend on `:components`, `:components-extended`,
+  `:themes:northstar`.
+- Root `NorthstarTheme` (accept Weave's v2 light tokens and `rowCompact = 48dp`); system bar icons follow `Weave.mode.isDark`.
+- `:app:assembleDebug` compiles; note what `targetSdk 37` changes; save the Weave lint report as counts per rule id.
+- Do NOT swap screen components yet. Commit on the branch, do not push Northstar.
+
+**3. Stop and hand off:** the Core additions; branch name, base hash, compile status, `targetSdk 37` notes, lint counts; and
+the Slice 2 order: design-module replacement → screen by screen → local Layer 0 rebuilds of `NsTabBar`, `SwipeActions`,
+`TaskRow` → `WeaveFullScreenSheet` for creation and heavy flows → `NavDisplay` with `screenPush` + `WeaveTabScreens`.
+
+**Limits:** no `v0.1.0` tag yet (`weave.local=true` until the migration has shaken out the friction). Do not push or commit
+`~/workspace/kit` or `~/workspace/templates/android-app-template`. No more performance work unless the user feels slowness.
+
+Open LOW: light-mode progress tracks are faint too (seen 2026-12-12; only dark was approved to change); Tide foam Segmented
+reads as a darker well (surface on a white track); avatars no longer vary per person by default; `emu` scales taps for
+portrait only.
 
 How to work (user, 2026-12-11): the v2 rewrite is written directly in the session ("focus on writing it"), not
 orchestrated through subagents. Use a swarm of testing agents only when the user asks for it.
@@ -133,9 +171,6 @@ instructions (proposed to the user); if it still fails with that, drop it.
 A long tester run also costs the main session: its prompt cache expires after about an hour, so the first step after a long
 wait reloads the whole conversation ($2.64 once on 2026-12-12). Compact before a long run.
 
-Open, for the user to decide: system Back in a sheet's sub-page closes the whole sheet (documented behaviour; popping one
-page is the Android habit); with a sheet open, the theme circle only shows above it, because the sheet is its own window;
-progress bar, ring and chart tracks are still faint in dark (`surfaceRaised`; segmented and slider now use `border`).
 Phase E: no today marker in Tide's date picker, pool and foam: today is marked by `accentText`, and Tide's accent equals
 its text colour. Not a token bug; it needs a marker that isn't only a colour (a dot, a ring).
 

@@ -650,6 +650,10 @@ public final class com/muthukumar/weave/WeaveThemeKt {
 	public static final fun WeaveTheme (Lcom/muthukumar/weave/WeaveThemeDefinition;Lcom/muthukumar/weave/WeaveMode;Ljava/lang/Boolean;ZZZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/muthukumar/weave/WeaveTrackKt {
+	public static final fun weaveTrackColor (Landroidx/compose/runtime/Composer;I)J
+}
+
 public final class com/muthukumar/weave/WeaveType {
 	public static final field $stable I
 	public fun <init> (Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;)V

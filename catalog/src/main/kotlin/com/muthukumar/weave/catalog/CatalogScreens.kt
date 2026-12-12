@@ -47,7 +47,7 @@ import com.muthukumar.weave.components.WeaveVisible
 /** Font scales offered in settings; 2.0 is the largest Android allows. */
 private val fontScales = listOf(0.85f, 1f, 1.3f, 2f)
 
-/** Theme, mode, font scale and reduce motion. Theme and mode changes play the theme reveal. */
+/** Theme, mode, font scale and reduce motion. Choosing a theme or mode closes the sheet, then plays the theme reveal. */
 @Composable
 internal fun SettingsSheet(visible: Boolean, onDismiss: () -> Unit, settings: CatalogSettings, changer: CatalogChanger) {
     WeaveSheet(visible, onDismiss, title = "Show in") {
@@ -57,7 +57,7 @@ internal fun SettingsSheet(visible: Boolean, onDismiss: () -> Unit, settings: Ca
                 WeaveRadioList(
                     catalogThemes.indices.toList(),
                     settings.themeIndex,
-                    { i -> changer.change { settings.themeIndex = i; settings.modeKey = null } },
+                    { i -> changer.change(onDismiss) { settings.themeIndex = i; settings.modeKey = null } },
                     { catalogThemes[it].displayName },
                 )
             }
@@ -66,7 +66,7 @@ internal fun SettingsSheet(visible: Boolean, onDismiss: () -> Unit, settings: Ca
                 // Up to five modes: more than a segmented control's four, and chips keep every name whole at 2.0×.
                 WeaveChipRow(singleChoice = true) {
                     modes.forEach { key ->
-                        WeaveChip(key?.replaceFirstChar { it.uppercase() } ?: "System", key == settings.modeKey, { changer.change { settings.modeKey = key } })
+                        WeaveChip(key?.replaceFirstChar { it.uppercase() } ?: "System", key == settings.modeKey, { changer.change(onDismiss) { settings.modeKey = key } })
                     }
                 }
             }

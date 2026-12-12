@@ -20,8 +20,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.muthukumar.weave.Weave
@@ -32,13 +32,14 @@ import com.muthukumar.weave.WeaveThemeDefinition
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
+import com.muthukumar.weave.weaveTrackColor
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import kotlin.math.abs
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -174,6 +175,24 @@ class WeaveFeedbackTest {
         compose.onNodeWithText("Undo").performClick()
         compose.waitForIdle()
         assertEquals(WeaveSnackbarResult.ActionPerformed, runBlocking { result.await() })
+    }
+
+    /** An empty track must be seen in the dark, on the page and on a card. */
+    @Test
+    fun restingTracksShowInDarkModes() {
+        val cases = TestThemes.all.flatMap { t -> t.modes.filter { it.isDark }.map { t to it } }
+        var case by mutableStateOf<Pair<WeaveThemeDefinition, WeaveMode>>(cases.first())
+        var track = Color.Unspecified
+        compose.setContent { WeaveTheme(case.first, mode = case.second, reduceMotion = true, animateColors = false) { track = weaveTrackColor() } }
+        val failures = cases.flatMap { c ->
+            case = c
+            compose.waitForIdle()
+            listOf("background" to c.second.colors.background, "surface" to c.second.colors.surface)
+                .map { (name, ground) -> Triple(c, name, contrast(track, ground)) }
+                .filter { it.third < 1.25f }
+                .map { (_, name, ratio) -> "${c.first.name}/${c.second.key}: track on $name is $ratio:1" }
+        }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
     /** Two deletes in a row: the second message takes the first one's place, with its own working action. */

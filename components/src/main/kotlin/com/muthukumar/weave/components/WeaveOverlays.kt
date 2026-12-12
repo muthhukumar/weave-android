@@ -89,7 +89,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun OverlayWindow(
     visible: Boolean,
-    onDismiss: () -> Unit,
+    onSystemBack: () -> Unit,
     behindStatusBar: Color = Weave.colors.scrim.compositeOver(Weave.colors.background),
     content: @Composable (MutableTransitionState<Boolean>) -> Unit,
 ) {
@@ -98,7 +98,8 @@ internal fun OverlayWindow(
     // A window takes its density from the system: hand it the caller's, so an app-level font scale reaches it.
     val density = LocalDensity.current
     if (!state.isIdle || state.targetState) {
-        Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        // While it leaves, Back has nothing left to do here.
+        Dialog({ if (visible) onSystemBack() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             val view = LocalView.current
             val window = (view.parent as? DialogWindowProvider)?.window
             SideEffect {
@@ -150,10 +151,11 @@ internal fun Modifier.keepTaps(): Modifier = pointerInput(Unit) { detectTapGestu
  * [WeaveDialog].
  *
  * @param visible whether the sheet shows; set false (in [onDismiss]) to slide it away.
- * @param onDismiss called on scrim tap, drag down, back or close.
+ * @param onDismiss called on scrim tap, drag down, close, or system Back when there is no [onBack].
  * @param modifier applied to the sheet panel.
  * @param title the header title.
- * @param onBack shows a back button instead of close (inside drill-in pages).
+ * @param onBack shows a back button instead of close (inside drill-in pages), and system Back does the same: one page
+ * back, not the whole sheet away. Null on the first page, where both close it.
  * @param action an optional header action (a [WeaveButton] of kind Text).
  * @param content the sheet's content.
  */
@@ -173,7 +175,7 @@ public fun WeaveSheet(
     val scope = rememberCoroutineScope()
     val haptics = Weave.haptics
     LaunchedEffect(visible) { if (visible) drag.snapTo(0f) }
-    OverlayWindow(visible, onDismiss) { state ->
+    OverlayWindow(visible, onBack ?: onDismiss) { state ->
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val maxSheet = maxHeight * 0.92f
             val dismissPx = constraints.maxHeight * 0.18f
@@ -246,7 +248,9 @@ private fun WeaveSheetPreview() {
 
 /**
  * Drill-in pages inside one sheet: pushing a page slides it in from the side while the sheet stays put;
- * popping slides back. Keep the stack in state and show its last page.
+ * popping slides back. Keep the stack in state and show its last page. Pass the sheet's `onBack` while there is more
+ * than one page (`{ pages = pages.dropLast(1) }.takeIf { pages.size > 1 }`): its back button and system Back then pop
+ * one page.
  *
  * @param stack the pages, root first; its last entry is shown.
  * @param modifier applied to the page area.

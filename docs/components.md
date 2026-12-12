@@ -1133,6 +1133,7 @@ WeavePreview { WeaveSwipeActions(endAction = WeaveSwipeAction(Weave.icons.delete
 
 Switching theme or mode as a circle growing from the tapped control: wrap the app's content (inside
 its theme) and call `state.reveal(origin) { … }` instead of changing the mode directly.
+Close a sheet or dialog first when the choice is made in one: it is a window above the app and would cover the circle.
 Give the theme the reveal switches `animateColors = false`, so the circle uncovers the crisp new colours
 rather than a cross-fade in progress.
 
@@ -1511,10 +1512,10 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `visible` | `Boolean` | — | whether the sheet shows; set false (in [onDismiss]) to slide it away. |
-| `onDismiss` | `() -> Unit` | — | called on scrim tap, drag down, back or close. |
+| `onDismiss` | `() -> Unit` | — | called on scrim tap, drag down, close, or system Back when there is no [onBack]. |
 | `modifier` | `Modifier` | `Modifier` | applied to the sheet panel. |
 | `title` | `String?` | `null` | the header title. |
-| `onBack` | `(() -> Unit)?` | `null` | shows a back button instead of close (inside drill-in pages). |
+| `onBack` | `(() -> Unit)?` | `null` | shows a back button instead of close (inside drill-in pages), and system Back does the same: one page back, not the whole sheet away. Null on the first page, where both close it. |
 | `action` | `(@Composable () -> Unit)?` | `null` | an optional header action (a [WeaveButton] of kind Text). |
 | `content` | `@Composable ColumnScope.() -> Unit` | — | the sheet's content. |
 
@@ -1525,7 +1526,9 @@ WeavePreview { WeaveSheet(visible = true, onDismiss = {}, title = "Sort by") { W
 ### WeaveSheetPages
 
 Drill-in pages inside one sheet: pushing a page slides it in from the side while the sheet stays put;
-popping slides back. Keep the stack in state and show its last page.
+popping slides back. Keep the stack in state and show its last page. Pass the sheet's `onBack` while there is more
+than one page (`{ pages = pages.dropLast(1) }.takeIf { pages.size > 1 }`): its back button and system Back then pop
+one page.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveOverlays.kt`
 

@@ -50,6 +50,7 @@ import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.weaveTrackColor
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
@@ -76,7 +77,7 @@ public fun WeaveProgressRing(
     val shown = remember { Animatable(0f) }
     val motion = Weave.motion
     LaunchedEffect(p) { shown.animateTo(p, motion.gentle()) }
-    val track = Weave.colors.surfaceRaised
+    val track = weaveTrackColor()
     val percent = (p * 100).roundToInt()
     Box(
         modifier.size(size).semantics { progressBarRangeInfo = ProgressBarRangeInfo(p, 0f..1f) },

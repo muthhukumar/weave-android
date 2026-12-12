@@ -2388,7 +2388,7 @@
                 "name": "onDismiss",
                 "type": "() -> Unit",
                 "default": null,
-                "description": "called on scrim tap, drag down, back or close."
+                "description": "called on scrim tap, drag down, close, or system Back when there is no [onBack]."
             },
             {
                 "name": "modifier",
@@ -2406,7 +2406,7 @@
                 "name": "onBack",
                 "type": "(() -> Unit)?",
                 "default": "null",
-                "description": "shows a back button instead of close (inside drill-in pages)."
+                "description": "shows a back button instead of close (inside drill-in pages), and system Back does the same: one page\nback, not the whole sheet away. Null on the first page, where both close it."
             },
             {
                 "name": "action",
@@ -2427,7 +2427,7 @@
         "name": "WeaveSheetPages",
         "category": "Overlays",
         "since": "0.1.0",
-        "summary": "Drill-in pages inside one sheet: pushing a page slides it in from the side while the sheet stays put;\npopping slides back. Keep the stack in state and show its last page.",
+        "summary": "Drill-in pages inside one sheet: pushing a page slides it in from the side while the sheet stays put;\npopping slides back. Keep the stack in state and show its last page. Pass the sheet's `onBack` while there is more\nthan one page (`{ pages = pages.dropLast(1) }.takeIf { pages.size > 1 }`): its back button and system Back then pop\none page.",
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveOverlays.kt",
         "parameters": [
             {
@@ -3099,7 +3099,7 @@
         "name": "WeaveThemeReveal",
         "category": "Layout",
         "since": "0.1.0",
-        "summary": "Switching theme or mode as a circle growing from the tapped control: wrap the app's content (inside\nits theme) and call `state.reveal(origin) { … }` instead of changing the mode directly.\nGive the theme the reveal switches `animateColors = false`, so the circle uncovers the crisp new colours\nrather than a cross-fade in progress.",
+        "summary": "Switching theme or mode as a circle growing from the tapped control: wrap the app's content (inside\nits theme) and call `state.reveal(origin) { … }` instead of changing the mode directly.\nClose a sheet or dialog first when the choice is made in one: it is a window above the app and would cover the circle.\nGive the theme the reveal switches `animateColors = false`, so the circle uncovers the crisp new colours\nrather than a cross-fade in progress.",
         "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeavePatterns.kt",
         "parameters": [
             {

@@ -177,7 +177,7 @@ Motion says where the user is going. Pick by the relationship, never by taste:
 | Peer ↔ peer (bottom-nav tabs) | `tabSwitch` | Dissolve over the held, opaque old tab. No slide, no flash | `WeaveTabScreens` |
 | Parent → child, and back | `screenPush(forward)` | Subtle shared X: the child comes in over the still parent by 28 dp + fade; back is the exact reverse. No scale | `WeaveScreens` |
 | Parent → modal task | `modalSheet` | Rises from the bottom edge over a dimming scrim, drops back down | `WeaveSheet`, `WeaveFullScreenSheet` |
-| Step → step in one container | `sharedAxis(axis, forward)` | Directional X: onboarding, sheet drill-in, months | `WeaveSheetPages` (the sheet's title changes on the same beat), `WeaveCalendarMonth` |
+| Step → step in one container | `sharedAxis(axis, forward)` | Directional X: onboarding, sheet drill-in, months | `WeaveSheetPages` (the sheet's title changes on the same beat; its back button and system Back both go one page back), `WeaveCalendarMonth` |
 | Trigger → contextual surface | `popover(origin)` | Grows out of its trigger and back into it | `WeaveMenu`, `WeaveTooltip` |
 | In-place expand | `snappy` width + `enter` fade | One pill grows around its pinned icon | `WeaveSearchField(collapsible)` |
 | Interruption | `dialog` | Centred: 0.96 → 1 + fade in; 1 → 0.97 + fade out | `WeaveDialog`, pickers |

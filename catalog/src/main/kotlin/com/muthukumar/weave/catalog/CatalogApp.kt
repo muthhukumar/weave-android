@@ -4,8 +4,8 @@ import android.app.Activity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -17,11 +17,13 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
 import com.muthukumar.weave.Weave
@@ -42,7 +44,9 @@ import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import com.muthukumar.weave.theme.quill.QuillTheme
 import com.muthukumar.weave.theme.tide.TideTheme
 // weave:catalog-theme-imports (newTheme adds imports above this line)
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Every theme the catalog can show. */
 internal val catalogThemes: List<WeaveThemeDefinition> = listOf(
@@ -127,9 +131,24 @@ internal class CatalogNavigation(val screens: WeaveScreensState<CatalogPage>, ta
  * Theme changes go through [reveal]: the old look is captured and a circle of the new one grows from
  * [origin] (the settings button, top end).
  */
-internal class CatalogChanger(private val reveal: WeaveThemeRevealState, private val scope: kotlinx.coroutines.CoroutineScope, private val origin: () -> Offset) {
-    fun change(block: () -> Unit) {
-        scope.launch { reveal.reveal(origin(), block) }
+internal class CatalogChanger(
+    private val reveal: WeaveThemeRevealState,
+    private val scope: kotlinx.coroutines.CoroutineScope,
+    private val window: WindowInfo,
+    private val origin: () -> Offset,
+) {
+    /** [closeSheet] first: a sheet is a window above the app, so it would cover the circle. The app has focus once it is gone. */
+    fun change(closeSheet: () -> Unit, block: () -> Unit) {
+        scope.launch {
+            closeSheet()
+            withTimeoutOrNull(SHEET_GONE_MS) { snapshotFlow { window.isWindowFocused }.first { it } }
+            reveal.reveal(origin(), block)
+        }
+    }
+
+    private companion object {
+        /** Changes the theme anyway if the app never gets focus back (another window is on top). */
+        const val SHEET_GONE_MS = 1_000L
     }
 }
 
@@ -145,7 +164,7 @@ internal fun CatalogApp() {
             val scope = rememberCoroutineScope()
             val window = LocalWindowInfo.current
             val changer = remember(reveal, scope) {
-                CatalogChanger(reveal, scope) { Offset(window.containerSize.width.toFloat(), 0f) }
+                CatalogChanger(reveal, scope, window) { Offset(window.containerSize.width.toFloat(), 0f) }
             }
             WeaveThemeReveal(reveal, Modifier.fillMaxSize()) { CatalogShell(settings, changer) }
         }
