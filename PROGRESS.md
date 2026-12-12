@@ -1,4 +1,4 @@
-# Progress — 2026-12-12 (Phase D step 4: Northstar Slice 2b-1 done locally, nothing pushed; NEXT: the Architect's go for Slice 2b-2)
+# Progress — 2026-12-12 (Phase D step 4: Northstar fully on Weave, local, nothing pushed; NEXT: the user tests the demo release APK on the phone)
 
 ## Goal
 One shared Jetpack Compose design system ("Weave") with a theme per app (Northstar, Tide, Quill; Atlas and
@@ -132,16 +132,17 @@ vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveI
   and skeleton rebuilt on Layer 0; Today, Insights, Review, Find, Setup, Auth, Attachments, the lists and Settings have no Weave
   findings; `NsListRow`, `NsSectionHeader`, `NsHeader`, `NsProgressRing`, `NsCrossfade`, `NsIcon` deleted. Build and 30 unit tests
   pass. Not run on a device (the user tests the release APK after 2b-2).
+- [x] 2026-12-12 Phase D step 4, Slice 2b-2. Northstar `feat/weave-migration @ 806ee39` (local): every screen, sheet, widget and
+  transition on Weave; New task and Move to are full-screen sheets in the shell; `NsTheme`, `NorthstarTokens.kt`, `NsSheet`, the
+  Geist copies and Material 3 gone. Weave lint: 371 errors + 80 warnings at the start, now 0 + 0. Build, 35 unit tests, lint and the
+  demo release build (with `lintVitalRelease`) pass. **Not run on a device.**
 
-## Next: Northstar Slice 2b-2 (waits for the Architect)
-- New Task and Move to as `WeaveFullScreenSheet`s from the shell; `NavDisplay` (`screenPush`) + `WeaveTabScreens`; time sheet
-  "Another time…" → `WeaveTimePicker`; `MonthGrid` (date sheet and project calendar) → `WeaveCalendarMonth`; delete `NsTheme` and
-  `NorthstarTokens.kt`; `lintVitalRelease` + demo APK.
-- Also in the way of deleting `NsTheme`: Sheets, TimeSheets, StructureSheets, PlanDay, BulkBar, Project, TaskDetail, Widgets, `NsSheet`
-  and Settings' `PalettePicker`.
-- Weave lint left (app + core): WeaveRawColor 132, WeaveMaterialComponent 55, WeaveRawMotion 40, WeaveDefaultMotion 16,
-  WeaveHardcodedType 12, WeaveMaterialThemeRead 1, WeaveOffScaleDp 32 (warnings).
-- Until `:app` has no Weave errors, `assembleRelease` fails in `lintVitalRelease`.
+## Next: the user's phone test of Northstar's demo release APK
+- APK: `~/workspace/apps/northstar/android/app/build/outputs/apk/release/app-release.apk` (package `…northstar.demo`).
+- Weave gaps the migration worked around, for the Architect to rank: cursor position and `AnnotatedString` in text components; Markdown
+  bare links, check items and line breaks; a way to keep an overlay composed while it closes (Northstar's `OverlayHost`); a duration
+  for `screenPush`; calendar month header, day labels for TalkBack, today and past days; a bottom slot in `WeaveFullScreenSheet`;
+  `NorthstarMode` → `WeaveMode`.
 - The branch can't merge to Northstar's `main` before Weave `v0.1.0` is published and the repo has `WEAVE_PACKAGES_TOKEN`:
   a push to `main` releases from CI, which has no Weave sources.
 
