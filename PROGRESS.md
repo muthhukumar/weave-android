@@ -1,4 +1,4 @@
-# Progress — 2026-12-12 (Phase D step 2 done locally, nothing pushed; NEXT: the Architect's decision on Northstar Slice 2)
+# Progress — 2026-12-12 (Phase D step 3, Slice 2a done locally, nothing pushed; NEXT: the Architect's go for Slice 2b)
 
 ## Goal
 One shared Jetpack Compose design system ("Weave") with a theme per app (Northstar, Tide, Quill; Atlas and
@@ -120,9 +120,18 @@ vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveI
   (local, from `6851106`): Weave's toolchain and catalog + `appLibs`, `weave.app` plugin, root `NorthstarTheme`; `NsTheme` is
   now only a bridge that hands Weave's values to the old `Ns*` components.
 
-## Next: Northstar Slice 2 (waits for the Architect)
-- Lint to clear, `:app` + `:core:design`: WeaveMaterialComponent 153, WeaveRawColor 139, WeaveOffScaleDp 97 (warnings),
-  WeaveRawMotion 65, WeaveDefaultMotion 39, WeaveHardcodedType 16, WeaveMaterialThemeRead 1.
+- [x] 2026-12-12 Phase D step 3, Slice 2a. Northstar `feat/weave-migration @ 40b8e64` (local): basic `Ns*` components, icons and
+  haptics replaced by Weave across the app; Settings, Data and Browse rebuilt with no lint findings; 58 unused icons dropped
+  through `tools/icons/build.mjs`; the 4 non-Weave lint errors fixed. Kept on purpose: `NsHeader` (Today, Insights), `NsListRow`
+  and `NsSectionHeader` (see gaps), `NsSheet`, `NsProgressRing`, `NsCrossfade`, the Undo pill.
+
+## Next: Northstar Slice 2b (waits for the Architect)
+- Lint left, `:app` + `:core:design`: WeaveMaterialComponent 123, WeaveRawColor 140, WeaveOffScaleDp 80 (warnings),
+  WeaveRawMotion 59, WeaveDefaultMotion 34, WeaveHardcodedType 16, WeaveMaterialThemeRead 1.
+- Weave gaps found in 2a: `WeaveListRow(control =)` leaves no room under a segmented control (Settings pads it); no quiet
+  title state or selected state on `WeaveListRow`; no colour or click on `WeaveSectionHeader`; `WeaveBanner` takes one action;
+  `WeaveSearchField` has no tap-through mode; `WeaveSwatchPicker` can't show a mini preview; no "Subtle" haptics level.
+- Weave bug: `WeaveTimePicker` in Northstar Daylight writes the selected hour in black on dark brown.
 - Until `:app` has no Weave errors, `assembleRelease` fails in `lintVitalRelease`. For emulator checks only:
   `./gradlew :app:assembleRelease -PnoBump -Pbackend=demo -x lintVitalRelease`.
 - Proposed order: design-module replacement → screen by screen → local Layer 0 rebuilds of `NsTabBar`, `SwipeActions`,
