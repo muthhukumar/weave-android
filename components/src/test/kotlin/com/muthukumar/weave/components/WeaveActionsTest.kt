@@ -43,6 +43,7 @@ class WeaveActionsTest {
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
                 WeaveButton("Cancel", {}, kind = WeaveButtonKind.Text)
                 WeaveButton("Delete", {}, kind = WeaveButtonKind.Danger, icon = Weave.icons.delete)
+                WeaveButton("Empty", {}, kind = WeaveButtonKind.DangerText)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
                 WeaveButton("Disabled", {}, enabled = false)

@@ -1026,6 +1026,8 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `onClick` | `(() -> Unit)?` | `null` | makes the row tappable. |
 | `enabled` | `Boolean` | `true` | false greys the text and ignores taps. |
 | `control` | `(@Composable () -> Unit)?` | `null` | an optional control for this setting on a line of its own, as wide as the row's content (a slider). The row spaces it: do not pad it. |
+| `quiet` | `Boolean` | `false` | true writes the title in the secondary colour: a value that isn't set yet ("Add deadline"). |
+| `selected` | `Boolean?` | `null` | makes the row one choice of several: true shows a check at the end, false is a choice not taken, null (the default) is an ordinary row. |
 
 ```kotlin
 WeavePreview { WeaveListRow("Notifications", subtitle = "Daily summary at 9:00", chevron = true, onClick = {}) }
@@ -1112,6 +1114,8 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `onAction` | `(() -> Unit)?` | `null` | called when the action is tapped. |
 | `leading` | `(@Composable () -> Unit)?` | `null` | a slot before the heading: a project's colour dot, a small icon. |
 | `trailing` | `(@Composable () -> Unit)?` | `null` | a slot at the end, before any action: a count ("12"), a short note. Text in it is small and quiet. |
+| `color` | `Color` | `Color.Unspecified` | the heading's colour when it carries a meaning (overdue in `danger`); the secondary text colour by default. |
+| `onClick` | `(() -> Unit)?` | `null` | makes the whole heading tappable: it opens what it names (an area, a project). |
 
 ```kotlin
 WeavePreview { WeaveSectionHeader("Recent", actionText = "See all", onAction = {}) }

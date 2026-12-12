@@ -10,10 +10,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.height
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveSurface
@@ -54,6 +60,43 @@ class WeaveListsTest {
             WeaveGroup { item { WeaveListRow("Water the plants", value = "Today") } }
             WeaveSectionHeader("Filters", trailing = { WeaveText("3") }, actionText = "New", onAction = {})
         }
+    }
+
+    @Test
+    fun rowStates() = compose.weaveSnapshot("WeaveListRow_states", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
+        Column {
+            WeaveSectionHeader("3 from earlier", color = Weave.colors.danger, actionText = "Review", onAction = {})
+            WeaveSectionHeader("Home", leading = { Dot() }, onClick = {})
+            WeaveGroup {
+                item { WeaveListRow("Add deadline", quiet = true, chevron = true, onClick = {}) }
+                item { WeaveListRow("Must", selected = true, onClick = {}) }
+                item { WeaveListRow("Should", selected = false, onClick = {}) }
+                item { WeaveListRow("Density", control = { WeaveSegmented(listOf("Comfortable", "Compact"), 0, {}) }) }
+                item { WeaveListRow("Sync") }
+            }
+        }
+    }
+
+    /** A row that is one choice of several says so to screen readers; an ordinary row doesn't. */
+    @Test
+    fun aChoiceRowIsARadioButton() {
+        var picked = ""
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                Column {
+                    WeaveListRow("Must", selected = true, onClick = {})
+                    WeaveListRow("Should", selected = false, onClick = { picked = "Should" })
+                    WeaveListRow("Plain", onClick = {})
+                    WeaveSectionHeader("Home", onClick = { picked = "Home" })
+                }
+            }
+        }
+        compose.onNodeWithText("Must").assertIsSelected()
+        compose.onNodeWithText("Should").assertIsNotSelected().performClick()
+        assertEquals("Should", picked)
+        compose.onNodeWithText("Plain").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
+        compose.onNodeWithText("HOME").performClick()
+        assertEquals("Home", picked)
     }
 
     @Composable

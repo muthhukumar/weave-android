@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerColors
+import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -449,8 +451,27 @@ public fun WeaveTimePicker(
 ) {
     val state = rememberTimePickerState(initialHour, initialMinute, is24Hour)
     WeaveDialog(visible, onDismiss, title, modifier, confirmText = "Done", onConfirm = { onConfirm(state.hour, state.minute) }) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimePicker(state) }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimePicker(state, colors = weaveTimePickerColors()) }
     }
+}
+
+/**
+ * Every colour of the clock, from Weave's roles and not from `MaterialTheme`: an app that changes Material's scheme can't
+ * put black on a dark accent here, and the clock face stands out from the dialog, which is `surfaceOverlay` too.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun weaveTimePickerColors(): TimePickerColors {
+    val c = Weave.colors
+    return TimePickerDefaults.colors(
+        clockDialColor = c.controlGround, selectorColor = c.accent, containerColor = c.surfaceOverlay,
+        clockDialSelectedContentColor = c.onAccent, clockDialContentColor = c.text,
+        periodSelectorBorderColor = c.border,
+        periodSelectorSelectedContainerColor = c.accentSubtle, periodSelectorContainerColor = Color.Transparent,
+        periodSelectorSelectedContentColor = c.accentText, periodSelectorContentColor = c.textSecondary,
+        timeSelectorSelectedContainerColor = c.accentSubtle, timeSelectorContainerColor = c.controlGround,
+        timeSelectorSelectedContentColor = c.accentText, timeSelectorContentColor = c.text,
+    )
 }
 
 @Preview

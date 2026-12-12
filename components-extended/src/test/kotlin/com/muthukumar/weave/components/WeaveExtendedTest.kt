@@ -6,14 +6,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
@@ -26,6 +31,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveTheme
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
@@ -314,6 +320,37 @@ class WeaveExtendedTest {
         compose.waitForIdle()
         compose.onNodeWithText("Pick a date").assertExists()
         compose.onNodeWithText("Pick a time").assertExists()
+    }
+
+    /** The clock reads Weave's roles even when an app has changed Material's scheme, and its face shows on the dialog. */
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Test
+    fun theClockIsReadableInEveryMode() {
+        fun ratio(a: Color, b: Color): Float {
+            val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
+            return (hi + 0.05f) / (lo + 0.05f)
+        }
+        val cases = TestThemes.all.flatMap { theme -> theme.modes.map { theme to it } }
+        assertEquals(8, cases.size)
+        var case by mutableStateOf(cases.first())
+        val failures = mutableListOf<String>()
+        compose.setContent {
+            key(case) {
+                WeaveTheme(case.first, mode = case.second, reduceMotion = true, animateColors = false) {
+                    MaterialTheme(MaterialTheme.colorScheme.copy(primary = Color(0xFF8A6100), onPrimary = Color.Black)) {
+                        val c = weaveTimePickerColors()
+                        val name = "${case.first.name}/${case.second.key}"
+                        val selected = ratio(c.clockDialSelectedContentColor, c.selectorColor)
+                        if (selected < 4.5f) failures += "$name: selected hour $selected:1"
+                        val hour = ratio(c.timeSelectorSelectedContentColor, c.timeSelectorSelectedContainerColor)
+                        if (hour < 4.5f) failures += "$name: hour field $hour:1"
+                        if (c.clockDialColor == Weave.colors.surfaceOverlay) failures += "$name: the clock face is the dialog's colour"
+                    }
+                }
+            }
+        }
+        for (next in cases) { case = next; compose.waitForIdle() }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
     @Test
