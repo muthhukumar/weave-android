@@ -146,9 +146,12 @@ vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveI
   an overlay now clears the focus below it, and a sheet only makes room for a keyboard of its own (`ownImePadding`,
   `WeaveKeyboardTest`). "Upstream first" rule in AGENTS.md and the weave skill (kit, not committed there).
 
+- [x] 2026-12-12 Phase D step 5, Northstar part: `feat/weave-migration` (local), all 9 issues applied; `WeaveText(AnnotatedString)` added
+  for notes with links. Build, tests and lint pass; demo release build still running at this commit. **Not run on a device.**
+
 ## Next: the user's second phone test of Northstar's demo release APK
 - APK: `~/workspace/apps/northstar/android/app/build/outputs/apk/release/app-release.apk` (package `…northstar.demo`).
-- Weave gaps the migration worked around, for the Architect to rank: `AnnotatedString` in text components; Markdown
+- Weave gaps the migration worked around, for the Architect to rank: Markdown
   bare links, check items and line breaks; a way to keep an overlay composed while it closes (Northstar's `OverlayHost`); a duration
   for `screenPush`; calendar month header, day labels for TalkBack, today and past days;
   `NorthstarMode` → `WeaveMode`.
