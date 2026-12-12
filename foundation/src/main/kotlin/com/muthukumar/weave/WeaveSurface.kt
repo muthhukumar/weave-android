@@ -1,13 +1,15 @@
 package com.muthukumar.weave
 
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,6 +18,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -48,8 +51,9 @@ public enum class WeaveLift {
 /**
  * Layer 0's ground: every Weave component that paints a ground, a border, a shadow or a press is built on it.
  *
- * - **One draw layer** paints the shadow, [ground], press ripple and border, in that order, in [shape]. With
- *   [WeaveIndication.PressScale] that layer (shadow included) shrinks while [content] stays full size.
+ * - **One draw pass** paints the shadow, [ground], press ripple and border, in that order, in [shape]. With
+ *   [WeaveIndication.PressScale] it has a layer of its own, which shrinks (shadow included) while [content]
+ *   stays full size.
  * - **One border, ever.** [border] (when specified) replaces the [lift]'s resting border instead of adding a
  *   second line; it is inset by half its width so corners never show a halo of ground. Its colour animates
  *   with `Weave.motion.color()` and its width with `snappy`, so a focus bloom is the same line growing.
@@ -90,7 +94,6 @@ public fun WeaveSurface(
     val colors = Weave.colors
     val space = Weave.space
     val elevation = Weave.style.elevation
-    val motion = Weave.motion
     val resting = when (lift) {
         WeaveLift.None -> Color.Transparent
         WeaveLift.Raised -> if (elevation == WeaveElevation.Borders) colors.border else Color.Transparent
@@ -104,47 +107,102 @@ public fun WeaveSurface(
         else -> Dp(0f)
     }
     val explicit = border != Color.Unspecified
-    val groundColor by animateWeaveColor(ground)
-    val borderColor by animateWeaveColor(if (explicit) border else resting)
-    val width by animateDpAsState(if (explicit) borderWidth else Dp.Hairline, motion.snappy(), label = "weave-surface-border")
-    val ink = contentColor
-    val press = rememberPressVisuals(interaction)
+    val groundColor = animateWeaveColor(ground)
+    val borderColor = animateWeaveColor(if (explicit) border else resting)
+    val width = animateBorderWidth(if (explicit) borderWidth else Dp.Hairline)
+    SurfaceLayout(
+        modifier, shape, { groundColor.value }, { borderColor.value }, width, contentColor, shadow, textStyle, clip,
+        contentAlignment, propagateMinConstraints, interaction, content,
+    )
+}
 
-    Box(modifier, propagateMinConstraints = true) {
-        Spacer(
-            Modifier
-                .matchParentSize()
-                .graphicsLayer {
-                    val s = press.scale.value
-                    scaleX = s
-                    scaleY = s
-                    shadowElevation = shadow.toPx()
-                    this.shape = shape
-                    this.clip = false
-                }
-                .drawWithCache {
-                    val outline = shape.createOutline(size, layoutDirection, this)
-                    val clipPath = Path().apply { addOutline(outline) }
-                    val stroke = width.toPx().coerceAtLeast(1f)
-                    val inner = shape.createOutline(Size(size.width - stroke, size.height - stroke), layoutDirection, this)
-                    val reach = max(hypot(size.width, size.height), 1f)
-                    onDrawBehind {
-                        if (groundColor.alpha > 0f) drawOutline(outline, groundColor)
-                        val a = press.alpha.value
-                        if (a > 0f) {
-                            val at = press.origin.value.takeIf { it != Offset.Unspecified } ?: center
-                            clipPath(clipPath) { drawCircle(ink.copy(alpha = a * ink.alpha), reach * press.spread.value, at) }
-                        }
-                        if (borderColor.alpha > 0f) translate(stroke / 2, stroke / 2) { drawOutline(inner, borderColor, style = Stroke(stroke)) }
+/** The border's width on `snappy`. Most borders never change width, so nothing runs until the first change. */
+@Composable
+private fun animateBorderWidth(target: Dp): State<Dp> {
+    val motion = remember { WidthMotion(target) }
+    if (target != motion.resting) motion.moved = true
+    if (motion.moved) {
+        val spec = Weave.motion.snappy<Dp>()
+        LaunchedEffect(target, spec) { motion.anim.animateTo(target, spec) }
+    }
+    return motion.anim.asState()
+}
+
+private class WidthMotion(val resting: Dp) {
+    val anim = Animatable(resting, Dp.VectorConverter)
+    var moved = false
+}
+
+/** The one layout behind every [WeaveSurface]. Colours, width and press are read while drawing, never in composition. */
+@Composable
+private fun SurfaceLayout(
+    modifier: Modifier,
+    shape: Shape,
+    ground: ColorProducer,
+    border: ColorProducer,
+    borderWidth: State<Dp>,
+    contentColor: Color,
+    shadow: Dp,
+    textStyle: TextStyle?,
+    clip: Boolean,
+    contentAlignment: Alignment,
+    propagateMinConstraints: Boolean,
+    interaction: WeaveInteraction?,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val press = rememberPressVisuals(interaction)
+    val paint = Modifier.drawWithCache {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        val clipPath = Path().apply { addOutline(outline) }
+        val stroke = borderWidth.value.toPx().coerceAtLeast(1f)
+        val line = Stroke(stroke)
+        val inner = shape.createOutline(Size(size.width - stroke, size.height - stroke), layoutDirection, this)
+        val reach = max(hypot(size.width, size.height), 1f)
+        onDrawBehind {
+            val fill = ground()
+            if (fill.alpha > 0f) drawOutline(outline, fill)
+            val a = press.alpha.value
+            if (a > 0f) {
+                val at = press.origin.value.takeIf { it != Offset.Unspecified } ?: center
+                clipPath(clipPath) { drawCircle(contentColor.copy(alpha = a * contentColor.alpha), reach * press.spread.value, at) }
+            }
+            val edge = border()
+            if (edge.alpha > 0f) translate(stroke / 2, stroke / 2) { drawOutline(inner, edge, style = line) }
+        }
+    }
+    // Only a press that scales needs the ground on a layer of its own (the content must stay full size).
+    // Everything else paints behind its own content: one node and one render layer less per surface.
+    val scales = interaction?.indication == WeaveIndication.PressScale
+    val lifted = if (shadow > Dp(0f)) {
+        Modifier.graphicsLayer {
+            shadowElevation = shadow.toPx()
+            this.shape = shape
+            this.clip = false
+        }
+    } else {
+        Modifier
+    }
+    Box(if (scales) modifier else modifier.then(lifted).then(paint), propagateMinConstraints = true) {
+        if (scales) {
+            Spacer(
+                Modifier
+                    .matchParentSize()
+                    .graphicsLayer {
+                        val s = press.scale.value
+                        scaleX = s
+                        scaleY = s
+                        shadowElevation = shadow.toPx()
+                        this.shape = shape
+                        this.clip = false
                     }
-                },
-        )
+                    .then(paint),
+            )
+        }
         Box(if (clip) Modifier.clip(shape) else Modifier, contentAlignment = contentAlignment, propagateMinConstraints = propagateMinConstraints) {
-            val style = textStyle
-            if (style == null) {
+            if (textStyle == null) {
                 CompositionLocalProvider(LocalWeaveContentColor provides contentColor) { content() }
             } else {
-                CompositionLocalProvider(LocalWeaveContentColor provides contentColor, LocalWeaveTextStyle provides style) { content() }
+                CompositionLocalProvider(LocalWeaveContentColor provides contentColor, LocalWeaveTextStyle provides textStyle) { content() }
             }
         }
     }
@@ -187,3 +245,46 @@ public fun WeaveSurface(
         textStyle, clip, contentAlignment, propagateMinConstraints, interaction, content,
     )
 }
+
+/**
+ * A tappable [WeaveSurface] whose colours are already animated frame by frame, e.g. by a [WeaveSelection]:
+ * `ground = { selection.color(key, on, off) }`. They are read while drawing, so a moving selection redraws the
+ * surface without recomposing it, and they are followed exactly (nothing animates them a second time).
+ *
+ * @param action the tap's meaning.
+ * @param indication how the surface answers the press.
+ * @param ground the fill, read on every draw.
+ * @param modifier applied to the surface.
+ * @param enabled false ignores taps.
+ * @param shape the ground, border, ripple and clip shape.
+ * @param contentColor the ink of the content and of the ripple.
+ * @param border the border colour, read on every draw; null for none.
+ * @param borderWidth the border's width; changes settle on `snappy`.
+ * @param contentAlignment where the content sits when the surface is larger than it.
+ * @param propagateMinConstraints true gives the content the surface's minimum size.
+ * @param content the surface's content.
+ */
+@Composable
+public fun WeaveSurface(
+    action: WeaveAction,
+    indication: WeaveIndication,
+    ground: ColorProducer,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = RectangleShape,
+    contentColor: Color = Weave.contentColor,
+    border: ColorProducer? = null,
+    borderWidth: Dp = Dp.Hairline,
+    contentAlignment: Alignment = Alignment.TopStart,
+    propagateMinConstraints: Boolean = false,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val source = remember { MutableInteractionSource() }
+    val interaction = remember(source, indication) { WeaveInteraction(source, indication) }
+    SurfaceLayout(
+        modifier.weaveInteractive(action, source, enabled), shape, ground, border ?: NoBorder, animateBorderWidth(borderWidth),
+        contentColor, Dp(0f), null, true, contentAlignment, propagateMinConstraints, interaction, content,
+    )
+}
+
+private val NoBorder = ColorProducer { Color.Transparent }

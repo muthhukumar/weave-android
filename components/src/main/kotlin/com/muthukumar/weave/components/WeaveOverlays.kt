@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -57,7 +58,6 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import com.muthukumar.weave.LocalWeaveColorDriven
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveAxis
@@ -65,22 +65,24 @@ import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeaveLift
+import com.muthukumar.weave.WeaveOverlayMotion
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /**
- * A full-screen window that stays while [visible]'s enter or exit transition runs. The system dim and
- * window animation are turned off: Weave draws its own scrim and motion.
+ * A full-screen window that opens with [visible] and stays until the exit transition has finished its last
+ * frame. The system's dim and window animation are turned off: Weave draws its own scrim and motion, so
+ * closing looks like opening played back instead of the window being cut away.
  */
 @Composable
-private fun OverlayWindow(visible: Boolean, onDismiss: () -> Unit, content: @Composable (MutableTransitionState<Boolean>) -> Unit) {
+internal fun OverlayWindow(visible: Boolean, onDismiss: () -> Unit, content: @Composable (MutableTransitionState<Boolean>) -> Unit) {
     val state = remember { MutableTransitionState(false) }
     state.targetState = visible
     // A window takes its density from the system: hand it the caller's, so an app-level font scale reaches it.
     val density = LocalDensity.current
-    if (state.currentState || state.targetState) {
+    if (!state.isIdle || state.targetState) {
         Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             val window = (LocalView.current.parent as? DialogWindowProvider)?.window
             SideEffect {
@@ -92,36 +94,42 @@ private fun OverlayWindow(visible: Boolean, onDismiss: () -> Unit, content: @Com
     }
 }
 
-/** The scrim and a panel, entering and leaving together with the sheet motion. */
+/** The scrim and a panel, entering and leaving together with [motion]. */
 @Composable
-private fun ScrimAndPanel(
+internal fun ScrimAndPanel(
     state: MutableTransitionState<Boolean>,
     onDismiss: () -> Unit,
     alignment: Alignment,
-    panelEnter: EnterTransition,
-    panelExit: ExitTransition,
+    motion: WeaveOverlayMotion,
     panel: @Composable () -> Unit,
 ) {
-    val sheet = Weave.motion.sheet()
     val scrim = Weave.colors.scrim
+    val dismiss by rememberUpdatedState(onDismiss)
     AnimatedVisibility(state, enter = EnterTransition.None, exit = ExitTransition.None, label = "weave-overlay") {
         Box(Modifier.fillMaxSize(), contentAlignment = alignment) {
             WeaveSurface(
                 Modifier
                     .fillMaxSize()
-                    .animateEnterExit(enter = sheet.scrimEnter, exit = sheet.scrimExit)
-                    .pointerInput(Unit) { detectTapGestures { onDismiss() } },
+                    .animateEnterExit(enter = motion.scrimEnter, exit = motion.scrimExit)
+                    .pointerInput(Unit) { detectTapGestures { dismiss() } },
                 ground = scrim,
             ) {}
-            Box(Modifier.animateEnterExit(enter = panelEnter, exit = panelExit)) { panel() }
+            Box(Modifier.animateEnterExit(enter = motion.enter, exit = motion.exit)) { panel() }
         }
     }
 }
+
+/** Keeps taps on a panel's empty areas in the panel: without it they reach the scrim underneath and close it. */
+internal fun Modifier.keepTaps(): Modifier = pointerInput(Unit) { detectTapGestures { } }
 
 /**
  * A bottom sheet over a scrim: a handle, a header with title, close or back and an optional action, then
  * the content. It slides up, follows a downward drag, and dismisses past a threshold or springs back.
  * For drill-in steps inside one sheet, put a [WeaveSheetPages] in the content.
+ *
+ * For quick, light choices: a few options, toggles, filters. Anything with a keyboard form, more than one field,
+ * long scrolling content or pickers opening over it is a [WeaveFullScreenSheet]; a short confirmation is a
+ * [WeaveDialog].
  *
  * @param visible whether the sheet shows; set false (in [onDismiss]) to slide it away.
  * @param onDismiss called on scrim tap, drag down, back or close.
@@ -143,7 +151,6 @@ public fun WeaveSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val motion = Weave.motion
-    val sheetMotion = motion.sheet()
     val drag = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val haptics = Weave.haptics
@@ -152,12 +159,13 @@ public fun WeaveSheet(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val maxSheet = maxHeight * 0.92f
             val dismissPx = constraints.maxHeight * 0.18f
-            ScrimAndPanel(state, onDismiss, Alignment.BottomCenter, sheetMotion.enter, sheetMotion.exit) {
+            ScrimAndPanel(state, onDismiss, Alignment.BottomCenter, motion.modalSheet()) {
                 WeaveSurface(
                     modifier
                         .fillMaxWidth()
                         .heightIn(max = maxSheet)
                         .offset { IntOffset(0, drag.value.roundToInt()) }
+                        .keepTaps()
                         .draggable(
                             rememberDraggableState { delta -> scope.launch { drag.snapTo((drag.value + delta).coerceAtLeast(0f)) } },
                             Orientation.Vertical,
@@ -169,8 +177,7 @@ public fun WeaveSheet(
                                     drag.animateTo(0f, motion.snappy())
                                 }
                             },
-                        )
-                        ,
+                        ),
                     shape = Weave.shapes.sheet,
                     ground = Weave.colors.sheetGround,
                     lift = WeaveLift.Overlay,
@@ -244,8 +251,11 @@ private fun WeaveSheetPagesPreview() {
 
 /**
  * A centred dialog over a scrim: title, body text or custom content, an optional "don't ask again"
- * checkbox, and two equal buttons (dismiss outlined, confirm filled). It rises in with the sheet motion
- * and leaves the way it came.
+ * checkbox, and two equal buttons (dismiss outlined, confirm filled). It settles up from just under full size
+ * as it fades in, and leaves the same way.
+ *
+ * For short confirmations and destructive alerts with one or two actions, never for typing: forms go in a
+ * [WeaveFullScreenSheet], light choices in a [WeaveSheet].
  *
  * @param visible whether it shows.
  * @param onDismiss called on scrim tap, back, or the dismiss button.
@@ -278,13 +288,14 @@ public fun WeaveDialog(
     onCheckedChange: (Boolean) -> Unit = {},
     content: (@Composable () -> Unit)? = null,
 ) {
-    val sheetMotion = Weave.motion.sheet()
+    val motion = Weave.motion.dialog()
     OverlayWindow(visible, onDismiss) { state ->
-        ScrimAndPanel(state, onDismiss, Alignment.Center, sheetMotion.enter, sheetMotion.exit) {
+        ScrimAndPanel(state, onDismiss, Alignment.Center, motion) {
             WeaveSurface(
                 modifier
                     .padding(Weave.space.screenGutter)
-                    .widthIn(max = Weave.space.space18 * 6),
+                    .widthIn(max = Weave.space.space18 * 6)
+                    .keepTaps(),
                 shape = Weave.shapes.dialog,
                 ground = Weave.colors.surfaceOverlay,
                 lift = WeaveLift.Overlay,
@@ -350,7 +361,7 @@ public fun WeaveMenu(expanded: Boolean, onDismiss: () -> Unit, modifier: Modifie
     val shape = Weave.shapes.container
     val position = remember { MenuPosition() }
     val density = LocalDensity.current
-    if (state.currentState || state.targetState) {
+    if (!state.isIdle || state.targetState) {
         Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
           CompositionLocalProvider(LocalDensity provides density) {
             // Grows out of the corner touching its trigger and shrinks back into it: never clipped while it moves.
@@ -416,33 +427,30 @@ public fun WeaveMenuItem(
     danger: Boolean = false,
 ) {
     val c = Weave.colors
-    val ink = if (danger) c.danger else c.text
-    val group = LocalMenuSelection.current
-    val key = group?.member(selected)
-    fun pick(on: Color): Color = if (group != null && key != null) group.color(key, on, Color.Transparent) else if (selected) on else Color.Transparent
+    // Outside a menu an item owns its selection alone.
+    val group = LocalMenuSelection.current ?: rememberSelectionGroup()
+    val key = group.member(selected)
     // Inset, rounded rows: the selected tint and the ripple sit inside the menu's padding, never on its edge.
-    CompositionLocalProvider(LocalWeaveColorDriven provides (group != null)) {
-        WeaveSurface(
-            WeaveAction.Click(onClick),
-            WeaveIndication.TonalRipple,
-            modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin),
-            shape = Weave.shapes.control,
-            ground = pick(c.accentSubtle),
-            contentColor = ink,
-            contentAlignment = Alignment.CenterStart,
+    WeaveSurface(
+        WeaveAction.Click(onClick),
+        WeaveIndication.TonalRipple,
+        ground = { group.color(key, c.accentSubtle, Color.Transparent) },
+        modifier = modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin),
+        shape = Weave.shapes.control,
+        contentColor = if (danger) c.danger else c.text,
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Weave.space.space3),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Weave.space.space3),
         ) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = Weave.space.space3),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Weave.space.space3),
-            ) {
-                WeaveVisible(icon) { WeaveIcon(it, contentDescription = null, size = Weave.size.iconSm) }
-                Column(Modifier.weight(1f)) {
-                    WeaveText(text, maxLines = 1)
-                    WeaveVisible(subtitle) { WeaveText(it, style = Weave.type.caption, color = c.textSecondary, maxLines = 1) }
-                }
-                WeaveIcon(Weave.icons.check, contentDescription = null, tint = pick(c.accent), size = Weave.size.iconSm)
+            WeaveVisible(icon) { WeaveIcon(it, contentDescription = null, size = Weave.size.iconSm) }
+            Column(Modifier.weight(1f)) {
+                WeaveText(text, maxLines = 1)
+                WeaveVisible(subtitle) { WeaveText(it, style = Weave.type.caption, color = c.textSecondary, maxLines = 1) }
             }
+            WeaveIcon(Weave.icons.check, contentDescription = null, tint = { group.color(key, c.accent, Color.Transparent) }, size = Weave.size.iconSm)
         }
     }
 }

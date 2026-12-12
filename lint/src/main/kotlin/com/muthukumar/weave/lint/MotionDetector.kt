@@ -87,8 +87,8 @@ class MotionDetector : Detector(), SourceCodeScanner {
                     DEFAULT_ISSUE, node, context.getLocation(node),
                     "`NavHost(…)` without ${missing.joinToString(" and ") { "`$it`" }} uses Compose Navigation's default fade. " +
                         "Read `val motion = Weave.motion` first, then pass " +
-                        "`enterTransition = { motion.inPlace(forward = true).targetContentEnter }`, " +
-                        "`exitTransition = { motion.inPlace(forward = true).initialContentExit }`, and the pop transitions " +
+                        "`enterTransition = { motion.screenPush(forward = true).targetContentEnter }`, " +
+                        "`exitTransition = { motion.screenPush(forward = true).initialContentExit }`, and the pop transitions " +
                         "with `forward = false`. Or navigate with `WeaveScreens`, which does this.",
                 )
             }
@@ -131,7 +131,7 @@ class MotionDetector : Detector(), SourceCodeScanner {
             "Weave.motion.spin())`, or `pulse()`, `shimmer()`, `ambientLoop()`."
 
         private const val CHOREOGRAPHY = "Custom choreography is not allowed in apps. Use a `Weave.motion` transition " +
-            "(`inPlace`, `sheet`, `popover`, `fadeThrough`, `expandCollapse`, `numberRoll`, `sharedAxis`); Weave's motion " +
+            "(`screenPush`, `tabSwitch`, `modalSheet`, `dialog`, `popover`, `sharedAxis`, `crossDissolve`, `fadeThrough`, `expandCollapse`, `numberRoll`); Weave's motion " +
             "vocabulary is closed, so a new motion is a change to Weave itself."
 
         private val RAW_SPECS = mapOf(

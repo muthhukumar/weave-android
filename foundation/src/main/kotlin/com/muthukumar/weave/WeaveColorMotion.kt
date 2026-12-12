@@ -26,29 +26,57 @@ import androidx.compose.ui.graphics.Color
  */
 @Composable
 public fun animateWeaveColor(target: Color): State<Color> {
-    val spec = Weave.motion.color<Color>()
-    val driven = LocalWeaveColorDriven.current
-    val anim = remember { Animatable(target, Color.VectorConverter(target.colorSpace)) }
     // A theme or mode switch shown another way (WeaveTheme(animateColors = false)): every colour jumps with it.
     val epoch = LocalWeaveColorEpoch.current
-    val seen = remember { arrayOf(epoch) }
-    val jump = seen[0] !== epoch
-    SideEffect { seen[0] = epoch }
-    LaunchedEffect(target, spec, driven, epoch) {
-        if (driven || jump) {
-            anim.snapTo(target)
-            return@LaunchedEffect
-        }
-        val from = anim.value
-        if (from == target) return@LaunchedEffect
-        // Entering from nothing: start from the target itself, invisible.
-        if (from.alpha == 0f && target.alpha > 0f) anim.snapTo(target.copy(alpha = 0f))
-        // Leaving to nothing: end as the current colour, invisible.
-        val to = if (target.alpha == 0f) anim.value.copy(alpha = 0f) else target
-        anim.animateTo(to, spec)
-        if (target.alpha == 0f) anim.snapTo(target)
+    val motion = remember { ColorMotion(target, epoch) }
+    val jump = motion.epoch !== epoch
+    if (jump) SideEffect { motion.epoch = epoch }
+    if (LocalWeaveColorDriven.current || jump) {
+        motion.followed = target
+        return rememberUpdatedState(target)
     }
-    return if (driven || jump) rememberUpdatedState(target) else anim.asState()
+    motion.resumeFromFollowed()
+    // Most colours never change while they are on screen: no coroutine until the first change.
+    if (target != motion.resting) motion.moved = true
+    if (motion.moved) {
+        val anim = motion.anim
+        val spec = Weave.motion.color<Color>()
+        LaunchedEffect(anim, target, spec) {
+            val from = anim.value
+            if (from == target) return@LaunchedEffect
+            // Entering from nothing: start from the target itself, invisible.
+            if (from.alpha == 0f && target.alpha > 0f) anim.snapTo(target.copy(alpha = 0f))
+            // Leaving to nothing: end as the current colour, invisible.
+            val to = if (target.alpha == 0f) anim.value.copy(alpha = 0f) else target
+            anim.animateTo(to, spec)
+            if (target.alpha == 0f) anim.snapTo(target)
+        }
+    }
+    return motion.anim.asState()
+}
+
+/** What [animateWeaveColor] keeps between compositions. Plain fields: only the [anim] value is observed. */
+private class ColorMotion(initial: Color, var epoch: Any?) {
+    var anim = animatable(initial)
+        private set
+
+    /** The colour [anim] was created at; while the target equals it nothing has to run. */
+    var resting = initial
+        private set
+    var moved = false
+
+    /** The last colour shown while something else drove it; the animation picks up from there. */
+    var followed: Color? = null
+
+    fun resumeFromFollowed() {
+        val from = followed ?: return
+        followed = null
+        anim = animatable(from)
+        resting = from
+        moved = false
+    }
+
+    private fun animatable(color: Color) = Animatable(color, Color.VectorConverter(color.colorSpace))
 }
 
 /**

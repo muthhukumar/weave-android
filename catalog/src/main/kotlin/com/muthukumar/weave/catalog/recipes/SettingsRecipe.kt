@@ -1,9 +1,7 @@
 package com.muthukumar.weave.catalog.recipes
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -67,14 +65,9 @@ internal fun SettingsRecipe(onBack: () -> Unit) {
                         onClick = { appearanceOpen = true },
                     )
                 }
-                // The label and its slider are one item: one card, no gap between a setting and its control.
+                // The slider is the row's control: the row spaces it like everything else in the group.
                 item("text-size") {
-                    Column {
-                        WeaveListRow("Text size", leading = { WeaveIconTile(Weave.icons.file) })
-                        Box(Modifier.fillMaxWidth().padding(start = Weave.space.space4, end = Weave.space.space4, bottom = Weave.space.space3)) {
-                            WeaveSlider(textSize, { textSize = it })
-                        }
-                    }
+                    WeaveListRow("Text size", leading = { WeaveIconTile(Weave.icons.file) }, control = { WeaveSlider(textSize, { textSize = it }) })
                 }
             }
             WeaveSectionHeader("Notifications")

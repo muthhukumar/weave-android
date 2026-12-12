@@ -28,6 +28,11 @@ class WeaveArchitectureTest {
         assertNone(ComponentRules.layerZeroViolations(scope))
     }
 
+    @Test fun `drawing allocates nothing per frame`() {
+        val scope = Konsist.scopeFromDirectories((listOf("foundation") + ComponentRules.MODULES).map { "$it/src/main" })
+        assertNone(ComponentRules.drawAllocationViolations(scope))
+    }
+
     @Test fun `no source file has an unused import`() {
         val dirs = listOf(
             "foundation", "components", "components-extended", "components-data", "testing", "lint", "catalog",
@@ -100,6 +105,22 @@ class RuleFixturesTest {
         assertTrue(v.all { "Fix:" in it })
     }
 
+}
+
+/** Fixture test of the draw-phase rule. */
+class DrawAllocationRuleTest {
+    @Test fun `draw allocation rule reports each object made per frame and accepts cached ones`() {
+        val v = ComponentRules.drawAllocationViolations(Konsist.scopeFromDirectory("architecture/src/test/resources/fixtures/components"))
+        fun has(s: String) = assertTrue("missing \"$s\" in\n${v.joinToString("\n")}", v.any { s in it })
+        has("DrawAllocations.kt:5: makes `Path` while drawing")
+        has("DrawAllocations.kt:9: makes `Brush.linearGradient` while drawing")
+        has("DrawAllocations.kt:11: makes `Paint` while drawing")
+        has("DrawAllocations.kt:18: makes `TextMeasurer` while drawing")
+        has("DrawAllocations.kt:19: makes `Path` while drawing") // fully qualified
+        // Comments, strings, the drawWithCache body and remembered objects are fine.
+        assertEquals(v.joinToString("\n"), 5, v.size)
+        assertTrue(v.all { "Fix: make it in `Modifier.drawWithCache" in it })
+    }
 }
 
 /** docs/components.md and .json are generated; stale docs fail weaveCheck. */

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -201,6 +202,7 @@ private fun MarkdownBlockView(block: MarkdownBlocks.Block, inline: InlineStyles,
     }
 }
 
+@Immutable
 private class InlineStyles(val codeGround: Color, val link: Color, val mono: androidx.compose.ui.text.font.FontFamily?) {
     private val token = Regex("""\*\*(.+?)\*\*|\*(.+?)\*|`(.+?)`|\[(.+?)]\((.+?)\)""")
 

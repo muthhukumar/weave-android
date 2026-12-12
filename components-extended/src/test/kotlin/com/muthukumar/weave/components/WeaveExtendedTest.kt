@@ -8,10 +8,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.muthukumar.weave.Weave
@@ -21,7 +30,10 @@ import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -152,6 +164,94 @@ class WeaveExtendedTest {
                 secondaryText = "Not now",
             )
         }
+    }
+
+    /** The dots rest level with the words: both are centred on one line, in one word or while the verb changes. */
+    @Test
+    fun thinkingDotsShareTheWordsCentreline() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) { WeaveThinking(Modifier.testTag("row"), verbs = listOf("Thinking")) }
+        }
+        compose.mainClock.advanceTimeBy(500)
+        val dots = compose.onNodeWithTag(THINKING_DOTS_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val text = compose.onNodeWithText("Thinking").fetchSemanticsNode().boundsInRoot
+        assertEquals("dots and text boxes (1 px = 1 dp)", text.center.y, dots.center.y, 1f)
+        // And what is painted: the resting dots' own middle, not just their canvas.
+        val pixels = compose.onNodeWithTag(THINKING_DOTS_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
+        val ground = pixels[pixels.width - 1, 0]
+        val third = pixels.width * 5 / 6 // the last dot: it has not started to hop at the start of the clock
+        val painted = (0 until pixels.height).filter { y -> (third until pixels.width).any { x -> pixels[x, y] != ground } }
+        assertEquals("painted rows $painted", pixels.height / 2f, (painted.first() + painted.last() + 1) / 2f, 1f)
+    }
+
+    /** The current choice is on the field at rest, changes with the selection, and shares the chevron's centreline. */
+    @Test
+    fun dropdownShowsItsValueAndTheNextOne() {
+        var repeat by mutableStateOf<String?>(null)
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) { WeaveDropdownField(repeat, { repeat = "Weekly" }, label = "Repeat", placeholder = "Never") }
+        }
+        compose.onNodeWithText("Never").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Weekly").assertIsDisplayed()
+        compose.onNodeWithText("Never").assertDoesNotExist()
+        val text = compose.onNodeWithText("Weekly", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val chevron = compose.onNodeWithTag(DROPDOWN_CHEVRON_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals(text.center.y, chevron.center.y, 1f)
+        assertTrue("the text has room to show: $text", text.width > 20f)
+    }
+
+    /** Every overlay built on a dialog or sheet inherits its closing motion: none disappears in one frame. */
+    @Test
+    fun pickersAndOptionSheetsPlayTheirExit() {
+        var open by mutableStateOf(true)
+        var which by mutableStateOf(0)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveDatePicker(open && which == 0, {}, {}, title = "Overlay 0")
+                WeaveTimePicker(open && which == 1, {}, { _, _ -> }, title = "Overlay 1")
+                WeaveOptionSheet(open && which == 2, {}, "Overlay 2", listOf("English", "Tamil"), "English", {}, { it })
+            }
+        }
+        for (i in 0..2) {
+            which = i
+            open = true
+            Snapshot.sendApplyNotifications()
+            // The window attaches once the main thread is idle; only then does its opening run on the test clock.
+            compose.mainClock.advanceTimeByFrame()
+            compose.onNodeWithText("Overlay $i").assertExists()
+            compose.mainClock.advanceTimeBy(2_000)
+            open = false
+            Snapshot.sendApplyNotifications()
+            val seen = List(40) {
+                compose.mainClock.advanceTimeByFrame()
+                compose.onAllNodesWithText("Overlay $i").fetchSemanticsNodes().size
+            }
+            assertTrue("overlay $i left at once: $seen", seen.take(8).all { it == 1 })
+            compose.mainClock.advanceTimeBy(2_000)
+            compose.onNodeWithText("Overlay $i").assertDoesNotExist()
+        }
+    }
+
+    /** The reveal captures the old look, applies the change once, and ends with nothing drawn over the new one. */
+    @Test
+    fun themeRevealAppliesTheChangeAndCleansUp() {
+        val state = WeaveThemeRevealState()
+        var label by mutableStateOf("Light")
+        var changes = 0
+        lateinit var scope: CoroutineScope
+        compose.setContent {
+            scope = rememberCoroutineScope()
+            NorthstarTheme { WeaveThemeReveal(state) { WeaveText(label) } }
+        }
+        compose.waitForIdle()
+        val done = compose.runOnUiThread { scope.async { state.reveal(Offset.Zero) { label = "Dark"; changes++ } } }
+        compose.waitUntil(5_000) { done.isCompleted }
+        assertEquals(1, changes)
+        compose.onNodeWithText("Dark").assertExists()
+        assertEquals(null, state.snapshot)
+        assertEquals(false, state.capturing)
     }
 
     @Test

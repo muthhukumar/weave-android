@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.TextStyle
 
@@ -123,7 +124,8 @@ public fun WeaveTheme(
 ) {
     val active = mode ?: if (isSystemInDarkTheme()) theme.defaultDark else theme.defaultLight
     val reduced = reduceMotion ?: systemReducesMotion()
-    val motion = remember(theme.motion, reduced) { WeaveMotion(theme.motion, reduced) }
+    val pxPerDp = LocalDensity.current.density
+    val motion = remember(theme.motion, reduced, pxPerDp) { WeaveMotion(theme.motion, reduced, pxPerDp) }
     val colors = if (animateColors) animatedColors(active.colors, motion) else active.colors
     val scheme = materialBridge(colors, active.isDark)
     MaterialTheme(colorScheme = scheme) {

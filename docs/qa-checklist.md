@@ -9,7 +9,7 @@ Quill**, in both **Light and Dark modes**, and at **Font Scale 1.0 and 2.0**.
 - [ ] Ripple bounds clip **strictly** to the component's exact corner radius and size (no square
       ripples on pills/circles/rounded cards).
 - [ ] Ripple color matches the component's content/ink color and is legible in both light & dark mode.
-- [ ] **Zero ripple** on `WeaveSwitch`, `WeaveChip`, `WeaveSegmented`, `WeaveTabs`, `WeaveNavBar`,
+- [ ] **Zero ripple** on `WeaveSwitch`, `WeaveCheckbox`, `WeaveChip`, `WeaveSegmented`, `WeaveTabs`, `WeaveNavBar`,
       and calendar/day cells.
 - [ ] Pressing a button scales the **container shape only**—button text and icons stay crisp and
       full-size.
@@ -27,8 +27,13 @@ Quill**, in both **Light and Dark modes**, and at **Font Scale 1.0 and 2.0**.
 
 ## 3. Motion, Scrolling & Navigation
 - [ ] List scrolling is plain, native, and 60fps smooth—zero scroll-triggered item animations.
-- [ ] Screen push/pop uses calm `inPlace` transitions with no sliding, no expanding, and no flash of
-      empty background.
+- [ ] Screen push is a subtle shift from the end edge with a fade, and Back is its exact reverse: no zoom, no
+      blink, no flash of empty background. Bottom-nav tabs dissolve with no slide.
+- [ ] The nav bar's pill is in place on the first frame after coming back from a screen, and glides only when the
+      destination changes.
+- [ ] Dialogs, sheets and pickers **close** as smoothly as they open (no frame where they vanish), and a tap on
+      a panel's own padding does not dismiss it.
+- [ ] `WeaveFullScreenSheet`: X closes it, the focused field stays above the keyboard, menus and pickers open over it.
 - [ ] Navigating into a detail screen and pressing Back **restores the exact previous scroll
       position**.
 - [ ] Rapidly tapping chips, tabs, or segmented controls never leaves two items highlighted at once.
@@ -39,5 +44,6 @@ Quill**, in both **Light and Dark modes**, and at **Font Scale 1.0 and 2.0**.
 
 ## 4. Layout Rhythm & Edge Cases
 - [ ] Horizontal screen gutters and vertical section/item spacing are uniform across all screens.
+- [ ] Rows of a group share their insets and height, with or without a switch or slider.
 - [ ] Long text truncates or wraps gracefully at Font Scale 2.0 without overlapping icons or badges.
 - [ ] FAB clears snackbars; snackbars and bottom sheets clear system gesture navigation bars.

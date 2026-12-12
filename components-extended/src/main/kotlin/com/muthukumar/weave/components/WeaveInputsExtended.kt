@@ -19,7 +19,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,11 +29,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -44,7 +44,6 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import com.muthukumar.weave.LocalWeaveColorDriven
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
@@ -127,8 +126,9 @@ public fun WeaveSlider(
         val y = size.height / 2
         val x = r + (size.width - 2 * r) * thumb.value
         val line = r / 2.5f
-        drawLine(track, Offset(r, y), Offset(size.width - r, y), line * 2, StrokeCap.Round)
-        drawLine(fill, Offset(r, y), Offset(x, y), line * 2, StrokeCap.Round)
+        // The track's round ends touch the slider's edges, so it lines up with the content around it.
+        drawLine(track, Offset(line, y), Offset(size.width - line, y), line * 2, StrokeCap.Round)
+        drawLine(fill, Offset(line, y), Offset(x, y), line * 2, StrokeCap.Round)
         drawCircle(edge, r + 1f, Offset(x, y))
         drawCircle(thumbColor, r, Offset(x, y))
     }
@@ -221,14 +221,18 @@ public fun WeaveDropdownField(
                 Modifier.fillMaxWidth().padding(horizontal = Weave.space.space3, vertical = Weave.space.space3),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AnimatedContent(value ?: placeholder, Modifier.weight(1f), transitionSpec = { motion.fadeThrough() }, label = "weave-dropdown") { text ->
-                    WeaveText(text, color = if (value == null) c.textTertiary else c.text, maxLines = 1)
+                // The text and its ink come from the value being shown, so the one fading out keeps its own.
+                AnimatedContent(value, Modifier.weight(1f), transitionSpec = { motion.fadeThrough() }, contentAlignment = Alignment.CenterStart, label = "weave-dropdown") { shown ->
+                    WeaveText(shown ?: placeholder, color = if (shown == null) c.textTertiary else c.text, maxLines = 1)
                 }
-                WeaveIcon(Weave.icons.chevronDown, contentDescription = null, tint = c.textSecondary, size = Weave.size.iconSm)
+                WeaveIcon(Weave.icons.chevronDown, contentDescription = null, Modifier.testTag(DROPDOWN_CHEVRON_TAG), tint = c.textSecondary, size = Weave.size.iconSm)
             }
         }
     }
 }
+
+/** Test tag of the chevron of [WeaveDropdownField]. */
+internal const val DROPDOWN_CHEVRON_TAG = "weave-dropdown-chevron"
 
 @Preview
 @Composable
@@ -310,14 +314,13 @@ public fun WeaveSwatchPicker(swatches: List<WeaveSwatch>, selected: Int, onSelec
         WeaveForEach(swatches.withIndex().toList(), key = { it.index }) { (i, swatch) ->
             val isSelected = i == selected
             // One border per card: the ring hands over single-owner; the surface animates its width.
-            CompositionLocalProvider(LocalWeaveColorDriven provides true) {
             WeaveSurface(
                 WeaveAction.Select(isSelected, { onSelect(i) }, Role.RadioButton),
                 WeaveIndication.NoRipple,
-                Modifier.padding(Weave.space.space1),
+                ground = { c.surface },
+                modifier = Modifier.padding(Weave.space.space1),
                 shape = shape,
-                ground = c.surface,
-                border = selection.color(i, on = c.accent, off = c.borderStrong),
+                border = { selection.color(i, on = c.accent, off = c.borderStrong) },
                 borderWidth = if (isSelected) Weave.space.space05 else Dp.Hairline,
                 propagateMinConstraints = true,
             ) {
@@ -334,7 +337,6 @@ public fun WeaveSwatchPicker(swatches: List<WeaveSwatch>, selected: Int, onSelec
                     }
                 }
                 WeaveText(swatch.label, style = Weave.type.caption, maxLines = 1)
-            }
             }
             }
         }
@@ -387,7 +389,7 @@ public fun WeaveDatePicker(
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // The chevron turned around, so previous and next mirror each other.
-                WeaveIconButton(Weave.icons.chevron, "Previous month", onClick = { month = month.minusMonths(1) }, Modifier.rotate(180f), ground = false)
+                WeaveIconButton(Weave.icons.chevron, "Previous month", onClick = { month = month.minusMonths(1) }, Modifier.graphicsLayer { rotationZ = 180f }, ground = false)
                 AnimatedContent(month, Modifier.weight(1f), transitionSpec = { motion.fadeThrough() }, label = "weave-date-month") { m ->
                     WeaveText(
                         "${m.month.getDisplayName(JavaTextStyle.FULL, locale)} ${m.year}",

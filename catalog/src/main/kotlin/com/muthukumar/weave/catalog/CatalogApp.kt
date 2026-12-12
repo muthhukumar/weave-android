@@ -181,7 +181,7 @@ private fun CatalogShell(settings: CatalogSettings, changer: CatalogChanger) {
     val tab = rememberSaveable { mutableStateOf(CatalogTab.Components) }
     val nav = remember(screens) { CatalogNavigation(screens, tab) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
-    // Pages open in place (a soft fade and settle, nothing slides) and every open page keeps its scroll position (WeaveScreens).
+    // Pages open on the screen push (a few dp and a fade, back is the reverse) and every open page keeps its scroll position (WeaveScreens).
     WeaveScreens(screens, Modifier.fillMaxSize()) { page ->
         when (page) {
             CatalogPage.Home -> CatalogTabs(nav, settings, onSettings = { settingsOpen = true })

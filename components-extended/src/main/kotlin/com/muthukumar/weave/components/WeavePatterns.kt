@@ -16,10 +16,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -108,6 +110,10 @@ public class WeaveThemeRevealState internal constructor() {
     internal var origin: Offset by mutableStateOf(Offset.Zero)
     internal val radius: Animatable<Float, *> = Animatable(0f)
 
+    /** True for the frames in which the container draws through [layer], to capture it. Off, drawing costs nothing extra. */
+    internal var capturing: Boolean by mutableStateOf(false)
+    internal var captured = false
+
     /** Captures the current look, runs [change] (switch the theme or mode), then reveals the new look from [origin]. */
     public suspend fun reveal(origin: Offset, change: () -> Unit) {
         val l = layer
@@ -116,7 +122,20 @@ public class WeaveThemeRevealState internal constructor() {
             change()
             return
         }
-        snapshot = l.toImageBitmap()
+        captured = false
+        capturing = true
+        try {
+            // Frame callbacks run before drawing: by the second one the first frame has been drawn into the layer.
+            withFrameNanos { }
+            withFrameNanos { }
+            if (!captured) {
+                change()
+                return
+            }
+            snapshot = l.toImageBitmap()
+        } finally {
+            capturing = false
+        }
         this.origin = origin
         radius.snapTo(0f)
         change()
@@ -148,16 +167,21 @@ public fun WeaveThemeReveal(state: WeaveThemeRevealState, modifier: Modifier = M
     val layer = rememberGraphicsLayer()
     state.layer = layer
     state.motion = Weave.motion
+    val circle = remember { Path() }
     Box(
         modifier.drawWithContent {
-            layer.record { this@drawWithContent.drawContent() }
-            drawLayer(layer)
+            if (state.capturing) {
+                layer.record { this@drawWithContent.drawContent() }
+                state.captured = true
+                drawLayer(layer)
+            } else {
+                drawContent()
+            }
             val old = state.snapshot ?: return@drawWithContent
             val o = state.origin
             val far = max(hypot(o.x, o.y), max(hypot(size.width - o.x, o.y), max(hypot(o.x, size.height - o.y), hypot(size.width - o.x, size.height - o.y))))
-            val circle = Path().apply {
-                addOval(androidx.compose.ui.geometry.Rect(o, far * state.radius.value))
-            }
+            circle.rewind()
+            circle.addOval(Rect(o, far * state.radius.value))
             clipPath(circle, ClipOp.Difference) { drawImage(old) }
         },
     ) { content() }

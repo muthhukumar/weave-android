@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -80,9 +81,13 @@ class WeaveNavigationTest {
         WeaveScreens(listOf("Inbox", "Task"), Modifier.height(Weave.space.space18 * 2)) { WeaveText(it) }
     }
 
-    /** Opening a screen and going back happen in place: at no frame is a screen moved across the display. */
+    /**
+     * Opening a screen is a subtle shared axis: the detail starts a few dp towards the end, only ever moves to its
+     * place, and never changes size; going back is the reverse. Whichever screen is underneath stays mounted until
+     * the one above has finished.
+     */
     @Test
-    fun screensChangeInPlace() {
+    fun screensPushAndPopOnASubtleSharedAxis() {
         var stack by mutableStateOf(listOf("List"))
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -91,30 +96,124 @@ class WeaveNavigationTest {
             }
         }
         compose.mainClock.advanceTimeBy(1000)
-        val width = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
+        val width = compose.onRoot().fetchSemanticsNode().size.width
 
-        fun stayedInPlace(tag: String) {
-            val box = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
-            assertTrue("$tag moved to ${box.left}..${box.right} of $width", box.left in -0.05f * width..0.05f * width && box.right in 0.95f * width..1.05f * width)
+        fun left(tag: String): Float? {
+            val node = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().singleOrNull() ?: return null
+            assertEquals("$tag changed size", width, node.size.width)
+            return node.positionInRoot.x
         }
 
-        compose.runOnIdle { stack = listOf("List", "Detail"); Snapshot.sendApplyNotifications() }
-        repeat(30) {
-            compose.mainClock.advanceTimeByFrame()
-            stayedInPlace("Detail")
+        fun frames(to: List<String>): List<Pair<Float?, Float?>> {
+            compose.runOnIdle { stack = to; Snapshot.sendApplyNotifications() }
+            return List(60) {
+                compose.mainClock.advanceTimeByFrame()
+                left("List") to left("Detail")
+            }
+        }
+
+        val push = frames(listOf("List", "Detail"))
+        val arriving = push.mapNotNull { it.second }
+        assertTrue("starts ${arriving.max()}px away", arriving.max() in 16f..32f)
+        assertEquals(0f, arriving.last(), 0.5f)
+        assertTrue("moves one way: $arriving", arriving.zipWithNext().all { (a, b) -> b <= a })
+        assertTrue("the list keeps still underneath", push.mapNotNull { it.first }.all { it == 0f })
+        assertEquals("the list is gone at rest", null, push.last().first)
+
+        val pop = frames(listOf("List"))
+        val leaving = pop.mapNotNull { it.second }
+        assertTrue("leaves towards the end: $leaving", leaving.zipWithNext().all { (a, b) -> b >= a } && leaving.max() in 16f..32f)
+        assertTrue("the list is there from the first frames", pop.drop(2).all { it.first != null })
+        assertTrue("and has not moved", pop.mapNotNull { it.first }.all { it == 0f })
+        assertEquals(null, pop.last().second)
+    }
+
+    /** No frame of a push or pop shows the empty page: every pixel is one screen, the other, or a blend of them. */
+    @Test
+    fun screensNeverFlashTheEmptyPage() {
+        var stack by mutableStateOf(listOf("Red"))
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                Box(Modifier.height(Weave.space.space18).testTag("screens")) {
+                    WeaveScreens(stack) { t -> Box(Modifier.fillMaxSize().background(if (t == "Red") Color.Red else Color.Blue)) }
+                }
+            }
+        }
+        compose.mainClock.autoAdvance = false
+        for (next in listOf(listOf("Red", "Blue"), listOf("Red"), listOf("Blue"))) {
+            stack = next
+            Snapshot.sendApplyNotifications()
+            repeat(30) { frame ->
+                compose.mainClock.advanceTimeByFrame()
+                val image = compose.onNodeWithTag("screens").captureToImage().toPixelMap()
+                val px = image[image.width / 2, image.height / 2]
+                assertTrue("to $next, frame $frame shows $px", abs(px.red + px.blue - 1f) < 0.1f && px.green < 0.1f)
+            }
+            compose.mainClock.advanceTimeBy(1000)
+        }
+    }
+
+    /** Replacing the root is a context jump: the new root dissolves in exactly where it is. */
+    @Test
+    fun resettingTheRootDoesNotMove() {
+        val state = WeaveScreensState(listOf("Welcome", "Sign in"))
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveScreens(state, Modifier.fillMaxSize()) { name -> Box(Modifier.fillMaxSize().testTag(name)) }
+            }
         }
         compose.mainClock.advanceTimeBy(1000)
-        compose.onNodeWithTag("Detail").assertExists()
-        compose.onNodeWithTag("List").assertDoesNotExist()
-
-        compose.runOnIdle { stack = listOf("List"); Snapshot.sendApplyNotifications() }
+        compose.runOnIdle { state.reset("Home"); Snapshot.sendApplyNotifications() }
         repeat(30) {
             compose.mainClock.advanceTimeByFrame()
-            stayedInPlace("List")
+            for (tag in listOf("Home", "Sign in")) {
+                compose.onAllNodesWithTag(tag).fetchSemanticsNodes().forEach { assertEquals(tag, 0f, it.positionInRoot.x, 0f) }
+            }
         }
         compose.mainClock.advanceTimeBy(1000)
-        compose.onNodeWithTag("List").assertExists()
-        compose.onNodeWithTag("Detail").assertDoesNotExist()
+        compose.onNodeWithTag("Home").assertExists()
+        compose.onNodeWithTag("Sign in").assertDoesNotExist()
+    }
+
+    /**
+     * The active pill belongs to the selected destination. Opening a screen over the tabs and coming back creates
+     * the bar again: from its first frame the pill is where it was left, it never slides in from the start.
+     */
+    @Test
+    fun navBarPillStaysPutAcrossNavigation() {
+        var stack by mutableStateOf(listOf("Home"))
+        var tab by mutableStateOf(0)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveScreens(stack, Modifier.fillMaxSize()) { name ->
+                    Box(Modifier.fillMaxSize().testTag(name)) { if (name == "Home") WeaveNavBar(navItems, tab, { tab = it }) }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(1000)
+
+        /** The pill's centre as a share of the bar's width: 1/6, 3/6, 5/6 for the three destinations. */
+        fun pill(): Float? {
+            val home = compose.onAllNodesWithTag("Home").fetchSemanticsNodes().singleOrNull() ?: return null
+            val mark = compose.onNodeWithTag(SELECTION_MARK_TAG, useUnmergedTree = true).fetchSemanticsNode()
+            return (mark.positionInRoot.x - home.positionInRoot.x + mark.size.width / 2f) / home.size.width
+        }
+        assertEquals(1f / 6, pill()!!, 0.01f)
+
+        // Switching tabs glides one way, without a step back.
+        compose.runOnIdle { tab = 2; Snapshot.sendApplyNotifications() }
+        val glide = List(60) { compose.mainClock.advanceTimeByFrame(); pill()!! }
+        assertTrue("glides one way: $glide", glide.zipWithNext().all { (a, b) -> b >= a - 0.001f })
+        assertEquals(5f / 6, glide.last(), 0.01f)
+
+        for (next in listOf(listOf("Home", "Detail"), listOf("Home"))) {
+            compose.runOnIdle { stack = next; Snapshot.sendApplyNotifications() }
+            val seen = List(60) { compose.mainClock.advanceTimeByFrame(); pill() }
+            seen.filterNotNull().forEach { assertEquals("to $next: $seen", 5f / 6, it, 0.01f) }
+        }
+        assertEquals(5f / 6, pill()!!, 0.01f)
     }
 
     @Test

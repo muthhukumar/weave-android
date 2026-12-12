@@ -1,7 +1,5 @@
 package com.muthukumar.weave.components
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.horizontalScroll
@@ -21,7 +19,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -29,8 +26,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,20 +38,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import com.muthukumar.weave.LocalWeaveColorDriven
+import androidx.compose.ui.util.lerp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
@@ -69,7 +69,6 @@ import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.rememberWeaveSelection
 import com.muthukumar.weave.weaveInteractive
-import com.muthukumar.weave.weaveItemShape
 import kotlin.math.abs
 
 /**
@@ -181,8 +180,10 @@ private fun WeaveTextFieldPreview() {
 
 /**
  * A search field with a search icon and a clear button that appears once there is text. With
- * [collapsible] it starts as a search icon and expands into the field when tapped (and collapses back,
- * clearing the query, from its close button).
+ * [collapsible] it starts as a round search button and grows into the field when tapped: one pill that
+ * widens from its start edge with the icon pinned inside it, while the text fades in. Growing is the answer to
+ * the tap, so it does not ripple. Its close button clears
+ * the query, then shrinks it back.
  *
  * @param query the search text.
  * @param onQueryChange called with the new text.
@@ -201,55 +202,98 @@ public fun WeaveSearchField(
 ) {
     val c = Weave.colors
     val motion = Weave.motion
-    var open by rememberSaveable { mutableStateOf(!collapsible || query.isNotEmpty()) }
+    var opened by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
+    val open = opened || !collapsible
     val focus = remember { FocusRequester() }
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    AnimatedContent(
-        open || !collapsible,
-        modifier,
-        transitionSpec = { motion.fadeThrough() using SizeTransform(clip = true) { _, _ -> motion.gentle() } },
-        contentAlignment = Alignment.CenterEnd,
-        label = "weave-search",
-    ) { expanded ->
-        if (!expanded) {
-            WeaveIconButton(Weave.icons.search, placeholder, onClick = { open = true })
-        } else {
-            LaunchedEffect(Unit) { if (collapsible) focus.requestFocus() }
-            WeaveSurface(
-                Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin),
-                shape = Weave.shapes.pill,
-                ground = c.surfaceRaised,
-                // One border slot, as in WeaveTextField: the focus ring fades in alpha-only when focused.
-                border = if (focused) c.focusRing else c.focusRing.copy(alpha = 0f),
-                borderWidth = Weave.space.space05,
-                contentAlignment = Alignment.CenterStart,
-            ) {
-            Row(
-                Modifier.fillMaxWidth().padding(start = Weave.space.space3),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Weave.space.space2),
-            ) {
-                WeaveIcon(Weave.icons.search, contentDescription = null, tint = c.textSecondary, size = Weave.size.iconSm)
-                Box(Modifier.weight(1f)) {
+    val press = remember { MutableInteractionSource() }
+    // The same pill from button to field: its width moves on snappy, what is written in it fades on enter.
+    val width = animateFloatAsState(if (open) 1f else 0f, motion.snappy(), label = "weave-search-width")
+    val fade = animateFloatAsState(if (open) 1f else 0f, motion.enter(), label = "weave-search-text")
+    val showsField by remember { derivedStateOf { fade.value > 0f } }
+    val pill = remember { ExpandingPill() }
+    val round = Weave.space.space10 + Weave.space.space1
+    val touch = Weave.size.touchMin
+    WeaveSurface(
+        modifier
+            .pillSize(pill, round, touch) { width.value }
+            .then(
+                if (open) {
+                    Modifier
+                } else {
+                    Modifier
+                        .weaveInteractive(WeaveAction.Click({ opened = true }), press)
+                        .semantics { contentDescription = placeholder }
+                },
+            ),
+        shape = Weave.shapes.pill,
+        ground = if (open) c.surfaceRaised else c.controlGround,
+        // One border slot, as in WeaveTextField: the focus ring fades in alpha-only when focused.
+        border = if (focused && open) c.focusRing else c.focusRing.copy(alpha = 0f),
+        borderWidth = Weave.space.space05,
+    ) {
+        Row(
+            Modifier.pillContent(pill, round, touch) { width.value }.padding(start = Weave.space.space3),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Weave.space.space2),
+        ) {
+            // In the round button the icon is an icon button's, centred in the circle; it never moves from there.
+            WeaveIcon(
+                Weave.icons.search,
+                contentDescription = null,
+                Modifier.testTag(SEARCH_ICON_TAG),
+                tint = if (open) c.textSecondary else c.text,
+                size = if (collapsible) Weave.size.iconMd else Weave.size.iconSm,
+            )
+            if (showsField) {
+                if (collapsible) LaunchedEffect(open) { if (open) focus.requestFocus() else focus.freeFocus() }
+                Box(Modifier.weight(1f).graphicsLayer { alpha = fade.value }) {
                     if (query.isEmpty()) WeaveText(placeholder, color = c.textTertiary, maxLines = 1)
                     BasicTextField(
-                        query, onQueryChange, Modifier.fillMaxWidth().focusRequester(focus),
+                        query, onQueryChange, Modifier.fillMaxWidth().focusRequester(focus), enabled = open,
                         textStyle = Weave.type.body.copy(color = c.text), singleLine = true, cursorBrush = SolidColor(c.focusRing),
                         interactionSource = source,
                     )
                 }
-                WeaveVisible(query.takeIf { it.isNotEmpty() || collapsible }) {
+                WeaveVisible(query.takeIf { it.isNotEmpty() || collapsible }, Modifier.graphicsLayer { alpha = fade.value }) {
                     WeaveIconButton(Weave.icons.close, "Clear search", onClick = {
-                        if (query.isEmpty()) open = false
+                        if (query.isEmpty()) opened = false
                         onQueryChange("")
                     }, ground = false, tint = c.textSecondary)
                 }
             }
-            }
         }
     }
 }
+
+/** The full width of a pill that is growing from a round button, shared by the pill and its content while measuring. */
+private class ExpandingPill {
+    var full = 0
+}
+
+/** Sizes the pill: [openness] 0 is a [round] circle, 1 the whole width. The row around it keeps [touch]'s height throughout. */
+private fun Modifier.pillSize(pill: ExpandingPill, round: Dp, touch: Dp, openness: () -> Float): Modifier = layout { measurable, constraints ->
+    val small = round.roundToPx()
+    pill.full = if (constraints.hasBoundedWidth) constraints.maxWidth else maxOf(constraints.minWidth, small * UNBOUNDED_FIELD)
+    val w = lerp(small, pill.full, openness().coerceIn(0f, 1f))
+    val placeable = measurable.measure(constraints.copy(minWidth = w, maxWidth = w, minHeight = 0))
+    val h = maxOf(placeable.height, touch.roundToPx())
+    layout(w, h) { placeable.place(0, (h - placeable.height) / 2) }
+}
+
+/** Lays the content out at the full width, cut off by the pill: growing uncovers the text, which never reflows or moves. */
+private fun Modifier.pillContent(pill: ExpandingPill, round: Dp, touch: Dp, openness: () -> Float): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minWidth = pill.full, maxWidth = pill.full, minHeight = 0))
+    val h = lerp(round.roundToPx(), maxOf(placeable.height, touch.roundToPx()), openness().coerceIn(0f, 1f))
+    layout(constraints.maxWidth, h) { placeable.place(0, (h - placeable.height) / 2) }
+}
+
+/** How many times its round size an open search field is where nothing bounds its width (a scrolling row). */
+private const val UNBOUNDED_FIELD = 6
+
+/** Test tag of the icon that stays put while [WeaveSearchField] opens. */
+internal const val SEARCH_ICON_TAG = "weave-search-icon"
 
 @Preview
 @Composable
@@ -289,7 +333,9 @@ public fun WeaveSwitch(
     val source = remember { MutableInteractionSource() }
     Box(
         modifier
-            .size(trackW + Weave.space.space3, Weave.size.touchMin)
+            // As wide as it looks, so it lines up with the content edge of its row; Compose extends the touch
+            // target sideways to the minimum on its own.
+            .size(trackW, Weave.size.touchMin)
             // NoRipple: the thumb sliding across is the feedback.
             .weaveInteractive(WeaveAction.Toggle(checked, { haptics.toggle(it); onCheckedChange(it) }, Role.Switch), source, enabled),
         contentAlignment = Alignment.Center,
@@ -312,7 +358,7 @@ private fun WeaveSwitchPreview() {
 
 /**
  * A checkbox, optionally with a label that is part of the touch target. The box fills and the check
- * fades in.
+ * fades in; that is the feedback, so it does not ripple.
  *
  * @param checked whether it is ticked.
  * @param onCheckedChange called with the new state.
@@ -332,17 +378,15 @@ public fun WeaveCheckbox(
     val c = Weave.colors
     val haptics = Weave.haptics
     val on = if (enabled) c.accent else c.textDisabled
-    // The row is the touch target and ripples in its item shape; the box itself has no ripple of its own.
+    // NoRipple: the box filling is the feedback. The row (box and label) is the touch target.
     WeaveSurface(
         WeaveAction.Toggle(checked, { haptics.toggle(it); onCheckedChange(it) }, Role.Checkbox),
-        WeaveIndication.TonalRipple,
+        WeaveIndication.NoRipple,
         modifier.heightIn(min = Weave.size.touchMin),
         enabled = enabled,
-        shape = weaveItemShape(),
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(
-            Modifier.padding(horizontal = Weave.space.space2),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Weave.space.space3),
         ) {
@@ -399,9 +443,7 @@ public fun <T : Any> WeaveRadioList(
                 modifier = Modifier.semantics { this.selected = isSelected },
                 subtitle = subtitle(option),
                 trailing = {
-                    CompositionLocalProvider(LocalWeaveColorDriven provides true) {
-                        WeaveIcon(Weave.icons.check, contentDescription = null, tint = selection.color(option, on = c.accentText, off = Color.Transparent))
-                    }
+                    WeaveIcon(Weave.icons.check, contentDescription = null, tint = { selection.color(option, on = c.accentText, off = Color.Transparent) })
                 },
                 onClick = { onSelect(option) },
             )
@@ -436,28 +478,42 @@ public fun WeaveChip(
     val c = Weave.colors
     val group = LocalChipSelection.current
     val key = group?.member(selected)
-    fun colors(on: Color, off: Color): Color = if (group != null && key != null) group.color(key, on, off) else if (selected) on else off
-    // NoRipple: the fill changing is the feedback (a ripple on top read as a second highlight).
-    CompositionLocalProvider(LocalWeaveColorDriven provides (group != null)) {
-        WeaveSurface(
-            WeaveAction.Select(selected, onClick, Role.Checkbox),
-            WeaveIndication.NoRipple,
-            modifier.heightIn(min = Weave.space.space8),
-            shape = Weave.shapes.pill,
-            ground = colors(c.accentSubtle, Color.Transparent),
-            border = colors(c.accentSubtle, c.border),
-            contentColor = colors(c.accentText, c.textSecondary),
-            contentAlignment = Alignment.CenterStart,
+    val label: @Composable (ColorProducer?) -> Unit = { ink ->
+        Row(
+            Modifier.padding(horizontal = Weave.space.space3),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
         ) {
-            Row(
-                Modifier.padding(horizontal = Weave.space.space3),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
-            ) {
-                WeaveVisible(icon) { WeaveIcon(it, contentDescription = null, size = Weave.size.iconSm) }
-                WeaveText(text, style = Weave.type.label, maxLines = 1)
+            WeaveVisible(icon) {
+                if (ink == null) WeaveIcon(it, contentDescription = null, size = Weave.size.iconSm) else WeaveIcon(it, contentDescription = null, tint = ink, size = Weave.size.iconSm)
             }
+            if (ink == null) WeaveText(text, style = Weave.type.label, maxLines = 1) else WeaveText(text, ink, style = Weave.type.label, maxLines = 1)
         }
+    }
+    val action = WeaveAction.Select(selected, onClick, Role.Checkbox)
+    val size = modifier.heightIn(min = Weave.space.space8)
+    // NoRipple: the fill changing is the feedback (a ripple on top read as a second highlight).
+    if (group != null && key != null) {
+        WeaveSurface(
+            action,
+            WeaveIndication.NoRipple,
+            ground = { group.color(key, c.accentSubtle, Color.Transparent) },
+            modifier = size,
+            shape = Weave.shapes.pill,
+            border = { group.color(key, c.accentSubtle, c.border) },
+            contentAlignment = Alignment.CenterStart,
+        ) { label { group.color(key, c.accentText, c.textSecondary) } }
+    } else {
+        WeaveSurface(
+            action,
+            WeaveIndication.NoRipple,
+            size,
+            shape = Weave.shapes.pill,
+            ground = if (selected) c.accentSubtle else Color.Transparent,
+            border = if (selected) c.accentSubtle else c.border,
+            contentColor = if (selected) c.accentText else c.textSecondary,
+            contentAlignment = Alignment.CenterStart,
+        ) { label(null) }
     }
 }
 
@@ -511,18 +567,14 @@ private fun WeaveChipRowPreview() {
 public fun WeaveSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = Weave.colors
     val motion = Weave.motion
-    val density = LocalDensity.current
-    var width by remember { mutableIntStateOf(0) }
-    val cell = with(density) { (width / options.size.coerceAtLeast(1)).toDp() }
     // One progress drives the pill and the labels: a label is lit by how much of the pill sits under it,
     // so the colour can never lag or lead the pill.
-    val pos by animateFloatAsState(selected.toFloat(), motion.gentle(), label = "weave-segmented-pill")
+    val position = animateFloatAsState(selected.toFloat(), motion.gentle(), label = "weave-segmented-pill")
     val (pillGround, trackGround) = segmentedGrounds(c)
     WeaveSurface(
         modifier
             .fillMaxWidth()
-            .height(Weave.size.touchMin - Weave.space.space1)
-            .onSizeChanged { width = it.width },
+            .height(Weave.size.touchMin - Weave.space.space1),
         shape = Weave.shapes.pill,
         ground = trackGround,
     ) {
@@ -530,7 +582,7 @@ public fun WeaveSegmented(options: List<String>, selected: Int, onSelect: (Int) 
             // The pill always sits above its track (lighter); Raised adds the hairline under "borders" and the
             // small shadow under "shadows".
             WeaveSurface(
-                Modifier.offset { IntOffset((cell * pos).roundToPx(), 0) }.width(cell - Weave.space.space1).fillMaxHeight(),
+                Modifier.cellMark(options.size, { position.value }).testTag(SELECTION_MARK_TAG).fillMaxHeight(),
                 shape = Weave.shapes.pill,
                 ground = pillGround,
                 lift = WeaveLift.Raised,
@@ -543,16 +595,13 @@ public fun WeaveSegmented(options: List<String>, selected: Int, onSelect: (Int) 
                         Modifier.fillMaxHeight().weaveInteractive(WeaveAction.Select(i == selected, { onSelect(i) }, Role.Tab), source),
                         contentAlignment = Alignment.Center,
                     ) {
-                        val lit = (1f - abs(pos - i)).coerceIn(0f, 1f)
-                        CompositionLocalProvider(LocalWeaveColorDriven provides true) {
-                            WeaveText(
-                                text,
-                                Modifier.padding(horizontal = Weave.space.space1),
-                                style = Weave.type.label,
-                                color = lerp(c.textSecondary, c.accentText, lit),
-                                maxLines = 1,
-                            )
-                        }
+                        WeaveText(
+                            text,
+                            { lerp(c.textSecondary, c.accentText, (1f - abs(position.value - i)).coerceIn(0f, 1f)) },
+                            Modifier.padding(horizontal = Weave.space.space1),
+                            style = Weave.type.label,
+                            maxLines = 1,
+                        )
                     }
                 }
             }

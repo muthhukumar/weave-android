@@ -1,14 +1,13 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,7 +15,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import com.muthukumar.weave.LocalWeaveColorDriven
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveAxis
@@ -76,35 +74,25 @@ public fun WeaveCalendarMonth(
                 WeaveEqualWidthRow(Modifier.fillMaxWidth()) {
                     WeaveForEach(week.withIndex().toList(), key = { it.index }) { (_, day) ->
                         val isSelected = day != null && day == selected
-                        val restingInk = when {
-                            day == null -> Color.Transparent
-                            day == today -> c.accentText
-                            else -> c.text
-                        }
+                        val restingInk = if (day == today) c.accentText else c.text
                         Column(
                             Modifier.heightIn(min = Weave.size.touchMin).padding(Weave.space.space05),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             // The circle and the label hand over single-owner, so a newly picked day never flashes.
-                            CompositionLocalProvider(LocalWeaveColorDriven provides true) {
-                                val ground = if (day == null) Color.Transparent else selection.color(day, on = c.accent, off = Color.Transparent)
-                                val ink = if (day == null) Color.Transparent else selection.color(day, on = c.onAccent, off = restingInk)
-                                val label: @Composable BoxScope.() -> Unit = {
-                                    WeaveText(day?.dayOfMonth?.toString().orEmpty(), style = Weave.type.callout, color = ink)
+                            if (day != null) {
+                                WeaveSurface(
+                                    WeaveAction.Select(isSelected, { onSelect(day) }, Role.RadioButton),
+                                    WeaveIndication.NoRipple,
+                                    ground = { selection.color(day, on = c.accent, off = Color.Transparent) },
+                                    modifier = Modifier.size(Weave.space.space10),
+                                    shape = Weave.shapes.pill,
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    WeaveText("${day.dayOfMonth}", { selection.color(day, on = c.onAccent, off = restingInk) }, style = Weave.type.callout)
                                 }
-                                if (day != null) {
-                                    WeaveSurface(
-                                        WeaveAction.Select(isSelected, { onSelect(day) }, Role.RadioButton),
-                                        WeaveIndication.NoRipple,
-                                        Modifier.size(Weave.space.space10),
-                                        shape = Weave.shapes.pill,
-                                        ground = ground,
-                                        contentAlignment = Alignment.Center,
-                                        content = label,
-                                    )
-                                } else {
-                                    WeaveSurface(Modifier.size(Weave.space.space10), contentAlignment = Alignment.Center, content = label)
-                                }
+                            } else {
+                                Spacer(Modifier.size(Weave.space.space10))
                             }
                             WeaveSurface(
                                 Modifier.padding(top = Weave.space.space05).size(Weave.space.space1),

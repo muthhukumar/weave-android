@@ -227,7 +227,7 @@ class WeaveLintTest {
                 Dialog({}) {}
             }
         """))
-            .expectContains("inPlace(forward = true).targetContentEnter")
+            .expectContains("screenPush(forward = true).targetContentEnter")
             .expectContains("WeaveDialog or WeaveSheet")
             .expectErrorCount(2)
     }

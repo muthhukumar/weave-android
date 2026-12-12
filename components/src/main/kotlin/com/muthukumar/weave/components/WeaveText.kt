@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,6 +49,30 @@ public fun WeaveText(
         maxLines = maxLines,
         color = { animated.value },
     )
+}
+
+/**
+ * [WeaveText] in a colour that is already animated frame by frame (a [com.muthukumar.weave.WeaveSelection]'s
+ * share): [color] is read while drawing, so the text repaints without recomposing.
+ *
+ * @param text the text to show.
+ * @param color the colour, read on every draw: `{ selection.color(tab, on = c.text, off = c.textSecondary) }`.
+ * @param modifier applied to the text layout.
+ * @param style a type role from `Weave.type`.
+ * @param maxLines lines before the text is cut with [overflow].
+ * @param overflow how text past [maxLines] ends.
+ */
+@WeaveComponent(WeaveCategory.Text, since = "0.1.0")
+@Composable
+public fun WeaveText(
+    text: String,
+    color: ColorProducer,
+    modifier: Modifier = Modifier,
+    style: TextStyle = Weave.textStyle,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Ellipsis,
+) {
+    BasicText(text = text, modifier = modifier, style = style, overflow = overflow, maxLines = maxLines, color = color)
 }
 
 @Preview

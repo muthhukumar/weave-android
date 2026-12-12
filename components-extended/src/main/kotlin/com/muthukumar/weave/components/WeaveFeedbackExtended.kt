@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -102,7 +103,7 @@ private fun WeaveProgressRingPreview() {
 
 /**
  * The "working on it" indicator for an assistant: three dots in the brand colour hop one after another
- * (each rises, swells and brightens, then settles) and a verb that changes every few seconds
+ * (each rises a few dp, swells and brightens, then settles level with the words) and a verb that changes every few seconds
  * ("Thinking", "Reading", …) with a short vertical slide.
  *
  * @param modifier applied to the row.
@@ -116,7 +117,7 @@ public fun WeaveThinking(
 ) {
     val motion = Weave.motion
     // One linear clock per cycle; each dot takes its hop at its own moment within it.
-    val phase by rememberInfiniteTransition(label = "weave-thinking")
+    val phase = rememberInfiniteTransition(label = "weave-thinking")
         .animateFloat(0f, 1f, motion.spin(), label = "weave-thinking-phase")
     var index by remember { mutableIntStateOf(0) }
     LaunchedEffect(verbs) {
@@ -127,14 +128,16 @@ public fun WeaveThinking(
         }
     }
     val dot = Weave.colors.brand
+    val rise = Weave.space.space1
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
-        Canvas(Modifier.size(Weave.space.space8, Weave.space.space4)) {
+        // The dots rest on the canvas's centre, which the row centres on the words.
+        Canvas(Modifier.testTag(THINKING_DOTS_TAG).size(Weave.space.space8, Weave.space.space4)) {
             val r = size.width / 11f
             val gap = (size.width - 6 * r) / 2f
             for (i in 0 until 3) {
-                val hop = hop(phase - i * 0.16f)
+                val hop = hop(phase.value - i * 0.16f)
                 val x = r + i * (2 * r + gap)
-                val y = size.height - r - hop * (size.height - 2 * r)
+                val y = size.height / 2 - hop * rise.toPx()
                 drawCircle(dot.copy(alpha = 0.45f + 0.55f * hop), r * (1f + 0.25f * hop), Offset(x, y))
             }
         }
@@ -153,6 +156,9 @@ private fun hop(t: Float): Float {
     if (local >= 0.5f) return 0f
     return kotlin.math.sin(local * 2f * kotlin.math.PI.toFloat()).coerceAtLeast(0f)
 }
+
+/** Test tag of the dots of [WeaveThinking]. */
+internal const val THINKING_DOTS_TAG = "weave-thinking-dots"
 
 /** How long each verb of [WeaveThinking] stays: a reading pause, not motion. */
 private const val VERB_HOLD_MS = 2_400L
@@ -210,7 +216,7 @@ public fun WeaveTooltip(text: String, modifier: Modifier = Modifier, content: @C
     ) {
         content()
         val density = LocalDensity.current
-        if (state.currentState || state.targetState) {
+        if (!state.isIdle || state.targetState) {
             Popup(popupPositionProvider = AboveAnchor, properties = PopupProperties(focusable = false)) {
               CompositionLocalProvider(LocalDensity provides density) {
                 // Grows up out of the bottom edge, which points at the anchor.

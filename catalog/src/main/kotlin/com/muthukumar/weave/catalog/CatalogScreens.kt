@@ -147,7 +147,7 @@ internal fun ComponentsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) 
         },
     ) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4)) {
-            items(lines, key = { it.key }) { line ->
+            items(lines, key = { it.key }, contentType = { it::class }) { line ->
                 when (line) {
                     is ComponentLine.Header -> WeaveSectionHeader(line.category.name, Modifier.animateWeaveItem(this, motion))
                     is ComponentLine.Row -> GroupedRow(line.first, line.last, Modifier.animateWeaveItem(this, motion)) {
@@ -155,7 +155,7 @@ internal fun ComponentsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) 
                     }
                 }
             }
-            item(key = "empty") {
+            item(key = "empty", contentType = "empty") {
                 WeaveVisible(query.takeIf { lines.isEmpty() }, Modifier.animateWeaveItem(this, motion)) {
                     WeaveEmptyState("No component matches “$it”", message = "Names start with Weave, e.g. WeaveButton.", icon = Weave.icons.search)
                 }
