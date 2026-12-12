@@ -112,6 +112,21 @@ object Stubs {
         """,
     ).indented()
 
+    private val navigation3 = kotlin(
+        """
+        package androidx.navigation3.ui
+        @androidx.compose.runtime.Composable
+        fun <T : Any> NavDisplay(
+            backStack: List<T>,
+            onBack: () -> Unit = {},
+            transitionSpec: () -> Any = { TODO() },
+            popTransitionSpec: () -> Any = { TODO() },
+            predictivePopTransitionSpec: (Int) -> Any = { TODO() },
+            entryProvider: (T) -> Any,
+        ) {}
+        """,
+    ).indented()
+
     private val material3 = kotlin(
         """
         package androidx.compose.material3
@@ -208,5 +223,5 @@ object Stubs {
         """,
     ).indented()
 
-    val all: Array<TestFile> = arrayOf(runtime, window, navigation, graphics, unit, ui, text, layout, basicText, lazy, lazyGrid, material3, animationCore, animation, weave)
+    val all: Array<TestFile> = arrayOf(runtime, window, navigation, navigation3, graphics, unit, ui, text, layout, basicText, lazy, lazyGrid, material3, animationCore, animation, weave)
 }

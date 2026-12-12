@@ -156,6 +156,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `loading` | `Boolean` | `false` | true shows a spinner in place of the label and ignores taps; changes fade through. |
 | `fullWidth` | `Boolean` | `false` | true stretches the button to the width of its container (sheet and form CTAs). |
 | `icon` | `ImageVector?` | `null` | an optional leading icon from `Weave.icons`. |
+| `size` | `WeaveButtonSize` | `WeaveButtonSize.Medium` | [WeaveButtonSize.Small] for a compact button in a row, banner or card; its touch target stays full size. |
 
 ```kotlin
 WeavePreview { WeaveButton("Save", onClick = {}) }
@@ -273,7 +274,8 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `selected` | `Boolean` | — | whether it is on. |
 | `onClick` | `() -> Unit` | — | called on tap (toggle it). |
 | `modifier` | `Modifier` | `Modifier` | applied to the chip. |
-| `icon` | `ImageVector?` | `null` | an optional leading icon. |
+| `icon` | `ImageVector?` | `null` | an optional leading icon, in the label's colour. |
+| `leading` | `(@Composable () -> Unit)?` | `null` | an optional slot before the label for something with its own colour: a project's dot, a small avatar. For a plain icon use [icon], which follows the selection. |
 
 ```kotlin
 WeavePreview { WeaveChip("Today", selected = true, onClick = {}) }
@@ -547,6 +549,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `keyboardOptions` | `KeyboardOptions` | `KeyboardOptions.Default` | keyboard type and IME action. |
 | `keyboardActions` | `KeyboardActions` | `KeyboardActions.Default` | what the IME action does. |
 | `visualTransformation` | `VisualTransformation` | `VisualTransformation.None` | e.g. `PasswordVisualTransformation()`. |
+| `trailing` | `(@Composable () -> Unit)?` | `null` | an optional slot at the end of the field: a `WeaveIconButton(ground = false)` (show password, clear) or a short unit ("kg"). It gets a square touch target and does not make the field taller. |
 
 ```kotlin
 WeavePreview { WeaveTextField("", {}, label = "Title", placeholder = "What needs doing?", helper = "Keep it short") }
@@ -784,7 +787,8 @@ WeavePreview { WeaveLineChart(listOf(WeaveSeries("Done", listOf(2f, 4f, 3f, 6f))
 
 ### WeaveMetaChip
 
-A small meta label with an optional icon (date, author, location) for card and row footers.
+A small meta label with an optional icon (date, author, location) for card and row footers. Not tappable: for a
+filter or a tag to pick, use `WeaveChip`.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveListsExtended.kt`
 
@@ -793,6 +797,7 @@ Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/compone
 | `text` | `String` | — | the label. |
 | `modifier` | `Modifier` | `Modifier` | applied to the chip. |
 | `icon` | `ImageVector?` | `null` | an optional icon from `Weave.icons`. |
+| `color` | `Color` | `Weave.colors.textSecondary` | the colour of the label and icon, for a tag or a status ("Overdue" in `danger`); the ground stays neutral. |
 
 ```kotlin
 WeavePreview { WeaveMetaChip("Dec 11", icon = Weave.icons.calendar) }
@@ -1105,6 +1110,8 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `modifier` | `Modifier` | `Modifier` | applied to the header. |
 | `actionText` | `String?` | `null` | an optional action label ("See all"), shown with [onAction]. |
 | `onAction` | `(() -> Unit)?` | `null` | called when the action is tapped. |
+| `leading` | `(@Composable () -> Unit)?` | `null` | a slot before the heading: a project's colour dot, a small icon. |
+| `trailing` | `(@Composable () -> Unit)?` | `null` | a slot at the end, before any action: a count ("12"), a short note. Text in it is small and quiet. |
 
 ```kotlin
 WeavePreview { WeaveSectionHeader("Recent", actionText = "See all", onAction = {}) }
@@ -1247,7 +1254,7 @@ WeavePreview { WeaveProgressBar(0.6f) }
 
 ### WeaveProgressRing
 
-A progress ring with the percentage inside. The ring fills from empty when it first appears; the number
+A progress ring with the percentage, or a [center] of your own, inside. The ring fills from empty when it first appears; the number
 rolls when it changes.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedbackExtended.kt`
@@ -1259,6 +1266,7 @@ Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/compone
 | `size` | `Dp` | `Weave.space.space14` | the ring's diameter. |
 | `color` | `Color` | `Weave.colors.accent` | the fill colour. |
 | `showNumber` | `Boolean` | `true` | false hides the percentage (small rings in rows). |
+| `center` | `(@Composable () -> Unit)?` | `null` | shown inside the ring instead of the percentage: an icon, a short count ("3/5"). Keep it well inside [size]; the ring's line takes a tenth of it. |
 
 ```kotlin
 WeavePreview { WeaveProgressRing(0.42f) }
@@ -1574,7 +1582,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `items` | `List<WeaveNavItem>` | — | the destinations, three to five. |
+| `items` | `List<WeaveNavItem>` | — | the destinations, three to five, each with an optional [WeaveNavBadge]. |
 | `selected` | `Int` | — | the selected index. |
 | `onSelect` | `(Int) -> Unit` | — | called with the tapped index. |
 | `modifier` | `Modifier` | `Modifier` | applied to the bar. |
@@ -1726,6 +1734,8 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `largeTitle` | `Boolean` | `false` | shows the title large under the bar. |
 | `actions` | `@Composable RowScope.() -> Unit` | `{}` | icon buttons at the end. |
 | `search` | `(@Composable () -> Unit)?` | `null` | a slot under the title, usually a [WeaveSearchField]. |
+| `leading` | `(@Composable () -> Unit)?` | `null` | a slot before the title and subtitle, centred on both: a progress ring, an avatar. |
+| `titleLeading` | `(@Composable () -> Unit)?` | `null` | a slot on the title's own line, right before its text: a project's colour dot, a small icon. |
 
 ```kotlin
 WeavePreview { WeaveTopBar("Inbox", subtitle = "12 tasks", onBack = {}) }

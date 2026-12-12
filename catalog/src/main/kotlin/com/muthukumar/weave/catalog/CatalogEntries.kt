@@ -111,7 +111,12 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     },
     CatalogEntry("WeaveVisible", WeaveCategory.Layout) { WeaveVisible("Shown while the value is set") { WeaveText(it) } },
     // Actions
-    CatalogEntry("WeaveButton", WeaveCategory.Actions) { WeaveButton("Save", {}) },
+    CatalogEntry("WeaveButton", WeaveCategory.Actions) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space2), verticalAlignment = Alignment.CenterVertically) {
+            WeaveButton("Save", {})
+            WeaveButton("Small", {}, kind = WeaveButtonKind.Secondary, size = WeaveButtonSize.Small)
+        }
+    },
     CatalogEntry("WeaveIconButton", WeaveCategory.Actions) { WeaveIconButton(Weave.icons.close, "Close", {}) },
     CatalogEntry("WeaveIconButtonPair", WeaveCategory.Actions) {
         WeaveIconButtonPair(WeaveIconAction(Weave.icons.thumbsUp, "Good") {}, WeaveIconAction(Weave.icons.thumbsDown, "Bad") {})
@@ -120,7 +125,12 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveCopyButton", WeaveCategory.Actions) { WeaveCopyButton("npm install") },
     // Feedback
     CatalogEntry("WeaveProgressBar", WeaveCategory.Feedback) { WeaveProgressBar(0.6f) },
-    CatalogEntry("WeaveProgressRing", WeaveCategory.Feedback) { WeaveProgressRing(0.42f) },
+    CatalogEntry("WeaveProgressRing", WeaveCategory.Feedback) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
+            WeaveProgressRing(0.42f)
+            WeaveProgressRing(0.6f, center = { WeaveText("3/5", style = Weave.type.caption) })
+        }
+    },
     CatalogEntry("WeaveSpinner", WeaveCategory.Feedback) { WeaveSpinner() },
     CatalogEntry("WeaveSkeleton", WeaveCategory.Feedback) { WeaveSkeleton(loading = true) { WeaveText("Loading title") } },
     CatalogEntry("WeaveThinking", WeaveCategory.Feedback) { WeaveThinking(verbs = listOf("Thinking", "Reading files", "Writing")) },
@@ -137,7 +147,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     // Lists & layout
     CatalogEntry("WeaveListRow", WeaveCategory.Layout) { WeaveListRow("Notifications", subtitle = "Daily at 9:00", chevron = true, onClick = {}) },
     CatalogEntry("WeaveGroup", WeaveCategory.Layout) { WeaveGroup { item { WeaveListRow("Account", chevron = true) }; item { WeaveListRow("Appearance", value = "System") } } },
-    CatalogEntry("WeaveSectionHeader", WeaveCategory.Layout) { WeaveSectionHeader("Recent", actionText = "See all", onAction = {}) },
+    CatalogEntry("WeaveSectionHeader", WeaveCategory.Layout) { WeaveSectionHeader("Recent", actionText = "See all", onAction = {}, trailing = { WeaveText("12") }) },
     CatalogEntry("WeaveFootnote", WeaveCategory.Layout) { WeaveFootnote("Notifications arrive at most once an hour.") },
     CatalogEntry("WeaveCard", WeaveCategory.Layout) { WeaveCard { WeaveText("Weekly review", style = Weave.type.title) } },
     CatalogEntry("WeaveThumbnailCard", WeaveCategory.Layout) { WeaveThumbnailCard("Plan", meta = "2 h ago") { WeaveIcon(Weave.icons.file, null) } },
@@ -150,7 +160,12 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
         WeaveDisclosureRow("Ran 4 commands", open, { open = it }) { WeaveInlineCode("git status") }
     },
     CatalogEntry("WeaveStatRow", WeaveCategory.Display) { WeaveStatRow(listOf(WeaveStat("Done", "12"), WeaveStat("Streak", "5 d"))) },
-    CatalogEntry("WeaveMetaChip", WeaveCategory.Display) { WeaveMetaChip("Dec 11", icon = Weave.icons.calendar) },
+    CatalogEntry("WeaveMetaChip", WeaveCategory.Display) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
+            WeaveMetaChip("Dec 11", icon = Weave.icons.calendar)
+            WeaveMetaChip("Overdue", icon = Weave.icons.warning, color = Weave.colors.danger)
+        }
+    },
     CatalogEntry("WeaveCanvas", WeaveCategory.Layout) {
         // The panel sits on the app's background, under a screen's header.
         ScreenFrame(Weave.space.space18 * 3) {
@@ -317,7 +332,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
         ScreenFrame(Weave.space.space18 + Weave.space.space4) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                 WeaveNavBar(
-                    listOf(WeaveNavItem(Weave.icons.check, "Today"), WeaveNavItem(Weave.icons.calendar, "Upcoming"), WeaveNavItem(Weave.icons.search, "Search")),
+                    listOf(WeaveNavItem(Weave.icons.check, "Today"), WeaveNavItem(Weave.icons.calendar, "Upcoming", WeaveNavBadge.Count(3)), WeaveNavItem(Weave.icons.search, "Search")),
                     i,
                     { i = it },
                 )

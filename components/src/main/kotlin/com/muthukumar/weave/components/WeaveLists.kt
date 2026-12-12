@@ -151,6 +151,8 @@ private fun WeaveGroupPreview() {
  * @param modifier applied to the header.
  * @param actionText an optional action label ("See all"), shown with [onAction].
  * @param onAction called when the action is tapped.
+ * @param leading a slot before the heading: a project's colour dot, a small icon.
+ * @param trailing a slot at the end, before any action: a count ("12"), a short note. Text in it is small and quiet.
  */
 @WeaveComponent(WeaveCategory.Layout, since = "0.1.0")
 @Composable
@@ -159,11 +161,14 @@ public fun WeaveSectionHeader(
     modifier: Modifier = Modifier,
     actionText: String? = null,
     onAction: (() -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier.fillMaxWidth().padding(start = Weave.space.space4, end = Weave.space.space2, top = Weave.space.space4, bottom = Weave.space.space1),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        WeaveVisible(leading, Modifier.padding(end = Weave.space.space2)) { it() }
         // A theme that capitalises headers (or not) changes this text; it swaps with motion.
         val motion = Weave.motion
         AnimatedContent(Weave.style.uppercaseHeaders, Modifier.weight(1f), transitionSpec = { motion.fadeThrough() }, label = "weave-section-header") { upper ->
@@ -172,6 +177,10 @@ public fun WeaveSectionHeader(
                 style = if (upper) Weave.type.overline else Weave.type.label,
                 color = Weave.colors.textSecondary,
             )
+        }
+        // With the row's own end inset this ends where a row's value below it does.
+        WeaveVisible(trailing, Modifier.padding(horizontal = Weave.space.space2)) { slot ->
+            WeaveSurface(contentColor = Weave.colors.textTertiary, textStyle = Weave.type.caption) { slot() }
         }
         val action = if (actionText != null && onAction != null) actionText to onAction else null
         WeaveVisible(action) { (label, click) -> SectionAction(label, click) }

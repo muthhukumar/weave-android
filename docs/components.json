@@ -271,6 +271,12 @@
                 "type": "ImageVector?",
                 "default": "null",
                 "description": "an optional leading icon from `Weave.icons`."
+            },
+            {
+                "name": "size",
+                "type": "WeaveButtonSize",
+                "default": "WeaveButtonSize.Medium",
+                "description": "[WeaveButtonSize.Small] for a compact button in a row, banner or card; its touch target stays full size."
             }
         ],
         "example": "WeavePreview { WeaveButton(\"Save\", onClick = {}) }"
@@ -474,7 +480,13 @@
                 "name": "icon",
                 "type": "ImageVector?",
                 "default": "null",
-                "description": "an optional leading icon."
+                "description": "an optional leading icon, in the label's colour."
+            },
+            {
+                "name": "leading",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "an optional slot before the label for something with its own colour: a project's dot, a small avatar.\nFor a plain icon use [icon], which follows the selection."
             }
         ],
         "example": "WeavePreview { WeaveChip(\"Today\", selected = true, onClick = {}) }"
@@ -1719,7 +1731,7 @@
         "name": "WeaveMetaChip",
         "category": "Display",
         "since": "0.1.0",
-        "summary": "A small meta label with an optional icon (date, author, location) for card and row footers.",
+        "summary": "A small meta label with an optional icon (date, author, location) for card and row footers. Not tappable: for a\nfilter or a tag to pick, use `WeaveChip`.",
         "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveListsExtended.kt",
         "parameters": [
             {
@@ -1739,6 +1751,12 @@
                 "type": "ImageVector?",
                 "default": "null",
                 "description": "an optional icon from `Weave.icons`."
+            },
+            {
+                "name": "color",
+                "type": "Color",
+                "default": "Weave.colors.textSecondary",
+                "description": "the colour of the label and icon, for a tag or a status (\"Overdue\" in `danger`); the ground stays neutral."
             }
         ],
         "example": "WeavePreview { WeaveMetaChip(\"Dec 11\", icon = Weave.icons.calendar) }"
@@ -1754,7 +1772,7 @@
                 "name": "items",
                 "type": "List<WeaveNavItem>",
                 "default": null,
-                "description": "the destinations, three to five."
+                "description": "the destinations, three to five, each with an optional [WeaveNavBadge]."
             },
             {
                 "name": "selected",
@@ -1953,7 +1971,7 @@
         "name": "WeaveProgressRing",
         "category": "Feedback",
         "since": "0.1.0",
-        "summary": "A progress ring with the percentage inside. The ring fills from empty when it first appears; the number\nrolls when it changes.",
+        "summary": "A progress ring with the percentage, or a [center] of your own, inside. The ring fills from empty when it first appears; the number\nrolls when it changes.",
         "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedbackExtended.kt",
         "parameters": [
             {
@@ -1985,6 +2003,12 @@
                 "type": "Boolean",
                 "default": "true",
                 "description": "false hides the percentage (small rings in rows)."
+            },
+            {
+                "name": "center",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "shown inside the ring instead of the percentage: an icon, a short count (\"3/5\"). Keep it well inside\n[size]; the ring's line takes a tenth of it."
             }
         ],
         "example": "WeavePreview { WeaveProgressRing(0.42f) }"
@@ -2333,6 +2357,18 @@
                 "type": "(() -> Unit)?",
                 "default": "null",
                 "description": "called when the action is tapped."
+            },
+            {
+                "name": "leading",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "a slot before the heading: a project's colour dot, a small icon."
+            },
+            {
+                "name": "trailing",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "a slot at the end, before any action: a count (\"12\"), a short note. Text in it is small and quiet."
             }
         ],
         "example": "WeavePreview { WeaveSectionHeader(\"Recent\", actionText = \"See all\", onAction = {}) }"
@@ -3091,6 +3127,12 @@
                 "type": "VisualTransformation",
                 "default": "VisualTransformation.None",
                 "description": "e.g. `PasswordVisualTransformation()`."
+            },
+            {
+                "name": "trailing",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "an optional slot at the end of the field: a `WeaveIconButton(ground = false)` (show password, clear)\nor a short unit (\"kg\"). It gets a square touch target and does not make the field taller."
             }
         ],
         "example": "WeavePreview { WeaveTextField(\"\", {}, label = \"Title\", placeholder = \"What needs doing?\", helper = \"Keep it short\") }"
@@ -3319,6 +3361,18 @@
                 "type": "(@Composable () -> Unit)?",
                 "default": "null",
                 "description": "a slot under the title, usually a [WeaveSearchField]."
+            },
+            {
+                "name": "leading",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "a slot before the title and subtitle, centred on both: a progress ring, an avatar."
+            },
+            {
+                "name": "titleLeading",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "a slot on the title's own line, right before its text: a project's colour dot, a small icon."
             }
         ],
         "example": "WeavePreview { WeaveTopBar(\"Inbox\", subtitle = \"12 tasks\", onBack = {}) }"

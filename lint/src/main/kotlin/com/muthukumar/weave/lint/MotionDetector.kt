@@ -94,6 +94,20 @@ class MotionDetector : Detector(), SourceCodeScanner {
             }
             return
         }
+        if (name == "NavDisplay" && pkg == "androidx.navigation3.ui") {
+            val passed = passedParameters(context, node, method)
+            val missing = NAV_DISPLAY.filterKeys { it !in passed }
+            if (missing.isNotEmpty()) {
+                context.report(
+                    DEFAULT_ISSUE, node, context.getLocation(node),
+                    "`NavDisplay(…)` without ${missing.keys.joinToString(" and ") { "`$it`" }} uses Navigation 3's default motion. " +
+                        "Read `val motion = Weave.motion` first, then pass " +
+                        "${missing.entries.joinToString(", ") { "`${it.key} = { motion.screenPush(forward = ${it.value}) }`" }}. " +
+                        "Or navigate with `WeaveScreens`, which does this.",
+                )
+            }
+            return
+        }
         if (!pkg.inPackage(ANIMATION)) return
         val required: Map<String, String> = when {
             name == "AnimatedVisibility" || name == "animateEnterExit" ->
@@ -125,6 +139,9 @@ class MotionDetector : Detector(), SourceCodeScanner {
     }
 
     companion object {
+        /** Navigation 3's transitions → whether each goes forward. */
+        private val NAV_DISPLAY = mapOf("transitionSpec" to true, "popTransitionSpec" to false, "predictivePopTransitionSpec" to false)
+
         private val AS_STATE = Regex("animate[A-Za-z]*AsState")
 
         private const val LOOPS = "Loops come from `Weave.motion` too: `rememberInfiniteTransition().animateFloat(0f, 1f, " +

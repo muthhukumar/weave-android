@@ -177,17 +177,18 @@ class WeaveFeedbackTest {
         assertEquals(WeaveSnackbarResult.ActionPerformed, runBlocking { result.await() })
     }
 
-    /** An empty track must be seen in the dark, on the page and on a card. */
+    /** An empty track must be seen in every mode: on the page, on a card and on a sheet. */
     @Test
-    fun restingTracksShowInDarkModes() {
-        val cases = TestThemes.all.flatMap { t -> t.modes.filter { it.isDark }.map { t to it } }
+    fun restingTracksShowInEveryMode() {
+        val cases = TestThemes.all.flatMap { t -> t.modes.map { t to it } }
+        assertEquals(8, cases.size)
         var case by mutableStateOf<Pair<WeaveThemeDefinition, WeaveMode>>(cases.first())
         var track = Color.Unspecified
         compose.setContent { WeaveTheme(case.first, mode = case.second, reduceMotion = true, animateColors = false) { track = weaveTrackColor() } }
         val failures = cases.flatMap { c ->
             case = c
             compose.waitForIdle()
-            listOf("background" to c.second.colors.background, "surface" to c.second.colors.surface)
+            listOf("background" to c.second.colors.background, "surface" to c.second.colors.surface, "sheetGround" to c.second.colors.sheetGround)
                 .map { (name, ground) -> Triple(c, name, contrast(track, ground)) }
                 .filter { it.third < 1.25f }
                 .map { (_, name, ratio) -> "${c.first.name}/${c.second.key}: track on $name is $ratio:1" }

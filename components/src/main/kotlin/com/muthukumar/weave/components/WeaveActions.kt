@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -49,6 +50,15 @@ public enum class WeaveButtonKind {
     Danger,
 }
 
+/** How big a [WeaveButton] looks. Every size takes taps on the full touch target. */
+public enum class WeaveButtonSize {
+    /** For use inside rows, banners and cards: a 32dp button centred in its touch target, which the layout keeps free. */
+    Small,
+
+    /** The standard button, as tall as the touch target. */
+    Medium,
+}
+
 /**
  * A button with a label and an optional leading icon, in the theme's button shape. Pressing shrinks the
  * button's shape (not its label) and spreads a ripple in the label colour;
@@ -62,6 +72,7 @@ public enum class WeaveButtonKind {
  * @param loading true shows a spinner in place of the label and ignores taps; changes fade through.
  * @param fullWidth true stretches the button to the width of its container (sheet and form CTAs).
  * @param icon an optional leading icon from `Weave.icons`.
+ * @param size [WeaveButtonSize.Small] for a compact button in a row, banner or card; its touch target stays full size.
  */
 @WeaveComponent(WeaveCategory.Actions, since = "0.1.0")
 @Composable
@@ -74,6 +85,7 @@ public fun WeaveButton(
     loading: Boolean = false,
     fullWidth: Boolean = false,
     icon: ImageVector? = null,
+    size: WeaveButtonSize = WeaveButtonSize.Medium,
 ) {
     val c = Weave.colors
     val motion = Weave.motion
@@ -88,20 +100,24 @@ public fun WeaveButton(
         WeaveButtonKind.Danger -> { fill = c.danger; content = c.onDanger; outline = Color.Transparent }
     }
     val solid = fill != Color.Transparent
+    val small = size == WeaveButtonSize.Small
+    val touch = Weave.size.touchMin
+    val source = remember { MutableInteractionSource() }
     WeaveSurface(
-        WeaveAction.Click(onClick),
-        WeaveIndication.PressScale,
         modifier
             .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
-            .heightIn(min = Weave.size.touchMin),
-        enabled = enabled && !loading,
+            .sizeIn(minWidth = touch, minHeight = touch)
+            .weaveInteractive(WeaveAction.Click(onClick), source, enabled && !loading)
+            // The gap above and below a small button belongs to it: it takes the tap but draws nothing.
+            .padding(vertical = if (small) (touch - Weave.space.space8) / 2 else Weave.space.space0),
+        interaction = remember(source) { WeaveInteraction(source, WeaveIndication.PressScale) },
         shape = Weave.shapes.button,
         ground = if (enabled || !solid) fill else c.surfaceRaised,
         contentColor = if (enabled) content else c.textDisabled,
         border = if (enabled || outline == Color.Transparent) outline else c.border,
         contentAlignment = Alignment.Center,
     ) {
-        AnimatedContent(loading, Modifier.padding(horizontal = Weave.space.space5), transitionSpec = { motion.fadeThrough() }, label = "weave-button-loading") { busy ->
+        AnimatedContent(loading, Modifier.padding(horizontal = if (small) Weave.space.space3 else Weave.space.space5), transitionSpec = { motion.fadeThrough() }, label = "weave-button-loading") { busy ->
             if (busy) {
                 WeaveSpinner(Modifier.semantics { contentDescription = text }, color = Weave.contentColor, size = Weave.size.iconSm)
             } else {

@@ -54,8 +54,9 @@ import com.muthukumar.weave.weaveTrackColor
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
+
 /**
- * A progress ring with the percentage inside. The ring fills from empty when it first appears; the number
+ * A progress ring with the percentage, or a [center] of your own, inside. The ring fills from empty when it first appears; the number
  * rolls when it changes.
  *
  * @param progress 0 to 1.
@@ -63,6 +64,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param size the ring's diameter.
  * @param color the fill colour.
  * @param showNumber false hides the percentage (small rings in rows).
+ * @param center shown inside the ring instead of the percentage: an icon, a short count ("3/5"). Keep it well inside
+ *   [size]; the ring's line takes a tenth of it.
  */
 @WeaveComponent(WeaveCategory.Feedback, since = "0.1.0")
 @Composable
@@ -72,6 +75,7 @@ public fun WeaveProgressRing(
     size: Dp = Weave.space.space14,
     color: Color = Weave.colors.accent,
     showNumber: Boolean = true,
+    center: (@Composable () -> Unit)? = null,
 ) {
     val p = progress.coerceIn(0f, 1f)
     val shown = remember { Animatable(0f) }
@@ -90,7 +94,8 @@ public fun WeaveProgressRing(
             drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
             drawArc(color, -90f, 360f * shown.value, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
         }
-        WeaveVisible(percent.takeIf { showNumber }) { value ->
+        WeaveVisible(center) { it() }
+        WeaveVisible(percent.takeIf { showNumber && center == null }) { value ->
             WeaveRollingNumber("$value%", style = Weave.type.caption, color = Weave.colors.text)
         }
     }
