@@ -179,6 +179,48 @@ object ComponentRules {
         return out
     }
 
+    /** Where a drag's steps arrive, one callback per pointer move. */
+    private val DRAG_HANDLER = Regex("""\b(rememberDraggable2?D?State|draggable(?:2D)?|detect\w*DragGestures\w*)\s*(?=[({])""")
+    private val LAUNCH = Regex("""\blaunch\s*(?=[({])""")
+    private val SNAP_TO = Regex("""\.\s*snapTo\s*\(""")
+
+    /**
+     * One line per `launch { x.snapTo(…) }` inside a drag handler, each with its `Fix:`. A plain `launch` is queued: the
+     * last step of a fast drag can run after the finger has lifted, cancel the animation that finishes the gesture and
+     * leave the element frozen half-way.
+     */
+    fun dragRaceViolations(scope: KoScope): List<String> {
+        val out = mutableListOf<String>()
+        for (file in scope.files) {
+            val rel = file.path.substringAfter("/src/")
+            val code = blankCommentsAndStrings(file.text)
+            val reported = mutableSetOf<Int>()
+            for (drag in DRAG_HANDLER.findAll(code)) {
+                val handler = callRange(code, drag.range.last + 1) ?: continue
+                for (hit in LAUNCH.findAll(code.substring(handler))) {
+                    val at = handler.first + hit.range.first
+                    val call = callRange(code, handler.first + hit.range.last + 1) ?: continue
+                    val body = code.substring(call)
+                    if ("UNDISPATCHED" in body.substringBefore('{') || !SNAP_TO.containsMatchIn(body) || !reported.add(at)) continue
+                    val line = code.substring(0, at).count { it == '\n' } + 1
+                    out += "$rel:$line: queues `snapTo` from a drag with a plain `launch`, so a late step can cancel the animation after the " +
+                        "finger lifts. Fix: `launch(start = CoroutineStart.UNDISPATCHED) { … }`, or keep the position in plain state"
+                }
+            }
+        }
+        return out
+    }
+
+    /** A call's arguments and trailing lambda: from the bracket at or after [from] to the end of the last one. */
+    private fun callRange(code: String, from: Int): IntRange? {
+        fun next(i: Int) = (i until code.length).firstOrNull { !code[it].isWhitespace() }
+        val start = next(from) ?: return null
+        if (code[start] == '{') return start..(matching(code, start, '{', '}') ?: return null)
+        val close = matching(code, start, '(', ')') ?: return null
+        val lambda = next(close + 1)?.takeIf { code[it] == '{' } ?: return start..close
+        return start..(matching(code, lambda, '{', '}') ?: return null)
+    }
+
     /** The braces of the draw block starting at [block]; for `Canvas(…) { }` the lambda after its arguments. */
     private fun drawBody(code: String, block: MatchResult): IntRange? {
         var open = block.range.last

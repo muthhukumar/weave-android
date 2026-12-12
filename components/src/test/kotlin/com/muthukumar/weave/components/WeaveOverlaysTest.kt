@@ -1,5 +1,6 @@
 package com.muthukumar.weave.components
 
+import androidx.activity.ComponentDialog
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
@@ -27,8 +28,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.testing.weaveSnapshot
-import com.muthukumar.weave.testing.weaveWindowSnapshot
 import com.muthukumar.weave.testing.weaveVariants
+import com.muthukumar.weave.testing.weaveWindowSnapshot
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -150,6 +151,27 @@ class WeaveOverlaysTest {
         compose.waitForIdle()
         compose.onNode(isDialog()).performTouchInput { click(Offset(4f, 4f)) }
         assertEquals("the scrim still dismisses", 1, dismissed)
+    }
+
+    /** System Back does what the header's button does: one page back while there is one, then the sheet away. */
+    @Test
+    fun systemBackPopsOneSheetPageBeforeClosing() {
+        var open by mutableStateOf(true)
+        var pages by mutableStateOf(listOf("Filter", "Project", "Inbox"))
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                WeaveSheet(open, { open = false }, title = pages.last(), onBack = { pages = pages.dropLast(1) }.takeIf { pages.size > 1 }) {
+                    WeaveSheetPages(pages) { WeaveText("Page $it") }
+                }
+            }
+        }
+        val seen = List(3) {
+            compose.waitForIdle()
+            (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed()
+            compose.waitForIdle()
+            pages.size to open
+        }
+        assertEquals(listOf(2 to true, 1 to true, 1 to false), seen)
     }
 
     /** The choices of a field read as part of it: the card starts and ends where the field does. */

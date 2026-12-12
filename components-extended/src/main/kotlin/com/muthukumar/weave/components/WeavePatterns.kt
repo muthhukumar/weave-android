@@ -154,6 +154,7 @@ public fun rememberWeaveThemeRevealState(): WeaveThemeRevealState = remember { W
 /**
  * Switching theme or mode as a circle growing from the tapped control: wrap the app's content (inside
  * its theme) and call `state.reveal(origin) { … }` instead of changing the mode directly.
+ * Close a sheet or dialog first when the choice is made in one: it is a window above the app and would cover the circle.
  * Give the theme the reveal switches `animateColors = false`, so the circle uncovers the crisp new colours
  * rather than a cross-fade in progress.
  *

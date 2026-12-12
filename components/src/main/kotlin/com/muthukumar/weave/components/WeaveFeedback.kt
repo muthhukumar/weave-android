@@ -37,8 +37,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -59,6 +59,7 @@ import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.weaveItemShape
+import com.muthukumar.weave.weaveTrackColor
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -82,7 +83,7 @@ public fun WeaveProgressBar(
     val shown = remember { Animatable(0f) }
     val motion = Weave.motion
     LaunchedEffect(progress) { shown.animateTo(progress.coerceIn(0f, 1f), motion.gentle()) }
-    val track = Weave.colors.surfaceRaised
+    val track = weaveTrackColor()
     WeaveSurface(
         modifier
             .fillMaxWidth()

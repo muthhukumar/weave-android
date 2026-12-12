@@ -56,6 +56,7 @@ import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.animateWeaveColor
 import com.muthukumar.weave.rememberWeaveSelection
+import com.muthukumar.weave.weaveTrackColor
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.YearMonth
@@ -108,7 +109,7 @@ public fun WeaveSlider(
     }
     val fill by animateWeaveColor(if (enabled) c.accent else c.textDisabled)
     // On dark the raised tier is all but the ground it sits on; `border` is the next one that shows.
-    val track = if (Weave.mode.isDark) c.border else c.surfaceRaised
+    val track = weaveTrackColor()
     val thumbColor = c.background
     val edge = c.border
     Canvas(

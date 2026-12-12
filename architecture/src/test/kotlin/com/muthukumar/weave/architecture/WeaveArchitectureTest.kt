@@ -33,6 +33,11 @@ class WeaveArchitectureTest {
         assertNone(ComponentRules.drawAllocationViolations(scope))
     }
 
+    @Test fun `a drag never queues its position behind the animation that ends it`() {
+        val scope = Konsist.scopeFromDirectories((listOf("foundation") + ComponentRules.MODULES).map { "$it/src/main" })
+        assertNone(ComponentRules.dragRaceViolations(scope))
+    }
+
     @Test fun `no source file has an unused import`() {
         val dirs = listOf(
             "foundation", "components", "components-extended", "components-data", "testing", "lint", "catalog",
@@ -120,6 +125,20 @@ class DrawAllocationRuleTest {
         // Comments, strings, the drawWithCache body and remembered objects are fine.
         assertEquals(v.joinToString("\n"), 5, v.size)
         assertTrue(v.all { "Fix: make it in `Modifier.drawWithCache" in it })
+    }
+}
+
+/** Fixture test of the drag rule. */
+class DragRaceRuleTest {
+    @Test fun `drag rule reports a queued snapTo and accepts an immediate one`() {
+        val v = ComponentRules.dragRaceViolations(Konsist.scopeFromDirectory("architecture/src/test/resources/fixtures/drag"))
+        fun has(s: String) = assertTrue("missing \"$s\" in\n${v.joinToString("\n")}", v.any { s in it })
+        has("DragRace.kt:5: queues `snapTo`") // rememberDraggableState { }
+        has("DragRace.kt:8: queues `snapTo`") // inside draggable( … ), over several lines
+        has("DragRace.kt:15: queues `snapTo`") // detectHorizontalDragGestures { }
+        // UNDISPATCHED, a plain state, snapTo outside a drag and comments are fine.
+        assertEquals(v.joinToString("\n"), 3, v.size)
+        assertTrue(v.all { "Fix: `launch(start = CoroutineStart.UNDISPATCHED)" in it })
     }
 }
 

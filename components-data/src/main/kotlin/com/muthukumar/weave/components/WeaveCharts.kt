@@ -46,6 +46,7 @@ import com.muthukumar.weave.WeaveEqualWidthRow
 import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.weaveTrackColor
 import kotlin.math.ceil
 
 /** One line of a [WeaveLineChart]. A null colour takes the next theme palette colour. */
@@ -209,7 +210,7 @@ private fun WeaveBarChartPreview() {
 public fun WeaveStackedBar(segments: List<WeaveSegment>, modifier: Modifier = Modifier, format: (Float) -> String = { "%.0f".format(it) }) {
     val colors = segments.mapIndexed { i, s -> paletteColor(i, s.color) }
     val reveal = drawIn(segments)
-    val track = Weave.colors.surfaceRaised
+    val track = weaveTrackColor()
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
         Canvas(Modifier.fillMaxWidth().height(Weave.space.space3).clip(Weave.shapes.pill)) {
             drawRect(track)
@@ -276,7 +277,7 @@ private fun WeaveSparklinePreview() {
 @Composable
 public fun WeaveHeatmap(values: List<Float>, columns: Int, modifier: Modifier = Modifier, color: Color = Weave.colors.accent) {
     val reveal = drawIn(values)
-    val empty = Weave.colors.surfaceRaised
+    val empty = weaveTrackColor()
     val rows = ceil(values.size / columns.coerceAtLeast(1).toFloat()).toInt().coerceAtLeast(1)
     Canvas(modifier.fillMaxWidth().aspectRatio(columns.coerceAtLeast(1) / rows.toFloat())) {
         val cell = size.width / columns
