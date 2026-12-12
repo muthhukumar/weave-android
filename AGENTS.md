@@ -42,6 +42,9 @@ baseline, or disable a Weave check.
 - **Performance:** read animated values in the draw or layout phase (`graphicsLayer { }`, `ColorProducer`
   overloads), never in composition. No `Path()`, `Paint()` or `Brush.*` inside a draw block. Every composable
   stays skippable with stable parameters (`weaveStabilityCheck`; outside types go in `gradle/compose-stability.conf`).
+- **Haptics:** Core components play their own (table in SPEC.md › Haptic Grammar); never add a second one. Apps call
+  only `Weave.haptics.confirm()` (created, sent) and `.reject()` (a form with errors). Row taps, buttons, Back and cancel
+  are silent. Opt out with `hapticsEnabled = false` on the theme.
 - **Groups:** rows share one inset and one height; a slider goes in `WeaveListRow(control = …)`, never hand-padded.
 - **Navigation:** Screens use `WeaveScreens` (`screenPush` transition) and preserve scroll position on
   back navigation by default (`keepState = true`).

@@ -228,21 +228,15 @@ public final class com/muthukumar/weave/WeaveHaptics {
 	public final fun confirm ()V
 	public final fun frequentTick ()V
 	public final fun gestureEnd ()V
-	public final fun pickUp ()V
+	public final fun longPress ()V
 	public final fun reject ()V
-	public final fun saved ()V
 	public final fun threshold ()V
 	public final fun tick ()V
 	public final fun toggle (Z)V
 }
 
-public final class com/muthukumar/weave/WeaveHapticsLevel : java/lang/Enum {
-	public static final field Full Lcom/muthukumar/weave/WeaveHapticsLevel;
-	public static final field Off Lcom/muthukumar/weave/WeaveHapticsLevel;
-	public static final field Subtle Lcom/muthukumar/weave/WeaveHapticsLevel;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/WeaveHapticsLevel;
-	public static fun values ()[Lcom/muthukumar/weave/WeaveHapticsLevel;
+public final class com/muthukumar/weave/WeaveHapticsKt {
+	public static final fun getLocalWeaveHapticsEnabled ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class com/muthukumar/weave/WeaveIcons {
@@ -652,7 +646,7 @@ public final class com/muthukumar/weave/WeaveThemeDefinition {
 }
 
 public final class com/muthukumar/weave/WeaveThemeKt {
-	public static final fun WeaveTheme (Lcom/muthukumar/weave/WeaveThemeDefinition;Lcom/muthukumar/weave/WeaveMode;Ljava/lang/Boolean;ZLcom/muthukumar/weave/WeaveHapticsLevel;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveTheme (Lcom/muthukumar/weave/WeaveThemeDefinition;Lcom/muthukumar/weave/WeaveMode;Ljava/lang/Boolean;ZZZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/WeaveType {
@@ -723,6 +717,6 @@ public final class com/muthukumar/weave/preview/TemplateTheme {
 }
 
 public final class com/muthukumar/weave/preview/TemplateThemeKt {
-	public static final fun TemplateTheme (Lcom/muthukumar/weave/preview/TemplateMode;Ljava/lang/Boolean;ZLcom/muthukumar/weave/WeaveHapticsLevel;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun TemplateTheme (Lcom/muthukumar/weave/preview/TemplateMode;Ljava/lang/Boolean;ZZZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 

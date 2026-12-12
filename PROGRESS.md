@@ -1,4 +1,4 @@
-# Progress — 2026-12-12 (Phase D on HOLD; performance, transitions and consistency pass: Milestone 1 of 2 done, waiting for review)
+# Progress — 2026-12-12 (Phase D on HOLD; performance, transitions and consistency pass: Milestones 1 and 2 done, waiting for review)
 
 ## Goal
 One shared Jetpack Compose design system ("Weave") with a theme per app (Northstar, Tide, Quill; Atlas and
@@ -90,8 +90,19 @@ vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveI
   Guardrails (requested): `weaveStabilityCheck` + `gradle/compose-stability.conf`, Konsist draw-allocation rule, geometry /
   pixel / exit-frame tests.
 
+- [x] 2026-12-12 Milestone 2 of the hold pass. `Weave.haptics` now sends Compose's `HapticFeedbackType` through
+  `LocalHapticFeedback`; Core plays the grammar in SPEC.md by default; `hapticsEnabled` on the theme (replaces the unused
+  `WeaveHapticsLevel`) and `LocalWeaveHapticsEnabled` opt out. Switch colour follows the thumb on one progress.
+  WeaveThinking is one overlapping wave (user: "The thinking animation looks stiff"). Calendars take a fixed today in
+  tests (`LocalWeaveToday`). `~/workspace/kit/scripts/emu` refuses input unless the launched app is in front.
+  QA fixes: a covered screen takes no more taps (a double tap opened a screen twice; asked at each touch against the live
+  stack, because a second tap can come before the push is composed); a theme change no longer strands a ripple (the press
+  effect isn't keyed on motion); catalog modes are a `WeaveChipRow` (a segmented control is for 2 to 4 options); the
+  search pill's close button shows only once it fits.
+
 ## Next
-0. Wait for the review of Milestone 1. Milestone 2 (haptics, before/after benchmark, one Sonnet QA agent) is not started.
+0. Wait for the review of Milestone 2; the user tests the release build on their device.
+   No more performance work or "after" benchmark unless the user feels slowness (user's call, 2026-12-12).
 1. Phase D (release 0.1.0, migrate Northstar) is on HOLD by the Architect. Do not edit Northstar.
 2. After every task, stop with the ARCHITECT HANDOFF format. Never auto-advance; report only checks actually run.
 3. Open LOW items from 3b QA: the Transitions demo forces light while the status bar follows the catalog mode;
@@ -99,6 +110,23 @@ vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveI
 
 How to work (user, 2026-12-11): the v2 rewrite is written directly in the session ("focus on writing it"), not
 orchestrated through subagents. Use a swarm of testing agents only when the user asks for it.
+
+## Sonnet QA trial (user's decision, 2026-12-12)
+Is one Sonnet tester worth it, or should the main session test? Too early to say from one run, so keep using Sonnet and
+collect samples. After each run, add a row: its cost at API prices, the estimated cost of the main model doing the
+same, real bugs, false alarms, and what it missed. If it keeps missing something, first try a text fix in the
+instructions (proposed to the user); if it still fails with that, drop it.
+
+| Date | Task | Sonnet cost | Main model (estimate) | Real bugs | False alarms | Missed |
+|---|---|---|---|---|---|---|
+| 2026-12-12 | Milestone 2 release QA, 3 themes, 29 min, 193 requests | $5.53 | ~$11 (the same tokens at Opus 5.5 prices; not a measured run) | 4 fixed: double push, stuck ripple, cut mode names, clipped search close button | 1: landscape sheet (it scrolls) | Nothing new in a short second pass over its gaps. It left Reduce motion, List/Detail and swipe-to-delete untested, and sent one Back without looking first |
+
+Open LOW findings of that run, not fixed (look and feel, for the user to decide; only the first and third were checked again):
+faint dark-mode shimmer with a ~1 s pause between sweeps; selected segmented pill and slider track faint in dark; "Quiet
+hours" row without an icon, so its label sits further left; white status-bar icons over the light dialog scrim; Tide foam
+scrim heavier than the others; parent title visible through a pushed screen; sheet sub-page title swaps before its
+content; no today marker in Tide pool's date picker; dropdown menu narrower than its field. At 2.0x the nav label
+"Components" shortens.
 
 ## Architect decisions so far (2026-12-11)
 - WeaveCalendarMonth lives in :components-extended; WeaveCodeBlock has a private copy action; tiers depend only on Core.
@@ -158,8 +186,6 @@ All of it (WeaveInternals.kt, `@WeaveInternalApi`, opt-in flags, `pressFeedback`
 - `ls` is aliased to eza and hangs here; use /bin/ls. Don't pipe Gradle into `head`.
 
 ## Known issues / notes
-- `WeaveCalendarMonth` snapshots highlight the real today, so recording them on another day changes 4 files; they still
-  verify (below the 1% threshold). Revert them unless the calendar itself changed.
 - A theme or mode switch with `animateColors = true` still recomposes the tree on every frame of the cross-fade (the
   catalog uses the reveal instead). `duration.*` and `easing.*` tokens now only time loops and reduce-motion fades.
 - The Kotlin plugin re-enables incremental compilation after plugin configuration; `WeaveStability` turns it off in

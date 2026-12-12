@@ -74,7 +74,10 @@ public object Weave {
     public val size: WeaveSize @Composable @ReadOnlyComposable get() = LocalWeaveSize.current
     public val motion: WeaveMotion @Composable @ReadOnlyComposable get() = LocalWeaveMotion.current
     public val style: WeaveStyle @Composable @ReadOnlyComposable get() = LocalWeaveStyle.current
-    public val haptics: WeaveHaptics @Composable @ReadOnlyComposable get() = LocalWeaveHaptics.current
+    /** The haptic grammar; silent where [LocalWeaveHapticsEnabled] is false. */
+    public val haptics: WeaveHaptics
+        @Composable @ReadOnlyComposable
+        get() = if (LocalWeaveHapticsEnabled.current) LocalWeaveHaptics.current else WeaveHaptics.Silent
     /** Icon roles: `Weave.icons.close`. Show them with `WeaveIcon`. */
     public val icons: WeaveIcons @Composable @ReadOnlyComposable get() = LocalWeaveIcons.current
     /** The active mode (key and whether it is dark). */
@@ -107,7 +110,7 @@ private fun systemReducesMotion(): Boolean {
  * @param mode the colour mode; null follows the system (the theme's default dark or light mode).
  * @param reduceMotion null follows the system "Remove animations" setting; true/false is an app override.
  * @param compact list density: compact rows when true.
- * @param haptics haptics level.
+ * @param hapticsEnabled false turns off every haptic Weave plays (the system touch-feedback setting always wins).
  * @param animateColors true cross-fades every colour when the mode or theme changes. Pass false when the
  *   change is shown another way, such as a `WeaveThemeReveal` circle: the new look is then crisp at once,
  *   with no grey cross-fade under the circle.
@@ -118,7 +121,7 @@ public fun WeaveTheme(
     mode: WeaveMode? = null,
     reduceMotion: Boolean? = null,
     compact: Boolean = false,
-    haptics: WeaveHapticsLevel = WeaveHapticsLevel.Full,
+    hapticsEnabled: Boolean = true,
     animateColors: Boolean = true,
     content: @Composable () -> Unit,
 ) {
@@ -140,7 +143,8 @@ public fun WeaveTheme(
             LocalWeaveMotion provides motion,
             LocalWeaveStyle provides theme.style,
             LocalWeaveIcons provides theme.icons,
-            LocalWeaveHaptics provides rememberWeaveHaptics(haptics),
+            LocalWeaveHaptics provides rememberWeaveHaptics(),
+            LocalWeaveHapticsEnabled provides hapticsEnabled,
             LocalTextSelectionColors provides TextSelectionColors(handleColor = colors.accent, backgroundColor = colors.selection),
             LocalIndication provides ripple(color = colors.text),
             LocalWeaveContentColor provides colors.text,

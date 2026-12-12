@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
@@ -79,6 +80,32 @@ class WeaveNavigationTest {
     @Test
     fun screens() = compose.weaveSnapshot("WeaveScreens", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
         WeaveScreens(listOf("Inbox", "Task"), Modifier.height(Weave.space.space18 * 2)) { WeaveText(it) }
+    }
+
+    /** The second tap lands on the list while the detail is still fading in over it: it opens nothing. */
+    @Test
+    fun aDoubleTapOnARowOpensItsScreenOnce() = doubleTapOpensOnce(framesBetween = 3)
+
+    /** Nor when it comes before the detail was even composed. */
+    @Test
+    fun twoTapsInOneFrameOpenAScreenOnce() = doubleTapOpensOnce(framesBetween = 0)
+
+    private fun doubleTapOpensOnce(framesBetween: Int) {
+        val screens = WeaveScreensState(listOf("List"))
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveScreens(screens, Modifier.fillMaxSize()) { name ->
+                    if (name == "List") WeaveListRow("Open", onClick = { screens.push("Detail") }) else WeaveText(name)
+                }
+            }
+        }
+        compose.mainClock.autoAdvance = false
+        val row = compose.onNodeWithText("Open").fetchSemanticsNode().boundsInRoot.center
+        repeat(2) {
+            compose.onRoot().performTouchInput { down(row); up() }
+            repeat(framesBetween) { compose.mainClock.advanceTimeByFrame() }
+        }
+        assertEquals(listOf("List", "Detail"), screens.stack)
     }
 
     /**

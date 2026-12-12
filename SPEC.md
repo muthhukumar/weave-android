@@ -210,6 +210,26 @@ Press feedback is Layer 0's `WeaveInteractive` (`WeaveIndication.PressScale`); `
 *(No `tokens/motion.json` ceremony or publish gate; the closed Kotlin API + Explicit API mode +
 ABI check prevent unauthorized motion additions.)*
 
+## Haptic Grammar
+
+One meaning, one haptic. Core plays these by default through `Weave.haptics`, which sends Compose's semantic
+`HapticFeedbackType` (no permission; the system's touch-feedback setting always wins):
+
+| Haptic | Means | Played by |
+|---|---|---|
+| `toggle(on)` → `ToggleOn` / `ToggleOff` | Something was switched on or off | `WeaveSwitch`, `WeaveCheckbox`, `WeaveDayPicker` |
+| `tick()` → `SegmentTick` | A choice moved to another option | `WeaveRadioList`, `WeaveOptionSheet`, `WeaveChip`, `WeaveSegmented`, `WeaveTabs`, `WeaveNavBar`, `WeaveStepper`, reorder |
+| `frequentTick()` → `SegmentFrequentTick` | One of many quick steps | `WeaveSlider(steps = …)`, once per stop |
+| `confirm()` → `Confirm` | Something completed | `WeaveCopyButton`, swipe actions; apps: created, sent |
+| `reject()` → `Reject` | Refused, or destroyed on purpose | `WeaveDialog(danger = true)` on confirm; apps: a form with errors |
+| `longPress()` → `LongPress` | A long press took hold | `WeaveTooltip`, reorder |
+| `threshold()` → `GestureThresholdActivate` | Letting go now acts | Pull to refresh, swipe actions |
+| `gestureEnd()` → `GestureEnd` | A drag ended | Reorder, sheet drag |
+
+- **Silent:** list row taps, buttons, scrolling, Back, cancel, and a tap on the option that is already chosen.
+- **Opt out:** `NorthstarTheme(hapticsEnabled = false)` for the app, `LocalWeaveHapticsEnabled provides false` for one part.
+- Never add a haptic to a component that plays its own, and never call `performHapticFeedback` directly.
+
 ## Overlay Selection (Design Rule)
 
 | Use | For | Never for |

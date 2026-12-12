@@ -1,80 +1,64 @@
 package com.muthukumar.weave
 
-import android.os.Build
-import android.view.HapticFeedbackConstants
-import android.view.View
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalView
-
-/** Haptics setting: Full, Subtle (only key moments), Off. Set on the theme. */
-public enum class WeaveHapticsLevel { Full, Subtle, Off }
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 
 /**
- * Named haptic moments. Each maps to the closest platform constant with fallbacks for older APIs.
- * Use `Weave.haptics.confirm()` etc.; never call `performHapticFeedback` directly.
+ * Whether Weave gives haptic feedback here. `WeaveTheme(hapticsEnabled = …)` sets it for the app; provide false
+ * around one part of the UI to silence only that part. The system's own touch-feedback setting always wins.
+ */
+public val LocalWeaveHapticsEnabled: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { true }
+
+/**
+ * The haptic grammar: one name per meaning, each a Compose [HapticFeedbackType]. Core components already play
+ * theirs (switches, chips, tabs, sliders, copy, …), so never add a second one to a component. An app calls these
+ * for moments only it knows: `Weave.haptics.confirm()` when a task was created, `Weave.haptics.reject()` when a form
+ * is refused. Plain row taps, scrolling, Back and cancel buttons stay silent.
  */
 @Stable
-public class WeaveHaptics internal constructor(private val view: View, private val level: WeaveHapticsLevel) {
-    private fun perform(constant: Int, key: Boolean) {
-        if (level == WeaveHapticsLevel.Off || (level == WeaveHapticsLevel.Subtle && !key)) return
-        view.performHapticFeedback(constant)
+public class WeaveHaptics internal constructor(private val feedback: HapticFeedback?) {
+    private fun perform(type: HapticFeedbackType) {
+        feedback?.performHapticFeedback(type)
     }
 
-    // Each constant is chosen behind an explicit SDK_INT check (newer constants fall back on older devices).
+    /** Something completed: created, sent, copied. */
+    public fun confirm(): Unit = perform(HapticFeedbackType.Confirm)
 
-    /** Something completed or was confirmed. */
-    public fun confirm(): Unit = perform(
-        if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY, key = true,
-    )
+    /** Something was refused (a form with errors) or destroyed (a confirmed delete). */
+    public fun reject(): Unit = perform(HapticFeedbackType.Reject)
 
-    /** Something was refused (validation error). */
-    public fun reject(): Unit = perform(
-        if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS, key = true,
-    )
+    /** A pull or swipe crossed the point where letting go acts. */
+    public fun threshold(): Unit = perform(HapticFeedbackType.GestureThresholdActivate)
 
-    /** A swipe or drag crossed its action threshold. */
-    public fun threshold(): Unit = perform(
-        if (Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE else HapticFeedbackConstants.CLOCK_TICK,
-        key = true,
-    )
+    /** A long press took hold: a tooltip opened, a row was picked up. */
+    public fun longPress(): Unit = perform(HapticFeedbackType.LongPress)
 
-    /** A drag picked something up. */
-    public fun pickUp(): Unit = perform(HapticFeedbackConstants.LONG_PRESS, key = true)
+    /** A drag ended: a row was dropped, a sheet was thrown away. */
+    public fun gestureEnd(): Unit = perform(HapticFeedbackType.GestureEnd)
 
-    /** A drag or swipe ended. */
-    public fun gestureEnd(): Unit = perform(
-        if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.GESTURE_END else HapticFeedbackConstants.CLOCK_TICK, key = false,
-    )
+    /** A choice moved to another option: a tab, a chip, a step. */
+    public fun tick(): Unit = perform(HapticFeedbackType.SegmentTick)
 
-    /** Moved across a slot, date or step. */
-    public fun tick(): Unit = perform(
-        if (Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.SEGMENT_TICK else HapticFeedbackConstants.CLOCK_TICK, key = false,
-    )
-
-    /** Fine-grained scrubbing (wheels, sliders). */
-    public fun frequentTick(): Unit = perform(
-        if (Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.SEGMENT_FREQUENT_TICK else HapticFeedbackConstants.CLOCK_TICK,
-        key = false,
-    )
+    /** One of many quick steps while scrubbing: a slider's detents. */
+    public fun frequentTick(): Unit = perform(HapticFeedbackType.SegmentFrequentTick)
 
     /** A switch or checkbox changed. */
-    public fun toggle(on: Boolean): Unit = perform(
-        when {
-            Build.VERSION.SDK_INT < 34 -> HapticFeedbackConstants.CLOCK_TICK
-            on -> HapticFeedbackConstants.TOGGLE_ON
-            else -> HapticFeedbackConstants.TOGGLE_OFF
-        },
-        key = false,
-    )
+    public fun toggle(on: Boolean): Unit = perform(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
 
-    /** Something was saved. */
-    public fun saved(): Unit = perform(HapticFeedbackConstants.CONTEXT_CLICK, key = true)
+    internal companion object {
+        /** What `Weave.haptics` is while haptics are off. */
+        val Silent = WeaveHaptics(null)
+    }
 }
 
 @Composable
-internal fun rememberWeaveHaptics(level: WeaveHapticsLevel): WeaveHaptics {
-    val view = LocalView.current
-    return remember(view, level) { WeaveHaptics(view, level) }
+internal fun rememberWeaveHaptics(): WeaveHaptics {
+    val feedback = LocalHapticFeedback.current
+    return remember(feedback) { WeaveHaptics(feedback) }
 }

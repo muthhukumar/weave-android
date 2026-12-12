@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -54,7 +55,7 @@ public fun WeaveCalendarMonth(
 ) {
     val c = Weave.colors
     val motion = Weave.motion
-    val today = remember { LocalDate.now() }
+    val today = weaveToday()
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val selection = rememberWeaveSelection(selected)
     AnimatedContent(month, modifier, transitionSpec = { motion.sharedAxis(WeaveAxis.X, forward = targetState > initialState) }, label = "weave-calendar") { m ->
@@ -105,6 +106,16 @@ public fun WeaveCalendarMonth(
             }
         }
     }
+}
+
+/** The date calendars mark as today when it is not the real one: tests set it, so a snapshot never depends on the day it runs. */
+internal val LocalWeaveToday = staticCompositionLocalOf<LocalDate?> { null }
+
+/** Today, for calendars. */
+@Composable
+internal fun weaveToday(): LocalDate {
+    val fixed = LocalWeaveToday.current
+    return fixed ?: remember { LocalDate.now() }
 }
 
 @Preview

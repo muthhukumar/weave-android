@@ -47,6 +47,6 @@ public final class com/muthukumar/weave/theme/tide/TideTheme {
 }
 
 public final class com/muthukumar/weave/theme/tide/TideThemeKt {
-	public static final fun TideTheme (Lcom/muthukumar/weave/theme/tide/TideMode;Ljava/lang/Boolean;ZLcom/muthukumar/weave/WeaveHapticsLevel;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun TideTheme (Lcom/muthukumar/weave/theme/tide/TideMode;Ljava/lang/Boolean;ZZZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 

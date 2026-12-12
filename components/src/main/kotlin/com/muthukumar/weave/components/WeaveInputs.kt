@@ -1,6 +1,5 @@
 package com.muthukumar.weave.components
 
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -35,11 +34,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
@@ -67,9 +68,11 @@ import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeaveLift
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.animateWeaveColor
 import com.muthukumar.weave.rememberWeaveSelection
 import com.muthukumar.weave.weaveInteractive
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * A text field: optional label above, the field on a control ground, and a helper or error line below.
@@ -256,7 +259,11 @@ public fun WeaveSearchField(
                         interactionSource = source,
                     )
                 }
-                WeaveVisible(query.takeIf { it.isNotEmpty() || collapsible }, Modifier.graphicsLayer { alpha = fade.value }) {
+                // The close button sits at the far edge: it shows once the pill has grown past it, so the edge never cuts it.
+                WeaveVisible(
+                    query.takeIf { it.isNotEmpty() || collapsible },
+                    Modifier.graphicsLayer { alpha = fade.value * ((width.value - CLOSE_SHOWS_FROM) / (1f - CLOSE_SHOWS_FROM)).coerceIn(0f, 1f) },
+                ) {
                     WeaveIconButton(Weave.icons.close, "Clear search", onClick = {
                         if (query.isEmpty()) opened = false
                         onQueryChange("")
@@ -289,6 +296,9 @@ private fun Modifier.pillContent(pill: ExpandingPill, round: Dp, touch: Dp, open
     layout(constraints.maxWidth, h) { placeable.place(0, (h - placeable.height) / 2) }
 }
 
+/** How open the pill of a search field is when its close button, inside the far edge, starts to show. */
+private const val CLOSE_SHOWS_FROM = 0.95f
+
 /** How many times its round size an open search field is where nothing bounds its width (a scrolling row). */
 private const val UNBOUNDED_FIELD = 6
 
@@ -302,7 +312,7 @@ private fun WeaveSearchFieldPreview() {
 }
 
 /**
- * An on/off switch. The thumb slides with a spring and the track colour cross-fades; turning it gives a
+ * An on/off switch. The thumb slides with a spring and the track takes its colour as the thumb crosses it; turning it gives a
  * toggle haptic. No ripple. A disabled switch keeps showing its state, muted.
  *
  * @param checked whether it is on.
@@ -324,12 +334,12 @@ public fun WeaveSwitch(
     val trackH = Weave.space.space5
     val trackW = Weave.space.space10 - Weave.space.space1
     val thumb = trackH - Weave.space.space1
-    val trackTarget = when {
-        checked && enabled -> c.accent
-        checked -> c.accentSubtle
-        else -> c.borderStrong
-    }
-    val x by animateDpAsState(if (checked) trackW - thumb - Weave.space.space05 else Weave.space.space05, motion.snappy(), label = "weave-switch-x")
+    val inset = Weave.space.space05
+    val shape = Weave.shapes.pill
+    // One progress drives the thumb and the track: the colour is as far across as the thumb is, never behind it.
+    val position = animateFloatAsState(if (checked) 1f else 0f, motion.snappy(), label = "weave-switch")
+    val on by animateWeaveColor(if (enabled) c.accent else c.accentSubtle)
+    val off = c.borderStrong
     val source = remember { MutableInteractionSource() }
     Box(
         modifier
@@ -340,10 +350,18 @@ public fun WeaveSwitch(
             .weaveInteractive(WeaveAction.Toggle(checked, { haptics.toggle(it); onCheckedChange(it) }, Role.Switch), source, enabled),
         contentAlignment = Alignment.Center,
     ) {
-        WeaveSurface(Modifier.size(trackW, trackH), shape = Weave.shapes.pill, ground = trackTarget) {
+        Box(
+            Modifier.size(trackW, trackH).drawWithCache {
+                val track = shape.createOutline(size, layoutDirection, this)
+                onDrawBehind { drawOutline(track, lerp(off, on, position.value.coerceIn(0f, 1f))) }
+            },
+        ) {
             WeaveSurface(
-                Modifier.offset { IntOffset(x.roundToPx(), 0) }.align(Alignment.CenterStart).size(thumb),
-                shape = Weave.shapes.pill,
+                Modifier
+                    .offset { IntOffset(lerp(inset.toPx(), (trackW - thumb - inset).toPx(), position.value).roundToInt(), 0) }
+                    .align(Alignment.CenterStart)
+                    .size(thumb),
+                shape = shape,
                 ground = if (enabled) c.onAccent else c.background,
             ) {}
         }
@@ -358,7 +376,7 @@ private fun WeaveSwitchPreview() {
 
 /**
  * A checkbox, optionally with a label that is part of the touch target. The box fills and the check
- * fades in; that is the feedback, so it does not ripple.
+ * fades in, with a toggle haptic; that is the feedback, so it does not ripple.
  *
  * @param checked whether it is ticked.
  * @param onCheckedChange called with the new state.
@@ -412,7 +430,8 @@ private fun WeaveCheckboxPreview() {
 }
 
 /**
- * A single-choice list: one row per option, with a check on the chosen one and an optional subtitle.
+ * A single-choice list: one row per option, with a check on the chosen one and an optional subtitle. Moving the
+ * choice gives a haptic tick.
  * Renders as its own grouped card; do not wrap inside `WeaveGroup`.
  *
  * @param options the choices.
@@ -433,6 +452,7 @@ public fun <T : Any> WeaveRadioList(
     subtitle: (T) -> String? = { null },
 ) {
     val c = Weave.colors
+    val haptics = Weave.haptics
     // Single owner: the old check clears before the new one lights.
     val selection = rememberWeaveSelection(selected)
     WeaveGroupLayout(modifier) {
@@ -445,7 +465,7 @@ public fun <T : Any> WeaveRadioList(
                 trailing = {
                     WeaveIcon(Weave.icons.check, contentDescription = null, tint = { selection.color(option, on = c.accentText, off = Color.Transparent) })
                 },
-                onClick = { onSelect(option) },
+                onClick = { if (option != selected) haptics.tick(); onSelect(option) },
             )
         } }
     }
@@ -458,7 +478,7 @@ private fun WeaveRadioListPreview() {
 }
 
 /**
- * A selectable chip for filters and tags. Selected chips take the accent's soft fill.
+ * A selectable chip for filters and tags. Selected chips take the accent's soft fill; a tap gives a haptic tick.
  *
  * @param text the label.
  * @param selected whether it is on.
@@ -476,6 +496,7 @@ public fun WeaveChip(
     icon: ImageVector? = null,
 ) {
     val c = Weave.colors
+    val haptics = Weave.haptics
     val group = LocalChipSelection.current
     val key = group?.member(selected)
     val label: @Composable (ColorProducer?) -> Unit = { ink ->
@@ -490,7 +511,7 @@ public fun WeaveChip(
             if (ink == null) WeaveText(text, style = Weave.type.label, maxLines = 1) else WeaveText(text, ink, style = Weave.type.label, maxLines = 1)
         }
     }
-    val action = WeaveAction.Select(selected, onClick, Role.Checkbox)
+    val action = WeaveAction.Select(selected, { if (group == null || !selected) haptics.tick(); onClick() }, Role.Checkbox)
     val size = modifier.heightIn(min = Weave.space.space8)
     // NoRipple: the fill changing is the feedback (a ripple on top read as a second highlight).
     if (group != null && key != null) {
@@ -555,7 +576,8 @@ private fun WeaveChipRowPreview() {
 }
 
 /**
- * A segmented control: two to four equal options on a track; the selected pill glides between them.
+ * A segmented control: two to four equal options on a track; the selected pill glides between them,
+ * with a haptic tick.
  *
  * @param options the option labels.
  * @param selected the selected index.
@@ -567,6 +589,7 @@ private fun WeaveChipRowPreview() {
 public fun WeaveSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = Weave.colors
     val motion = Weave.motion
+    val haptics = Weave.haptics
     // One progress drives the pill and the labels: a label is lit by how much of the pill sits under it,
     // so the colour can never lag or lead the pill.
     val position = animateFloatAsState(selected.toFloat(), motion.gentle(), label = "weave-segmented-pill")
@@ -592,7 +615,7 @@ public fun WeaveSegmented(options: List<String>, selected: Int, onSelect: (Int) 
                     val source = remember { MutableInteractionSource() }
                     // NoRipple: the pill gliding is the feedback.
                     Box(
-                        Modifier.fillMaxHeight().weaveInteractive(WeaveAction.Select(i == selected, { onSelect(i) }, Role.Tab), source),
+                        Modifier.fillMaxHeight().weaveInteractive(WeaveAction.Select(i == selected, { if (i != selected) haptics.tick(); onSelect(i) }, Role.Tab), source),
                         contentAlignment = Alignment.Center,
                     ) {
                         WeaveText(

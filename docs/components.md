@@ -245,7 +245,7 @@ WeavePreview {
 ### WeaveCheckbox
 
 A checkbox, optionally with a label that is part of the touch target. The box fills and the check
-fades in; that is the feedback, so it does not ripple.
+fades in, with a toggle haptic; that is the feedback, so it does not ripple.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
 
@@ -263,7 +263,7 @@ WeavePreview { WeaveCheckbox(checked = true, onCheckedChange = {}, label = "Don'
 
 ### WeaveChip
 
-A selectable chip for filters and tags. Selected chips take the accent's soft fill.
+A selectable chip for filters and tags. Selected chips take the accent's soft fill; a tap gives a haptic tick.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
 
@@ -380,7 +380,8 @@ WeavePreview { WeaveDropdownField("Weekly", onClick = {}, label = "Repeat") }
 
 ### WeaveRadioList
 
-A single-choice list: one row per option, with a check on the chosen one and an optional subtitle.
+A single-choice list: one row per option, with a check on the chosen one and an optional subtitle. Moving the
+choice gives a haptic tick.
 Renders as its own grouped card; do not wrap inside `WeaveGroup`.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
@@ -422,7 +423,8 @@ WeavePreview { WeaveSearchField("", {}) }
 
 ### WeaveSegmented
 
-A segmented control: two to four equal options on a track; the selected pill glides between them.
+A segmented control: two to four equal options on a track; the selected pill glides between them,
+with a haptic tick.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
 
@@ -440,7 +442,7 @@ WeavePreview { WeaveSegmented(listOf("Day", "Week", "Month"), 1, {}) }
 ### WeaveSlider
 
 A slider for a value in a range. The thumb follows the finger with the drag spring; a tap jumps there.
-With [steps] it snaps to evenly spaced values.
+With [steps] it snaps to evenly spaced values, each one a light haptic tick as the thumb reaches it.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveInputsExtended.kt`
 
@@ -503,7 +505,7 @@ WeavePreview {
 
 ### WeaveSwitch
 
-An on/off switch. The thumb slides with a spring and the track colour cross-fades; turning it gives a
+An on/off switch. The thumb slides with a spring and the track takes its colour as the thumb crosses it; turning it gives a
 toggle haptic. No ripple. A disabled switch keeps showing its state, muted.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
@@ -1333,8 +1335,8 @@ WeavePreview { WeaveSpinner() }
 
 ### WeaveThinking
 
-The "working on it" indicator for an assistant: three dots in the brand colour hop one after another
-(each rises a few dp, swells and brightens, then settles level with the words) and a verb that changes every few seconds
+The "working on it" indicator for an assistant: a soft wave passes through three dots in the brand colour
+(each rises a few dp and brightens, then settles level with the words) and a verb that changes every few seconds
 ("Thinking", "Reading", …) with a short vertical slide.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedbackExtended.kt`
@@ -1561,7 +1563,7 @@ WeavePreview { WeaveDrawer(open = false, onOpenChange = {}, drawerContent = { We
 
 The bottom navigation bar: a pill slides behind the selected destination. Destinations show icon and
 label, or icons only when the theme says so (`style.navLabels`: then the bar sits on the background
-with no divider, as in Quill). Taps do not ripple: the pill moving is the feedback. It collapses away
+with no divider, as in Quill). Taps do not ripple: the pill moving, with a haptic tick, is the feedback. It collapses away
 while the keyboard is open.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigation.kt`
@@ -1687,7 +1689,7 @@ WeavePreview { WeaveTabScreens("Inbox") { WeaveText(it) } }
 ### WeaveTabs
 
 Tabs across the top of a section, equal width, with an underline that slides to the selected tab (no
-ripple: the underline moving is the feedback).
+ripple: the underline moving, with a haptic tick, is the feedback).
 Swap the content below with `AnimatedContent(selected, transitionSpec = { Weave.motion.sharedAxis(WeaveAxis.X, forward) })`.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigation.kt`

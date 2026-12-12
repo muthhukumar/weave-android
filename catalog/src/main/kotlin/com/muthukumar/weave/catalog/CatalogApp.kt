@@ -61,19 +61,21 @@ internal class CatalogSettings {
     var modeKey: String? by mutableStateOf(null)
     var fontScale by mutableFloatStateOf(1f)
     var reduceMotion by mutableStateOf(false)
+    var haptics by mutableStateOf(true)
 
     val theme: WeaveThemeDefinition get() = catalogThemes[themeIndex]
     val mode: WeaveMode? get() = theme.modes.firstOrNull { it.key == modeKey }
 
     companion object {
         val Saver: Saver<CatalogSettings, Any> = listSaver(
-            save = { listOf(it.themeIndex, it.modeKey ?: "", it.fontScale, it.reduceMotion) },
+            save = { listOf(it.themeIndex, it.modeKey ?: "", it.fontScale, it.reduceMotion, it.haptics) },
             restore = { v ->
                 CatalogSettings().apply {
                     themeIndex = (v[0] as Int).coerceIn(catalogThemes.indices)
                     modeKey = (v[1] as String).ifEmpty { null }
                     fontScale = v[2] as Float
                     reduceMotion = v[3] as Boolean
+                    haptics = v[4] as Boolean
                 }
             },
         )
@@ -137,7 +139,7 @@ internal fun CatalogApp() {
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, settings.fontScale)) {
         // Theme changes play the reveal circle: the colours switch at once under it, with no cross-fade.
-        WeaveTheme(settings.theme, settings.mode, reduceMotion = settings.reduceMotion, animateColors = false) {
+        WeaveTheme(settings.theme, settings.mode, reduceMotion = settings.reduceMotion, hapticsEnabled = settings.haptics, animateColors = false) {
             SystemBarsFollowMode()
             val reveal = rememberWeaveThemeRevealState()
             val scope = rememberCoroutineScope()

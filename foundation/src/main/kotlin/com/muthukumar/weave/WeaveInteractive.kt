@@ -12,8 +12,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
@@ -103,22 +105,25 @@ internal fun rememberPressVisuals(interaction: WeaveInteraction?): PressVisuals 
     val visuals = remember { PressVisuals() }
     val motion = Weave.motion
     val source = interaction.source
-    val pressScale = if (interaction.indication == WeaveIndication.PressScale && !motion.reduced) Weave.theme.motion.pressScale else 1f
-    LaunchedEffect(source, pressScale, motion) {
+    // Read when a press needs them, never a key of the effect: a tap that changes the theme gets a new `motion` while
+    // its ripple is still fading, and restarting the effect there would leave the ripple on screen for good.
+    val spec by rememberUpdatedState(motion)
+    val pressScale by rememberUpdatedState(if (interaction.indication == WeaveIndication.PressScale && !motion.reduced) Weave.theme.motion.pressScale else 1f)
+    LaunchedEffect(source) {
         coroutineScope {
             source.interactions.collect { i ->
                 when (i) {
                     is PressInteraction.Press -> {
                         visuals.origin.value = i.pressPosition
-                        launch { visuals.scale.animateTo(pressScale, motion.snappy()) }
-                        launch { if (motion.reduced) visuals.spread.snapTo(1f) else { visuals.spread.snapTo(0f); visuals.spread.animateTo(1f, motion.enter()) } }
-                        launch { visuals.alpha.animateTo(RIPPLE_ALPHA, motion.color()) }
+                        launch { visuals.scale.animateTo(pressScale, spec.snappy()) }
+                        launch { if (spec.reduced) visuals.spread.snapTo(1f) else { visuals.spread.snapTo(0f); visuals.spread.animateTo(1f, spec.enter()) } }
+                        launch { visuals.alpha.animateTo(RIPPLE_ALPHA, spec.color()) }
                     }
                     is PressInteraction.Release, is PressInteraction.Cancel -> {
-                        launch { visuals.scale.animateTo(1f, motion.snappy()) }
+                        launch { visuals.scale.animateTo(1f, spec.snappy()) }
                         launch {
-                            visuals.spread.animateTo(1f, if (motion.reduced) motion.snappy() else motion.enter())
-                            visuals.alpha.animateTo(0f, motion.color())
+                            visuals.spread.animateTo(1f, if (spec.reduced) spec.snappy() else spec.enter())
+                            visuals.alpha.animateTo(0f, spec.color())
                         }
                     }
                 }

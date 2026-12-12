@@ -35,6 +35,6 @@ public final class com/muthukumar/weave/theme/quill/QuillTheme {
 }
 
 public final class com/muthukumar/weave/theme/quill/QuillThemeKt {
-	public static final fun QuillTheme (Lcom/muthukumar/weave/theme/quill/QuillMode;Ljava/lang/Boolean;ZLcom/muthukumar/weave/WeaveHapticsLevel;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun QuillTheme (Lcom/muthukumar/weave/theme/quill/QuillMode;Ljava/lang/Boolean;ZZZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
