@@ -1,4 +1,4 @@
-# Progress — 2026-12-12 (Phase D step 5: fixes from the user's phone test, local, nothing pushed; NEXT: the user re-tests the demo release APK)
+# Progress — 2026-12-12 (Phase D complete: Weave v0.1.0 published, Northstar merged to main, live release verified; NEXT: the user re-tests on their phone)
 
 ## Goal
 One shared Jetpack Compose design system ("Weave") with a theme per app (Northstar, Tide, Quill; Atlas and
@@ -149,17 +149,30 @@ vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveI
 - [x] 2026-12-12 Phase D step 5, Northstar part: `feat/weave-migration` (local), all 9 issues applied; `WeaveText(AnnotatedString)` added
   for notes with links. Build, tests, lint and the demo release build pass. **Not run on a device.**
 
-## Next: the user's second phone test of Northstar's demo release APK
+- [x] 2026-12-12 **Phase D complete — Weave v0.1.0 released and Northstar on the published release.**
+  Weave: `weave.version` set to `0.1.0` (commit `173558c`), `main` CI PASS (run 48997783446), tag `v0.1.0` pushed,
+  publish workflow PASS (run 48999118266). Published to GitHub Packages
+  (`com.muthukumar.weave`): `weave-foundation`, `weave-components`, `weave-components-extended`,
+  `weave-components-data`, `weave-theme-northstar`, `weave-theme-tide`, `weave-theme-quill`, `weave-testing`,
+  `weave-catalog`, `weave-gradle-plugin` (all `0.1.0`) plus the plugin marker artifacts.
+  Northstar: `feat/weave-migration` (11 commits) fast-forward merged to `main` @ `d88b9a0` and pushed;
+  `weave.local=false`, Weave 0.1.0 resolved from GitHub Packages — `--refresh-dependencies :app:assembleDebug test`
+  PASS, `lintDebug` PASS (0 errors, 18 pre-existing warnings, 0 Weave findings), `:app:assembleRelease
+  -Pbackend=demo` PASS with `lintVitalRelease`. Repo secret `WEAVE_PACKAGES_TOKEN` created and `release-apk.yml`
+  passes it to the Build step; live release run 49002283549 PASS (8m16s), Release `v0.1.11-5` with the signed APK.
+
+## Next: the user's second phone test of Northstar's released APK
 - APK: `~/workspace/apps/northstar/android/app/build/outputs/apk/release/app-release.apk` (package `…northstar.demo`).
 - Weave gaps the migration worked around, for the Architect to rank: Markdown
   bare links, check items and line breaks; a way to keep an overlay composed while it closes (Northstar's `OverlayHost`); a duration
   for `screenPush`; calendar month header, day labels for TalkBack, today and past days;
   `NorthstarMode` → `WeaveMode`.
-- The branch can't merge to Northstar's `main` before Weave `v0.1.0` is published and the repo has `WEAVE_PACKAGES_TOKEN`:
-  a push to `main` releases from CI, which has no Weave sources.
+- The branch is merged: Weave `v0.1.0` is published and Northstar's repo has `WEAVE_PACKAGES_TOKEN`, so a push to `main`
+  now releases from CI against the published Weave release (run 49002283549, Release `v0.1.11-5`).
 
-**Limits:** no `v0.1.0` tag yet (`weave.local=true` until the migration has shaken out the friction). Do not push or commit
-`~/workspace/kit` or `~/workspace/templates/android-app-template`. No more performance work unless the user feels slowness.
+**Limits:** Do not push or commit `~/workspace/kit` or `~/workspace/templates/android-app-template`. No more performance
+work unless the user feels slowness. Weave `v0.1.0` is immutable: bump `weave.version` + `libs.versions.toml`'s `weave`
+for the next release.
 
 Open LOW: Tide foam Segmented
 reads as a darker well (surface on a white track); avatars no longer vary per person by default; `emu` scales taps for
