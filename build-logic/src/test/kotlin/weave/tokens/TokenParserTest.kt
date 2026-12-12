@@ -99,7 +99,8 @@ class TokenParserTest {
     @Test
     fun effectsSpringsSettleInAReasonableTime() {
         val slow = errorsFor { it.obj("motion").obj("springs").obj("color")["stiffness"] = 120 }
-        assertTrue(slow.joinToString(), slow.any { "motion.springs.color" in it && "120–260 ms" in it })
+        assertTrue(slow.joinToString(), slow.any { "motion.springs.color" in it && "75–260 ms" in it })
+        assertTrue(errorsFor { it.obj("motion").obj("springs").obj("enter")["stiffness"] = 3800 }.isEmpty())
         val fast = errorsFor { it.obj("motion").obj("springs").obj("enter")["stiffness"] = 5000 }
         assertTrue(fast.joinToString(), fast.any { "motion.springs.enter" in it })
     }

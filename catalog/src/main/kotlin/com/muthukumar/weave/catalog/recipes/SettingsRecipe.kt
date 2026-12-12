@@ -75,13 +75,18 @@ internal fun SettingsRecipe(onBack: () -> Unit) {
                 item {
                     WeaveListRow(
                         "Reminders",
-                        leading = { WeaveIconTile(Weave.icons.clock) },
+                        leading = { WeaveIconTile(Weave.icons.calendar) },
                         trailing = { WeaveSwitch(notifications, { notifications = it }) },
                     )
                 }
                 // A conditional item: it and its separator expand in and collapse out with the switch.
                 animatedItem(notifications, "quiet") {
-                    WeaveListRow("Quiet hours", subtitle = "22:00 – 07:00", trailing = { WeaveSwitch(quiet, { quiet = it }) })
+                    WeaveListRow(
+                        "Quiet hours",
+                        subtitle = "22:00 – 07:00",
+                        leading = { WeaveIconTile(Weave.icons.clock) },
+                        trailing = { WeaveSwitch(quiet, { quiet = it }) },
+                    )
                 }
             }
             WeaveSectionHeader("Data")

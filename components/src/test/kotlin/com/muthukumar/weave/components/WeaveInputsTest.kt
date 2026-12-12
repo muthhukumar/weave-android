@@ -72,7 +72,7 @@ class WeaveInputsTest {
     @Test
     fun segmentedPillIsAboveItsTrackInEveryMode() {
         // Raised, never a sunken hole: the pill is lighter than its track, and apart from it by ≥ 1.06:1
-        // (under "borders" the pill's hairline may do the separating).
+        // (under "borders" the pill's hairline may do the separating). Dark tones need more to be told apart.
         fun ratio(a: Color, b: Color): Float {
             val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
             return (hi + 0.05f) / (lo + 0.05f)
@@ -80,11 +80,12 @@ class WeaveInputsTest {
         val failures = TestThemes.all.flatMap { theme ->
             theme.modes.mapNotNull { mode ->
                 val c = mode.colors
-                val (pill, track) = segmentedGrounds(c)
+                val (pill, track) = segmentedGrounds(c, mode.isDark)
                 val tone = ratio(pill, track)
                 val bordered = theme.style.elevation == WeaveElevation.Borders && ratio(c.border, track) >= 1.06f
                 when {
                     pill.luminance() <= track.luminance() -> "${theme.name}/${mode.key}: pill is not lighter than its track"
+                    mode.isDark && tone < 1.25f -> "${theme.name}/${mode.key}: pill ${"%.3f".format(tone)}:1 on its dark track"
                     tone < 1.06f && !bordered -> "${theme.name}/${mode.key}: pill ${"%.3f".format(tone)}:1 on its track"
                     else -> null
                 }

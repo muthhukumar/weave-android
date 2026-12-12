@@ -140,7 +140,7 @@ public class WeaveThemeRevealState internal constructor() {
         radius.snapTo(0f)
         change()
         try {
-            radius.animateTo(1f, m.gentle())
+            radius.animateTo(1f, m.themeReveal())
         } finally {
             snapshot = null
         }

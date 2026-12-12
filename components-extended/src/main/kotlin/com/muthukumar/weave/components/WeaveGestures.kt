@@ -56,6 +56,7 @@ import com.muthukumar.weave.animateWeaveItem
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sign
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -129,7 +130,8 @@ public fun WeaveSwipeActions(
                     rememberDraggableState { delta ->
                         val next = offset.value + delta
                         val allowed = (next > 0 && startAction != null) || (next < 0 && endAction != null)
-                        scope.launch { offset.snapTo(if (allowed) next else 0f) }
+                        // At once, not queued: a step running after the finger lifts would cancel the slide and leave the row hanging.
+                        scope.launch(start = CoroutineStart.UNDISPATCHED) { offset.snapTo(if (allowed) next else 0f) }
                         val nowArmed = abs(next) >= threshold && allowed
                         if (nowArmed != armed) { armed = nowArmed; haptics.threshold() }
                     },
@@ -141,9 +143,10 @@ public fun WeaveSwipeActions(
                             haptics.confirm()
                             offset.animateTo(sign(x) * width, motion.snappy(), initialVelocity = velocity)
                             (if (sign(x) > 0) startAction else endAction)?.onTrigger?.invoke()
-                            armed = false
-                            // Still here after the list had time to remove it: glide back.
+                            // Still here after the list had time to remove it: glide back. Disarmed only after the fade, or the
+                            // effect above would animate the same value, cancel this and leave the row off screen.
                             armedness.animateTo(0f, motion.enter())
+                            armed = false
                             offset.animateTo(0f, motion.gentle())
                         } else {
                             armed = false

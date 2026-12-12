@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +47,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
@@ -124,7 +126,7 @@ public data class WeaveNavItem(val icon: ImageVector, val label: String)
  * The bottom navigation bar: a pill slides behind the selected destination. Destinations show icon and
  * label, or icons only when the theme says so (`style.navLabels`: then the bar sits on the background
  * with no divider, as in Quill). Taps do not ripple: the pill moving, with a haptic tick, is the feedback. It collapses away
- * while the keyboard is open.
+ * while the keyboard is open. Labels grow with the system font size up to 1.3×; a screen reader always gets them whole.
  *
  * @param items the destinations, three to five.
  * @param selected the selected index.
@@ -140,7 +142,7 @@ public fun WeaveNavBar(items: List<WeaveNavItem>, selected: Int, onSelect: (Int)
     val haptics = Weave.haptics
     // Which destination the pill is over, not where that is in pixels: the bar starts with the pill in place
     // however often it is created, and only a change of destination moves it.
-    val position = animateFloatAsState(selected.toFloat(), motion.gentle(), label = "weave-navbar-pill")
+    val position = animateFloatAsState(selected.toFloat(), motion.snappy(), label = "weave-navbar-pill")
     val selection = rememberWeaveSelection(selected)
     val labels = Weave.style.navLabels
     // The pill: the whole cell (inset) with labels; a fixed rounded square around the icon without.
@@ -149,6 +151,9 @@ public fun WeaveNavBar(items: List<WeaveNavItem>, selected: Int, onSelect: (Int)
     val pillHeight = if (labels) Weave.space.space14 else Weave.space.space10 + Weave.space.space1
     val pillShape = if (labels) Weave.shapes.pill else Weave.shapes.container
     val barHeight = if (labels) Weave.space.space14 + Weave.space.space2 else Weave.space.space14
+    // The bar has a fixed height and shares its width: its labels stop growing where the content goes on.
+    val density = LocalDensity.current
+    val labelDensity = if (density.fontScale > MAX_LABEL_SCALE) Density(density.density, MAX_LABEL_SCALE) else density
     val reveal = motion.expandCollapse()
     AnimatedVisibility(!WindowInsets.isImeVisible, modifier, enter = reveal.enter, exit = reveal.exit, label = "weave-navbar") {
         WeaveSurface(Modifier.fillMaxWidth(), ground = if (labels) c.surface else c.background, propagateMinConstraints = true) {
@@ -177,9 +182,11 @@ public fun WeaveNavBar(items: List<WeaveNavItem>, selected: Int, onSelect: (Int)
                         ) {
                             val ink = ColorProducer { selection.color(i, on = c.onNavSelected, off = c.textSecondary) }
                             WeaveIcon(item.icon, contentDescription = null, tint = ink)
-                            // Inside the pill's inset with room to spare: at large font scales it ellipsizes in the pill, never past it.
+                            // Inside the pill's inset with room to spare: a very long label ellipsizes in the pill, never past it.
                             WeaveVisible(item.label.takeIf { labels }) {
-                                WeaveText(it, ink, Modifier.padding(horizontal = Weave.space.space3), style = Weave.type.caption, maxLines = 1)
+                                CompositionLocalProvider(LocalDensity provides labelDensity) {
+                                    WeaveText(it, ink, Modifier.padding(horizontal = Weave.space.space3), style = Weave.type.caption, maxLines = 1)
+                                }
                             }
                         }
                     }
@@ -189,6 +196,9 @@ public fun WeaveNavBar(items: List<WeaveNavItem>, selected: Int, onSelect: (Int)
         }
     }
 }
+
+/** The largest font scale the labels of a [WeaveNavBar] follow. */
+private const val MAX_LABEL_SCALE = 1.3f
 
 @Preview
 @Composable
@@ -214,7 +224,7 @@ public fun WeaveTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit,
     val c = Weave.colors
     val motion = Weave.motion
     val haptics = Weave.haptics
-    val position = animateFloatAsState(selected.toFloat(), motion.gentle(), label = "weave-tabs-indicator")
+    val position = animateFloatAsState(selected.toFloat(), motion.snappy(), label = "weave-tabs-indicator")
     val selection = rememberWeaveSelection(selected)
     Box(modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin)) {
         WeaveEqualWidthRow(Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin)) {

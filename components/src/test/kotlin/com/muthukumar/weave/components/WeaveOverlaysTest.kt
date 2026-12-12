@@ -1,6 +1,9 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -15,11 +18,13 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveWindowSnapshot
@@ -145,6 +150,43 @@ class WeaveOverlaysTest {
         compose.waitForIdle()
         compose.onNode(isDialog()).performTouchInput { click(Offset(4f, 4f)) }
         assertEquals("the scrim still dismisses", 1, dismissed)
+    }
+
+    /** The choices of a field read as part of it: the card starts and ends where the field does. */
+    @Test
+    fun aMenuCanBeExactlyAsWideAsItsAnchor() {
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                Box(Modifier.width(300.dp).height(48.dp)) {
+                    WeaveMenu(expanded = true, onDismiss = {}, Modifier.testTag("menu"), matchAnchorWidth = true) { WeaveMenuItem("Home", {}) }
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(300, compose.onNodeWithTag("menu").fetchSemanticsNode().size.width)
+    }
+
+    /** Drilling in, the sheet's title leaves and arrives with the page under it, instead of swapping at once. */
+    @Test
+    fun theSheetTitleChangesOnThePagesBeat() {
+        var pages by mutableStateOf(listOf("Filter"))
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveSheet(true, {}, title = pages.last()) { WeaveSheetPages(pages) { WeaveText("Page $it") } }
+            }
+        }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        pages = listOf("Filter", "Project")
+        Snapshot.sendApplyNotifications()
+        fun shown(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        var frames = 0
+        while (!shown("Page Project")) { compose.mainClock.advanceTimeByFrame(); assertTrue("no new page", frames++ < 10) }
+        assertTrue("the old title is cut as the new page starts to arrive", shown("Filter"))
+        assertTrue("the new title is not on its way", shown("Project"))
+        compose.mainClock.advanceTimeBy(1_000)
+        assertTrue("the old title stays", !shown("Filter"))
+        compose.onNodeWithText("Project").assertExists()
     }
 
     /** Pickers and menus open over it, in windows of their own, and it stays mounted underneath. */

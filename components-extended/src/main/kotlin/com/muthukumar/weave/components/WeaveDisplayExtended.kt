@@ -105,7 +105,7 @@ public fun WeavePageDots(count: Int, current: Int, modifier: Modifier = Modifier
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(Weave.space.space1), verticalAlignment = Alignment.CenterVertically) {
         WeaveForEach((0 until count).toList(), key = { it }) { i ->
             val selected = i == current
-            val width = animateDpAsState(if (selected) Weave.space.space5 else Weave.space.space2, motion.gentle(), label = "weave-dot-width")
+            val width = animateDpAsState(if (selected) Weave.space.space5 else Weave.space.space2, motion.snappy(), label = "weave-dot-width")
             WeaveSurface(Modifier.height(Weave.space.space2).animatedWidth(width), shape = Weave.shapes.pill, ground = if (selected) Weave.colors.text else Weave.colors.border) {}
         }
     }

@@ -22,6 +22,7 @@ class WeaveIssueRegistry : IssueRegistry() {
             MotionDetector.RAW_ISSUE,
             MotionDetector.DEFAULT_ISSUE,
             ListKeyDetector.ISSUE,
+            SegmentedOptionsDetector.ISSUE,
             SuppressDetector.ISSUE,
         )
 
