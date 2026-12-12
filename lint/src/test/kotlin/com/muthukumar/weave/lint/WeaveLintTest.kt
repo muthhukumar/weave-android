@@ -58,6 +58,19 @@ class WeaveLintTest {
         """)).expectClean()
     }
 
+    @Test fun `black is allowed only as the mask of an icon path`() {
+        check(app("""
+            fun addPath(data: String, fill: androidx.compose.ui.graphics.SolidColor) = Unit
+            fun icon() = addPath("M0 0", fill = androidx.compose.ui.graphics.SolidColor(Color.Black))
+        """)).expectClean()
+        check(app("""
+            fun addPath(data: String, fill: androidx.compose.ui.graphics.SolidColor) = Unit
+            fun icon() = addPath("M0 0", fill = androidx.compose.ui.graphics.SolidColor(Color.Red))
+            val brush = androidx.compose.ui.graphics.SolidColor(Color.Black)
+            val ink = Color.Black
+        """)).expectErrorCount(3)
+    }
+
     // endregion
     // region material
 

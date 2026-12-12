@@ -28,6 +28,7 @@ public final class com/muthukumar/weave/theme/northstar/NorthstarMode : java/lan
 public final class com/muthukumar/weave/theme/northstar/NorthstarTheme {
 	public static final field $stable I
 	public static final field INSTANCE Lcom/muthukumar/weave/theme/northstar/NorthstarTheme;
+	public final fun extrasOf (Lcom/muthukumar/weave/WeaveMode;)Lcom/muthukumar/weave/theme/northstar/NorthstarExtraColors;
 	public final fun getDaylight ()Lcom/muthukumar/weave/WeaveMode;
 	public final fun getDefinition ()Lcom/muthukumar/weave/WeaveThemeDefinition;
 	public final fun getExtras (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/theme/northstar/NorthstarExtraColors;
