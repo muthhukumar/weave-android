@@ -1,4 +1,4 @@
-# Progress — 2026-12-12 (Phase D step 3, Slice 2a done locally, nothing pushed; NEXT: the Architect's go for Slice 2b)
+# Progress — 2026-12-12 (Phase D step 4: Weave fixes done locally, nothing pushed; NEXT: the Architect's go for Northstar Slice 2b)
 
 ## Goal
 One shared Jetpack Compose design system ("Weave") with a theme per app (Northstar, Tide, Quill; Atlas and
@@ -124,6 +124,10 @@ vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveI
   haptics replaced by Weave across the app; Settings, Data and Browse rebuilt with no lint findings; 58 unused icons dropped
   through `tools/icons/build.mjs`; the 4 non-Weave lint errors fixed. Kept on purpose: `NsHeader` (Today, Insights), `NsListRow`
   and `NsSectionHeader` (see gaps), `NsSheet`, `NsProgressRing`, `NsCrossfade`, the Undo pill.
+- [x] 2026-12-12 Phase D step 4, part 1 (Weave, local): readable time picker in all 8 modes, segmented track visible inside
+  groups, 12dp under `WeaveListRow(control =)`, `WeaveButtonKind.DangerText`, `WeaveListRow(quiet, selected)`,
+  `WeaveSectionHeader(color, onClick)`; plus two gaps 2b needs: `<App>Theme.extrasOf(mode)` (widgets) and lint allowing
+  `Color.Black` as an icon path's mask. `weaveCheck` passes. Part 2 (Northstar 2b) is read and planned, not started.
 
 ## Next: Northstar Slice 2b (waits for the Architect)
 - Lint left, `:app` + `:core:design`: WeaveMaterialComponent 123, WeaveRawColor 140, WeaveOffScaleDp 80 (warnings),
