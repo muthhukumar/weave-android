@@ -192,6 +192,7 @@ public final class com/muthukumar/weave/components/WeaveSnackbarResult : java/la
 public final class com/muthukumar/weave/components/WeaveTextKt {
 	public static final fun WeaveText-cBvpUr4 (Ljava/lang/String;Landroidx/compose/ui/graphics/ColorProducer;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;IILandroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveText-sKVk3PE (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;JIILandroidx/compose/ui/text/style/TextAlign;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveText-uk7xEsk (Landroidx/compose/ui/text/AnnotatedString;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;JIILandroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveTone : java/lang/Enum {
