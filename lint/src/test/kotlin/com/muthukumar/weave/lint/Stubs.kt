@@ -11,12 +11,14 @@ object Stubs {
         class Color(val value: Long) {
             companion object {
                 val Red: Color get() = TODO()
+                val Black: Color get() = TODO()
                 val White: Color get() = TODO()
                 val Transparent: Color get() = TODO()
                 val Unspecified: Color get() = TODO()
             }
         }
         fun Color(red: Int, green: Int, blue: Int): Color = TODO()
+        class SolidColor(val value: Color)
         """,
     ).indented()
 

@@ -40,6 +40,7 @@ public final class com/muthukumar/weave/theme/tide/TideMode : java/lang/Enum {
 public final class com/muthukumar/weave/theme/tide/TideTheme {
 	public static final field $stable I
 	public static final field INSTANCE Lcom/muthukumar/weave/theme/tide/TideTheme;
+	public final fun extrasOf (Lcom/muthukumar/weave/WeaveMode;)Lcom/muthukumar/weave/theme/tide/TideExtraColors;
 	public final fun getDefinition ()Lcom/muthukumar/weave/WeaveThemeDefinition;
 	public final fun getExtras (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/theme/tide/TideExtraColors;
 	public final fun getFoam ()Lcom/muthukumar/weave/WeaveMode;

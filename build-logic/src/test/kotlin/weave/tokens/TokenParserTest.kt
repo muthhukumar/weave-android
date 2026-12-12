@@ -204,6 +204,7 @@ class TokenParserTest {
         assertTrue(code.contains("public enum class TideMode { System, Pool, Foam }"))
         assertTrue(code.contains("public fun TideTheme("))
         assertTrue(code.contains("public data class TideExtraColors("))
+        assertTrue(code.contains("public fun extrasOf(mode: WeaveMode): TideExtraColors"))
     }
 
     @Test
