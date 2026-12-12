@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,6 +74,33 @@ public fun WeaveText(
     overflow: TextOverflow = TextOverflow.Ellipsis,
 ) {
     BasicText(text = text, modifier = modifier, style = style, overflow = overflow, maxLines = maxLines, color = color)
+}
+
+/**
+ * [WeaveText] with styled words or links inside: search hits, a user's notes with their links. The text keeps the
+ * type role, so it wraps and lines up like a [WeaveInlineTextField] in the same [style], and one can stand in for the
+ * other. Style words with weight, italics, decoration and theme colours, never with a size of their own. A link is a
+ * `LinkAnnotation`; tapping it doesn't reach the surface around the text. A whole Markdown document is `WeaveMarkdown`.
+ *
+ * @param text the text with its spans.
+ * @param modifier applied to the text layout.
+ * @param style a type role from `Weave.type`; by default the style of the surface it sits on.
+ * @param color the colour of the words without one of their own; changes cross-fade.
+ * @param maxLines lines before the text is cut with [overflow].
+ * @param overflow how text past [maxLines] ends.
+ */
+@WeaveComponent(WeaveCategory.Text, since = "0.1.0")
+@Composable
+public fun WeaveText(
+    text: AnnotatedString,
+    modifier: Modifier = Modifier,
+    style: TextStyle = Weave.textStyle,
+    color: Color = Weave.contentColor,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Ellipsis,
+) {
+    val animated = animateWeaveColor(color)
+    BasicText(text = text, modifier = modifier, style = style, overflow = overflow, maxLines = maxLines, color = { animated.value })
 }
 
 @Preview

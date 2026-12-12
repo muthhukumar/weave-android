@@ -27,6 +27,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.up
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.buildAnnotatedString
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import kotlin.math.abs
@@ -157,6 +159,25 @@ class WeaveGeometryTest {
             compose.onNodeWithTag(tag).assertIsFocused()
             for (t in tags) assertEquals("$t while $tag is edited", rest.getValue(t), bounds(t))
         }
+    }
+
+    /** Notes are read as styled text and edited as a plain field: same lines, same height, so swapping them moves nothing. */
+    @Test
+    fun styledTextTakesTheRoomOfTheFieldItStandsInFor() {
+        val notes = "Ask about the keys\n\nhttps://example.com/flat\nThen book the van for Saturday morning, early if they have it"
+        val styled = buildAnnotatedString {
+            append(notes)
+            addLink(LinkAnnotation.Url("https://example.com/flat"), notes.indexOf("https"), notes.indexOf("\nThen"))
+        }
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                Column(Modifier.padding(Weave.space.space4)) {
+                    WeaveText(styled, Modifier.testTag("read"), style = Weave.type.body)
+                    WeaveInlineTextField(notes, {}, Modifier.testTag("edit"), singleLine = false)
+                }
+            }
+        }
+        assertEquals(bounds("read").height, bounds("edit").height, 0f)
     }
 
     /** The first character lands where the placeholder was: an empty field is as tall as one line of text, read or edited. */

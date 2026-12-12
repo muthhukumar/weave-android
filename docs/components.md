@@ -137,6 +137,28 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 WeavePreview { WeaveText("The quick brown fox", style = Weave.type.title) }
 ```
 
+### WeaveText
+
+[WeaveText] with styled words or links inside: search hits, a user's notes with their links. The text keeps the
+type role, so it wraps and lines up like a [WeaveInlineTextField] in the same [style], and one can stand in for the
+other. Style words with weight, italics, decoration and theme colours, never with a size of their own. A link is a
+`LinkAnnotation`; tapping it doesn't reach the surface around the text. A whole Markdown document is `WeaveMarkdown`.
+
+Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveText.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `text` | `AnnotatedString` | — | the text with its spans. |
+| `modifier` | `Modifier` | `Modifier` | applied to the text layout. |
+| `style` | `TextStyle` | `Weave.textStyle` | a type role from `Weave.type`; by default the style of the surface it sits on. |
+| `color` | `Color` | `Weave.contentColor` | the colour of the words without one of their own; changes cross-fade. |
+| `maxLines` | `Int` | `Int.MAX_VALUE` | lines before the text is cut with [overflow]. |
+| `overflow` | `TextOverflow` | `TextOverflow.Ellipsis` | how text past [maxLines] ends. |
+
+```kotlin
+WeavePreview { WeaveText("The quick brown fox", style = Weave.type.title) }
+```
+
 ## Actions
 
 ### WeaveButton
