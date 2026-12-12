@@ -7,6 +7,7 @@ public final class com/muthukumar/weave/components/WeaveActionsKt {
 
 public final class com/muthukumar/weave/components/WeaveButtonKind : java/lang/Enum {
 	public static final field Danger Lcom/muthukumar/weave/components/WeaveButtonKind;
+	public static final field DangerText Lcom/muthukumar/weave/components/WeaveButtonKind;
 	public static final field Primary Lcom/muthukumar/weave/components/WeaveButtonKind;
 	public static final field Secondary Lcom/muthukumar/weave/components/WeaveButtonKind;
 	public static final field Text Lcom/muthukumar/weave/components/WeaveButtonKind;
@@ -88,8 +89,8 @@ public final class com/muthukumar/weave/components/WeaveListsKt {
 	public static final fun WeaveCard (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveFootnote (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveGroup-942rkJo (Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/WeaveGroupSeparator;FLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
-	public static final fun WeaveListRow (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
-	public static final fun WeaveSectionHeader (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveListRow (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function2;ZLjava/lang/Boolean;Landroidx/compose/runtime/Composer;III)V
+	public static final fun WeaveSectionHeader-3csKH6Y (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;JLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 }
 
 public abstract interface class com/muthukumar/weave/components/WeaveNavBadge {

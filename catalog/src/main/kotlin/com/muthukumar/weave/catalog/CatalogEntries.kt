@@ -115,6 +115,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
         Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space2), verticalAlignment = Alignment.CenterVertically) {
             WeaveButton("Save", {})
             WeaveButton("Small", {}, kind = WeaveButtonKind.Secondary, size = WeaveButtonSize.Small)
+            WeaveButton("Empty", {}, kind = WeaveButtonKind.DangerText)
         }
     },
     CatalogEntry("WeaveIconButton", WeaveCategory.Actions) { WeaveIconButton(Weave.icons.close, "Close", {}) },
@@ -145,9 +146,22 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
         }
     },
     // Lists & layout
-    CatalogEntry("WeaveListRow", WeaveCategory.Layout) { WeaveListRow("Notifications", subtitle = "Daily at 9:00", chevron = true, onClick = {}) },
+    CatalogEntry("WeaveListRow", WeaveCategory.Layout) {
+        var priority by remember { mutableStateOf("Must") }
+        Column {
+            WeaveListRow("Notifications", subtitle = "Daily at 9:00", chevron = true, onClick = {})
+            WeaveListRow("Add deadline", quiet = true, chevron = true, onClick = {})
+            listOf("Must", "Should").forEach { WeaveListRow(it, selected = priority == it, onClick = { priority = it }) }
+        }
+    },
     CatalogEntry("WeaveGroup", WeaveCategory.Layout) { WeaveGroup { item { WeaveListRow("Account", chevron = true) }; item { WeaveListRow("Appearance", value = "System") } } },
-    CatalogEntry("WeaveSectionHeader", WeaveCategory.Layout) { WeaveSectionHeader("Recent", actionText = "See all", onAction = {}, trailing = { WeaveText("12") }) },
+    CatalogEntry("WeaveSectionHeader", WeaveCategory.Layout) {
+        Column {
+            WeaveSectionHeader("Recent", actionText = "See all", onAction = {}, trailing = { WeaveText("12") })
+            WeaveSectionHeader("3 from earlier", color = Weave.colors.danger)
+            WeaveSectionHeader("Tap to open", onClick = {})
+        }
+    },
     CatalogEntry("WeaveFootnote", WeaveCategory.Layout) { WeaveFootnote("Notifications arrive at most once an hour.") },
     CatalogEntry("WeaveCard", WeaveCategory.Layout) { WeaveCard { WeaveText("Weekly review", style = Weave.type.title) } },
     CatalogEntry("WeaveThumbnailCard", WeaveCategory.Layout) { WeaveThumbnailCard("Plan", meta = "2 h ago") { WeaveIcon(Weave.icons.file, null) } },

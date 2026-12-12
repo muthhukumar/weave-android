@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -45,6 +48,9 @@ import com.muthukumar.weave.weaveItemShape
  *   The row spaces it: do not pad it.
  * @param onClick makes the row tappable.
  * @param enabled false greys the text and ignores taps.
+ * @param quiet true writes the title in the secondary colour: a value that isn't set yet ("Add deadline").
+ * @param selected makes the row one choice of several: true shows a check at the end, false is a choice not taken,
+ *   null (the default) is an ordinary row.
  */
 @WeaveComponent(WeaveCategory.Layout, since = "0.1.0")
 @Composable
@@ -59,8 +65,14 @@ public fun WeaveListRow(
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
     control: (@Composable () -> Unit)? = null,
+    quiet: Boolean = false,
+    selected: Boolean? = null,
 ) {
-    val titleColor = if (enabled) Weave.colors.text else Weave.colors.textDisabled
+    val titleColor = when {
+        !enabled -> Weave.colors.textDisabled
+        quiet -> Weave.colors.textSecondary
+        else -> Weave.colors.text
+    }
     val shape = weaveItemShape()
     val rowModifier = modifier.fillMaxWidth().heightIn(min = Weave.size.rowHeight)
     val row: @Composable BoxScope.() -> Unit = {
@@ -84,13 +96,16 @@ public fun WeaveListRow(
                 // the rows around it.
                 WeaveVisible(trailing, Modifier.padding(vertical = Weave.space.space1)) { it() }
                 WeaveVisible(Weave.icons.chevron.takeIf { chevron }) { WeaveIcon(it, contentDescription = null, tint = Weave.colors.textTertiary, size = Weave.size.iconSm) }
+                WeaveVisible(Weave.icons.check.takeIf { selected == true }) { WeaveIcon(it, contentDescription = null, tint = Weave.colors.accentText) }
             }
-            WeaveVisible(control) { it() }
+            // As much room under the control as the title has above it, so it never touches the next row.
+            WeaveVisible(control, Modifier.padding(bottom = Weave.space.space3)) { it() }
         }
     }
     if (onClick != null) {
         WeaveSurface(
-            WeaveAction.Click(onClick), WeaveIndication.TonalRipple, rowModifier,
+            if (selected == null) WeaveAction.Click(onClick) else WeaveAction.Select(selected, onClick, Role.RadioButton),
+            WeaveIndication.TonalRipple, rowModifier,
             enabled = enabled, shape = shape, contentColor = Weave.colors.text, contentAlignment = Alignment.CenterStart, content = row,
         )
     } else {
@@ -153,6 +168,8 @@ private fun WeaveGroupPreview() {
  * @param onAction called when the action is tapped.
  * @param leading a slot before the heading: a project's colour dot, a small icon.
  * @param trailing a slot at the end, before any action: a count ("12"), a short note. Text in it is small and quiet.
+ * @param color the heading's colour when it carries a meaning (overdue in `danger`); the secondary text colour by default.
+ * @param onClick makes the whole heading tappable: it opens what it names (an area, a project).
  */
 @WeaveComponent(WeaveCategory.Layout, since = "0.1.0")
 @Composable
@@ -163,6 +180,27 @@ public fun WeaveSectionHeader(
     onAction: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    color: Color = Color.Unspecified,
+    onClick: (() -> Unit)? = null,
+) {
+    if (onClick != null) {
+        WeaveSurface(WeaveAction.Click(onClick), WeaveIndication.TonalRipple, modifier, shape = Weave.shapes.container) {
+            SectionHeaderRow(text, Modifier, actionText, onAction, leading, trailing, color)
+        }
+    } else {
+        SectionHeaderRow(text, modifier, actionText, onAction, leading, trailing, color)
+    }
+}
+
+@Composable
+private fun SectionHeaderRow(
+    text: String,
+    modifier: Modifier,
+    actionText: String?,
+    onAction: (() -> Unit)?,
+    leading: (@Composable () -> Unit)?,
+    trailing: (@Composable () -> Unit)?,
+    color: Color,
 ) {
     Row(
         modifier.fillMaxWidth().padding(start = Weave.space.space4, end = Weave.space.space2, top = Weave.space.space4, bottom = Weave.space.space1),
@@ -175,7 +213,7 @@ public fun WeaveSectionHeader(
             WeaveText(
                 if (upper) text.uppercase() else text,
                 style = if (upper) Weave.type.overline else Weave.type.label,
-                color = Weave.colors.textSecondary,
+                color = color.takeOrElse { Weave.colors.textSecondary },
             )
         }
         // With the row's own end inset this ends where a row's value below it does.

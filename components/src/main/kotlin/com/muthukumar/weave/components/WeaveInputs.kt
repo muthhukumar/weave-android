@@ -651,13 +651,14 @@ public fun WeaveSegmented(options: List<String>, selected: Int, onSelect: (Int) 
 }
 
 /**
- * The selected pill and the track of [WeaveSegmented]. The lighter is always the pill, so it reads as raised in every
- * theme and mode. Dark: `border` on the darker of `surface` and `controlGround`, because two dark tiers side by side
- * look like one. Light: the lighter of the two on the darker; the token validator keeps them at least 1.06:1 apart.
+ * The selected pill and the track of [WeaveSegmented]. The pill is always the lighter, so it reads as raised, and the
+ * track is never the ground it lies on: a screen, a group's surface or a sheet. Dark: `skeleton` on `controlGround`.
+ * Light: the lightest ground on the darkest one (`controlGround`, or `surfaceOverlay` in a theme whose controls are white).
  */
 internal fun segmentedGrounds(c: WeaveColors, dark: Boolean): Pair<Color, Color> {
-    val (light, deep) = if (c.surface.luminance() >= c.controlGround.luminance()) c.surface to c.controlGround else c.controlGround to c.surface
-    return (if (dark) c.border else light) to deep
+    if (dark) return c.skeleton to c.controlGround
+    val grounds = listOf(c.surface, c.controlGround, c.surfaceOverlay)
+    return grounds.maxBy { it.luminance() } to grounds.minBy { it.luminance() }
 }
 
 @Preview

@@ -46,8 +46,11 @@ public enum class WeaveButtonKind {
     /** Text only, for low-emphasis actions ("Cancel", "Learn more"). */
     Text,
 
-    /** A destructive action: solid `danger` fill. */
+    /** The final step of a destructive action, in a confirmation: solid `danger` fill. */
     Danger,
+
+    /** Starts a destructive action from a top bar or a row: `danger` text with no fill. The confirmation uses [Danger]. */
+    DangerText,
 }
 
 /** How big a [WeaveButton] looks. Every size takes taps on the full touch target. */
@@ -98,7 +101,9 @@ public fun WeaveButton(
         WeaveButtonKind.Tonal -> { fill = c.accentSubtle; content = c.accentText; outline = Color.Transparent }
         WeaveButtonKind.Text -> { fill = Color.Transparent; content = c.accentText; outline = Color.Transparent }
         WeaveButtonKind.Danger -> { fill = c.danger; content = c.onDanger; outline = Color.Transparent }
+        WeaveButtonKind.DangerText -> { fill = Color.Transparent; content = c.danger; outline = Color.Transparent }
     }
+    val indication = if (kind == WeaveButtonKind.DangerText) WeaveIndication.TonalRipple else WeaveIndication.PressScale
     val solid = fill != Color.Transparent
     val small = size == WeaveButtonSize.Small
     val touch = Weave.size.touchMin
@@ -110,7 +115,7 @@ public fun WeaveButton(
             .weaveInteractive(WeaveAction.Click(onClick), source, enabled && !loading)
             // The gap above and below a small button belongs to it: it takes the tap but draws nothing.
             .padding(vertical = if (small) (touch - Weave.space.space8) / 2 else Weave.space.space0),
-        interaction = remember(source) { WeaveInteraction(source, WeaveIndication.PressScale) },
+        interaction = remember(source, indication) { WeaveInteraction(source, indication) },
         shape = Weave.shapes.button,
         ground = if (enabled || !solid) fill else c.surfaceRaised,
         contentColor = if (enabled) content else c.textDisabled,
@@ -134,6 +139,12 @@ public fun WeaveButton(
 @Composable
 private fun WeaveButtonPreview() {
     WeavePreview { WeaveButton("Save", onClick = {}) }
+}
+
+@Preview
+@Composable
+private fun WeaveButtonDangerTextPreview() {
+    WeavePreview { WeaveButton("Empty", onClick = {}, kind = WeaveButtonKind.DangerText) }
 }
 
 /**

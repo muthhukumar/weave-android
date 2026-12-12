@@ -67,6 +67,8 @@ class WeaveGeometryTest {
         assertEquals(inset, bounds("leading").left, 0f)
         assertEquals(row.right - inset, bounds("trailing").right, 0f)
         assertEquals(inset, bounds("slot").left, 0f)
+        // The row leaves room under its control: a segmented control never touches the next row.
+        assertEquals(12f, bounds("control").bottom - bounds("slot").bottom, 0f)
         // A control under the title does not push the title out of place.
         assertEquals(textBounds("Plain").center.y - bounds("plain").top, textBounds("Control").center.y - bounds("control").top, 1f)
     }

@@ -1603,6 +1603,18 @@
                 "type": "(@Composable () -> Unit)?",
                 "default": "null",
                 "description": "an optional control for this setting on a line of its own, as wide as the row's content (a slider).\nThe row spaces it: do not pad it."
+            },
+            {
+                "name": "quiet",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true writes the title in the secondary colour: a value that isn't set yet (\"Add deadline\")."
+            },
+            {
+                "name": "selected",
+                "type": "Boolean?",
+                "default": "null",
+                "description": "makes the row one choice of several: true shows a check at the end, false is a choice not taken,\nnull (the default) is an ordinary row."
             }
         ],
         "example": "WeavePreview { WeaveListRow(\"Notifications\", subtitle = \"Daily summary at 9:00\", chevron = true, onClick = {}) }"
@@ -2369,6 +2381,18 @@
                 "type": "(@Composable () -> Unit)?",
                 "default": "null",
                 "description": "a slot at the end, before any action: a count (\"12\"), a short note. Text in it is small and quiet."
+            },
+            {
+                "name": "color",
+                "type": "Color",
+                "default": "Color.Unspecified",
+                "description": "the heading's colour when it carries a meaning (overdue in `danger`); the secondary text colour by default."
+            },
+            {
+                "name": "onClick",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "makes the whole heading tappable: it opens what it names (an area, a project)."
             }
         ],
         "example": "WeavePreview { WeaveSectionHeader(\"Recent\", actionText = \"See all\", onAction = {}) }"

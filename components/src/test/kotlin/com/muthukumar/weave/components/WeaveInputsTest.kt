@@ -117,7 +117,11 @@ class WeaveInputsTest {
                     pill.luminance() <= track.luminance() -> "${theme.name}/${mode.key}: pill is not lighter than its track"
                     mode.isDark && tone < 1.25f -> "${theme.name}/${mode.key}: pill ${"%.3f".format(tone)}:1 on its dark track"
                     tone < 1.06f && !bordered -> "${theme.name}/${mode.key}: pill ${"%.3f".format(tone)}:1 on its track"
-                    else -> null
+                    // On a screen, in a WeaveGroup and in a sheet: the track never melts into what it lies on.
+                    else -> listOf("background" to c.background, "surface" to c.surface, "sheetGround" to c.sheetGround)
+                        .filter { (_, ground) -> ratio(track, ground) < 1.06f }
+                        .joinToString { (role, ground) -> "${theme.name}/${mode.key}: track ${"%.3f".format(ratio(track, ground))}:1 on $role" }
+                        .ifEmpty { null }
                 }
             }
         }
