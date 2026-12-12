@@ -9,6 +9,8 @@ Quill**, in both **Light and Dark modes**, and at **Font Scale 1.0 and 2.0**.
 - [ ] Ripple bounds clip **strictly** to the component's exact corner radius and size (no square
       ripples on pills/circles/rounded cards).
 - [ ] Ripple color matches the component's content/ink color and is legible in both light & dark mode.
+- [ ] Haptics follow SPEC.md › Haptic Grammar: one per change, none on a tap that changes nothing, none on rows,
+      buttons, Back or cancel, and none at all with `hapticsEnabled = false`.
 - [ ] **Zero ripple** on `WeaveSwitch`, `WeaveCheckbox`, `WeaveChip`, `WeaveSegmented`, `WeaveTabs`, `WeaveNavBar`,
       and calendar/day cells.
 - [ ] Pressing a button scales the **container shape only**—button text and icons stay crisp and

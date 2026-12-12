@@ -102,8 +102,8 @@ private fun WeaveProgressRingPreview() {
 }
 
 /**
- * The "working on it" indicator for an assistant: three dots in the brand colour hop one after another
- * (each rises a few dp, swells and brightens, then settles level with the words) and a verb that changes every few seconds
+ * The "working on it" indicator for an assistant: a soft wave passes through three dots in the brand colour
+ * (each rises a few dp and brightens, then settles level with the words) and a verb that changes every few seconds
  * ("Thinking", "Reading", …) with a short vertical slide.
  *
  * @param modifier applied to the row.
@@ -116,7 +116,7 @@ public fun WeaveThinking(
     verbs: List<String> = listOf("Thinking"),
 ) {
     val motion = Weave.motion
-    // One linear clock per cycle; each dot takes its hop at its own moment within it.
+    // One linear clock per cycle; each dot rides the same wave a little after the one before.
     val phase = rememberInfiniteTransition(label = "weave-thinking")
         .animateFloat(0f, 1f, motion.spin(), label = "weave-thinking-phase")
     var index by remember { mutableIntStateOf(0) }
@@ -135,10 +135,10 @@ public fun WeaveThinking(
             val r = size.width / 11f
             val gap = (size.width - 6 * r) / 2f
             for (i in 0 until 3) {
-                val hop = hop(phase.value - i * 0.16f)
+                val lift = swell(phase.value - i * SWELL_LAG)
                 val x = r + i * (2 * r + gap)
-                val y = size.height / 2 - hop * rise.toPx()
-                drawCircle(dot.copy(alpha = 0.45f + 0.55f * hop), r * (1f + 0.25f * hop), Offset(x, y))
+                val y = size.height / 2 - lift * rise.toPx()
+                drawCircle(dot.copy(alpha = 0.4f + 0.6f * lift), r * (1f + 0.15f * lift), Offset(x, y))
             }
         }
         AnimatedContent(verbs.getOrElse(index) { "" }, transitionSpec = { motion.sharedAxis(WeaveAxis.Y) }, label = "weave-thinking-verb") { verb ->
@@ -148,14 +148,21 @@ public fun WeaveThinking(
 }
 
 /**
- * A dot's hop at clock position [t]: rises and falls in the first half of the cycle (a smooth arc), rests
- * in the second, so the three dots take turns like a wave.
+ * How high a dot is at clock position [t], 0 to 1: a swell that leaves and lands with no speed, so the dot is never
+ * kicked off or stopped dead. It fills most of the cycle: as one dot settles the next is already on its way, and
+ * the three read as one wave passing through.
  */
-private fun hop(t: Float): Float {
-    val local = t.mod(1f)
-    if (local >= 0.5f) return 0f
-    return kotlin.math.sin(local * 2f * kotlin.math.PI.toFloat()).coerceAtLeast(0f)
+private fun swell(t: Float): Float {
+    val local = t.mod(1f) / SWELL_SHARE
+    if (local >= 1f) return 0f
+    return (1f - kotlin.math.cos(local * 2f * kotlin.math.PI.toFloat())) / 2f
 }
+
+/** The share of a cycle one dot is in motion for. */
+private const val SWELL_SHARE = 0.8f
+
+/** How far behind the dot before it each dot runs, as a share of the cycle. */
+private const val SWELL_LAG = 0.15f
 
 /** Test tag of the dots of [WeaveThinking]. */
 internal const val THINKING_DOTS_TAG = "weave-thinking-dots"
@@ -203,7 +210,7 @@ public fun WeaveTooltip(text: String, modifier: Modifier = Modifier, content: @C
                     }
                 }
                 if (released == null) {
-                    haptics.pickUp()
+                    haptics.longPress()
                     state.targetState = true
                     while (true) {
                         val e = awaitPointerEvent(PointerEventPass.Initial)

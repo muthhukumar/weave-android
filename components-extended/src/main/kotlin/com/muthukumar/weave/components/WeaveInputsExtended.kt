@@ -21,6 +21,7 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,14 +58,13 @@ import com.muthukumar.weave.animateWeaveColor
 import com.muthukumar.weave.rememberWeaveSelection
 import java.time.DayOfWeek
 import java.time.Instant
-import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneOffset
 import java.time.format.TextStyle as JavaTextStyle
 import kotlin.math.roundToInt
 /**
  * A slider for a value in a range. The thumb follows the finger with the drag spring; a tap jumps there.
- * With [steps] it snaps to evenly spaced values.
+ * With [steps] it snaps to evenly spaced values, each one a light haptic tick as the thumb reaches it.
  *
  * @param value the current value.
  * @param onValueChange called while dragging.
@@ -92,9 +92,18 @@ public fun WeaveSlider(
     val thumb = remember { Animatable(fraction) }
     LaunchedEffect(fraction, dragging) { if (dragging) thumb.snapTo(fraction) else thumb.animateTo(fraction, motion.snappy()) }
     val onChange by rememberUpdatedState(onValueChange)
+    val haptics by rememberUpdatedState(Weave.haptics)
+    // The stop the thumb is at: a finger dragging across moves calls in before the new value comes back.
+    val stop = remember { intArrayOf(0) }
+    SideEffect { if (!dragging) stop[0] = (fraction * (steps + 1)).roundToInt() }
     fun pick(x: Float, width: Int) {
         var f = (x / width.coerceAtLeast(1)).coerceIn(0f, 1f)
-        if (steps > 0) f = (f * (steps + 1)).roundToInt() / (steps + 1).toFloat()
+        if (steps > 0) {
+            val next = (f * (steps + 1)).roundToInt()
+            if (next != stop[0]) haptics.frequentTick()
+            stop[0] = next
+            f = next / (steps + 1).toFloat()
+        }
         onChange(valueRange.start + f * span)
     }
     val fill by animateWeaveColor(if (enabled) c.accent else c.textDisabled)
@@ -378,8 +387,9 @@ public fun WeaveDatePicker(
     title: String = "Pick a date",
 ) {
     val initial = remember(initialMillis) { initialMillis?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() } }
+    val today = weaveToday()
     var picked by remember(initial) { mutableStateOf(initial) }
-    var month by remember(initial) { mutableStateOf(YearMonth.from(initial ?: LocalDate.now())) }
+    var month by remember(initial) { mutableStateOf(YearMonth.from(initial ?: today)) }
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val motion = Weave.motion
     WeaveDialog(

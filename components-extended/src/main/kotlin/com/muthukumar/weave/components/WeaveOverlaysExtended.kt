@@ -39,6 +39,7 @@ public fun <T : Any> WeaveOptionSheet(
 ) {
     val c = Weave.colors
     val motion = Weave.motion
+    val haptics = Weave.haptics
     // Single owner: the old check clears before the new one lights.
     val selection = rememberWeaveSelection(selected)
     WeaveSheet(visible, onDismiss, modifier, title = title) {
@@ -50,7 +51,7 @@ public fun <T : Any> WeaveOptionSheet(
                     trailing = {
                         WeaveIcon(Weave.icons.check, null, tint = { selection.color(option, on = c.accentText, off = Color.Transparent) })
                     },
-                    onClick = { onSelect(option) },
+                    onClick = { if (option != selected) haptics.tick(); onSelect(option) },
                 )
             }
         }

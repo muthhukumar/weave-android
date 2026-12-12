@@ -403,7 +403,7 @@
         "name": "WeaveCheckbox",
         "category": "Inputs",
         "since": "0.1.0",
-        "summary": "A checkbox, optionally with a label that is part of the touch target. The box fills and the check\nfades in; that is the feedback, so it does not ripple.",
+        "summary": "A checkbox, optionally with a label that is part of the touch target. The box fills and the check\nfades in, with a toggle haptic; that is the feedback, so it does not ripple.",
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
         "parameters": [
             {
@@ -443,7 +443,7 @@
         "name": "WeaveChip",
         "category": "Inputs",
         "since": "0.1.0",
-        "summary": "A selectable chip for filters and tags. Selected chips take the accent's soft fill.",
+        "summary": "A selectable chip for filters and tags. Selected chips take the accent's soft fill; a tap gives a haptic tick.",
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
         "parameters": [
             {
@@ -1741,7 +1741,7 @@
         "name": "WeaveNavBar",
         "category": "Navigation",
         "since": "0.1.0",
-        "summary": "The bottom navigation bar: a pill slides behind the selected destination. Destinations show icon and\nlabel, or icons only when the theme says so (`style.navLabels`: then the bar sits on the background\nwith no divider, as in Quill). Taps do not ripple: the pill moving is the feedback. It collapses away\nwhile the keyboard is open.",
+        "summary": "The bottom navigation bar: a pill slides behind the selected destination. Destinations show icon and\nlabel, or icons only when the theme says so (`style.navLabels`: then the bar sits on the background\nwith no divider, as in Quill). Taps do not ripple: the pill moving, with a haptic tick, is the feedback. It collapses away\nwhile the keyboard is open.",
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigation.kt",
         "parameters": [
             {
@@ -2021,7 +2021,7 @@
         "name": "WeaveRadioList",
         "category": "Inputs",
         "since": "0.1.0",
-        "summary": "A single-choice list: one row per option, with a check on the chosen one and an optional subtitle.\nRenders as its own grouped card; do not wrap inside `WeaveGroup`.",
+        "summary": "A single-choice list: one row per option, with a check on the chosen one and an optional subtitle. Moving the\nchoice gives a haptic tick.\nRenders as its own grouped card; do not wrap inside `WeaveGroup`.",
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
         "parameters": [
             {
@@ -2335,7 +2335,7 @@
         "name": "WeaveSegmented",
         "category": "Inputs",
         "since": "0.1.0",
-        "summary": "A segmented control: two to four equal options on a track; the selected pill glides between them.",
+        "summary": "A segmented control: two to four equal options on a track; the selected pill glides between them,\nwith a haptic tick.",
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
         "parameters": [
             {
@@ -2483,7 +2483,7 @@
         "name": "WeaveSlider",
         "category": "Inputs",
         "since": "0.1.0",
-        "summary": "A slider for a value in a range. The thumb follows the finger with the drag spring; a tap jumps there.\nWith [steps] it snaps to evenly spaced values.",
+        "summary": "A slider for a value in a range. The thumb follows the finger with the drag spring; a tap jumps there.\nWith [steps] it snaps to evenly spaced values, each one a light haptic tick as the thumb reaches it.",
         "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveInputsExtended.kt",
         "parameters": [
             {
@@ -2799,7 +2799,7 @@
         "name": "WeaveSwitch",
         "category": "Inputs",
         "since": "0.1.0",
-        "summary": "An on/off switch. The thumb slides with a spring and the track colour cross-fades; turning it gives a\ntoggle haptic. No ripple. A disabled switch keeps showing its state, muted.",
+        "summary": "An on/off switch. The thumb slides with a spring and the track takes its colour as the thumb crosses it; turning it gives a\ntoggle haptic. No ripple. A disabled switch keeps showing its state, muted.",
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
         "parameters": [
             {
@@ -2861,7 +2861,7 @@
         "name": "WeaveTabs",
         "category": "Navigation",
         "since": "0.1.0",
-        "summary": "Tabs across the top of a section, equal width, with an underline that slides to the selected tab (no\nripple: the underline moving is the feedback).\nSwap the content below with `AnimatedContent(selected, transitionSpec = { Weave.motion.sharedAxis(WeaveAxis.X, forward) })`.",
+        "summary": "Tabs across the top of a section, equal width, with an underline that slides to the selected tab (no\nripple: the underline moving, with a haptic tick, is the feedback).\nSwap the content below with `AnimatedContent(selected, transitionSpec = { Weave.motion.sharedAxis(WeaveAxis.X, forward) })`.",
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigation.kt",
         "parameters": [
             {
@@ -3121,7 +3121,7 @@
         "name": "WeaveThinking",
         "category": "Feedback",
         "since": "0.1.0",
-        "summary": "The \"working on it\" indicator for an assistant: three dots in the brand colour hop one after another\n(each rises a few dp, swells and brightens, then settles level with the words) and a verb that changes every few seconds\n(\"Thinking\", \"Reading\", …) with a short vertical slide.",
+        "summary": "The \"working on it\" indicator for an assistant: a soft wave passes through three dots in the brand colour\n(each rises a few dp and brightens, then settles level with the words) and a verb that changes every few seconds\n(\"Thinking\", \"Reading\", …) with a short vertical slide.",
         "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedbackExtended.kt",
         "parameters": [
             {

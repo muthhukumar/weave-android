@@ -34,7 +34,6 @@ class KotlinGenerator(private val m: ThemeModel, private val packageName: String
             "com.muthukumar.weave.Weave",
             "com.muthukumar.weave.WeaveColors",
             "com.muthukumar.weave.WeaveElevation",
-            "com.muthukumar.weave.WeaveHapticsLevel",
             "com.muthukumar.weave.WeaveMode",
             "com.muthukumar.weave.WeaveMotionTokens",
             "com.muthukumar.weave.WeaveShapes",
@@ -195,7 +194,7 @@ class KotlinGenerator(private val m: ThemeModel, private val packageName: String
         appendLine(" * @param mode colour mode; System follows the device (${m.defaultDark} when dark, ${m.defaultLight} when light).")
         appendLine(" * @param reduceMotion null follows the system \"Remove animations\" setting; true/false overrides it.")
         appendLine(" * @param compact compact list density.")
-        appendLine(" * @param haptics haptics level.")
+        appendLine(" * @param hapticsEnabled false turns off every haptic Weave plays.")
         appendLine(" * @param animateColors false when a `WeaveThemeReveal` shows mode changes: colours switch at once under its circle.")
         appendLine(" */")
         appendLine("@Composable")
@@ -203,7 +202,7 @@ class KotlinGenerator(private val m: ThemeModel, private val packageName: String
         appendLine("    mode: ${app}Mode = ${app}Mode.System,")
         appendLine("    reduceMotion: Boolean? = null,")
         appendLine("    compact: Boolean = false,")
-        appendLine("    haptics: WeaveHapticsLevel = WeaveHapticsLevel.Full,")
+        appendLine("    hapticsEnabled: Boolean = true,")
         appendLine("    animateColors: Boolean = true,")
         appendLine("    content: @Composable () -> Unit,")
         appendLine(") {")
@@ -211,7 +210,7 @@ class KotlinGenerator(private val m: ThemeModel, private val packageName: String
         appendLine("        ${app}Mode.System -> null")
         for (mode in m.modes) appendLine("        ${app}Mode.${pascal(mode.key)} -> ${app}Theme.${pascal(mode.key)}")
         appendLine("    }")
-        appendLine("    WeaveTheme(${app}Theme.definition, resolved, reduceMotion, compact, haptics, animateColors, content)")
+        appendLine("    WeaveTheme(${app}Theme.definition, resolved, reduceMotion, compact, hapticsEnabled, animateColors, content)")
         appendLine("}")
     }
 }

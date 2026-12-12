@@ -229,6 +229,28 @@ class WeaveSurfaceTest {
         assertTrue("ripple not shown", visuals.alpha.value > 0f)
     }
 
+    /** A tap that changes the theme gives the pressed row a new motion while its ripple fades: the ripple still goes. */
+    @Test
+    fun theRippleFadesWhenTheThemeChangesUnderThePress() {
+        val source = MutableInteractionSource()
+        lateinit var visuals: PressVisuals
+        var reduce by mutableStateOf(false)
+        compose.setContent {
+            Themed(reduce) { visuals = rememberPressVisuals(WeaveInteraction(source, WeaveIndication.PressScale)) }
+        }
+        compose.mainClock.autoAdvance = false
+        val press = PressInteraction.Press(Offset.Zero)
+        runBlocking { source.emit(press) }
+        repeat(4) { compose.mainClock.advanceTimeByFrame() }
+        runBlocking { source.emit(PressInteraction.Release(press)) }
+        compose.mainClock.advanceTimeByFrame()
+        assertTrue("no ripple to begin with", visuals.alpha.value > 0f)
+        reduce = true
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeBy(2000)
+        assertEquals("the ripple is stuck", 0f, visuals.alpha.value)
+    }
+
     private fun PixelMap.count(color: Color): Int = (0 until width).sumOf { x -> (0 until height).count { y -> close(color, this[x, y]) } }
 
     private fun close(a: Color, b: Color): Boolean =

@@ -289,6 +289,7 @@ public fun WeaveDialog(
     content: (@Composable () -> Unit)? = null,
 ) {
     val motion = Weave.motion.dialog()
+    val haptics = Weave.haptics
     OverlayWindow(visible, onDismiss) { state ->
         ScrimAndPanel(state, onDismiss, Alignment.Center, motion) {
             WeaveSurface(
@@ -310,7 +311,7 @@ public fun WeaveDialog(
                 Row(Modifier.fillMaxWidth().padding(top = Weave.space.space2), horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
                     WeaveVisible(dismissText, Modifier.weight(1f)) { WeaveButton(it, onDismiss, kind = WeaveButtonKind.Secondary, fullWidth = true) }
                     WeaveVisible(confirmText, Modifier.weight(1f)) {
-                        WeaveButton(it, onConfirm, kind = if (danger) WeaveButtonKind.Danger else WeaveButtonKind.Primary, fullWidth = true)
+                        WeaveButton(it, { if (danger) haptics.reject(); onConfirm() }, kind = if (danger) WeaveButtonKind.Danger else WeaveButtonKind.Primary, fullWidth = true)
                     }
                 }
             }

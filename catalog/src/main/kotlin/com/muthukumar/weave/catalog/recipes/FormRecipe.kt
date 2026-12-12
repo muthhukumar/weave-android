@@ -84,6 +84,7 @@ private fun CreateTaskSheet(open: Boolean, onClose: () -> Unit, onCreate: (title
     val form = draft
     var discard by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val haptics = Weave.haptics
     WeaveFullScreenSheet(
         open,
         onDismiss = {
@@ -97,10 +98,13 @@ private fun CreateTaskSheet(open: Boolean, onClose: () -> Unit, onCreate: (title
         actionText = "Create",
         onAction = {
             form.touched = true
-            if (form.title.isNotBlank()) {
+            if (form.title.isBlank()) {
+                haptics.reject()
+            } else {
                 form.saving = true
                 scope.launch {
                     delay(SAVE_DEMO_MS)
+                    haptics.confirm()
                     onCreate(form.title.trim(), form.dueText ?: "No date")
                     form.saving = false
                 }

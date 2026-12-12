@@ -26,6 +26,8 @@ import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.WeaveTheme
 import com.muthukumar.weave.animateWeaveItem
+import com.muthukumar.weave.components.WeaveChip
+import com.muthukumar.weave.components.WeaveChipRow
 import com.muthukumar.weave.components.WeaveEmptyState
 import com.muthukumar.weave.components.WeaveFootnote
 import com.muthukumar.weave.components.WeaveGroup
@@ -61,11 +63,12 @@ internal fun SettingsSheet(visible: Boolean, onDismiss: () -> Unit, settings: Ca
             }
             SettingsSection("Mode") {
                 val modes = listOf<String?>(null) + settings.theme.modes.map { it.key }
-                WeaveSegmented(
-                    modes.map { key -> key?.replaceFirstChar { it.uppercase() } ?: "System" },
-                    modes.indexOf(settings.modeKey).coerceAtLeast(0),
-                    { i -> changer.change { settings.modeKey = modes[i] } },
-                )
+                // Up to five modes: more than a segmented control's four, and chips keep every name whole at 2.0×.
+                WeaveChipRow(singleChoice = true) {
+                    modes.forEach { key ->
+                        WeaveChip(key?.replaceFirstChar { it.uppercase() } ?: "System", key == settings.modeKey, { changer.change { settings.modeKey = key } })
+                    }
+                }
             }
             SettingsSection("Font scale") {
                 WeaveSegmented(
@@ -74,13 +77,20 @@ internal fun SettingsSheet(visible: Boolean, onDismiss: () -> Unit, settings: Ca
                     { settings.fontScale = fontScales[it] },
                 )
             }
-            SettingsSection("Motion") {
+            SettingsSection("Feel") {
                 WeaveGroup {
                     item {
                         WeaveListRow(
                             "Reduce motion",
                             subtitle = "Every motion as it plays with the system setting on",
                             trailing = { WeaveSwitch(settings.reduceMotion, { settings.reduceMotion = it }) },
+                        )
+                    }
+                    item {
+                        WeaveListRow(
+                            "Haptics",
+                            subtitle = "Switches, tabs, chips and sliders answer with a tick",
+                            trailing = { WeaveSwitch(settings.haptics, { settings.haptics = it }) },
                         )
                     }
                 }
@@ -179,7 +189,7 @@ internal fun ComponentPage(name: String, settings: CatalogSettings, onBack: () -
                 // The label stays in the page's mode; only the canvas switches to the shown one.
                 Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
                     WeaveText(mode.key, style = Weave.type.overline, color = Weave.colors.textSecondary)
-                    WeaveTheme(settings.theme, mode, reduceMotion = settings.reduceMotion) {
+                    WeaveTheme(settings.theme, mode, reduceMotion = settings.reduceMotion, hapticsEnabled = settings.haptics) {
                         SampleFrame { entry.content() }
                     }
                 }

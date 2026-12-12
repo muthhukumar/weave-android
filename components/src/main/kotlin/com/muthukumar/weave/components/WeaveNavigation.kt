@@ -36,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -121,7 +123,7 @@ public data class WeaveNavItem(val icon: ImageVector, val label: String)
 /**
  * The bottom navigation bar: a pill slides behind the selected destination. Destinations show icon and
  * label, or icons only when the theme says so (`style.navLabels`: then the bar sits on the background
- * with no divider, as in Quill). Taps do not ripple: the pill moving is the feedback. It collapses away
+ * with no divider, as in Quill). Taps do not ripple: the pill moving, with a haptic tick, is the feedback. It collapses away
  * while the keyboard is open.
  *
  * @param items the destinations, three to five.
@@ -168,7 +170,7 @@ public fun WeaveNavBar(items: List<WeaveNavItem>, selected: Int, onSelect: (Int)
                         Column(
                             Modifier
                                 .fillMaxHeight()
-                                .weaveInteractive(WeaveAction.Select(i == selected, { haptics.tick(); onSelect(i) }, Role.Tab), source)
+                                .weaveInteractive(WeaveAction.Select(i == selected, { if (i != selected) haptics.tick(); onSelect(i) }, Role.Tab), source)
                                 .semantics { contentDescription = item.label },
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
@@ -198,7 +200,7 @@ private fun WeaveNavBarPreview() {
 
 /**
  * Tabs across the top of a section, equal width, with an underline that slides to the selected tab (no
- * ripple: the underline moving is the feedback).
+ * ripple: the underline moving, with a haptic tick, is the feedback).
  * Swap the content below with `AnimatedContent(selected, transitionSpec = { Weave.motion.sharedAxis(WeaveAxis.X, forward) })`.
  *
  * @param tabs the tab labels.
@@ -211,6 +213,7 @@ private fun WeaveNavBarPreview() {
 public fun WeaveTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = Weave.colors
     val motion = Weave.motion
+    val haptics = Weave.haptics
     val position = animateFloatAsState(selected.toFloat(), motion.gentle(), label = "weave-tabs-indicator")
     val selection = rememberWeaveSelection(selected)
     Box(modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin)) {
@@ -221,7 +224,7 @@ public fun WeaveTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit,
                 Box(
                     Modifier
                         .heightIn(min = Weave.size.touchMin)
-                        .weaveInteractive(WeaveAction.Select(i == selected, { onSelect(i) }, Role.Tab), source),
+                        .weaveInteractive(WeaveAction.Select(i == selected, { if (i != selected) haptics.tick(); onSelect(i) }, Role.Tab), source),
                     contentAlignment = Alignment.Center,
                 ) {
                     WeaveText(text, { selection.color(i, on = c.text, off = c.textSecondary) }, style = Weave.type.label, maxLines = 1)
@@ -278,6 +281,23 @@ public fun <T : Any> WeaveScreens(
     keepState: (T) -> Boolean = { true },
     screen: @Composable (T) -> Unit,
 ) {
+    val latest = rememberUpdatedState(stack)
+    ScreenStack(stack, { latest.value }, modifier, onBack, keepState, screen)
+}
+
+/**
+ * Both [WeaveScreens]. [live] is the stack at the moment it is called, which a touch asks for: a second tap can come
+ * before the push of the first one has been composed.
+ */
+@Composable
+private fun <T : Any> ScreenStack(
+    stack: List<T>,
+    live: () -> List<T>,
+    modifier: Modifier,
+    onBack: (() -> Unit)?,
+    keepState: (T) -> Boolean,
+    screen: @Composable (T) -> Unit,
+) {
     val motion = Weave.motion
     val holder = rememberSaveableStateHolder()
     // Popped screens forget their state; covered screens that should not keep it forget it too.
@@ -304,7 +324,9 @@ public fun <T : Any> WeaveScreens(
             contentKey = { it.size to it.lastOrNull() },
             label = "weave-screens",
         ) { s ->
-            WeaveSurface(Modifier.fillMaxSize(), ground = Weave.colors.background) {
+            // A screen that was just covered is still there until the new one is opaque, but no longer takes taps:
+            // a double tap on a row opens it once.
+            WeaveSurface(Modifier.fillMaxSize().ignoreInputWhen(s) { live().let { s != it && s.size <= it.size } }, ground = Weave.colors.background) {
                 s.lastOrNull()?.let { entry -> holder.SaveableStateProvider(screenKey(s.lastIndex, entry)) { screen(entry) } }
             }
         }
@@ -365,7 +387,7 @@ public fun <T : Any> WeaveScreens(
     keepState: (T) -> Boolean = { true },
     screen: @Composable (T) -> Unit,
 ) {
-    WeaveScreens(state.stack, modifier, onBack = { state.pop() }, keepState = keepState, screen = screen)
+    ScreenStack(state.stack, { state.stack }, modifier, { state.pop() }, keepState, screen)
 }
 
 /**
@@ -389,9 +411,11 @@ public fun <T : Any> WeaveScreens(
 public fun <T : Any> WeaveTabScreens(selected: T, modifier: Modifier = Modifier, screen: @Composable (T) -> Unit) {
     val motion = Weave.motion
     val holder = rememberSaveableStateHolder()
+    val latest = rememberUpdatedState(selected)
     AnimatedContent(selected, modifier.fillMaxSize(), transitionSpec = { motion.tabSwitch() }, label = "weave-tab-screens") { tab ->
         // Opaque: the incoming tab covers the outgoing one as it fades in, so nothing shows through.
-        WeaveSurface(Modifier.fillMaxSize(), ground = Weave.colors.background) {
+        // The outgoing tab no longer takes taps meant for the new one.
+        WeaveSurface(Modifier.fillMaxSize().ignoreInputWhen(tab) { tab != latest.value }, ground = Weave.colors.background) {
             holder.SaveableStateProvider("weave-tab:$tab") { screen(tab) }
         }
     }
@@ -401,6 +425,13 @@ public fun <T : Any> WeaveTabScreens(selected: T, modifier: Modifier = Modifier,
 @Composable
 private fun WeaveTabScreensPreview() {
     WeavePreview { WeaveTabScreens("Inbox") { WeaveText(it) } }
+}
+
+/** While [ignored], takes every touch before anything inside sees it. Asked at each touch, not at each composition. */
+private fun Modifier.ignoreInputWhen(key: Any, ignored: () -> Boolean): Modifier = pointerInput(key) {
+    awaitPointerEventScope {
+        while (true) awaitPointerEvent(PointerEventPass.Initial).let { e -> if (ignored()) e.changes.forEach { it.consume() } }
+    }
 }
 
 /** The saved-state key of the screen at [index]: the same entry at another depth is another screen. */

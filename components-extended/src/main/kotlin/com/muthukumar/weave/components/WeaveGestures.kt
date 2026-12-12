@@ -214,7 +214,7 @@ public fun <T : Any> WeaveReorderableList(
                     ?: return@awaitEachGesture
                 draggedKey = start.key
                 dragOffset = 0f
-                haptics.pickUp()
+                haptics.longPress()
                 var last = down.position
                 while (true) {
                     val e = awaitPointerEvent(PointerEventPass.Initial)
