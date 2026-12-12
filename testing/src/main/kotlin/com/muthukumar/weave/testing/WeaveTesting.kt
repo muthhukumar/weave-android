@@ -29,7 +29,7 @@ public val WeaveFontScales: List<Float> = listOf(1f, 2f)
 
 /** One cell of the screenshot matrix. */
 public data class WeaveVariant(val theme: WeaveThemeDefinition, val mode: WeaveMode, val fontScale: Float) {
-    /** File-name id, e.g. `northstar_night_font1.0`. */
+    /** File-name id, e.g. `northstar_geistDark_font1.0`. */
     val id: String get() = "${theme.name}_${mode.key}_font$fontScale"
 }
 

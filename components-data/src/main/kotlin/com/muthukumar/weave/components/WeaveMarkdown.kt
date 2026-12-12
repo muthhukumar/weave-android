@@ -63,7 +63,8 @@ private fun WeaveInlineCodePreview() {
 }
 
 /**
- * Tappable text in the accent text colour, underlined: "Learn more", "See all", an external link.
+ * Tappable text in the accent text colour, underlined: "Learn more", a web address, an external link. Only for text
+ * that opens something to read. An action ("Add", "Save", "See all") is a `WeaveButton(kind = WeaveButtonKind.Text)`.
  *
  * @param text the link text.
  * @param onClick called on tap (open the URL or screen).

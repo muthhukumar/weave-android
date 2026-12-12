@@ -15,10 +15,8 @@ public final class com/muthukumar/weave/theme/northstar/NorthstarExtraColors {
 }
 
 public final class com/muthukumar/weave/theme/northstar/NorthstarMode : java/lang/Enum {
-	public static final field Daylight Lcom/muthukumar/weave/theme/northstar/NorthstarMode;
 	public static final field GeistDark Lcom/muthukumar/weave/theme/northstar/NorthstarMode;
 	public static final field GeistLight Lcom/muthukumar/weave/theme/northstar/NorthstarMode;
-	public static final field Night Lcom/muthukumar/weave/theme/northstar/NorthstarMode;
 	public static final field System Lcom/muthukumar/weave/theme/northstar/NorthstarMode;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/theme/northstar/NorthstarMode;
@@ -29,12 +27,10 @@ public final class com/muthukumar/weave/theme/northstar/NorthstarTheme {
 	public static final field $stable I
 	public static final field INSTANCE Lcom/muthukumar/weave/theme/northstar/NorthstarTheme;
 	public final fun extrasOf (Lcom/muthukumar/weave/WeaveMode;)Lcom/muthukumar/weave/theme/northstar/NorthstarExtraColors;
-	public final fun getDaylight ()Lcom/muthukumar/weave/WeaveMode;
 	public final fun getDefinition ()Lcom/muthukumar/weave/WeaveThemeDefinition;
 	public final fun getExtras (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/theme/northstar/NorthstarExtraColors;
 	public final fun getGeistDark ()Lcom/muthukumar/weave/WeaveMode;
 	public final fun getGeistLight ()Lcom/muthukumar/weave/WeaveMode;
-	public final fun getNight ()Lcom/muthukumar/weave/WeaveMode;
 }
 
 public final class com/muthukumar/weave/theme/northstar/NorthstarThemeKt {

@@ -115,7 +115,8 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
         Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space2), verticalAlignment = Alignment.CenterVertically) {
             WeaveButton("Save", {})
             WeaveButton("Small", {}, kind = WeaveButtonKind.Secondary, size = WeaveButtonSize.Small)
-            WeaveButton("Empty", {}, kind = WeaveButtonKind.DangerText)
+            WeaveButton("Add", {}, kind = WeaveButtonKind.Text, size = WeaveButtonSize.Small, icon = Weave.icons.add)
+            WeaveButton("Empty", {}, kind = WeaveButtonKind.DangerText, size = WeaveButtonSize.Small)
         }
     },
     CatalogEntry("WeaveIconButton", WeaveCategory.Actions) { WeaveIconButton(Weave.icons.close, "Close", {}) },
@@ -235,9 +236,21 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
         var text by remember { mutableStateOf("") }
         WeaveTextField(text, { text = it }, label = "Title", placeholder = "What needs doing?", error = "At least 3 letters".takeIf { text.length in 1..2 })
     },
+    CatalogEntry("WeaveInlineTextField", WeaveCategory.Inputs) {
+        var title by remember { mutableStateOf("Water the plants") }
+        var notes by remember { mutableStateOf("") }
+        Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
+            WeaveInlineTextField(title, { title = it }, placeholder = "Title", style = Weave.type.headline, singleLine = false)
+            WeaveInlineTextField(notes, { notes = it }, placeholder = "Notes", singleLine = false, minLines = 3)
+        }
+    },
     CatalogEntry("WeaveSearchField", WeaveCategory.Inputs) {
         var q by remember { mutableStateOf("") }
-        WeaveSearchField(q, { q = it }, collapsible = true)
+        Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
+            WeaveSearchField(q, { q = it }, collapsible = true)
+            WeaveSearchField(q, { q = it }, placeholder = "Type here")
+            WeaveSearchField(onClick = {}, placeholder = "Opens a search screen")
+        }
     },
     CatalogEntry("WeaveSwitch", WeaveCategory.Inputs) {
         var on by remember { mutableStateOf(true) }
@@ -307,8 +320,11 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveFullScreenSheet", WeaveCategory.Overlays) {
         OverlayDemo("New task") { open, close ->
             var title by remember { mutableStateOf("") }
-            WeaveFullScreenSheet(open, close, "New task", "Create", close, actionEnabled = title.isNotBlank()) {
-                WeaveTextField(title, { title = it }, label = "Title", placeholder = "What needs doing?")
+            WeaveFullScreenSheet(
+                open, close, "New task", "Create", close, actionEnabled = title.isNotBlank(),
+                bottomBar = { WeaveButton("Save & new", { title = "" }, kind = WeaveButtonKind.Secondary, enabled = title.isNotBlank(), fullWidth = true) },
+            ) {
+                WeaveInlineTextField(title, { title = it }, placeholder = "What needs doing?", style = Weave.type.title, singleLine = false)
             }
         }
     },

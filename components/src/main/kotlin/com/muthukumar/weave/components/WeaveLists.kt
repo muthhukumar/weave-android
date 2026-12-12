@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
@@ -225,11 +224,14 @@ private fun SectionHeaderRow(
     }
 }
 
-/** The header's action: an underlined accent link (the look of `WeaveLink`, which lives in components-data). */
+/**
+ * The header's action: a small text button, without the room a [WeaveButton] keeps around itself, so a header with an
+ * action is as tall as one without. Its label ends where a row's value below it does.
+ */
 @Composable
 private fun SectionAction(text: String, onClick: () -> Unit) {
-    WeaveSurface(WeaveAction.Click(onClick), WeaveIndication.TonalRipple, shape = Weave.shapes.indicator, contentColor = Weave.colors.accentText) {
-        WeaveText(text, Modifier.padding(Weave.space.space1), style = Weave.type.label.copy(textDecoration = TextDecoration.Underline))
+    WeaveSurface(WeaveAction.Click(onClick), WeaveIndication.TonalRipple, shape = Weave.shapes.button, contentColor = Weave.colors.accentText) {
+        WeaveText(text, Modifier.padding(horizontal = Weave.space.space2, vertical = Weave.space.space1), style = Weave.type.caption, maxLines = 1)
     }
 }
 

@@ -79,7 +79,10 @@ import kotlin.math.roundToInt
  * A text field: optional label above, the field on a control ground, and a helper or error line below.
  * One border: at rest a hairline in the border colour; on focus it grows and turns the focus colour (the
  * cursor matches it); an error turns it and the line below to danger. Helper and
- * error lines expand in and out.
+ * error lines expand in and out. Focus given by code puts the cursor after the text.
+ *
+ * This is the boxed field of a form. Text edited where it is read (a title, notes, a checklist line) is a
+ * [WeaveInlineTextField].
  *
  * @param value the text.
  * @param onValueChange called with the new text.
@@ -133,9 +136,10 @@ public fun WeaveTextField(
     val shape = Weave.shapes.control
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
         WeaveVisible(label) { WeaveText(it, style = Weave.type.label, color = c.textSecondary) }
+        val cursor = rememberFieldCursor(value)
         BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
+            value = cursor.value(value),
+            onValueChange = { cursor.change(it, onValueChange) },
             modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
             textStyle = style,
@@ -196,7 +200,9 @@ private fun WeaveTextFieldPreview() {
 }
 
 /**
- * A search field with a search icon and a clear button that appears once there is text. With
+ * A search field with a search icon and a clear button that appears once there is text: a pill with the text fields'
+ * one border, a hairline at rest and the focus ring while typing. A control that only looks like it and opens a search
+ * screen is the overload with `onClick`. With
  * [collapsible] it starts as a round search button and grows into the field when tapped: one pill that
  * widens from its start edge with the icon pinned inside it, while the text fades in. Growing is the answer to
  * the tap, so it does not ripple. Its close button clears
@@ -246,9 +252,13 @@ public fun WeaveSearchField(
             ),
         shape = Weave.shapes.pill,
         ground = if (open) c.surfaceRaised else c.controlGround,
-        // One border slot, as in WeaveTextField: the focus ring fades in alpha-only when focused.
-        border = if (focused && open) c.focusRing else c.focusRing.copy(alpha = 0f),
-        borderWidth = Weave.space.space05,
+        // One border slot, as in WeaveTextField: the hairline grows into the focus ring. The round button has none.
+        border = when {
+            !open -> c.border.copy(alpha = 0f)
+            focused -> c.focusRing
+            else -> c.border
+        },
+        borderWidth = if (focused && open) Weave.space.space05 else Dp.Hairline,
     ) {
         Row(
             Modifier.pillContent(pill, round, touch) { width.value }.padding(start = Weave.space.space3),
@@ -267,8 +277,9 @@ public fun WeaveSearchField(
                 if (collapsible) LaunchedEffect(open) { if (open) focus.requestFocus() else focus.freeFocus() }
                 Box(Modifier.weight(1f).graphicsLayer { alpha = fade.value }) {
                     if (query.isEmpty()) WeaveText(placeholder, color = c.textTertiary, maxLines = 1)
+                    val cursor = rememberFieldCursor(query)
                     BasicTextField(
-                        query, onQueryChange, Modifier.fillMaxWidth().focusRequester(focus), enabled = open,
+                        cursor.value(query), { cursor.change(it, onQueryChange) }, Modifier.fillMaxWidth().focusRequester(focus), enabled = open,
                         textStyle = Weave.type.body.copy(color = c.text), singleLine = true, cursorBrush = SolidColor(c.focusRing),
                         interactionSource = source,
                     )
@@ -323,6 +334,44 @@ internal const val SEARCH_ICON_TAG = "weave-search-icon"
 @Composable
 private fun WeaveSearchFieldPreview() {
     WeavePreview { WeaveSearchField("", {}) }
+}
+
+/**
+ * A search field that only opens a search screen: the same pill, border, icon and placeholder as the field, but a tap
+ * calls [onClick] instead of bringing up the keyboard. Use it at the top of a browse screen; never draw one by hand.
+ *
+ * @param onClick called on tap: open the search screen.
+ * @param modifier applied to the field.
+ * @param placeholder what can be searched.
+ */
+@WeaveComponent(WeaveCategory.Inputs, since = "0.1.0")
+@Composable
+public fun WeaveSearchField(onClick: () -> Unit, modifier: Modifier = Modifier, placeholder: String = "Search") {
+    val c = Weave.colors
+    WeaveSurface(
+        WeaveAction.Click(onClick),
+        WeaveIndication.TonalRipple,
+        modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin),
+        shape = Weave.shapes.pill,
+        ground = c.surfaceRaised,
+        border = c.border,
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(
+            Modifier.padding(start = Weave.space.space3),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Weave.space.space2),
+        ) {
+            WeaveIcon(Weave.icons.search, contentDescription = null, tint = c.textSecondary, size = Weave.size.iconSm)
+            WeaveText(placeholder, Modifier.weight(1f), style = Weave.type.body, color = c.textTertiary, maxLines = 1)
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun WeaveSearchFieldTriggerPreview() {
+    WeavePreview { WeaveSearchField(onClick = {}, placeholder = "Search tasks and projects") }
 }
 
 /**
