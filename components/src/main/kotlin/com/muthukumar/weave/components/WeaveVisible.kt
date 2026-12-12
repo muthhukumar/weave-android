@@ -1,6 +1,7 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -28,10 +29,18 @@ public fun <T : Any> WeaveVisible(
 ) {
     // The last non-null value, so the content keeps its text while it collapses away.
     val last = remember { LastValue<T>() }
-    if (value != null) last.value = value
+    if (value != null) {
+        last.value = value
+    } else if (last.value == null) {
+        // An optional slot nobody has filled yet (most of a list row's) costs nothing.
+        last.startedEmpty = true
+        return
+    }
+    val state = remember { MutableTransitionState(!last.startedEmpty) }
+    state.targetState = value != null
     val (enter, exit) = Weave.motion.expandCollapse()
     AnimatedVisibility(
-        visible = value != null,
+        visibleState = state,
         modifier = modifier,
         enter = enter,
         exit = exit,
@@ -43,6 +52,9 @@ public fun <T : Any> WeaveVisible(
 
 private class LastValue<T : Any> {
     var value: T? = null
+
+    /** True when the slot was first composed without a value: its first value then expands in instead of appearing. */
+    var startedEmpty = false
 }
 
 @Preview

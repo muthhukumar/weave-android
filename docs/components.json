@@ -403,7 +403,7 @@
         "name": "WeaveCheckbox",
         "category": "Inputs",
         "since": "0.1.0",
-        "summary": "A checkbox, optionally with a label that is part of the touch target. The box fills and the check\nfades in.",
+        "summary": "A checkbox, optionally with a label that is part of the touch target. The box fills and the check\nfades in; that is the feedback, so it does not ripple.",
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
         "parameters": [
             {
@@ -729,7 +729,7 @@
         "name": "WeaveDialog",
         "category": "Overlays",
         "since": "0.1.0",
-        "summary": "A centred dialog over a scrim: title, body text or custom content, an optional \"don't ask again\"\ncheckbox, and two equal buttons (dismiss outlined, confirm filled). It rises in with the sheet motion\nand leaves the way it came.",
+        "summary": "A centred dialog over a scrim: title, body text or custom content, an optional \"don't ask again\"\ncheckbox, and two equal buttons (dismiss outlined, confirm filled). It settles up from just under full size\nas it fades in, and leaves the same way.\n\nFor short confirmations and destructive alerts with one or two actions, never for typing: forms go in a\n[WeaveFullScreenSheet], light choices in a [WeaveSheet].",
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveOverlays.kt",
         "parameters": [
             {
@@ -1070,6 +1070,70 @@
         "example": "WeavePreview { WeaveFootnote(\"Notifications are delivered at most once an hour.\") }"
     },
     {
+        "name": "WeaveFullScreenSheet",
+        "category": "Overlays",
+        "since": "0.1.0",
+        "summary": "A modal task over the whole screen: creating or editing something. It rises from the bottom edge over a\ndimming scrim and drops back down when it closes. The top bar has a close button (an X, never a back arrow: the\nuser leaves the task, they do not go up a level), the title, and the one action that finishes the task.\n\nThe body scrolls, stays clear of the keyboard and the system bars, and brings the focused field into view. Menus,\n[WeaveDialog]s, [WeaveSheet]s and pickers open over it: put them in [content], or beside the sheet.\n\nUse it for every creation or editing flow, for more than one field, for content that would overflow a\n[WeaveSheet], and for flows that open pickers of their own. [onDismiss] is also where unsaved work is\nprotected: show a [WeaveDialog] there instead of closing.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveFullScreenSheet.kt",
+        "parameters": [
+            {
+                "name": "visible",
+                "type": "Boolean",
+                "default": null,
+                "description": "whether the sheet shows; set false (in [onDismiss]) to drop it away."
+            },
+            {
+                "name": "onDismiss",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "called by the close button and system back."
+            },
+            {
+                "name": "title",
+                "type": "String",
+                "default": null,
+                "description": "what the task is (\"New task\")."
+            },
+            {
+                "name": "actionText",
+                "type": "String?",
+                "default": null,
+                "description": "the finishing action, a verb (\"Create\", \"Save\"); null for a sheet that only closes."
+            },
+            {
+                "name": "onAction",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "called by the action."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the sheet."
+            },
+            {
+                "name": "actionEnabled",
+                "type": "Boolean",
+                "default": "true",
+                "description": "false greys the action out until the form is complete."
+            },
+            {
+                "name": "actionLoading",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true shows a spinner in the action while the work is saved."
+            },
+            {
+                "name": "content",
+                "type": "@Composable ColumnScope.() -> Unit",
+                "default": null,
+                "description": "the form: fields stacked with the space between form sections."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveFullScreenSheet(visible = true, onDismiss = {}, title = \"New task\", actionText = \"Create\", onAction = {}) {\n        WeaveTextField(\"\", {}, label = \"Title\")\n    }\n}"
+    },
+    {
         "name": "WeaveGroup",
         "category": "Layout",
         "since": "0.1.0",
@@ -1167,6 +1231,46 @@
                 "type": "Color",
                 "default": "Weave.contentColor",
                 "description": "a colour from `Weave.colors`; changes cross-fade. By default the ink of the surface it sits on."
+            },
+            {
+                "name": "size",
+                "type": "Dp",
+                "default": "Weave.size.iconMd",
+                "description": "`Weave.size.iconSm`, `iconMd` or `iconLg`."
+            }
+        ],
+        "example": "WeavePreview { WeaveIcon(Weave.icons.search, contentDescription = \"Search\") }"
+    },
+    {
+        "name": "WeaveIcon",
+        "category": "Display",
+        "since": "0.1.0",
+        "summary": "[WeaveIcon] in a colour that is already animated frame by frame (a [com.muthukumar.weave.WeaveSelection]'s\nshare): [tint] is read while drawing, so the icon repaints without recomposing.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveIcon.kt",
+        "parameters": [
+            {
+                "name": "icon",
+                "type": "ImageVector",
+                "default": null,
+                "description": "a role from `Weave.icons`; changes fade through."
+            },
+            {
+                "name": "contentDescription",
+                "type": "String?",
+                "default": null,
+                "description": "what the icon means for screen readers; null when it is decorative."
+            },
+            {
+                "name": "tint",
+                "type": "ColorProducer",
+                "default": null,
+                "description": "the colour, read on every draw."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the icon box."
             },
             {
                 "name": "size",
@@ -1481,6 +1585,12 @@
                 "type": "Boolean",
                 "default": "true",
                 "description": "false greys the text and ignores taps."
+            },
+            {
+                "name": "control",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "an optional control for this setting on a line of its own, as wide as the row's content (a slider).\nThe row spaces it: do not pad it."
             }
         ],
         "example": "WeavePreview { WeaveListRow(\"Notifications\", subtitle = \"Daily summary at 9:00\", chevron = true, onClick = {}) }"
@@ -2077,7 +2187,7 @@
         "name": "WeaveScreens",
         "category": "Navigation",
         "since": "0.1.0",
-        "summary": "An app's screens as a stack: shows the last entry of [stack] and moves between screens with the\n`inPlace` motion (the new screen fades in where it is and settles from a very slightly different size;\nback is its calm counterpart). Nothing slides or changes size during the move.\n\nEvery screen keeps its saved state while it is in the stack: its scroll position (`rememberLazyListState`,\n`rememberScrollState`), text in fields, anything kept with `rememberSaveable`. Going back lands exactly\nwhere the user left. A popped screen's state is dropped, so opening it again starts fresh. A screen for\nwhich [keepState] is false starts fresh every time it is shown again (a form that should reset).\n\n```\nvar stack by rememberSaveable { mutableStateOf(listOf<Screen>(Screen.List)) }\nWeaveScreens(stack, onBack = { stack = stack.dropLast(1) }) { screen ->\nwhen (screen) { Screen.List -> ListScreen(open = { stack = stack + Screen.Detail(it) }) … }\n}\n```",
+        "summary": "An app's screens as a stack: shows the last entry of [stack] and moves between screens with the motion\nthat fits what happened to it:\n- a screen was pushed, or popped: `Weave.motion.screenPush` (a few dp along the X axis with a fade; back is\nits exact reverse);\n- the root changed, or the top was replaced by a sibling: `Weave.motion.crossDissolve` (nothing moves).\n\nNothing zooms, and the page never empties between two screens.\n\nEvery screen keeps its saved state while it is in the stack: its scroll position (`rememberLazyListState`,\n`rememberScrollState`), text in fields, anything kept with `rememberSaveable`. Going back lands exactly\nwhere the user left. A popped screen's state is dropped, so opening it again starts fresh. A screen for\nwhich [keepState] is false starts fresh every time it is shown again (a form that should reset).\n\n```\nvar stack by rememberSaveable { mutableStateOf(listOf<Screen>(Screen.List)) }\nWeaveScreens(stack, onBack = { stack = stack.dropLast(1) }) { screen ->\nwhen (screen) { Screen.List -> ListScreen(open = { stack = stack + Screen.Detail(it) }) … }\n}\n```",
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigation.kt",
         "parameters": [
             {
@@ -2151,7 +2261,7 @@
         "name": "WeaveSearchField",
         "category": "Inputs",
         "since": "0.1.0",
-        "summary": "A search field with a search icon and a clear button that appears once there is text. With\n[collapsible] it starts as a search icon and expands into the field when tapped (and collapses back,\nclearing the query, from its close button).",
+        "summary": "A search field with a search icon and a clear button that appears once there is text. With\n[collapsible] it starts as a round search button and grows into the field when tapped: one pill that\nwidens from its start edge with the icon pinned inside it, while the text fades in. Growing is the answer to\nthe tap, so it does not ripple. Its close button clears\nthe query, then shrinks it back.",
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt",
         "parameters": [
             {
@@ -2259,7 +2369,7 @@
         "name": "WeaveSheet",
         "category": "Overlays",
         "since": "0.1.0",
-        "summary": "A bottom sheet over a scrim: a handle, a header with title, close or back and an optional action, then\nthe content. It slides up, follows a downward drag, and dismisses past a threshold or springs back.\nFor drill-in steps inside one sheet, put a [WeaveSheetPages] in the content.",
+        "summary": "A bottom sheet over a scrim: a handle, a header with title, close or back and an optional action, then\nthe content. It slides up, follows a downward drag, and dismisses past a threshold or springs back.\nFor drill-in steps inside one sheet, put a [WeaveSheetPages] in the content.\n\nFor quick, light choices: a few options, toggles, filters. Anything with a keyboard form, more than one field,\nlong scrolling content or pickers opening over it is a [WeaveFullScreenSheet]; a short confirmation is a\n[WeaveDialog].",
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveOverlays.kt",
         "parameters": [
             {
@@ -2339,7 +2449,7 @@
         "name": "WeaveSkeleton",
         "category": "Feedback",
         "since": "0.1.0",
-        "summary": "A loading placeholder that keeps the final layout: [content] is laid out underneath and covered by a\nshimmering block while [loading]; when loading ends the block fades away to reveal it.",
+        "summary": "A loading placeholder that keeps the final layout: [content] is laid out underneath and covered by a\nshimmering block while [loading]; when loading ends the block fades away to reveal it. Inside a [WeaveGroup] the\nblock is square and the group rounds its corners, so it fills the row to its edges.",
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedback.kt",
         "parameters": [
             {
@@ -2357,7 +2467,7 @@
             {
                 "name": "shape",
                 "type": "Shape",
-                "default": "Weave.shapes.control",
+                "default": "weaveItemShape()",
                 "description": "the placeholder's corners, from `Weave.shapes`."
             },
             {
@@ -2834,6 +2944,52 @@
         "example": "WeavePreview { WeaveText(\"The quick brown fox\", style = Weave.type.title) }"
     },
     {
+        "name": "WeaveText",
+        "category": "Text",
+        "since": "0.1.0",
+        "summary": "[WeaveText] in a colour that is already animated frame by frame (a [com.muthukumar.weave.WeaveSelection]'s\nshare): [color] is read while drawing, so the text repaints without recomposing.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveText.kt",
+        "parameters": [
+            {
+                "name": "text",
+                "type": "String",
+                "default": null,
+                "description": "the text to show."
+            },
+            {
+                "name": "color",
+                "type": "ColorProducer",
+                "default": null,
+                "description": "the colour, read on every draw: `{ selection.color(tab, on = c.text, off = c.textSecondary) }`."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the text layout."
+            },
+            {
+                "name": "style",
+                "type": "TextStyle",
+                "default": "Weave.textStyle",
+                "description": "a type role from `Weave.type`."
+            },
+            {
+                "name": "maxLines",
+                "type": "Int",
+                "default": "Int.MAX_VALUE",
+                "description": "lines before the text is cut with [overflow]."
+            },
+            {
+                "name": "overflow",
+                "type": "TextOverflow",
+                "default": "TextOverflow.Ellipsis",
+                "description": "how text past [maxLines] ends."
+            }
+        ],
+        "example": "WeavePreview { WeaveText(\"The quick brown fox\", style = Weave.type.title) }"
+    },
+    {
         "name": "WeaveTextField",
         "category": "Inputs",
         "since": "0.1.0",
@@ -2965,7 +3121,7 @@
         "name": "WeaveThinking",
         "category": "Feedback",
         "since": "0.1.0",
-        "summary": "The \"working on it\" indicator for an assistant: three dots in the brand colour hop one after another\n(each rises, swells and brightens, then settles) and a verb that changes every few seconds\n(\"Thinking\", \"Reading\", …) with a short vertical slide.",
+        "summary": "The \"working on it\" indicator for an assistant: three dots in the brand colour hop one after another\n(each rises a few dp, swells and brightens, then settles level with the words) and a verb that changes every few seconds\n(\"Thinking\", \"Reading\", …) with a short vertical slide.",
         "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedbackExtended.kt",
         "parameters": [
             {

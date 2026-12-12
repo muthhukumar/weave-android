@@ -3,17 +3,16 @@ package com.muthukumar.weave.components
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
-import com.muthukumar.weave.LocalWeaveColorDriven
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.animateWeaveItem
 import com.muthukumar.weave.rememberWeaveSelection
+
 /**
  * A sheet listing many single-choice options (languages, time zones): scrolls, and marks the chosen one.
  *
@@ -44,14 +43,12 @@ public fun <T : Any> WeaveOptionSheet(
     val selection = rememberWeaveSelection(selected)
     WeaveSheet(visible, onDismiss, modifier, title = title) {
         LazyColumn {
-            items(options, key = { it }) { option ->
+            items(options, key = { it }, contentType = { "option" }) { option ->
                 WeaveListRow(
                     label(option),
                     Modifier.animateWeaveItem(this, motion),
                     trailing = {
-                        CompositionLocalProvider(LocalWeaveColorDriven provides true) {
-                            WeaveIcon(Weave.icons.check, null, tint = selection.color(option, on = c.accentText, off = Color.Transparent))
-                        }
+                        WeaveIcon(Weave.icons.check, null, tint = { selection.color(option, on = c.accentText, off = Color.Transparent) })
                     },
                     onClick = { onSelect(option) },
                 )

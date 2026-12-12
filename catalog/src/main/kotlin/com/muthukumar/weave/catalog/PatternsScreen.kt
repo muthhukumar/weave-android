@@ -45,6 +45,7 @@ import com.muthukumar.weave.components.WeaveChipRow
 import com.muthukumar.weave.components.WeaveCopyButton
 import com.muthukumar.weave.components.WeaveDialog
 import com.muthukumar.weave.components.WeaveDrawer
+import com.muthukumar.weave.components.WeaveFullScreenSheet
 import com.muthukumar.weave.components.WeaveGroup
 import com.muthukumar.weave.components.WeaveIconButton
 import com.muthukumar.weave.components.WeaveListRow
@@ -77,13 +78,13 @@ internal data class Demo(val name: String, val about: String, val recipe: Boolea
 
 internal val demos: List<Demo> = listOf(
     Demo("App shell", "Bottom nav with a sliding pill, side drawer, nav hiding with the keyboard", false) { AppShellDemo(it) },
-    Demo("Screen transitions", "Push and pop in place, Back pops first; light/dark as a circular reveal", false) { TransitionsDemo(it) },
+    Demo("Screen transitions", "Push and pop on a subtle X axis, Back pops first; light/dark as a circular reveal", false) { TransitionsDemo(it) },
     Demo("Scroll behaviours", "Pinned search, chips scrolling under, a long keyed list", false) { ScrollDemo(it) },
-    Demo("Overlays", "Sheet drilling into a sub-page, menu from its trigger, dialog, tooltip", false) { OverlaysDemo(it) },
-    Demo("Micro-interactions", "Press scale, switch thumb, segmented glide, accordion chevron, Copied ✓", false) { MicroDemo(it) },
+    Demo("Overlays", "Which overlay for what: sheet, menu, dialog, tooltip, full-screen sheet", false) { OverlaysDemo(it) },
+    Demo("Micro-interactions", "Press scale, switch thumb, search pill, segmented glide, accordion, Copied ✓", false) { MicroDemo(it) },
     Demo("List", "Search, filter, swipe to delete with undo, empty state, FAB", true) { ListRecipe(it) },
     Demo("Detail", "Overflow menu, meta, stats, prose, confirm before delete", true) { DetailRecipe(it) },
-    Demo("Form", "Validation, pickers, a conditional section, saving progress", true) { FormRecipe(it) },
+    Demo("Create task", "Full-screen sheet with a form: keyboard, menu, pickers, validation, saving", true) { FormRecipe(it) },
     Demo("Settings", "Grouped rows, switches, option sheet, slider, destructive dialog", true) { SettingsRecipe(it) },
     Demo("States", "Loading skeletons, empty, error with retry, content", true) { StatesRecipe(it) },
     Demo("Tabs + sheets", "Tabs on the X axis, sort sheet, filter sheet with a sub-page", true) { TabsSheetsRecipe(it) },
@@ -108,7 +109,7 @@ internal fun PatternsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) {
             listOf(title to null) + demos.filter { it.recipe == recipe }.map { it.name to it }
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4)) {
-            items(lines, key = { it.first }) { (name, demo) ->
+            items(lines, key = { it.first }, contentType = { if (it.second == null) "header" else "row" }) { (name, demo) ->
                 when (demo) {
                     null -> WeaveSectionHeader(name, Modifier.animateWeaveItem(this, motion))
                     else -> {
@@ -223,12 +224,12 @@ private fun ScrollDemo(onBack: () -> Unit) {
         },
     ) {
         LazyColumn(Modifier.fillMaxSize()) {
-            item(key = "chips") {
+            item(key = "chips", contentType = "chips") {
                 WeaveChipRow(Modifier.animateWeaveItem(this, Weave.motion).padding(Weave.space.space4)) {
                     WeaveForEach(chips.indices.toList(), key = { it }) { i -> WeaveChip(chips[i], chip == i, { chip = i }) }
                 }
             }
-            items(rows, key = { it }) { WeaveListRow(it, Modifier.animateWeaveItem(this, Weave.motion)) }
+            items(rows, key = { it }, contentType = { "row" }) { WeaveListRow(it, Modifier.animateWeaveItem(this, Weave.motion)) }
         }
     }
 }
@@ -239,9 +240,12 @@ private fun OverlaysDemo(onBack: () -> Unit) {
     var pages by remember { mutableStateOf(listOf("Share")) }
     var menu by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf(false) }
+    var full by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf("") }
     WeaveScaffold(topBar = { WeaveTopBar("Overlays", onBack = onBack) }) {
         Column(Modifier.fillMaxSize().padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4), verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
             WeaveButton("Sheet with a sub-page", { pages = listOf("Share"); sheet = true }, fullWidth = true)
+            WeaveButton("Full-screen sheet", { full = true }, kind = WeaveButtonKind.Tonal, fullWidth = true)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
                 Box {
                     WeaveButton("Menu", { menu = true }, kind = WeaveButtonKind.Secondary)
@@ -269,6 +273,10 @@ private fun OverlaysDemo(onBack: () -> Unit) {
             }
         }
     }
+    // Typing belongs in a full-screen sheet, however short the form is.
+    WeaveFullScreenSheet(full, { full = false }, "New project", "Create", { full = false }, actionEnabled = name.isNotBlank()) {
+        WeaveTextField(name, { name = it }, label = "Name", placeholder = "Garden")
+    }
     WeaveDialog(dialog, { dialog = false }, "Discard changes?", text = "Your edits to this task are lost.", confirmText = "Discard", onConfirm = { dialog = false }, danger = true)
 }
 
@@ -279,12 +287,14 @@ private fun MicroDemo(onBack: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     var check by remember { mutableStateOf(false) }
     var count by remember { mutableIntStateOf(2) }
+    var query by remember { mutableStateOf("") }
     WeaveScaffold(topBar = { WeaveTopBar("Micro-interactions", onBack = onBack) }) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4),
             verticalArrangement = Arrangement.spacedBy(Weave.space.space3),
         ) {
             WeaveButton("Press and hold", {}, fullWidth = true)
+            WeaveSearchField(query, { query = it }, placeholder = "Search tasks", collapsible = true)
             WeaveGroup {
                 item { WeaveListRow("Switch thumb", trailing = { WeaveSwitch(on, { on = it }) }) }
                 item { WeaveListRow("Checkbox", trailing = { WeaveCheckbox(check, { check = it }) }) }

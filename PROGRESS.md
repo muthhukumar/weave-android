@@ -1,4 +1,4 @@
-# Progress — 2026-12-11 (v2 rewrite: Phase C complete + final polish; Phase D part 1 (skill sync, Northstar audit) in progress)
+# Progress — 2026-12-12 (Phase D on HOLD; performance, transitions and consistency pass: Milestone 1 of 2 done, waiting for review)
 
 ## Goal
 One shared Jetpack Compose design system ("Weave") with a theme per app (Northstar, Tide, Quill; Atlas and
@@ -80,8 +80,19 @@ vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveI
   Segmented pill = lighter of surface/controlGround, track = darker (test over all 8 modes); Transitions demo
   status bar follows the demo's own mode and restores the catalog's on leave.
 
+- [x] 2026-12-12 Milestone 1 of the hold pass (this commit). Motion: one spring cadence per theme, context matrix
+  (`screenPush` replaces `inPlace`; `modalSheet`/`dialog` replace `sheet`; `crossDissolve`, `WeaveScreensState.reset`).
+  New Core component `WeaveFullScreenSheet`; FormRecipe is now Create task in it; overlay selection rule in SPEC, AGENTS
+  and the weave skill. Performance: animated values read in the draw/layout phase (`ColorProducer` overloads of
+  WeaveText/WeaveIcon/WeaveSurface), nothing allocated per frame, instances at rest run nothing. Fixed: nav/tab/segmented
+  pill reset on re-creation (`cellMark`), overlay exits, taps on a panel's padding dismissing it, search pill, thinking
+  dots, dropdown demo, checkbox ripple, group rhythm (`WeaveListRow(control =)`), skeleton bleed and shimmer.
+  Guardrails (requested): `weaveStabilityCheck` + `gradle/compose-stability.conf`, Konsist draw-allocation rule, geometry /
+  pixel / exit-frame tests.
+
 ## Next
-1. Phase D (release 0.1.0, migrate Northstar) only after the Architect approves the Phase C completion handoff.
+0. Wait for the review of Milestone 1. Milestone 2 (haptics, before/after benchmark, one Sonnet QA agent) is not started.
+1. Phase D (release 0.1.0, migrate Northstar) is on HOLD by the Architect. Do not edit Northstar.
 2. After every task, stop with the ARCHITECT HANDOFF format. Never auto-advance; report only checks actually run.
 3. Open LOW items from 3b QA: the Transitions demo forces light while the status bar follows the catalog mode;
    Tide foam Segmented reads as a darker well (surface on a white track); avatars no longer vary per person by default.
@@ -147,6 +158,12 @@ All of it (WeaveInternals.kt, `@WeaveInternalApi`, opt-in flags, `pressFeedback`
 - `ls` is aliased to eza and hangs here; use /bin/ls. Don't pipe Gradle into `head`.
 
 ## Known issues / notes
+- `WeaveCalendarMonth` snapshots highlight the real today, so recording them on another day changes 4 files; they still
+  verify (below the 1% threshold). Revert them unless the calendar itself changed.
+- A theme or mode switch with `animateColors = true` still recomposes the tree on every frame of the cross-fade (the
+  catalog uses the reveal instead). `duration.*` and `easing.*` tokens now only time loops and reduce-motion fades.
+- The Kotlin plugin re-enables incremental compilation after plugin configuration; `WeaveStability` turns it off in
+  `doFirst`, because an incremental compile writes a partial Compose report.
 - 3613ad4 and this commit are local only; nothing pushed since 2c60ec6.
 - v1 technical notes (lint PSI quirks, ABI tooling on AGP 9, Robolectric on JDK 21, lintPublish transitive):
   `git show 3613ad4:PROGRESS.md`.

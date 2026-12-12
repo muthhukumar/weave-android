@@ -92,7 +92,7 @@ internal fun ListRecipe(onBack: () -> Unit) {
         snackbarHostState = snackbar,
     ) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = Weave.space.space2)) {
-            item(key = "filter") {
+            item(key = "filter", contentType = "filter") {
                 WeaveSegmented(
                     listOf("All", "Open", "Done"),
                     filter,
@@ -100,7 +100,7 @@ internal fun ListRecipe(onBack: () -> Unit) {
                     Modifier.animateWeaveItem(this, motion).padding(Weave.space.space4),
                 )
             }
-            items(shown, key = { it.id }) { task ->
+            items(shown, key = { it.id }, contentType = { "task" }) { task ->
                 WeaveSwipeActions(
                     Modifier.animateWeaveItem(this, motion),
                     endAction = WeaveSwipeAction(Weave.icons.delete, "Delete", WeaveTone.Danger) { delete(task) },
@@ -115,7 +115,7 @@ internal fun ListRecipe(onBack: () -> Unit) {
                     )
                 }
             }
-            item(key = "empty") {
+            item(key = "empty", contentType = "empty") {
                 WeaveVisible(Unit.takeIf { shown.isEmpty() }, Modifier.animateWeaveItem(this, motion)) {
                     WeaveEmptyState("Nothing here", message = "No task matches this filter.", icon = Weave.icons.check)
                 }

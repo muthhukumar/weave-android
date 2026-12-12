@@ -13,14 +13,15 @@ import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
@@ -104,10 +105,17 @@ public fun WeavePageDots(count: Int, current: Int, modifier: Modifier = Modifier
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(Weave.space.space1), verticalAlignment = Alignment.CenterVertically) {
         WeaveForEach((0 until count).toList(), key = { it }) { i ->
             val selected = i == current
-            val width by animateDpAsState(if (selected) Weave.space.space5 else Weave.space.space2, motion.gentle(), label = "weave-dot-width")
-            WeaveSurface(Modifier.height(Weave.space.space2).width(width), shape = Weave.shapes.pill, ground = if (selected) Weave.colors.text else Weave.colors.border) {}
+            val width = animateDpAsState(if (selected) Weave.space.space5 else Weave.space.space2, motion.gentle(), label = "weave-dot-width")
+            WeaveSurface(Modifier.height(Weave.space.space2).animatedWidth(width), shape = Weave.shapes.pill, ground = if (selected) Weave.colors.text else Weave.colors.border) {}
         }
     }
+}
+
+/** Reads [width] while measuring: the dots resize without recomposing. */
+private fun Modifier.animatedWidth(width: State<Dp>): Modifier = layout { measurable, constraints ->
+    val w = width.value.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = w, maxWidth = w))
+    layout(w, placeable.height) { placeable.place(0, 0) }
 }
 
 @Preview

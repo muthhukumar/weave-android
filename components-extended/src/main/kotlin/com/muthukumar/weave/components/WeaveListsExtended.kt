@@ -14,12 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
@@ -105,7 +103,7 @@ public fun WeaveAccordion(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val motion = Weave.motion
-    val turn by animateFloatAsState(if (expanded) 180f else 0f, motion.gentle(), label = "weave-accordion-chevron")
+    val turn = animateFloatAsState(if (expanded) 180f else 0f, motion.gentle(), label = "weave-accordion-chevron")
     WeaveSurface(
         modifier.fillMaxWidth(),
         shape = Weave.shapes.container,
@@ -130,7 +128,7 @@ public fun WeaveAccordion(
                     WeaveText(title, style = Weave.type.bodyStrong)
                     WeaveVisible(subtitle) { WeaveText(it, style = Weave.type.caption, color = Weave.colors.textSecondary) }
                 }
-                WeaveIcon(Weave.icons.chevronDown, contentDescription = null, Modifier.rotate(turn), tint = Weave.colors.textSecondary)
+                WeaveIcon(Weave.icons.chevronDown, contentDescription = null, Modifier.graphicsLayer { rotationZ = turn.value }, tint = Weave.colors.textSecondary)
             }
         }
         WeaveVisible(progress) { WeaveProgressBar(it, Modifier.padding(horizontal = Weave.space.space4)) }
@@ -168,7 +166,7 @@ public fun WeaveDisclosureRow(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val motion = Weave.motion
-    val turn by animateFloatAsState(if (expanded) 90f else 0f, motion.snappy(), label = "weave-disclosure-chevron")
+    val turn = animateFloatAsState(if (expanded) 90f else 0f, motion.snappy(), label = "weave-disclosure-chevron")
     Column(modifier) {
         WeaveSurface(
             WeaveAction.Click({ onExpandedChange(!expanded) }),
@@ -184,7 +182,7 @@ public fun WeaveDisclosureRow(
                 horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
             ) {
                 WeaveText(text, style = Weave.type.callout)
-                WeaveIcon(Weave.icons.chevron, contentDescription = null, Modifier.rotate(turn), size = Weave.size.iconSm)
+                WeaveIcon(Weave.icons.chevron, contentDescription = null, Modifier.graphicsLayer { rotationZ = turn.value }, size = Weave.size.iconSm)
             }
         }
         val reveal = motion.expandCollapse()

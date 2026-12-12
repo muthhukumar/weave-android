@@ -116,6 +116,26 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 WeavePreview { WeaveText("The quick brown fox", style = Weave.type.title) }
 ```
 
+### WeaveText
+
+[WeaveText] in a colour that is already animated frame by frame (a [com.muthukumar.weave.WeaveSelection]'s
+share): [color] is read while drawing, so the text repaints without recomposing.
+
+Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveText.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `text` | `String` | — | the text to show. |
+| `color` | `ColorProducer` | — | the colour, read on every draw: `{ selection.color(tab, on = c.text, off = c.textSecondary) }`. |
+| `modifier` | `Modifier` | `Modifier` | applied to the text layout. |
+| `style` | `TextStyle` | `Weave.textStyle` | a type role from `Weave.type`. |
+| `maxLines` | `Int` | `Int.MAX_VALUE` | lines before the text is cut with [overflow]. |
+| `overflow` | `TextOverflow` | `TextOverflow.Ellipsis` | how text past [maxLines] ends. |
+
+```kotlin
+WeavePreview { WeaveText("The quick brown fox", style = Weave.type.title) }
+```
+
 ## Actions
 
 ### WeaveButton
@@ -225,7 +245,7 @@ WeavePreview {
 ### WeaveCheckbox
 
 A checkbox, optionally with a label that is part of the touch target. The box fills and the check
-fades in.
+fades in; that is the feedback, so it does not ripple.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
 
@@ -381,8 +401,10 @@ WeavePreview { WeaveRadioList(listOf("Light", "Dark", "System"), "System", {}, {
 ### WeaveSearchField
 
 A search field with a search icon and a clear button that appears once there is text. With
-[collapsible] it starts as a search icon and expands into the field when tapped (and collapses back,
-clearing the query, from its close button).
+[collapsible] it starts as a round search button and grows into the field when tapped: one pill that
+widens from its start edge with the icon pinned inside it, while the text fades in. Growing is the answer to
+the tap, so it does not ripple. Its close button clears
+the query, then shrinks it back.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
 
@@ -674,6 +696,25 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `contentDescription` | `String?` | — | what the icon means for screen readers; null when it is decorative (the text next to it already says it). |
 | `modifier` | `Modifier` | `Modifier` | applied to the icon box. |
 | `tint` | `Color` | `Weave.contentColor` | a colour from `Weave.colors`; changes cross-fade. By default the ink of the surface it sits on. |
+| `size` | `Dp` | `Weave.size.iconMd` | `Weave.size.iconSm`, `iconMd` or `iconLg`. |
+
+```kotlin
+WeavePreview { WeaveIcon(Weave.icons.search, contentDescription = "Search") }
+```
+
+### WeaveIcon
+
+[WeaveIcon] in a colour that is already animated frame by frame (a [com.muthukumar.weave.WeaveSelection]'s
+share): [tint] is read while drawing, so the icon repaints without recomposing.
+
+Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveIcon.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `icon` | `ImageVector` | — | a role from `Weave.icons`; changes fade through. |
+| `contentDescription` | `String?` | — | what the icon means for screen readers; null when it is decorative. |
+| `tint` | `ColorProducer` | — | the colour, read on every draw. |
+| `modifier` | `Modifier` | `Modifier` | applied to the icon box. |
 | `size` | `Dp` | `Weave.size.iconMd` | `Weave.size.iconSm`, `iconMd` or `iconLg`. |
 
 ```kotlin
@@ -977,6 +1018,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `trailing` | `(@Composable () -> Unit)?` | `null` | an optional trailing slot (a [WeaveSwitch], [WeaveBadge], [WeaveProgressRing]). |
 | `onClick` | `(() -> Unit)?` | `null` | makes the row tappable. |
 | `enabled` | `Boolean` | `true` | false greys the text and ignores taps. |
+| `control` | `(@Composable () -> Unit)?` | `null` | an optional control for this setting on a line of its own, as wide as the row's content (a slider). The row spaces it: do not pad it. |
 
 ```kotlin
 WeavePreview { WeaveListRow("Notifications", subtitle = "Daily summary at 9:00", chevron = true, onClick = {}) }
@@ -1222,7 +1264,8 @@ WeavePreview { WeaveProgressRing(0.42f) }
 ### WeaveSkeleton
 
 A loading placeholder that keeps the final layout: [content] is laid out underneath and covered by a
-shimmering block while [loading]; when loading ends the block fades away to reveal it.
+shimmering block while [loading]; when loading ends the block fades away to reveal it. Inside a [WeaveGroup] the
+block is square and the group rounds its corners, so it fills the row to its edges.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedback.kt`
 
@@ -1230,7 +1273,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 |---|---|---|---|
 | `loading` | `Boolean` | — | true covers the content with the shimmer. |
 | `modifier` | `Modifier` | `Modifier` | applied to the box. |
-| `shape` | `Shape` | `Weave.shapes.control` | the placeholder's corners, from `Weave.shapes`. |
+| `shape` | `Shape` | `weaveItemShape()` | the placeholder's corners, from `Weave.shapes`. |
 | `content` | `@Composable () -> Unit` | — | the real content (render it with placeholder data while loading). |
 
 ```kotlin
@@ -1291,7 +1334,7 @@ WeavePreview { WeaveSpinner() }
 ### WeaveThinking
 
 The "working on it" indicator for an assistant: three dots in the brand colour hop one after another
-(each rises, swells and brightens, then settles) and a verb that changes every few seconds
+(each rises a few dp, swells and brightens, then settles level with the words) and a verb that changes every few seconds
 ("Thinking", "Reading", …) with a short vertical slide.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveFeedbackExtended.kt`
@@ -1327,8 +1370,11 @@ WeavePreview { WeaveTooltip("Pin to top") { WeaveIcon(Weave.icons.pin, "Pin") } 
 ### WeaveDialog
 
 A centred dialog over a scrim: title, body text or custom content, an optional "don't ask again"
-checkbox, and two equal buttons (dismiss outlined, confirm filled). It rises in with the sheet motion
-and leaves the way it came.
+checkbox, and two equal buttons (dismiss outlined, confirm filled). It settles up from just under full size
+as it fades in, and leaves the same way.
+
+For short confirmations and destructive alerts with one or two actions, never for typing: forms go in a
+[WeaveFullScreenSheet], light choices in a [WeaveSheet].
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveOverlays.kt`
 
@@ -1350,6 +1396,41 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 
 ```kotlin
 WeavePreview { WeaveDialog(true, {}, "Delete project?", text = "Its 12 tasks go too.", confirmText = "Delete", danger = true) }
+```
+
+### WeaveFullScreenSheet
+
+A modal task over the whole screen: creating or editing something. It rises from the bottom edge over a
+dimming scrim and drops back down when it closes. The top bar has a close button (an X, never a back arrow: the
+user leaves the task, they do not go up a level), the title, and the one action that finishes the task.
+
+The body scrolls, stays clear of the keyboard and the system bars, and brings the focused field into view. Menus,
+[WeaveDialog]s, [WeaveSheet]s and pickers open over it: put them in [content], or beside the sheet.
+
+Use it for every creation or editing flow, for more than one field, for content that would overflow a
+[WeaveSheet], and for flows that open pickers of their own. [onDismiss] is also where unsaved work is
+protected: show a [WeaveDialog] there instead of closing.
+
+Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveFullScreenSheet.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `visible` | `Boolean` | — | whether the sheet shows; set false (in [onDismiss]) to drop it away. |
+| `onDismiss` | `() -> Unit` | — | called by the close button and system back. |
+| `title` | `String` | — | what the task is ("New task"). |
+| `actionText` | `String?` | — | the finishing action, a verb ("Create", "Save"); null for a sheet that only closes. |
+| `onAction` | `() -> Unit` | — | called by the action. |
+| `modifier` | `Modifier` | `Modifier` | applied to the sheet. |
+| `actionEnabled` | `Boolean` | `true` | false greys the action out until the form is complete. |
+| `actionLoading` | `Boolean` | `false` | true shows a spinner in the action while the work is saved. |
+| `content` | `@Composable ColumnScope.() -> Unit` | — | the form: fields stacked with the space between form sections. |
+
+```kotlin
+WeavePreview {
+    WeaveFullScreenSheet(visible = true, onDismiss = {}, title = "New task", actionText = "Create", onAction = {}) {
+        WeaveTextField("", {}, label = "Title")
+    }
+}
 ```
 
 ### WeaveMenu
@@ -1417,6 +1498,10 @@ WeavePreview { WeaveOptionSheet(true, {}, "Language", listOf("English", "Tamil")
 A bottom sheet over a scrim: a handle, a header with title, close or back and an optional action, then
 the content. It slides up, follows a downward drag, and dismisses past a threshold or springs back.
 For drill-in steps inside one sheet, put a [WeaveSheetPages] in the content.
+
+For quick, light choices: a few options, toggles, filters. Anything with a keyboard form, more than one field,
+long scrolling content or pickers opening over it is a [WeaveFullScreenSheet]; a short confirmation is a
+[WeaveDialog].
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveOverlays.kt`
 
@@ -1516,9 +1601,13 @@ WeavePreview { WeaveScaffold(topBar = { WeaveTopBar("Today") }) { WeaveText("Con
 
 ### WeaveScreens
 
-An app's screens as a stack: shows the last entry of [stack] and moves between screens with the
-`inPlace` motion (the new screen fades in where it is and settles from a very slightly different size;
-back is its calm counterpart). Nothing slides or changes size during the move.
+An app's screens as a stack: shows the last entry of [stack] and moves between screens with the motion
+that fits what happened to it:
+- a screen was pushed, or popped: `Weave.motion.screenPush` (a few dp along the X axis with a fade; back is
+its exact reverse);
+- the root changed, or the top was replaced by a sibling: `Weave.motion.crossDissolve` (nothing moves).
+
+Nothing zooms, and the page never empties between two screens.
 
 Every screen keeps its saved state while it is in the stack: its scroll position (`rememberLazyListState`,
 `rememberScrollState`), text in fields, anything kept with `rememberSaveable`. Going back lands exactly

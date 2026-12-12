@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,12 +18,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -81,6 +82,19 @@ private fun Legend(entries: List<Pair<String, Color>>) {
     }
 }
 
+/** The line through [values] over the whole width, [min]..[max] over the height, inset by [stroke]. Empty below two points. */
+private fun CacheDrawScope.linePath(values: List<Float>, min: Float, max: Float, stroke: Float): Path {
+    val path = Path()
+    if (values.size < 2) return path
+    val span = (max - min).takeIf { it > 0f } ?: 1f
+    values.forEachIndexed { j, v ->
+        val x = size.width * j / (values.size - 1)
+        val y = stroke + (size.height - 2 * stroke) * (1f - (v - min) / span)
+        if (j == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    return path
+}
+
 /**
  * A line chart for one or more series over the same steps, on a dashed grid, with a legend. Lines draw
  * in from the left; a new data set fades through.
@@ -97,32 +111,33 @@ public fun WeaveLineChart(series: List<WeaveSeries>, modifier: Modifier = Modifi
     val colors = series.mapIndexed { i, s -> paletteColor(i, s.color) }
     val grid = Weave.colors.divider
     AnimatedContent(series, modifier, transitionSpec = { motion.fadeThrough() }, label = "weave-linechart") { data ->
-        val reveal by drawIn(data)
+        val reveal = drawIn(data)
         Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
-            Canvas(Modifier.fillMaxWidth().height(height).semantics { contentDescription = "Line chart: " + data.joinToString { it.label } }) {
-                val all = data.flatMap { it.values }
-                val max = all.maxOrNull() ?: 1f
-                val min = (all.minOrNull() ?: 0f).coerceAtMost(0f)
-                val span = (max - min).takeIf { it > 0f } ?: 1f
-                val dash = PathEffect.dashPathEffect(floatArrayOf(size.height / 40f, size.height / 40f))
-                for (k in 0..3) {
-                    val y = size.height * k / 3f
-                    drawLine(grid, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f, pathEffect = dash)
-                }
-                val stroke = size.height / 70f
-                clipRect(right = size.width * reveal) {
-                    data.forEachIndexed { i, s ->
-                        if (s.values.size < 2) return@forEachIndexed
-                        val path = Path()
-                        s.values.forEachIndexed { j, v ->
-                            val x = size.width * j / (s.values.size - 1)
-                            val y = stroke + (size.height - 2 * stroke) * (1f - (v - min) / span)
-                            if (j == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            Spacer(
+                Modifier
+                    .fillMaxWidth()
+                    .height(height)
+                    .semantics { contentDescription = "Line chart: " + data.joinToString { it.label } }
+                    .drawWithCache {
+                        // Laid out once per size and data set; drawing in only moves the clip.
+                        val all = data.flatMap { it.values }
+                        val max = all.maxOrNull() ?: 1f
+                        val min = (all.minOrNull() ?: 0f).coerceAtMost(0f)
+                        val dash = PathEffect.dashPathEffect(floatArrayOf(size.height / 40f, size.height / 40f))
+                        val stroke = size.height / 70f
+                        val line = Stroke(stroke * 1.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        val paths = data.map { linePath(it.values, min, max, stroke) }
+                        onDrawBehind {
+                            for (k in 0..3) {
+                                val y = size.height * k / 3f
+                                drawLine(grid, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f, pathEffect = dash)
+                            }
+                            clipRect(right = size.width * reveal.value) {
+                                for (i in paths.indices) drawPath(paths[i], colors.getOrElse(i) { Color.Unspecified }, style = line)
+                            }
                         }
-                        drawPath(path, colors.getOrElse(i) { Color.Unspecified }, style = Stroke(stroke * 1.5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                    }
-                }
-            }
+                    },
+            )
             WeaveVisible(data.map { it.label }.zip(colors).takeIf { legend }) { Legend(it) }
         }
     }
@@ -155,14 +170,14 @@ public fun WeaveBarChart(
 ) {
     val motion = Weave.motion
     AnimatedContent(values, modifier, transitionSpec = { motion.fadeThrough() }, label = "weave-barchart") { data ->
-        val reveal by drawIn(data)
+        val reveal = drawIn(data)
         Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
             Canvas(Modifier.fillMaxWidth().height(height)) {
                 val max = (data.maxOrNull() ?: 1f).takeIf { it > 0f } ?: 1f
                 val slot = size.width / data.size.coerceAtLeast(1)
                 val bar = slot * 0.56f
                 data.forEachIndexed { i, v ->
-                    val h = size.height * (v / max) * reveal
+                    val h = size.height * (v / max) * reveal.value
                     drawRoundRect(color, Offset(i * slot + (slot - bar) / 2, size.height - h), Size(bar, h), CornerRadius(bar / 4, bar / 4))
                 }
             }
@@ -193,7 +208,7 @@ private fun WeaveBarChartPreview() {
 @Composable
 public fun WeaveStackedBar(segments: List<WeaveSegment>, modifier: Modifier = Modifier, format: (Float) -> String = { "%.0f".format(it) }) {
     val colors = segments.mapIndexed { i, s -> paletteColor(i, s.color) }
-    val reveal by drawIn(segments)
+    val reveal = drawIn(segments)
     val track = Weave.colors.surfaceRaised
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
         Canvas(Modifier.fillMaxWidth().height(Weave.space.space3).clip(Weave.shapes.pill)) {
@@ -201,7 +216,7 @@ public fun WeaveStackedBar(segments: List<WeaveSegment>, modifier: Modifier = Mo
             val total = segments.sumOf { it.value.toDouble() }.toFloat().takeIf { it > 0f } ?: 1f
             var x = 0f
             segments.forEachIndexed { i, s ->
-                val w = size.width * (s.value / total) * reveal
+                val w = size.width * (s.value / total) * reveal.value
                 drawRect(colors[i], Offset(x, 0f), Size(w, size.height))
                 x += w
             }
@@ -232,21 +247,15 @@ private fun WeaveStackedBarPreview() {
 @WeaveComponent(WeaveCategory.Display, since = "0.1.0")
 @Composable
 public fun WeaveSparkline(values: List<Float>, modifier: Modifier = Modifier, color: Color = Weave.colors.accent) {
-    val reveal by drawIn(values)
-    Canvas(modifier.defaultMinSize(Weave.space.space18, Weave.space.space6)) {
-        if (values.size < 2) return@Canvas
-        val max = values.max()
-        val min = values.min()
-        val span = (max - min).takeIf { it > 0f } ?: 1f
-        val stroke = size.height / 14f
-        val path = Path()
-        values.forEachIndexed { j, v ->
-            val x = size.width * j / (values.size - 1)
-            val y = stroke + (size.height - 2 * stroke) * (1f - (v - min) / span)
-            if (j == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        clipRect(right = size.width * reveal) { drawPath(path, color, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
-    }
+    val reveal = drawIn(values)
+    Spacer(
+        modifier.defaultMinSize(Weave.space.space18, Weave.space.space6).drawWithCache {
+            val stroke = size.height / 14f
+            val path = linePath(values, values.minOrNull() ?: 0f, values.maxOrNull() ?: 0f, stroke)
+            val line = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            onDrawBehind { clipRect(right = size.width * reveal.value) { drawPath(path, color, style = line) } }
+        },
+    )
 }
 
 @Preview
@@ -266,7 +275,7 @@ private fun WeaveSparklinePreview() {
 @WeaveComponent(WeaveCategory.Display, since = "0.1.0")
 @Composable
 public fun WeaveHeatmap(values: List<Float>, columns: Int, modifier: Modifier = Modifier, color: Color = Weave.colors.accent) {
-    val reveal by drawIn(values)
+    val reveal = drawIn(values)
     val empty = Weave.colors.surfaceRaised
     val rows = ceil(values.size / columns.coerceAtLeast(1).toFloat()).toInt().coerceAtLeast(1)
     Canvas(modifier.fillMaxWidth().aspectRatio(columns.coerceAtLeast(1) / rows.toFloat())) {
@@ -276,7 +285,7 @@ public fun WeaveHeatmap(values: List<Float>, columns: Int, modifier: Modifier = 
             val x = (i % columns) * cell
             val y = (i / columns) * cell
             drawRoundRect(empty, Offset(x + gap / 2, y + gap / 2), Size(cell - gap, cell - gap), CornerRadius(gap, gap))
-            drawRoundRect(color.copy(alpha = v.coerceIn(0f, 1f) * reveal), Offset(x + gap / 2, y + gap / 2), Size(cell - gap, cell - gap), CornerRadius(gap, gap))
+            drawRoundRect(color.copy(alpha = v.coerceIn(0f, 1f) * reveal.value), Offset(x + gap / 2, y + gap / 2), Size(cell - gap, cell - gap), CornerRadius(gap, gap))
         }
     }
 }

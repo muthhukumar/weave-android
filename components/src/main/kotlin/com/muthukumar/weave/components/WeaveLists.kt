@@ -41,6 +41,8 @@ import com.muthukumar.weave.weaveItemShape
  * @param chevron true shows a trailing chevron: the row opens another screen.
  * @param leading an optional leading slot (a [WeaveIcon], [WeaveIconTile] or [WeaveAvatar]).
  * @param trailing an optional trailing slot (a [WeaveSwitch], [WeaveBadge], [WeaveProgressRing]).
+ * @param control an optional control for this setting on a line of its own, as wide as the row's content (a slider).
+ *   The row spaces it: do not pad it.
  * @param onClick makes the row tappable.
  * @param enabled false greys the text and ignores taps.
  */
@@ -56,24 +58,34 @@ public fun WeaveListRow(
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
+    control: (@Composable () -> Unit)? = null,
 ) {
     val titleColor = if (enabled) Weave.colors.text else Weave.colors.textDisabled
     val shape = weaveItemShape()
     val rowModifier = modifier.fillMaxWidth().heightIn(min = Weave.size.rowHeight)
     val row: @Composable BoxScope.() -> Unit = {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = Weave.space.space4, vertical = Weave.space.space2),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Weave.space.space3),
-        ) {
-            WeaveVisible(leading) { it() }
-            Column(Modifier.weight(1f)) {
-                WeaveText(title, color = titleColor, maxLines = 2)
-                WeaveVisible(subtitle) { WeaveText(it, style = Weave.type.caption, color = Weave.colors.textSecondary, maxLines = 2) }
+        val inset = Weave.space.space2
+        Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.space4)) {
+            Row(
+                // With a control below, the title keeps the place it has in every other row; the control's own touch
+                // area brings the space between them.
+                Modifier.fillMaxWidth().heightIn(min = if (control == null) Dp(0f) else Weave.size.rowHeight - inset),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Weave.space.space3),
+            ) {
+                val text = Modifier.padding(top = inset, bottom = if (control == null) inset else Dp(0f))
+                WeaveVisible(leading, text) { it() }
+                Column(text.weight(1f)) {
+                    WeaveText(title, color = titleColor, maxLines = 2)
+                    WeaveVisible(subtitle) { WeaveText(it, style = Weave.type.caption, color = Weave.colors.textSecondary, maxLines = 2) }
+                }
+                WeaveVisible(value) { WeaveText(it, style = Weave.type.callout, color = Weave.colors.textSecondary, maxLines = 1) }
+                // A switch is already as tall as a finger: the text's inset on top of it would make its row taller than
+                // the rows around it.
+                WeaveVisible(trailing, Modifier.padding(vertical = Weave.space.space1)) { it() }
+                WeaveVisible(Weave.icons.chevron.takeIf { chevron }) { WeaveIcon(it, contentDescription = null, tint = Weave.colors.textTertiary, size = Weave.size.iconSm) }
             }
-            WeaveVisible(value) { WeaveText(it, style = Weave.type.callout, color = Weave.colors.textSecondary, maxLines = 1) }
-            WeaveVisible(trailing) { it() }
-            WeaveVisible(Weave.icons.chevron.takeIf { chevron }) { WeaveIcon(it, contentDescription = null, tint = Weave.colors.textTertiary, size = Weave.size.iconSm) }
+            WeaveVisible(control) { it() }
         }
     }
     if (onClick != null) {

@@ -68,7 +68,7 @@ No component in `components*` may call raw `.clickable()`, `.selectable()`, `.to
      surface's content color.
    - **`TonalRipple`**: shape-clipped ripple with no scale (list rows, icon buttons, menu items).
    - **`NoRipple`**: no ripple and no scale, for controls with dedicated state motion (switches,
-     segmented controls, chips, tabs, nav items, calendar cells).
+     checkboxes, segmented controls, chips, tabs, nav items, calendar cells).
    - `PressScale` is for padded controls (buttons, icon buttons, FABs); cards and thumbnails use
      `TonalRipple`. The shadow lives on the same layer as the ground, so it shrinks with it.
    - Single-owner selection transitions (`WeaveSelection`): on one `Weave.motion.color()` progress the
@@ -78,8 +78,13 @@ No component in `components*` may call raw `.clickable()`, `.selectable()`, `.to
    - Standardizes grouped cards/rows (top, middle, bottom, single) so outer corners clip once,
      inner corners stay square, and divider rhythm stays uniform across all screens.
    - `WeaveGroupLayout { item { … } }`; dividers are full width unless `dividerInset` is given.
+   - **Row harmony:** every row of a group has the same start and end inset, and the same height for the same
+     content, whatever sits in its slots (a switch does not make its row taller; its track ends on the inset). A
+     full-width control under a title (a slider) goes in `WeaveListRow(control = …)`, which spaces it; never
+     pad one by hand.
 4. **`WeaveScreens`**:
-   - Standard screen stack using `inPlace` transitions. Preserves scroll position and UI state on
+   - Standard screen stack using `screenPush` transitions (`crossDissolve` when the root changes,
+     `WeaveScreensState.reset`). Preserves scroll position and UI state on
      back navigation by default (`keepState = true`, opt-out per screen).
    - Stays a Tier 1 component in `:components`. `rememberWeaveScreensState(root, saver)` keeps the stack
      across rotation when routes are Bundle-safe or a `saver` is given; otherwise it never crashes, the
@@ -150,33 +155,87 @@ easings, or millisecond literals outside `foundation`.
 - **Lists:** `Modifier.animateWeaveItem` is opt-in, only for lists whose items are inserted, removed or
   reordered on screen; it is never required, and nothing animates during normal scrolling.
 
+- **One cadence:** `WeaveSegmented`'s calm glide is the reference. Every theme's springs settle (95%) in
+  ~180–260 ms for controls and fades and ~260–320 ms for large surfaces (screens, sheets: `gentle` at 0.75 of its
+  stiffness). `tween` exists only for reduce-motion fades and the endless loops.
+
+### Which Transition (Context Matrix)
+
+Motion says where the user is going. Pick by the relationship, never by taste:
+
+| Going… | Transition | Feel | Component |
+|---|---|---|---|
+| Peer ↔ peer (bottom-nav tabs) | `tabSwitch` | Dissolve over the held, opaque old tab. No slide, no flash | `WeaveTabScreens` |
+| Parent → child, and back | `screenPush(forward)` | Subtle shared X: the child comes in over the still parent by 28 dp + fade; back is the exact reverse. No scale | `WeaveScreens` |
+| Parent → modal task | `modalSheet` | Rises from the bottom edge over a dimming scrim, drops back down | `WeaveSheet`, `WeaveFullScreenSheet` |
+| Step → step in one container | `sharedAxis(axis, forward)` | Directional X: onboarding, sheet drill-in, months | `WeaveSheetPages`, `WeaveCalendarMonth` |
+| Trigger → contextual surface | `popover(origin)` | Grows out of its trigger and back into it | `WeaveMenu`, `WeaveTooltip` |
+| In-place expand | `snappy` width + `enter` fade | One pill grows around its pinned icon | `WeaveSearchField(collapsible)` |
+| Interruption | `dialog` | Centred: 0.96 → 1 + fade in; 1 → 0.97 + fade out | `WeaveDialog`, pickers |
+| Root reset, context jump | `crossDissolve` | Pure dissolve, zero movement | `WeaveScreensState.reset` |
+| Side drawer | `gentle` | Slides from the start edge under a scrim | `WeaveDrawer` |
+
+To tune the screen push, change `SCREEN_TRAVEL_DP` (24–32) in `WeaveMotion.kt`; to swap it, change the one
+function `screenPush`. Under reduce motion every row above is a short fade with zero travel.
+
 ### Closed Vocabulary (in `foundation`, values tuned per theme)
 
 | Kind | Name | Physics & Purpose |
 |---|---|---|
-| Spatial Spring | `snappy` | Small controls: switches, checkboxes, press scale, segmented pill |
-| Spatial Spring | `gentle` | Larger layout changes: sheets, accordions, screen settle, list reorder |
+| Spatial Spring | `snappy` | Small controls: switches, press scale, the search pill |
+| Spatial Spring | `gentle` | Larger layout changes: segmented, tab and nav pills, accordions, drawers, list reorder |
 | Effects Spring | `enter` | Zero-overshoot opacity/reveal for arriving & departing overlays (damping 1.0; theme tunes stiffness only) |
 | Effects Spring | `color` | Zero-overshoot color, border, and theme cross-fades (damping 1.0; theme tunes stiffness only) |
-| Loop | `pulse` | Calm attention loop (thinking dots, a live dot) |
-| Loop | `spin` | Steady rotation (spinners) |
-| Loop | `shimmer` | Highlight sweeping across skeleton placeholders (`WeaveSkeleton`) |
+| Loop | `pulse` | Calm attention loop (a live dot) |
+| Loop | `spin` | Steady rotation (spinners), and the clock of the thinking dots |
+| Loop | `shimmer` | Broad highlight sweeping across skeleton placeholders (`WeaveSkeleton`), visible in every mode |
 | Loop | `ambientLoop` | Slow loop for an app's custom Canvas drawing (Tide's wave, Northstar's star) |
-| Transition | `inPlace(forward)` | Screen push/pop: calm in-place fade + subtle scale settle (0.97 / 1.03) |
-| Transition | `sheet` | Sheet & dialog enter/exit + scrim |
-| Transition | `popover` | Anchored menu & tooltip scale from trigger origin |
-| Transition | `fadeThrough` | Loading $\rightarrow$ content and tab content swaps |
+| Transition | `screenPush(forward)` | Parent → child and back: subtle shared X axis + fade |
+| Transition | `tabSwitch` | Peer tabs: dissolve over the held old tab |
+| Transition | `modalSheet` | Sheets & full-screen sheets: rise and drop + scrim |
+| Transition | `dialog` | Centred dialog: scale + fade + scrim, symmetric |
+| Transition | `popover(origin)` | Anchored menu & tooltip scale from trigger origin |
+| Transition | `crossDissolve` | Root reset or context jump: dissolve, zero movement |
+| Transition | `fadeThrough` | Loading $\rightarrow$ content and other small swaps in place |
 | Transition | `expandCollapse` | Accordions and revealed form sections; returns a matching enter/exit pair |
 | Transition | `numberRoll` | Per-digit vertical roll for steppers and counters |
-| Transition | `sharedAxis(axis, forward)` | Paging between siblings **inside one container** (sheet pages, calendar months, steps). Never full-screen navigation (that is `inPlace`) |
+| Transition | `sharedAxis(axis, forward)` | Paging between siblings **inside one container** (sheet pages, calendar months, steps). Never full-screen navigation (that is `screenPush`) |
 | Transition | `listItemPlacement` | Opt-in insert/remove/move for changing lists, via `Modifier.animateWeaveItem` |
 
-Not in the vocabulary (removed in v2): `bouncy`, `drag` (gestures settle on `snappy`; a dragged thing
+Not in the vocabulary: `inPlace` (the zoom settle; now `screenPush`) and `sheet` (now `modalSheet` and `dialog`).
+Removed in v2: `bouncy`, `drag` (gestures settle on `snappy`; a dragged thing
 follows the finger directly), separate `expand`/`collapse`, the `exit` easing, and `@WeaveAnimated`.
 Press feedback is Layer 0's `WeaveInteractive` (`WeaveIndication.PressScale`); `Modifier.pressFeedback` is gone.
 
 *(No `tokens/motion.json` ceremony or publish gate; the closed Kotlin API + Explicit API mode +
 ABI check prevent unauthorized motion additions.)*
+
+## Overlay Selection (Design Rule)
+
+| Use | For | Never for |
+|---|---|---|
+| `WeaveDialog` | Short confirmations and destructive alerts: 1–2 actions, no keyboard | Forms, typing, lists |
+| `WeaveSheet` | Quick, light choices: options, toggles, filters | Heavy scrolling, keyboard forms |
+| `WeaveFullScreenSheet` | Any creation or editing flow, multi-field keyboard input, content that would overflow a sheet, flows that open their own pickers or dialogs | A single choice |
+
+- A full-screen sheet closes with an **X**, never a back arrow: the user leaves a task, they do not go up a level.
+  Its one action is a verb ("Create", "Save"). Closing with unsaved input asks first, in a `WeaveDialog`.
+- Every overlay owns its scrim and motion. Window animation and system dim are off, and the window stays mounted
+  until the exit has finished, so closing is opening played back.
+- Only the scrim dismisses: taps on a panel's own empty areas never reach it.
+
+## Performance Rules
+
+- **Animated values are read while drawing or placing**, never in composition: `graphicsLayer { }`, `drawBehind { }`,
+  `Modifier.layout { }`, and the `ColorProducer` overloads of `WeaveText`, `WeaveIcon` and `WeaveSurface` for
+  `WeaveSelection` colours. An animation redraws; it does not recompose.
+- **Nothing is allocated per frame:** `Path`, `Paint`, `Brush` and text measurers are made in `drawWithCache` or
+  remembered.
+- **Rest costs nothing:** an instance that has never changed runs no animation and no coroutine (colours, borders,
+  presses, icon swaps, empty `WeaveVisible` slots), and loops exist only while visible.
+- **Every component is skippable with stable parameters.** Outside types Weave treats as stable are listed in
+  `gradle/compose-stability.conf`. Contract: a collection passed to a component is never mutated in place.
+- Lazy lists pass a stable `key` and a `contentType`.
 
 ## Component Tiers
 
@@ -188,7 +247,7 @@ ABI check prevent unauthorized motion additions.)*
 - **Lists & Layout:** `WeaveListRow`, `WeaveGroup`, `WeaveSectionHeader`, `WeaveFootnote`, `WeaveCard`
 - **Display & Feedback:** `WeaveBadge`, `WeaveAvatar`, `WeaveProgressBar`, `WeaveSpinner`,
   `WeaveSkeleton`, `WeaveEmptyState`, `WeaveSnackbar`, `WeaveSnackbarHost`, `WeaveBanner`
-- **Overlays & Nav:** `WeaveSheet`, `WeaveSheetPages`, `WeaveDialog`, `WeaveMenu`, `WeaveTopBar`, `WeaveNavBar`,
+- **Overlays & Nav:** `WeaveSheet`, `WeaveFullScreenSheet`, `WeaveSheetPages`, `WeaveDialog`, `WeaveMenu`, `WeaveTopBar`, `WeaveNavBar`,
   `WeaveTabs`, `WeaveScaffold`, `WeaveScreens`
 
 ### Tier 2 — `:components-extended` (Opt-in, fixed/rebuilt after Core is rock-solid)
@@ -214,7 +273,7 @@ ABI check prevent unauthorized motion additions.)*
 - Raw `tween`/`spring`/`keyframes`/`snap`/easings/ms literals $\rightarrow$ `Weave.motion.*`
 - Defaulted animation APIs without a `Weave.motion` spec $\rightarrow$ pass `Weave.motion.*`
 - Lazy list `items` without a stable `key` $\rightarrow$ add `key` (no forced scroll animation)
-- Bare `NavHost` without `inPlace` / bare window `Dialog` or `Popup` $\rightarrow$ `WeaveScreens` /
+- Bare `NavHost` without `screenPush` / bare window `Dialog` or `Popup` $\rightarrow$ `WeaveScreens` /
   `WeaveDialog` / `WeaveSheet`
 - `@Suppress` / `lint.xml` / baseline overrides of Weave IDs $\rightarrow$ error (`weaveAppCheck`)
 
@@ -226,5 +285,11 @@ over-animation and UI regressions.)*
   `.border()`, or `.background()`—they must use `WeaveSurface` / `WeaveInteractive`.
 - Public composables follow `Weave*` naming, `modifier: Modifier = Modifier`, KDoc, `@WeaveComponent`,
   preview, screenshot test, and catalog entry.
+- **Compose stability (`weaveStabilityCheck`):** reads the Compose compiler's reports; a composable that cannot be
+  skipped or takes a parameter not known to be stable fails.
+- **Draw allocations (Konsist):** `Path()`, `Paint()`, `Brush.*` or a text measurer made inside `Canvas`,
+  `drawBehind`, `drawWithContent`, `onDrawBehind` or `onDrawWithContent` fails.
+- **Invariant tests (Robolectric):** row and settings geometry, centrelines, pill position across navigation, skeleton
+  shimmer contrast and corners, overlay window flags and exit frames, checkbox press.
 - Token validator (WCAG + adjacent-surface light/dark checks).
 - Explicit API mode + `weaveAbiCheck` + `weaveDocs` freshness + Roborazzi snapshots.

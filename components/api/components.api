@@ -36,6 +36,10 @@ public final class com/muthukumar/weave/components/WeaveFeedbackKt {
 	public static final fun colors (Lcom/muthukumar/weave/components/WeaveTone;Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/components/WeaveToneColors;
 }
 
+public final class com/muthukumar/weave/components/WeaveFullScreenSheetKt {
+	public static final fun WeaveFullScreenSheet (ZLkotlin/jvm/functions/Function0;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class com/muthukumar/weave/components/WeaveIconAction {
 	public static final field $stable I
 	public fun <init> (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
@@ -53,6 +57,7 @@ public final class com/muthukumar/weave/components/WeaveIconAction {
 }
 
 public final class com/muthukumar/weave/components/WeaveIconKt {
+	public static final fun WeaveIcon-FJfuzF0 (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Landroidx/compose/ui/graphics/ColorProducer;Landroidx/compose/ui/Modifier;FLandroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveIcon-q9LK7_k (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Landroidx/compose/ui/Modifier;JFLandroidx/compose/runtime/Composer;II)V
 }
 
@@ -75,7 +80,7 @@ public final class com/muthukumar/weave/components/WeaveListsKt {
 	public static final fun WeaveCard (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveFootnote (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveGroup-942rkJo (Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/WeaveGroupSeparator;FLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
-	public static final fun WeaveListRow (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;ZLandroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveListRow (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveSectionHeader (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 }
 
@@ -121,6 +126,7 @@ public final class com/muthukumar/weave/components/WeaveScreensState {
 	public final fun getStack ()Ljava/util/List;
 	public final fun pop ()Z
 	public final fun push (Ljava/lang/Object;)V
+	public final fun reset (Ljava/lang/Object;)V
 }
 
 public final class com/muthukumar/weave/components/WeaveScreensStateKt {
@@ -143,6 +149,7 @@ public final class com/muthukumar/weave/components/WeaveSnackbarResult : java/la
 }
 
 public final class com/muthukumar/weave/components/WeaveTextKt {
+	public static final fun WeaveText-cBvpUr4 (Ljava/lang/String;Landroidx/compose/ui/graphics/ColorProducer;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;IILandroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveText-sKVk3PE (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;JIILandroidx/compose/ui/text/style/TextAlign;Landroidx/compose/runtime/Composer;II)V
 }
 

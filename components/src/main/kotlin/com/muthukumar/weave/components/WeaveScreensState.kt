@@ -12,7 +12,8 @@ import androidx.compose.runtime.setValue
 
 /**
  * The back stack of a [WeaveScreens]: the root screen first, the visible screen last. Create it with
- * [rememberWeaveScreensState]; [push] opens a screen, [pop] goes back.
+ * [rememberWeaveScreensState]; [push] opens a screen, [pop] goes back,
+ * [reset] starts over at another root.
  */
 @Stable
 public class WeaveScreensState<T : Any> internal constructor(initial: List<T>) {
@@ -33,6 +34,14 @@ public class WeaveScreensState<T : Any> internal constructor(initial: List<T>) {
         if (stack.size <= 1) return false
         stack = stack.dropLast(1)
         return true
+    }
+
+    /**
+     * Starts over at [root]: signed in or out, another account, onboarding finished. Every open screen closes and
+     * `WeaveScreens` dissolves to the new root, because there is nothing to go back to.
+     */
+    public fun reset(root: T) {
+        stack = listOf(root)
     }
 }
 

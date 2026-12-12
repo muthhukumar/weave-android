@@ -1,9 +1,9 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +23,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,12 +31,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -52,6 +57,7 @@ import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.weaveItemShape
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -110,10 +116,11 @@ public fun WeaveSpinner(
     color: Color = Weave.colors.accent,
     size: Dp = Weave.size.iconMd,
 ) {
-    val turn by rememberInfiniteTransition(label = "weave-spinner")
+    val clock = rememberInfiniteTransition(label = "weave-spinner")
         .animateFloat(0f, 1f, Weave.motion.spin(), label = "weave-spinner-turn")
     val track = color.copy(alpha = color.alpha * 0.18f)
     Canvas(modifier.size(size).semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate }) {
+        val turn = clock.value
         val stroke = this.size.minDimension / 9f
         val inset = stroke / 2
         val arc = this.size.copy(width = this.size.width - stroke, height = this.size.height - stroke)
@@ -143,9 +150,14 @@ private fun WeaveSpinnerPreview() {
 /** How far the shimmer's highlight moves from the skeleton fill toward the text colour. */
 private const val SKELETON_HIGHLIGHT = 0.09f
 
+/** The sweep's width in placeholders, and the part of it at full highlight (the rest is soft edges). */
+private const val SWEEP_WIDTH = 1.2f
+private const val SWEEP_EDGE = 0.35f
+
 /**
  * A loading placeholder that keeps the final layout: [content] is laid out underneath and covered by a
- * shimmering block while [loading]; when loading ends the block fades away to reveal it.
+ * shimmering block while [loading]; when loading ends the block fades away to reveal it. Inside a [WeaveGroup] the
+ * block is square and the group rounds its corners, so it fills the row to its edges.
  *
  * @param loading true covers the content with the shimmer.
  * @param modifier applied to the box.
@@ -157,33 +169,39 @@ private const val SKELETON_HIGHLIGHT = 0.09f
 public fun WeaveSkeleton(
     loading: Boolean,
     modifier: Modifier = Modifier,
-    shape: Shape = Weave.shapes.control,
+    shape: Shape = weaveItemShape(),
     content: @Composable () -> Unit,
 ) {
-    val motion = Weave.motion
-    // The theme's skeleton fill (validated against background and surface); the sweep is a touch closer to text.
+    val cover = animateFloatAsState(if (loading) 1f else 0f, Weave.motion.enter(), label = "weave-skeleton-cover")
+    val covered by remember { derivedStateOf { cover.value > 0f } }
+    Box(modifier) {
+        // Not drawn at all under a full cover: nothing of it can show at the cover's smoothed corners.
+        Box(Modifier.drawWithContent { if (cover.value < 1f) drawContent() }, propagateMinConstraints = true) { content() }
+        // The shimmer only exists, and only costs frames, while there is something to cover.
+        if (covered) SkeletonCover(shape, Modifier.matchParentSize().graphicsLayer { alpha = cover.value })
+    }
+}
+
+/** The theme's skeleton fill (validated against background and surface) with a broad highlight sweeping across. */
+@Composable
+private fun SkeletonCover(shape: Shape, modifier: Modifier) {
     val base = Weave.colors.skeleton
     val highlight = lerp(base, Weave.colors.text, SKELETON_HIGHLIGHT)
-    val sweep by rememberInfiniteTransition(label = "weave-skeleton")
-        .animateFloat(0f, 1f, motion.shimmer(), label = "weave-skeleton-sweep")
-    Box(modifier) {
-        content()
-        AnimatedVisibility(
-            visible = loading,
-            modifier = Modifier.matchParentSize(),
-            enter = motion.fadeThrough().targetContentEnter,
-            exit = motion.fadeThrough().initialContentExit,
-            label = "weave-skeleton-cover",
-        ) {
-            WeaveSurface(Modifier.fillMaxSize(), shape = shape, ground = base) {
-                Spacer(
-                    Modifier.fillMaxSize().drawBehind {
-                        val x = size.width * (sweep * 3f - 1f)
-                        drawRect(Brush.linearGradient(listOf(base, highlight, base), Offset(x - size.width, 0f), Offset(x, 0f)))
-                    },
+    val sweep = rememberInfiniteTransition(label = "weave-skeleton")
+        .animateFloat(0f, 1f, Weave.motion.shimmer(), label = "weave-skeleton-sweep")
+    WeaveSurface(modifier, shape = shape, ground = base, propagateMinConstraints = true) {
+        Spacer(
+            Modifier.drawWithCache {
+                val band = size.width * SWEEP_WIDTH
+                val brush = Brush.horizontalGradient(
+                    0f to base, SWEEP_EDGE to highlight, 1f - SWEEP_EDGE to highlight, 1f to base,
+                    startX = 0f, endX = band,
                 )
-            }
-        }
+                val area = size.copy(width = band)
+                // From just outside the start edge to just outside the end edge.
+                onDrawBehind { translate(left = -band + (size.width + band) * sweep.value) { drawRect(brush, size = area) } }
+            },
+        )
     }
 }
 

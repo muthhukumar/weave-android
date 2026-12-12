@@ -11,7 +11,7 @@ Patterns tab → Recipes.
 |---|---|---|
 | List | `ListRecipe.kt` | any collection: inbox, tasks, notes, search results |
 | Detail | `DetailRecipe.kt` | one item: header, meta, stats, prose, actions |
-| Form | `FormRecipe.kt` | create/edit: fields, pickers, validation, save |
+| Create task | `FormRecipe.kt` | create/edit in a full-screen sheet: fields, pickers, validation, save |
 | Settings | `SettingsRecipe.kt` | preferences, account, destructive actions |
 | States | `StatesRecipe.kt` | any screen that loads data: loading, empty, error, content |
 | Tabs + sheets | `TabsSheetsRecipe.kt` | sections in tabs, sort/filter sheets, drill-in sheet pages |
@@ -29,13 +29,14 @@ restores the list on `ActionPerformed`. The empty state is a `WeaveVisible` item
 `WeaveStatRow` and `WeaveMarkdown` for the body. The danger action confirms in a
 `WeaveDialog(danger = true)`; the dialog is placed after the scaffold and driven by a boolean.
 
-**Form**: the error is `"…".takeIf { touched && title.isBlank() }`, passed to `WeaveTextField(error =)`,
-which animates it in. Pickers are `WeaveDropdownField` → `WeaveOptionSheet` / `WeaveDatePicker`. The
+**Create task**: a `WeaveFab` opens a `WeaveFullScreenSheet` over the list; the sheet, its keyboard and everything
+that opens over it stay in one task. Closing with typed text asks in a `WeaveDialog`. The error is `"…".takeIf { touched && title.isBlank() }`, passed to `WeaveTextField(error =)`,
+which animates it in. Pickers are `WeaveDropdownField` → `WeaveMenu` / `WeaveOptionSheet` / `WeaveDatePicker`. The
 section that only exists for weekly repeats is `WeaveVisible(repeat.takeIf { it == "Weekly" })`.
-Save uses `WeaveButton(loading = saving)`, then a snackbar.
+The action shows progress with `actionLoading`, then a snackbar confirms.
 
 **Settings**: `WeaveGroup` sections with `WeaveSectionHeader`, `WeaveIconTile` leading icons, switches as
-`trailing`, a value row opening a `WeaveOptionSheet`, a `WeaveSlider`, and a row that appears with its
+`trailing`, a value row opening a `WeaveOptionSheet`, a `WeaveSlider` as a row's `control`, and a row that appears with its
 parent switch (`WeaveVisible(Unit.takeIf { notifications })`). Deleting an account uses `WeaveDialog`
 with `checkboxLabel`.
 

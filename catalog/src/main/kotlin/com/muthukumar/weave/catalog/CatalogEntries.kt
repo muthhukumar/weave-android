@@ -185,7 +185,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
         }
         WeavePullToRefresh(refreshing, onRefresh = { refreshing = true }, Modifier.height(Weave.space.space18 * 3)) {
             LazyColumn(Modifier.fillMaxSize()) {
-                items(listOf("Pull down to refresh", "Refreshed $round×", "Third row"), key = { it }) { row ->
+                items(listOf("Pull down to refresh", "Refreshed $round×", "Third row"), key = { it }, contentType = { "row" }) { row ->
                     WeaveListRow(row, Modifier.animateWeaveItem(this, Weave.motion))
                 }
             }
@@ -245,7 +245,16 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
         var n by remember { mutableIntStateOf(3) }
         WeaveStepper(n, { n = it })
     },
-    CatalogEntry("WeaveDropdownField", WeaveCategory.Inputs) { WeaveDropdownField("Weekly", {}, label = "Repeat") },
+    CatalogEntry("WeaveDropdownField", WeaveCategory.Inputs) {
+        var repeat by remember { mutableStateOf("Weekly") }
+        var open by remember { mutableStateOf(false) }
+        Box {
+            WeaveDropdownField(repeat, { open = true }, label = "Repeat")
+            WeaveMenu(open, { open = false }) {
+                listOf("Never", "Daily", "Weekly", "Monthly").forEach { WeaveMenuItem(it, { repeat = it; open = false }, selected = it == repeat) }
+            }
+        }
+    },
     CatalogEntry("WeaveDayPicker", WeaveCategory.Inputs) {
         var days by remember { mutableStateOf(setOf(DayOfWeek.MONDAY)) }
         WeaveDayPicker(days, { days = it })
@@ -266,8 +275,19 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
         var stack by remember { mutableStateOf(listOf("Settings")) }
         WeaveSheetPages(stack) { page -> WeaveListRow(page, chevron = stack.size == 1, onClick = { stack = if (stack.size == 1) stack + "Theme" else listOf("Settings") }) }
     },
+    CatalogEntry("WeaveFullScreenSheet", WeaveCategory.Overlays) {
+        OverlayDemo("New task") { open, close ->
+            var title by remember { mutableStateOf("") }
+            WeaveFullScreenSheet(open, close, "New task", "Create", close, actionEnabled = title.isNotBlank()) {
+                WeaveTextField(title, { title = it }, label = "Title", placeholder = "What needs doing?")
+            }
+        }
+    },
     CatalogEntry("WeaveOptionSheet", WeaveCategory.Overlays) {
-        OverlayDemo("Choose language") { open, close -> WeaveOptionSheet(open, close, "Language", listOf("English", "Tamil"), "English", { close() }, { it }) }
+        OverlayDemo("Choose language") { open, close ->
+            var language by remember { mutableStateOf("English") }
+            WeaveOptionSheet(open, close, "Language", listOf("English", "Tamil"), language, { language = it; close() }, { it })
+        }
     },
     CatalogEntry("WeaveDialog", WeaveCategory.Overlays) {
         OverlayDemo("Delete project") { open, close -> WeaveDialog(open, close, "Delete project?", text = "Its tasks go too.", confirmText = "Delete", onConfirm = close, danger = true) }

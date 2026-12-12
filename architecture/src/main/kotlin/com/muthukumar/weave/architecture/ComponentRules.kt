@@ -147,6 +147,63 @@ object ComponentRules {
         return out
     }
 
+    /** Blocks that run on every frame they are visible in. `drawWithCache` itself does not: its body runs once per size. */
+    private val DRAW_BLOCK = Regex("""\b(Canvas\s*\(|drawBehind\s*\{|drawWithContent\s*\{|onDrawBehind\s*\{|onDrawWithContent\s*\{)""")
+
+    /** What may not be made in them, as a call or through the companion (`Brush.linearGradient`). */
+    private val DRAW_ALLOCATION = Regex("""(?<!\w)(Path\s*\(|Paint\s*\(|Brush\.\w+|TextMeasurer\s*\(|rememberTextMeasurer\s*\()""")
+
+    /**
+     * One line per `Path()`, `Paint()`, `Brush.*` or `TextMeasurer` made inside a draw block, each with its `Fix:`.
+     * Made there, it is made again on every frame of an animation, and the garbage collector pauses the animation
+     * to clean up.
+     */
+    fun drawAllocationViolations(scope: KoScope): List<String> {
+        val out = mutableListOf<String>()
+        for (file in scope.files) {
+            val rel = file.path.substringAfter("/src/")
+            val code = blankCommentsAndStrings(file.text)
+            val reported = mutableSetOf<Int>()
+            for (block in DRAW_BLOCK.findAll(code)) {
+                val body = drawBody(code, block) ?: continue
+                for (hit in DRAW_ALLOCATION.findAll(code.substring(body))) {
+                    val at = body.first + hit.range.first
+                    if (!reported.add(at)) continue
+                    val line = code.substring(0, at).count { it == '\n' } + 1
+                    val what = hit.value.removeSuffix("(").trim()
+                    out += "$rel:$line: makes `$what` while drawing, on every frame. Fix: make it in `Modifier.drawWithCache { … }` " +
+                        "outside `onDrawBehind`, or `remember` one and `rewind()` it"
+                }
+            }
+        }
+        return out
+    }
+
+    /** The braces of the draw block starting at [block]; for `Canvas(…) { }` the lambda after its arguments. */
+    private fun drawBody(code: String, block: MatchResult): IntRange? {
+        var open = block.range.last
+        if (code[open] == '(') {
+            val close = matching(code, open, '(', ')') ?: return null
+            open = (close + 1 until code.length).firstOrNull { !code[it].isWhitespace() } ?: return null
+            if (code[open] != '{') return null
+        }
+        return open..(matching(code, open, '{', '}') ?: return null)
+    }
+
+    private fun matching(code: String, from: Int, open: Char, close: Char): Int? {
+        var depth = 0
+        for (i in from until code.length) {
+            if (code[i] == open) depth++
+            if (code[i] == close && --depth == 0) return i
+        }
+        return null
+    }
+
+    /** [text] with comments and string contents replaced by spaces, so positions and line numbers stay the same. */
+    private fun blankCommentsAndStrings(text: String): String =
+        Regex("""/\*.*?\*/|//[^\n]*|\"{3}.*?\"{3}|"(?:\\.|[^"\\\n])*"""", RegexOption.DOT_MATCHES_ALL)
+            .replace(text) { m -> m.value.map { if (it == '\n') '\n' else ' ' }.joinToString("") }
+
     /** Operators used through syntax (`by`, `+`, `[]`, destructuring), not by name. */
     private val OPERATORS = setOf(
         "getValue", "setValue", "provideDelegate", "plus", "minus", "times", "div", "rem", "unaryMinus", "unaryPlus",

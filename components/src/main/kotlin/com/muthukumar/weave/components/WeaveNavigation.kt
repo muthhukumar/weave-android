@@ -3,7 +3,8 @@ package com.muthukumar.weave.components
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,13 +21,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -37,23 +34,23 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import com.muthukumar.weave.LocalWeaveColorDriven
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveEqualWidthRow
 import com.muthukumar.weave.WeaveForEach
+import com.muthukumar.weave.WeaveMotion
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.rememberWeaveSelection
@@ -139,14 +136,14 @@ public fun WeaveNavBar(items: List<WeaveNavItem>, selected: Int, onSelect: (Int)
     val c = Weave.colors
     val motion = Weave.motion
     val haptics = Weave.haptics
-    val density = LocalDensity.current
-    var width by remember { mutableIntStateOf(0) }
-    val cell: Dp = with(density) { (width / items.size.coerceAtLeast(1)).toDp() }
-    val x by animateDpAsState(cell * selected, motion.gentle(), label = "weave-navbar-pill")
+    // Which destination the pill is over, not where that is in pixels: the bar starts with the pill in place
+    // however often it is created, and only a change of destination moves it.
+    val position = animateFloatAsState(selected.toFloat(), motion.gentle(), label = "weave-navbar-pill")
     val selection = rememberWeaveSelection(selected)
     val labels = Weave.style.navLabels
     // The pill: the whole cell (inset) with labels; a fixed rounded square around the icon without.
-    val pillWidth = if (labels) cell - Weave.space.space4 else Weave.space.space14 + Weave.space.space2
+    val pillInset = Weave.space.space4
+    val iconPillWidth = Weave.space.space14 + Weave.space.space2
     val pillHeight = if (labels) Weave.space.space14 else Weave.space.space10 + Weave.space.space1
     val pillShape = if (labels) Weave.shapes.pill else Weave.shapes.container
     val barHeight = if (labels) Weave.space.space14 + Weave.space.space2 else Weave.space.space14
@@ -155,11 +152,12 @@ public fun WeaveNavBar(items: List<WeaveNavItem>, selected: Int, onSelect: (Int)
         WeaveSurface(Modifier.fillMaxWidth(), ground = if (labels) c.surface else c.background, propagateMinConstraints = true) {
         Column(Modifier.navigationBarsPadding()) {
             WeaveVisible(Unit.takeIf { labels }) { WeaveDivider() }
-            Box(Modifier.fillMaxWidth().height(barHeight).onSizeChanged { width = it.width }, contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.fillMaxWidth().height(barHeight), contentAlignment = Alignment.CenterStart) {
                 WeaveSurface(
                     Modifier
-                        .offset { IntOffset((x + (cell - pillWidth) / 2).roundToPx(), 0) }
-                        .size(pillWidth, pillHeight),
+                        .cellMark(items.size, { position.value }) { cell -> if (labels) cell - pillInset.roundToPx() else iconPillWidth.roundToPx() }
+                        .testTag(SELECTION_MARK_TAG)
+                        .height(pillHeight),
                     shape = pillShape,
                     ground = c.navSelected,
                 ) {}
@@ -175,13 +173,11 @@ public fun WeaveNavBar(items: List<WeaveNavItem>, selected: Int, onSelect: (Int)
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
-                            CompositionLocalProvider(LocalWeaveColorDriven provides true) {
-                                val ink = selection.color(i, on = c.onNavSelected, off = c.textSecondary)
-                                WeaveIcon(item.icon, contentDescription = null, tint = ink)
-                                // Inside the pill's inset with room to spare: at large font scales it ellipsizes in the pill, never past it.
-                                WeaveVisible(item.label.takeIf { labels }) {
-                                    WeaveText(it, Modifier.padding(horizontal = Weave.space.space3), style = Weave.type.caption, color = ink, maxLines = 1)
-                                }
+                            val ink = ColorProducer { selection.color(i, on = c.onNavSelected, off = c.textSecondary) }
+                            WeaveIcon(item.icon, contentDescription = null, tint = ink)
+                            // Inside the pill's inset with room to spare: at large font scales it ellipsizes in the pill, never past it.
+                            WeaveVisible(item.label.takeIf { labels }) {
+                                WeaveText(it, ink, Modifier.padding(horizontal = Weave.space.space3), style = Weave.type.caption, maxLines = 1)
                             }
                         }
                     }
@@ -215,12 +211,9 @@ private fun WeaveNavBarPreview() {
 public fun WeaveTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = Weave.colors
     val motion = Weave.motion
-    val density = LocalDensity.current
-    var width by remember { mutableIntStateOf(0) }
-    val cell: Dp = with(density) { (width / tabs.size.coerceAtLeast(1)).toDp() }
-    val x by animateDpAsState(cell * selected, motion.gentle(), label = "weave-tabs-indicator")
+    val position = animateFloatAsState(selected.toFloat(), motion.gentle(), label = "weave-tabs-indicator")
     val selection = rememberWeaveSelection(selected)
-    Box(modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin).onSizeChanged { width = it.width }) {
+    Box(modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin)) {
         WeaveEqualWidthRow(Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin)) {
             WeaveForEach(tabs.withIndex().toList(), key = { it.index }) { (i, text) ->
                 val source = remember { MutableInteractionSource() }
@@ -231,14 +224,15 @@ public fun WeaveTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit,
                         .weaveInteractive(WeaveAction.Select(i == selected, { onSelect(i) }, Role.Tab), source),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CompositionLocalProvider(LocalWeaveColorDriven provides true) {
-                        WeaveText(text, style = Weave.type.label, color = selection.color(i, on = c.text, off = c.textSecondary), maxLines = 1)
-                    }
+                    WeaveText(text, { selection.color(i, on = c.text, off = c.textSecondary) }, style = Weave.type.label, maxLines = 1)
                 }
             }
         }
         WeaveDivider(Modifier.align(Alignment.BottomStart))
-        WeaveSurface(Modifier.align(Alignment.BottomStart).offset { IntOffset(x.roundToPx(), 0) }.width(cell).height(Weave.space.space05), ground = c.accent) {}
+        WeaveSurface(
+            Modifier.align(Alignment.BottomStart).cellMark(tabs.size, { position.value }).testTag(SELECTION_MARK_TAG).height(Weave.space.space05),
+            ground = c.accent,
+        ) {}
     }
 }
 
@@ -249,9 +243,13 @@ private fun WeaveTabsPreview() {
 }
 
 /**
- * An app's screens as a stack: shows the last entry of [stack] and moves between screens with the
- * `inPlace` motion (the new screen fades in where it is and settles from a very slightly different size;
- * back is its calm counterpart). Nothing slides or changes size during the move.
+ * An app's screens as a stack: shows the last entry of [stack] and moves between screens with the motion
+ * that fits what happened to it:
+ * - a screen was pushed, or popped: `Weave.motion.screenPush` (a few dp along the X axis with a fade; back is
+ *   its exact reverse);
+ * - the root changed, or the top was replaced by a sibling: `Weave.motion.crossDissolve` (nothing moves).
+ *
+ * Nothing zooms, and the page never empties between two screens.
  *
  * Every screen keeps its saved state while it is in the stack: its scroll position (`rememberLazyListState`,
  * `rememberScrollState`), text in fields, anything kept with `rememberSaveable`. Going back lands exactly
@@ -295,20 +293,52 @@ public fun <T : Any> WeaveScreens(
         previous.addAll(stack)
     }
     BackHandler(enabled = onBack != null && stack.size > 1) { onBack?.invoke() }
+    val level = remember { ScreenLevel(stack) }
+    level.follow(stack)
     // The ground behind the screens is the screens' own, so nothing but a screen is ever seen in the move.
     WeaveSurface(modifier, ground = Weave.colors.background) {
         AnimatedContent(
             stack,
             Modifier.fillMaxSize(),
-            transitionSpec = { motion.inPlace(forward = targetState.size >= initialState.size) },
+            transitionSpec = { level.transition(motion) },
             contentKey = { it.size to it.lastOrNull() },
             label = "weave-screens",
         ) { s ->
             WeaveSurface(Modifier.fillMaxSize(), ground = Weave.colors.background) {
-                WeaveVisible(s.lastOrNull()) { entry -> holder.SaveableStateProvider(screenKey(s.lastIndex, entry)) { screen(entry) } }
+                s.lastOrNull()?.let { entry -> holder.SaveableStateProvider(screenKey(s.lastIndex, entry)) { screen(entry) } }
             }
         }
     }
+}
+
+/**
+ * What the last change of a [WeaveScreens] stack was, and how high the shown screen lies. An opened screen is
+ * drawn one level above the screen it covers and a revealed one a level below the screen it comes out from
+ * under, so the moving screen is always on top.
+ */
+private class ScreenLevel(private var shown: List<Any>) {
+    private enum class Move { Push, Pop, Jump }
+
+    private var move = Move.Push
+    private var z = 0f
+
+    /** Call on every composition, before the transition reads [transition]. */
+    fun follow(next: List<Any>) {
+        if (next.size == shown.size && next.lastOrNull() == shown.lastOrNull()) return
+        move = when {
+            next.firstOrNull() != shown.firstOrNull() || next.size == shown.size -> Move.Jump
+            next.size > shown.size -> Move.Push
+            else -> Move.Pop
+        }
+        z += if (move == Move.Pop) -1f else 1f
+        shown = next
+    }
+
+    fun transition(motion: WeaveMotion): ContentTransform = when (move) {
+        Move.Push -> motion.screenPush(forward = true)
+        Move.Pop -> motion.screenPush(forward = false)
+        Move.Jump -> motion.crossDissolve()
+    }.apply { targetContentZIndex = z }
 }
 
 /**

@@ -51,8 +51,8 @@ class CatalogSmokeTest {
         compose.onNodeWithText("snappy").assertExists()
         val names = motionVocabulary.map { it.name }
         assertEquals(names, names.distinct())
-        // SPEC › Motion: 2 spatial + 2 effects + 4 loops + 7 transitions, and the opt-in list placement.
-        assertEquals(16, names.size)
+        // SPEC › Motion: 2 spatial + 2 effects + 4 loops + 10 transitions, and the opt-in list placement.
+        assertEquals(19, names.size)
     }
 
     @Test

@@ -4,20 +4,34 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveWindowSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowDialog
 
 /**
  * Sheets, dialogs and menus open in their own windows: their behaviour is tested here and each window is
@@ -77,6 +91,124 @@ class WeaveOverlaysTest {
         compose.onNodeWithText("Due date").assertExists() // still sliding away
         compose.mainClock.advanceTimeBy(2_000)
         compose.onNodeWithText("Due date").assertDoesNotExist()
+    }
+
+    @Test
+    fun fullScreenSheetWindow() = compose.weaveWindowSnapshot("WeaveFullScreenSheet", weaveVariants(TestThemes.all)) {
+        WeaveFullScreenSheet(true, {}, "New task", "Create", {}) {
+            WeaveTextField("Water the plants", {}, label = "Title")
+            WeaveTextField("", {}, label = "Notes", singleLine = false, minLines = 3, helper = "Optional")
+            WeaveSegmented(listOf("Low", "Normal", "High"), 1, {})
+        }
+    }
+
+    /** It closes with an X, never with a back arrow, and its action is reported (and greyed out when disabled). */
+    @Test
+    fun fullScreenSheetClosesWithAnXAndReportsItsAction() {
+        var closed = 0
+        var created = 0
+        var enabled by mutableStateOf(false)
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                WeaveFullScreenSheet(true, { closed++ }, "New task", "Create", { created++ }, actionEnabled = enabled) { WeaveText("Form") }
+            }
+        }
+        compose.onNodeWithContentDescription("Back").assertDoesNotExist()
+        compose.onNodeWithText("Create").performClick()
+        assertEquals(0, created)
+        enabled = true
+        compose.onNodeWithText("Create").performClick()
+        compose.onNodeWithContentDescription("Close").performClick()
+        assertEquals(1 to 1, created to closed)
+    }
+
+    /** Only the scrim dismisses: a tap on an overlay's own empty area (its padding, the space under a form) does nothing. */
+    @Test
+    fun tapsOnAPanelNeverReachTheScrim() {
+        var dismissed = 0
+        var which by mutableStateOf(0)
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                WeaveDialog(which == 0, { dismissed++ }, "Dialog", Modifier.testTag("panel0"))
+                WeaveSheet(which == 1, { dismissed++ }, Modifier.testTag("panel1"), title = "Sheet") { WeaveText("Body") }
+                WeaveFullScreenSheet(which == 2, { dismissed++ }, "Full", null, {}, Modifier.testTag("panel2")) { WeaveText("Body") }
+            }
+        }
+        for (i in 0..2) {
+            which = i
+            compose.waitForIdle()
+            compose.onNodeWithTag("panel$i").performTouchInput { click(Offset(width / 2f, height - if (i == 0) 24f else 4f)) }
+            compose.waitForIdle()
+            assertEquals("overlay $i", 0, dismissed)
+        }
+        which = 0
+        compose.waitForIdle()
+        compose.onNode(isDialog()).performTouchInput { click(Offset(4f, 4f)) }
+        assertEquals("the scrim still dismisses", 1, dismissed)
+    }
+
+    /** Pickers and menus open over it, in windows of their own, and it stays mounted underneath. */
+    @Test
+    fun dialogsAndMenusOpenOverAFullScreenSheet() {
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                WeaveFullScreenSheet(true, {}, "New task", "Create", {}) {
+                    WeaveText("Form")
+                    WeaveMenu(expanded = true, onDismiss = {}) { WeaveMenuItem("Home", {}) }
+                    WeaveDialog(true, {}, "Discard?")
+                }
+            }
+        }
+        for (text in listOf("Form", "Home", "Discard?")) compose.onNodeWithText(text).assertIsDisplayed()
+    }
+
+    /** Every modal window leaves the system's window animation and dim off: the scrim and the motion are Weave's. */
+    @Test
+    fun overlayWindowsTurnOffSystemAnimationAndDim() {
+        var which by mutableStateOf(0)
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                WeaveDialog(which == 0, {}, "Dialog")
+                WeaveSheet(which == 1, {}, title = "Sheet") {}
+                WeaveFullScreenSheet(which == 2, {}, "Full", null, {}) {}
+            }
+        }
+        for (i in 0..2) {
+            which = i
+            compose.waitForIdle()
+            val attributes = ShadowDialog.getLatestDialog().window!!.attributes
+            assertEquals("window animation of overlay $i", 0, attributes.windowAnimations)
+            assertEquals("dim of overlay $i", 0f, attributes.dimAmount, 0f)
+        }
+    }
+
+    /**
+     * A closing dialog plays its exit: its window stays up while the card fades and shrinks a little, frame by
+     * frame, and only goes once it is invisible. It never slides.
+     */
+    @Test
+    fun dialogStaysMountedThroughItsExit() {
+        var visible by mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) { WeaveDialog(visible, { visible = false }, "Delete project?", Modifier.testTag("card")) }
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        val rest = compose.onNodeWithTag("card").fetchSemanticsNode().boundsInRoot
+        visible = false
+        Snapshot.sendApplyNotifications()
+        val exit = mutableListOf<Rect>()
+        repeat(120) {
+            compose.mainClock.advanceTimeByFrame()
+            compose.onAllNodesWithTag("card").fetchSemanticsNodes().singleOrNull()?.let { exit += it.boundsInRoot }
+        }
+        assertTrue("only ${exit.size} exit frames", exit.size >= 8)
+        compose.onNodeWithTag("card").assertDoesNotExist()
+        for (frame in exit) {
+            assertEquals("stays centred", rest.center.y, frame.center.y, 1f)
+            assertTrue("scales to ${frame.width / rest.width}", frame.width / rest.width in 0.965f..1.001f)
+        }
+        assertTrue("shrinks as it leaves", exit.last().width < rest.width)
     }
 
     @Test
