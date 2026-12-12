@@ -1,4 +1,4 @@
-# Progress — 2026-12-12 (Phase D on HOLD; performance, transitions and consistency pass: Milestones 1 and 2 done, waiting for review)
+# Progress — 2026-12-12 (Phase D on HOLD; performance, transitions and consistency pass: Milestones 1 and 2 and the motion timing recalibration done, waiting for review)
 
 ## Goal
 One shared Jetpack Compose design system ("Weave") with a theme per app (Northstar, Tide, Quill; Atlas and
@@ -100,13 +100,21 @@ vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveI
   effect isn't keyed on motion); catalog modes are a `WeaveChipRow` (a segmented control is for 2 to 4 options); the
   search pill's close button shows only once it fits.
 
+- [x] 2026-12-12 Motion timing recalibration and polish. The user found the motion too slow on the device, so springs are
+  tiered by element type (table in SPEC.md): controls ~130 ms, screens/sheets/dialogs ~190 ms with exits ~165 ms, fades
+  ~120 ms, only the theme circle ~300 ms (`themeReveal()`, new). Shapes of the transitions unchanged. LOW items of the last
+  QA run fixed; nav labels stop growing at 1.3x; lint rule `WeaveSegmentedOptions` (static lists over 4 options);
+  `WeaveMenu(matchAnchorWidth)`. Found by QA and fixed: a second snackbar was wiped by the first one's cleanup; a fast
+  swipe could freeze a row half-way (the last drag step was queued and cancelled the slide; `WeaveSheet` had the same
+  pattern); a row its swipe action keeps never came back; shimmer pause; List recipe's Undo restored an old list; the
+  Transitions demo ignored a dark app mode.
+
 ## Next
-0. Wait for the review of Milestone 2; the user tests the release build on their device.
+0. Wait for the review of the timing recalibration; the user tests the release build on their device.
    No more performance work or "after" benchmark unless the user feels slowness (user's call, 2026-12-12).
 1. Phase D (release 0.1.0, migrate Northstar) is on HOLD by the Architect. Do not edit Northstar.
 2. After every task, stop with the ARCHITECT HANDOFF format. Never auto-advance; report only checks actually run.
-3. Open LOW items from 3b QA: the Transitions demo forces light while the status bar follows the catalog mode;
-   Tide foam Segmented reads as a darker well (surface on a white track); avatars no longer vary per person by default.
+3. Open LOW items from 3b QA: Tide foam Segmented reads as a darker well (surface on a white track); avatars no longer vary per person by default.
 
 How to work (user, 2026-12-11): the v2 rewrite is written directly in the session ("focus on writing it"), not
 orchestrated through subagents. Use a swarm of testing agents only when the user asks for it.
@@ -120,13 +128,16 @@ instructions (proposed to the user); if it still fails with that, drop it.
 | Date | Task | Sonnet cost | Main model (estimate) | Real bugs | False alarms | Missed |
 |---|---|---|---|---|---|---|
 | 2026-12-12 | Milestone 2 release QA, 3 themes, 29 min, 193 requests | $5.53 | ~$11 (the same tokens at Opus 5.5 prices; not a measured run) | 4 fixed: double push, stuck ripple, cut mode names, clipped search close button | 1: landscape sheet (it scrolls) | Nothing new in a short second pass over its gaps. It left Reduce motion, List/Detail and swipe-to-delete untested, and sent one Back without looking first |
+| 2026-12-12 | Timing recalibration release QA, 18 checks x 6 modes, 2 rounds, 324 requests, stopped once by the usage limit | $10.36 ($7.13 + $3.23 for the re-check) | ~$21 (the same tokens at Opus 5.5 prices; not a measured run) | 3 fixed: shimmer pause, List Undo, Transitions demo ignoring dark mode. 3 reported, open: Back in a sheet sub-page, theme circle above an open sheet, a two-finger race in Create task | 1: the menu's approved scale-in | Saw "only the first snackbar showed" but called it unconfirmed; checking it led the main session to the snackbar bug, the frozen swipe row and the kept row that never came back. One Back without looking first |
 
-Open LOW findings of that run, not fixed (look and feel, for the user to decide; only the first and third were checked again):
-faint dark-mode shimmer with a ~1 s pause between sweeps; selected segmented pill and slider track faint in dark; "Quiet
-hours" row without an icon, so its label sits further left; white status-bar icons over the light dialog scrim; Tide foam
-scrim heavier than the others; parent title visible through a pushed screen; sheet sub-page title swaps before its
-content; no today marker in Tide pool's date picker; dropdown menu narrower than its field. At 2.0x the nav label
-"Components" shortens.
+A long tester run also costs the main session: its prompt cache expires after about an hour, so the first step after a long
+wait reloads the whole conversation ($2.64 once on 2026-12-12). Compact before a long run.
+
+Open, for the user to decide: system Back in a sheet's sub-page closes the whole sheet (documented behaviour; popping one
+page is the Android habit); with a sheet open, the theme circle only shows above it, because the sheet is its own window;
+progress bar, ring and chart tracks are still faint in dark (`surfaceRaised`; segmented and slider now use `border`).
+Phase E: no today marker in Tide's date picker, pool and foam: today is marked by `accentText`, and Tide's accent equals
+its text colour. Not a token bug; it needs a marker that isn't only a colour (a dot, a ring).
 
 ## Architect decisions so far (2026-12-11)
 - WeaveCalendarMonth lives in :components-extended; WeaveCodeBlock has a private copy action; tiers depend only on Core.

@@ -83,8 +83,8 @@ object TokenSpec {
     /** `skeleton` (the loading placeholder's fill) must stand out from both `background` and `surface` by this. */
     const val SKELETON_MIN = 1.10
 
-    /** Effects springs (`enter`, `color`) settle to 95% in about 4.74/√stiffness s: 330–1600 keeps that 120–260 ms. */
-    val effectsStiffness: ClosedFloatingPointRange<Double> = 330.0..1600.0
+    /** Effects springs (`enter`, `color`) settle to 95% in about 4.74/√stiffness s: 330–4000 keeps that 75–260 ms. */
+    val effectsStiffness: ClosedFloatingPointRange<Double> = 330.0..4000.0
 
     val requiredTypeRoles = listOf(
         "display", "headline", "title", "titleSmall", "body", "bodyStrong",

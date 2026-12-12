@@ -577,9 +577,9 @@ private fun WeaveChipRowPreview() {
 
 /**
  * A segmented control: two to four equal options on a track; the selected pill glides between them,
- * with a haptic tick.
+ * with a haptic tick. For more than four use a single-choice [WeaveChipRow] or [WeaveTabs]: the labels no longer fit.
  *
- * @param options the option labels.
+ * @param options the option labels, two to four.
  * @param selected the selected index.
  * @param onSelect called with the tapped index.
  * @param modifier applied to the control.
@@ -592,8 +592,8 @@ public fun WeaveSegmented(options: List<String>, selected: Int, onSelect: (Int) 
     val haptics = Weave.haptics
     // One progress drives the pill and the labels: a label is lit by how much of the pill sits under it,
     // so the colour can never lag or lead the pill.
-    val position = animateFloatAsState(selected.toFloat(), motion.gentle(), label = "weave-segmented-pill")
-    val (pillGround, trackGround) = segmentedGrounds(c)
+    val position = animateFloatAsState(selected.toFloat(), motion.snappy(), label = "weave-segmented-pill")
+    val (pillGround, trackGround) = segmentedGrounds(c, Weave.mode.isDark)
     WeaveSurface(
         modifier
             .fillMaxWidth()
@@ -633,12 +633,14 @@ public fun WeaveSegmented(options: List<String>, selected: Int, onSelect: (Int) 
 }
 
 /**
- * The selected pill and the track of [WeaveSegmented]: of `surface` and `controlGround`, the lighter is the
- * pill and the darker the track, so the pill always reads as raised in every theme and mode. The token
- * validator keeps the two at least 1.06:1 apart.
+ * The selected pill and the track of [WeaveSegmented]. The lighter is always the pill, so it reads as raised in every
+ * theme and mode. Dark: `border` on the darker of `surface` and `controlGround`, because two dark tiers side by side
+ * look like one. Light: the lighter of the two on the darker; the token validator keeps them at least 1.06:1 apart.
  */
-internal fun segmentedGrounds(c: WeaveColors): Pair<Color, Color> =
-    if (c.surface.luminance() >= c.controlGround.luminance()) c.surface to c.controlGround else c.controlGround to c.surface
+internal fun segmentedGrounds(c: WeaveColors, dark: Boolean): Pair<Color, Color> {
+    val (light, deep) = if (c.surface.luminance() >= c.controlGround.luminance()) c.surface to c.controlGround else c.controlGround to c.surface
+    return (if (dark) c.border else light) to deep
+}
 
 @Preview
 @Composable

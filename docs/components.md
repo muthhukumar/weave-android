@@ -361,8 +361,8 @@ WeavePreview { WeaveDayPicker(setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), {}) 
 
 ### WeaveDropdownField
 
-A field-shaped button showing the current choice and a chevron; tapping it opens a [WeaveMenu] or
-[WeaveOptionSheet] that the caller shows.
+A field-shaped button showing the current choice and a chevron; tapping it opens a [WeaveMenu] (with
+`matchAnchorWidth = true`, in the same `Box`) or [WeaveOptionSheet] that the caller shows.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveInputsExtended.kt`
 
@@ -424,13 +424,13 @@ WeavePreview { WeaveSearchField("", {}) }
 ### WeaveSegmented
 
 A segmented control: two to four equal options on a track; the selected pill glides between them,
-with a haptic tick.
+with a haptic tick. For more than four use a single-choice [WeaveChipRow] or [WeaveTabs]: the labels no longer fit.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveInputs.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `options` | `List<String>` | — | the option labels. |
+| `options` | `List<String>` | — | the option labels, two to four. |
 | `selected` | `Int` | — | the selected index. |
 | `onSelect` | `(Int) -> Unit` | — | called with the tapped index. |
 | `modifier` | `Modifier` | `Modifier` | applied to the control. |
@@ -1447,6 +1447,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `expanded` | `Boolean` | — | whether it shows. |
 | `onDismiss` | `() -> Unit` | — | called on outside tap or back. |
 | `modifier` | `Modifier` | `Modifier` | applied to the menu card. |
+| `matchAnchorWidth` | `Boolean` | `false` | true makes the card exactly as wide as its anchor: for the choices of a field (`WeaveDropdownField`), which should read as one control. False: as wide as its widest item. |
 | `content` | `@Composable ColumnScope.() -> Unit` | — | the items. |
 
 ```kotlin
@@ -1564,7 +1565,7 @@ WeavePreview { WeaveDrawer(open = false, onOpenChange = {}, drawerContent = { We
 The bottom navigation bar: a pill slides behind the selected destination. Destinations show icon and
 label, or icons only when the theme says so (`style.navLabels`: then the bar sits on the background
 with no divider, as in Quill). Taps do not ripple: the pill moving, with a haptic tick, is the feedback. It collapses away
-while the keyboard is open.
+while the keyboard is open. Labels grow with the system font size up to 1.3×; a screen reader always gets them whole.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavigation.kt`
 

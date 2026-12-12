@@ -42,7 +42,7 @@ class RecipeGeometryTest {
         val switch = bounds(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.On))
         assertEquals("switch end", theme.right - inset, switch.right, 0f)
         assertEquals("titles start together", textBounds("Theme").left, textBounds("Text size").left, 0f)
-        assertEquals("rows without a tile start at the inset", theme.left + inset, textBounds("Quiet hours").left, 0f)
+        assertEquals("the conditional row lines up with the rest", textBounds("Theme").left, textBounds("Quiet hours").left, 0f)
 
         assertEquals("a row is 56 tall", 56f, theme.height, 0f)
         for (row in listOf("Export", "Delete account")) assertEquals(row, 56, compose.onNode(hasText(row)).fetchSemanticsNode().size.height)

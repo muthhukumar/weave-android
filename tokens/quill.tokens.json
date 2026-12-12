@@ -79,8 +79,10 @@
       "enter": [0.2, 0.9, 0.3, 1]
     },
     "springs": {
-      "snappy": {"damping": 0.95, "stiffness": 560},
-      "gentle": {"damping": 1, "stiffness": 420}, "enter": {"stiffness": 690}, "color": {"stiffness": 560}
+      "snappy": {"damping": 0.95, "stiffness": 1200},
+      "gentle": {"damping": 1, "stiffness": 690},
+      "enter": {"stiffness": 1800},
+      "color": {"stiffness": 1600}
     },
     "pressScale": 0.97
   },

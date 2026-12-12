@@ -87,7 +87,8 @@ class WeaveFeedbackTest {
     }
 
     /**
-     * The shimmer must be seen: in every mode the sweep changes the middle of the placeholder by a visible contrast.
+     * The shimmer must be seen: in every mode the sweep changes the middle of the placeholder by a visible contrast,
+     * and the highlight is somewhere on the row in every frame (no pause between two sweeps).
      * And it must be clean: inside a group the block fills its row to the corners, so nothing of the group's surface
      * shows beside it in any frame.
      */
@@ -114,10 +115,12 @@ class WeaveFeedbackTest {
             val colors = c.second.colors
             val name = "${c.first.name}/${c.second.key}"
             var strongest = 1f
+            var weakestFrame = Float.MAX_VALUE
             repeat(SHIMMER_SAMPLES) {
                 compose.mainClock.advanceTimeBy(SHIMMER_STEP_MS)
                 val middle = compose.onNodeWithTag("row1").captureToImage().toPixelMap()
                 strongest = maxOf(strongest, contrast(middle[middle.width / 2, middle.height / 2], colors.skeleton))
+                weakestFrame = minOf(weakestFrame, (0 until middle.width).maxOf { contrast(middle[it, middle.height / 2], colors.skeleton) })
                 // The middle row is square: its very corners are placeholder, not surface.
                 for (x in listOf(0, middle.width - 1)) for (y in listOf(1, middle.height - 2)) {
                     assertSkeletonOver(colors, middle[x, y], "$name row corner $x,$y")
@@ -127,13 +130,14 @@ class WeaveFeedbackTest {
                 for (x in 0 until CORNER) for (y in 0 until CORNER) assertSkeletonOver(colors, group[x, y], "$name group corner $x,$y")
             }
             assertTrue("$name: the shimmer's contrast over the skeleton is $strongest", strongest >= SHIMMER_MIN)
+            assertTrue("$name: between two sweeps the contrast drops to $weakestFrame", weakestFrame >= SHIMMER_MIN)
         }
     }
 
     /** [pixel] is the placeholder (anywhere in its sweep), the page, or an anti-aliased mix of the two. */
     private fun assertSkeletonOver(colors: WeaveColors, pixel: Color, where: String) {
         val closest = (0..10).minOf { sweep ->
-            val fill = lerp(colors.skeleton, colors.text, 0.012f * sweep)
+            val fill = lerp(colors.skeleton, colors.text, 0.017f * sweep)
             (0..20).minOf { mix -> distance(lerp(colors.background, fill, mix / 20f), pixel) }
         }
         assertTrue("$where shows $pixel", closest <= 0.02f)
@@ -170,6 +174,24 @@ class WeaveFeedbackTest {
         compose.onNodeWithText("Undo").performClick()
         compose.waitForIdle()
         assertEquals(WeaveSnackbarResult.ActionPerformed, runBlocking { result.await() })
+    }
+
+    /** Two deletes in a row: the second message takes the first one's place, with its own working action. */
+    @Test
+    fun aNewSnackbarReplacesTheOneShowing() {
+        val state = WeaveSnackbarHostState()
+        compose.setContent { NorthstarTheme(reduceMotion = true) { WeaveSnackbarHost(state) } }
+        val scope = CoroutineScope(Dispatchers.Main)
+        val first = scope.async { state.show("Deleted A", "Undo") }
+        compose.waitForIdle()
+        val second = scope.async { state.show("Deleted B", "Undo") }
+        compose.waitForIdle()
+        assertEquals(WeaveSnackbarResult.Dismissed, runBlocking { first.await() })
+        compose.onNodeWithText("Deleted A").assertDoesNotExist()
+        compose.onNodeWithText("Deleted B").assertExists()
+        compose.onNodeWithText("Undo").performClick()
+        compose.waitForIdle()
+        assertEquals(WeaveSnackbarResult.ActionPerformed, runBlocking { second.await() })
     }
 
     private companion object {

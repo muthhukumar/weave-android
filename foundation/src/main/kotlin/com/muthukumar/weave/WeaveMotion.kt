@@ -49,9 +49,9 @@ public data class WeaveMotionTokens(
     val deliberateMs: Int,
     val standardEasing: Easing,
     val enterEasing: Easing,
-    /** Spatial: small controls. */
+    /** Spatial: small, frequent controls; the quickest movement. */
     val snappy: WeaveSpringTokens,
-    /** Spatial: larger layout changes. */
+    /** Spatial: layout changes and large surfaces (screens, sheets, dialogs). */
     val gentle: WeaveSpringTokens,
     /** Effects: opacity of arriving and departing things. Damping 1.0. */
     val enter: WeaveSpringTokens,
@@ -70,12 +70,18 @@ private const val SCREEN_TRAVEL_DP = 28f
 private const val DIALOG_ENTER_SCALE = 0.96f
 private const val DIALOG_EXIT_SCALE = 0.97f
 
-/** Large surfaces (screens, sheets) run on the gentle spring at this share of its stiffness: 260–320 ms, not 180–260. */
-private const val SURFACE_STIFFNESS = 0.75f
+/** A surface on its way out is done with: it leaves on a spring this much stiffer than the one it came in on. */
+private const val EXIT_STIFFNESS = 1.3f
 
-/** When content is swapped without an opaque ground, the old fades on a spring this much stiffer, and the new starts after [SWAP_GAP_MS]. */
-private const val LEAVE_STIFFNESS = 3f
-private const val SWAP_GAP_MS = 60
+/**
+ * The quick fade, this much stiffer than `enter` (about 75 ms): a pushed screen turns opaque before two titles can be
+ * read through each other, and swapped content is gone before the new arrives, [SWAP_GAP_MS] later.
+ */
+private const val QUICK_FADE_STIFFNESS = 2.4f
+private const val SWAP_GAP_MS = 40
+
+/** The theme reveal runs on `gentle` at this share of its stiffness: about 300 ms, the one slow motion in Weave. */
+private const val HERO_STIFFNESS = 0.4f
 
 /** Size a popover grows from and shrinks back to. */
 private const val POPOVER_START_SCALE = 0.8f
@@ -127,12 +133,13 @@ private data class Delayed<T>(private val base: FiniteAnimationSpec<T>, private 
 
 /**
  * Weave's closed motion vocabulary. Every animation in a Weave app comes from here; values are tuned per
- * theme around one calm cadence (the segmented control's): controls and fades settle in about 180–260 ms,
- * large surfaces in about 260–320 ms. Never use tween/spring/keyframes or a millisecond literal outside Weave.
+ * theme. Speed follows what moves: the smaller and the more often used, the quicker. Never use
+ * tween/spring/keyframes or a millisecond literal outside Weave.
  *
- * - Spatial springs, for movement, size and scale: [snappy] (small controls), [gentle] (larger layout).
- * - Effects springs, for opacity and colour, never overshoot: [enter] (arriving and leaving: there is no
- *   exit curve), [color].
+ * - Spatial springs, for movement, size and scale: [snappy] (small, frequent controls: 95% there in 100–160 ms),
+ *   [gentle] (layout, screens, sheets, dialogs: 180–240 ms, and a little less on the way out).
+ * - Effects springs, for opacity and colour, never overshoot: [enter] (arriving and leaving), [color]; 80–150 ms.
+ * - One slow motion, about 300 ms, for a rare moment: [themeReveal].
  * - Loops, for `rememberInfiniteTransition`: [pulse], [spin], [shimmer], [ambientLoop].
  * - Transitions, picked by what the change means to the user:
  *
@@ -162,11 +169,11 @@ public class WeaveMotion internal constructor(
 ) {
     // region specs
 
-    /** Spatial: small controls (switches, press scale, the search pill). */
+    /** Spatial: small, frequent controls (switches, press scale, the search pill; the segmented, tab and nav pills). */
     public fun <T> snappy(): FiniteAnimationSpec<T> =
         if (reduced) snap() else spring(t.snappy.damping, t.snappy.stiffness)
 
-    /** Spatial: larger layout changes (the segmented pill, accordions, drawers, list reorder). */
+    /** Spatial: layout changes and large surfaces (accordions, drawers, list reorder). */
     public fun <T> gentle(): FiniteAnimationSpec<T> =
         if (reduced) snap() else spring(t.gentle.damping, t.gentle.stiffness)
 
@@ -178,6 +185,13 @@ public class WeaveMotion internal constructor(
 
     /** Effects: colour, border and theme cross-fades. A spring with no overshoot. */
     public fun <T> color(): FiniteAnimationSpec<T> = if (reduced) shortFade() else spring(1f, t.color.stiffness)
+
+    /**
+     * The circle that uncovers a new theme, and only that: the one motion that takes its time (about 300 ms), because
+     * it is rare and asked for. Snaps under reduce motion. `WeaveThemeReveal` uses it.
+     */
+    public fun themeReveal(): FiniteAnimationSpec<Float> =
+        if (reduced) snap() else spring(1f, t.gentle.stiffness * HERO_STIFFNESS)
 
     /** What effects become under reduce motion: a short fade, never an instant cut. */
     private fun <T> shortFade(): FiniteAnimationSpec<T> = tween(t.instantMs)
@@ -200,9 +214,9 @@ public class WeaveMotion internal constructor(
     public fun <T> spin(): InfiniteRepeatableSpec<T> =
         if (reduced) still() else infiniteRepeatable(tween(t.deliberateMs * 3, easing = LinearEasing))
 
-    /** A highlight sweeping across loading placeholders, start → end, then again. */
+    /** A highlight sweeping across loading placeholders, start → end, then again. Steady: easing would hold it out of sight between two sweeps. */
     public fun <T> shimmer(): InfiniteRepeatableSpec<T> =
-        if (reduced) still() else infiniteRepeatable(tween(t.deliberateMs * 4, easing = t.standardEasing))
+        if (reduced) still() else infiniteRepeatable(tween(t.deliberateMs * 4, easing = LinearEasing))
 
     // endregion
     // region transitions
@@ -210,12 +224,14 @@ public class WeaveMotion internal constructor(
     // Slides, sizes and scales stop when they are within a pixel (a percent) of the end: without a threshold
     // a spring keeps the transition, and the window it runs in, alive for imperceptible frames.
 
-    /** The spring of large surfaces: [gentle], a touch slower and never bouncing. */
-    private fun surface(): FiniteAnimationSpec<IntOffset> =
-        spring(1f, t.gentle.stiffness * SURFACE_STIFFNESS, IntOffset.VisibilityThreshold)
+    /** The spring of large surfaces: [gentle], never bouncing. */
+    private fun surface(): FiniteAnimationSpec<IntOffset> = spring(1f, t.gentle.stiffness, IntOffset.VisibilityThreshold)
+    private fun surfaceExit(): FiniteAnimationSpec<IntOffset> =
+        spring(1f, t.gentle.stiffness * EXIT_STIFFNESS, IntOffset.VisibilityThreshold)
+    private fun grow(): FiniteAnimationSpec<Float> = spring(1f, t.gentle.stiffness)
     private fun resize(): FiniteAnimationSpec<IntSize> =
         if (reduced) snap() else spring(t.gentle.damping, t.gentle.stiffness, IntSize.VisibilityThreshold)
-    private fun leave(): FiniteAnimationSpec<Float> = spring(1f, t.enter.stiffness * LEAVE_STIFFNESS)
+    private fun quick(): FiniteAnimationSpec<Float> = spring(1f, t.enter.stiffness * QUICK_FADE_STIFFNESS)
     private fun <T> after(ms: Int, spec: FiniteAnimationSpec<T>): FiniteAnimationSpec<T> = if (ms == 0) spec else Delayed(spec, ms)
 
     private fun quickFadeIn(): EnterTransition = fadeIn(shortFade())
@@ -227,11 +243,11 @@ public class WeaveMotion internal constructor(
     private fun transform(enter: EnterTransition, exit: ExitTransition): ContentTransform =
         ContentTransform(targetContentEnter = enter, initialContentExit = exit, targetContentZIndex = 0f, sizeTransform = sizeTransform())
 
-    /** Keeps content fully drawn until whatever fades in over it on [enter] is opaque; then it leaves in one unseen frame. */
-    private fun holdUntilCovered(): ExitTransition {
+    /** Keeps content fully drawn until whatever fades in over it on [cover] is opaque; then it leaves in one unseen frame. */
+    private fun holdUntilCovered(cover: FiniteAnimationSpec<Float> = enter()): ExitTransition {
         val one = Float.VectorConverter.convertToVector(1f)
         val zero = Float.VectorConverter.convertToVector(0f)
-        val nanos = enter<Float>().vectorize(Float.VectorConverter).getDurationNanos(zero, one, zero)
+        val nanos = cover.vectorize(Float.VectorConverter).getDurationNanos(zero, one, zero)
         return fadeOut(snap(delayMillis = (nanos / 1_000_000L).toInt() + 1))
     }
 
@@ -247,7 +263,7 @@ public class WeaveMotion internal constructor(
         if (reduced) {
             transform(quickFadeIn(), quickFadeOut())
         } else {
-            transform(fadeIn(after(SWAP_GAP_MS, enter())), fadeOut(leave()))
+            transform(fadeIn(after(SWAP_GAP_MS, enter())), fadeOut(quick()))
         }
 
     /**
@@ -267,7 +283,8 @@ public class WeaveMotion internal constructor(
 
     /**
      * Parent to child and back: a subtle shared X axis. Opening, the new screen comes in over the old one from a
-     * few dp towards the end edge while it fades in; going back ([forward] = false) plays exactly the reverse.
+     * few dp towards the end edge while it fades in (quickly: the page is whole before it has stopped moving, so the
+     * parent's title never shows through); going back ([forward] = false) plays exactly the reverse.
      * The screen underneath keeps still and fully drawn: moving it too would slide its text out from under the
      * edge of the one on top. Nothing changes size, so there is no flash and no zoom. Give each screen an opaque
      * ground. Use through `WeaveScreens`.
@@ -282,8 +299,8 @@ public class WeaveMotion internal constructor(
         return when {
             reduced && forward -> ContentTransform(quickFadeIn(), holdUntilCovered(), z, sizeTransform = null)
             reduced -> ContentTransform(EnterTransition.None, quickFadeOut(), z, sizeTransform = null)
-            forward -> ContentTransform(slideInHorizontally(surface()) { travel } + fadeIn(enter()), holdUntilCovered(), z, sizeTransform = null)
-            else -> ContentTransform(EnterTransition.None, slideOutHorizontally(surface()) { travel } + fadeOut(enter()), z, sizeTransform = null)
+            forward -> ContentTransform(slideInHorizontally(surface()) { travel } + fadeIn(quick()), holdUntilCovered(quick()), z, sizeTransform = null)
+            else -> ContentTransform(EnterTransition.None, slideOutHorizontally(surfaceExit()) { travel } + fadeOut(quick()), z, sizeTransform = null)
         }
     }
 
@@ -301,15 +318,15 @@ public class WeaveMotion internal constructor(
 
     /**
      * Trigger to contextual surface: an anchored menu or tooltip. It grows out of [origin] (the corner or edge
-     * touching its trigger) and shrinks back into it, scale and fade together on the `enter` spring, so it never
-     * grows past full size.
+     * touching its trigger) on the gentle spring without its bounce, so it never grows past full size, and shrinks back
+     * into it on the quicker `enter` spring, with its fade.
      */
     public fun popover(origin: TransformOrigin): WeaveVisibilityMotion =
         if (reduced) {
             quickPair
         } else {
             WeaveVisibilityMotion(
-                scaleIn(enter(), POPOVER_START_SCALE, origin) + fadeIn(enter()),
+                scaleIn(grow(), POPOVER_START_SCALE, origin) + fadeIn(enter()),
                 scaleOut(enter(), POPOVER_START_SCALE, origin) + fadeOut(enter()),
             )
         }
@@ -323,7 +340,7 @@ public class WeaveMotion internal constructor(
         if (reduced) return transform(quickFadeIn(), quickFadeOut())
         val dir = if (forward) 1 else -1
         val arrive = fadeIn(after(SWAP_GAP_MS, enter()))
-        val leave = fadeOut(leave())
+        val leave = fadeOut(quick())
         return when (axis) {
             WeaveAxis.X -> transform(
                 slideInHorizontally(surface()) { dir * it / 8 } + arrive,
@@ -334,7 +351,7 @@ public class WeaveMotion internal constructor(
                 slideOutVertically(surface()) { -dir * it / 8 } + leave,
             )
             WeaveAxis.Z -> transform(
-                scaleIn(enter(), initialScale = if (forward) 0.92f else 1.08f) + arrive,
+                scaleIn(grow(), initialScale = if (forward) 0.92f else 1.08f) + arrive,
                 scaleOut(enter(), targetScale = if (forward) 1.08f else 0.92f) + leave,
             )
         }
@@ -357,7 +374,7 @@ public class WeaveMotion internal constructor(
 
     /**
      * Parent to modal task: a bottom sheet or full-screen sheet rising from the bottom edge (a shared Y axis) over
-     * a dimming scrim, and dropping back down the same way when it is dismissed.
+     * a dimming scrim, and dropping back down the same way, a little quicker, when it is dismissed.
      */
     public fun modalSheet(): WeaveOverlayMotion =
         if (reduced) {
@@ -365,7 +382,7 @@ public class WeaveMotion internal constructor(
         } else {
             WeaveOverlayMotion(
                 enter = slideInVertically(surface()) { it },
-                exit = slideOutVertically(surface()) { it },
+                exit = slideOutVertically(surfaceExit()) { it },
                 scrimEnter = fadeIn(enter()),
                 scrimExit = fadeOut(enter()),
             )
@@ -373,14 +390,14 @@ public class WeaveMotion internal constructor(
 
     /**
      * Interruption: a centred dialog. It settles up from just under full size as it fades in over the scrim, and
-     * leaves the same way. It never slides: it belongs to no edge.
+     * leaves the same way, a little quicker. It never slides: it belongs to no edge.
      */
     public fun dialog(): WeaveOverlayMotion =
         if (reduced) {
             WeaveOverlayMotion(quickFadeIn(), quickFadeOut(), quickFadeIn(), quickFadeOut())
         } else {
             WeaveOverlayMotion(
-                enter = scaleIn(enter(), DIALOG_ENTER_SCALE) + fadeIn(enter()),
+                enter = scaleIn(grow(), DIALOG_ENTER_SCALE) + fadeIn(enter()),
                 exit = scaleOut(enter(), DIALOG_EXIT_SCALE) + fadeOut(enter()),
                 scrimEnter = fadeIn(enter()),
                 scrimExit = fadeOut(enter()),

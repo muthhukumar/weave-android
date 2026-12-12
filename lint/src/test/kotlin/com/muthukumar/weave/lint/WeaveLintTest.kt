@@ -199,6 +199,35 @@ class WeaveLintTest {
             .expectErrorCount(1) // items without key; item and keyed items are fine
     }
 
+    @Test fun `a segmented control holds at most four options`() {
+        check(app("""
+            private val days = listOf("Mon", "Tue", "Wed", "Thu", "Fri")
+            private val sizes = listOf(1, 2, 3, 4, 5)
+            @Composable fun s() {
+                com.muthukumar.weave.WeaveSegmented(listOf("A", "B", "C", "D", "E"), 0, {})
+                com.muthukumar.weave.WeaveSegmented(selected = 0, onSelect = {}, options = days)
+                com.muthukumar.weave.WeaveSegmented(sizes.map { it.toString() }, 0, {})
+            }
+        """))
+            .expectContains("[WeaveSegmentedOptions]")
+            .expectContains("with 5 options")
+            .expectContains("Fix: use WeaveChipRow(singleChoice = true)")
+            .expectContains("WeaveTabs")
+            .expectErrorCount(3)
+    }
+
+    @Test fun `four options, and lists only known at run time, are fine`() {
+        check(app("""
+            private val four = listOf("A", "B", "C", "D")
+            @Composable fun s(dynamic: List<String>, more: Array<String>) {
+                com.muthukumar.weave.WeaveSegmented(four, 0, {})
+                com.muthukumar.weave.WeaveSegmented(dynamic, 0, {})
+                com.muthukumar.weave.WeaveSegmented(listOf(*more), 0, {})
+                com.muthukumar.weave.WeaveSegmented(four + dynamic, 0, {})
+            }
+        """)).expectClean()
+    }
+
     @Test fun `lazy grid items need a key too`() {
         check(app("""
             @Composable fun s(n: Int) {

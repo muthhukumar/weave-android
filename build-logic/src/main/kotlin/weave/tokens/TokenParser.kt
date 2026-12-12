@@ -256,8 +256,8 @@ class TokenParser(private val source: String) {
                     val ms = (4.74 / kotlin.math.sqrt(stiffness) * 1000).toInt()
                     err(
                         "motion.springs.$k",
-                        "stiffness ${stiffness.toInt()} settles in about $ms ms; fades must settle in 120–260 ms",
-                        "use a stiffness between ${range.start.toInt()} (slowest) and ${range.endInclusive.toInt()} (quickest), e.g. 700",
+                        "stiffness ${stiffness.toInt()} settles in about $ms ms; fades must settle in 75–260 ms",
+                        "use a stiffness between ${range.start.toInt()} (slowest) and ${range.endInclusive.toInt()} (quickest), e.g. 1600",
                     )
                 }
                 SpringDef(1.0, stiffness)

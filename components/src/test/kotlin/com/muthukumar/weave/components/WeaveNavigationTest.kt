@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,6 +14,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -22,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Density
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
@@ -80,6 +83,28 @@ class WeaveNavigationTest {
     @Test
     fun screens() = compose.weaveSnapshot("WeaveScreens", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
         WeaveScreens(listOf("Inbox", "Task"), Modifier.height(Weave.space.space18 * 2)) { WeaveText(it) }
+    }
+
+    /** At 2× the content grows on, the bar's labels stop at 1.3×: "Components" stays whole in a third of a phone. */
+    @Test
+    fun navBarLabelsStopGrowingAt130Percent() {
+        var scale by mutableStateOf(1f)
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
+                NorthstarTheme(reduceMotion = true) { WeaveNavBar(navItems, 0, {}) }
+            }
+        }
+        fun height(): Int {
+            compose.waitForIdle()
+            return compose.onNodeWithText("Today", useUnmergedTree = true).fetchSemanticsNode().size.height
+        }
+        val normal = height()
+        scale = 1.3f
+        val large = height()
+        scale = 2f
+        assertTrue("labels don't grow at all", large > normal)
+        assertEquals(large, height())
     }
 
     /** The second tap lands on the list while the detail is still fading in over it: it opens nothing. */

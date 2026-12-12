@@ -250,7 +250,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
         var open by remember { mutableStateOf(false) }
         Box {
             WeaveDropdownField(repeat, { open = true }, label = "Repeat")
-            WeaveMenu(open, { open = false }) {
+            WeaveMenu(open, { open = false }, matchAnchorWidth = true) {
                 listOf("Never", "Daily", "Weekly", "Monthly").forEach { WeaveMenuItem(it, { repeat = it; open = false }, selected = it == repeat) }
             }
         }

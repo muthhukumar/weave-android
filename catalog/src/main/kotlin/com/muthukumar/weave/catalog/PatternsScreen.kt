@@ -168,14 +168,17 @@ private fun AppShellDemo(onBack: () -> Unit) {
 private fun TransitionsDemo(onBack: () -> Unit) {
     // A real screen stack: system Back pops the detail first, then leaves the demo.
     val screens = rememberWeaveScreensState("list")
-    var dark by rememberSaveable { mutableStateOf(false) }
+    var switched by rememberSaveable { mutableStateOf(false) }
     var origin by remember { mutableStateOf(Offset.Zero) }
     val reveal = rememberWeaveThemeRevealState()
     val scope = rememberCoroutineScope()
     val theme = Weave.theme
+    // Opens in the mode the app is in; the globe switches to the opposite one and back.
+    val appMode = Weave.mode
+    val mode = if (!switched) appMode else if (appMode.isDark) theme.defaultLight else theme.defaultDark
     WeaveThemeReveal(reveal, Modifier.fillMaxSize()) {
         // The reveal circle shows the switch: colours change at once under it, with no cross-fade.
-        WeaveTheme(theme, if (dark) theme.defaultDark else theme.defaultLight, animateColors = false) {
+        WeaveTheme(theme, mode, animateColors = false) {
             // The demo's own mode decides the system bar icons while it is open.
             SystemBarsFollowMode()
             WeaveScaffold(
@@ -185,7 +188,7 @@ private fun TransitionsDemo(onBack: () -> Unit) {
                         onBack = { if (!screens.pop()) onBack() },
                         actions = {
                             Box(Modifier.onGloballyPositioned { origin = it.boundsInRoot().center }) {
-                                WeaveIconButton(Weave.icons.globe, "Switch light and dark", { scope.launch { reveal.reveal(origin) { dark = !dark } } })
+                                WeaveIconButton(Weave.icons.globe, "Switch light and dark", { scope.launch { reveal.reveal(origin) { switched = !switched } } })
                             }
                         },
                     )

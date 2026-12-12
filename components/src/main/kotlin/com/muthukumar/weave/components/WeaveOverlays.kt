@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -32,6 +33,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,8 +44,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
@@ -58,6 +63,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import androidx.core.view.WindowCompat
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveAxis
@@ -69,25 +75,37 @@ import com.muthukumar.weave.WeaveOverlayMotion
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 
 /**
  * A full-screen window that opens with [visible] and stays until the exit transition has finished its last
  * frame. The system's dim and window animation are turned off: Weave draws its own scrim and motion, so
  * closing looks like opening played back instead of the window being cut away.
+ *
+ * The window has status-bar icons of its own: they are dark or light, whichever is easier to read on [behindStatusBar]
+ * (the page under the scrim, unless the panel itself covers the bar).
  */
 @Composable
-internal fun OverlayWindow(visible: Boolean, onDismiss: () -> Unit, content: @Composable (MutableTransitionState<Boolean>) -> Unit) {
+internal fun OverlayWindow(
+    visible: Boolean,
+    onDismiss: () -> Unit,
+    behindStatusBar: Color = Weave.colors.scrim.compositeOver(Weave.colors.background),
+    content: @Composable (MutableTransitionState<Boolean>) -> Unit,
+) {
     val state = remember { MutableTransitionState(false) }
     state.targetState = visible
     // A window takes its density from the system: hand it the caller's, so an app-level font scale reaches it.
     val density = LocalDensity.current
     if (!state.isIdle || state.targetState) {
         Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-            val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+            val view = LocalView.current
+            val window = (view.parent as? DialogWindowProvider)?.window
             SideEffect {
                 window?.setDimAmount(0f)
                 window?.setWindowAnimations(0)
+                // Black beats white on anything lighter than this luminance.
+                if (window != null) WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = behindStatusBar.luminance() > 0.18f
             }
             CompositionLocalProvider(LocalDensity provides density) { content(state) }
         }
@@ -167,7 +185,10 @@ public fun WeaveSheet(
                         .offset { IntOffset(0, drag.value.roundToInt()) }
                         .keepTaps()
                         .draggable(
-                            rememberDraggableState { delta -> scope.launch { drag.snapTo((drag.value + delta).coerceAtLeast(0f)) } },
+                            rememberDraggableState { delta ->
+                                // At once, not queued: a step running after the finger lifts would cancel the glide back and leave the sheet hanging.
+                                scope.launch(start = CoroutineStart.UNDISPATCHED) { drag.snapTo((drag.value + delta).coerceAtLeast(0f)) }
+                            },
                             Orientation.Vertical,
                             onDragStopped = { velocity ->
                                 if (drag.value > dismissPx || velocity > dismissPx * 4) {
@@ -198,13 +219,14 @@ public fun WeaveSheet(
                                     ground = false,
                                 )
                             }
-                            WeaveText(
+                            // Out and in on the same beat as the button beside it and the pages below ([WeaveSheetPages]).
+                            AnimatedContent(
                                 text,
                                 Modifier.padding(horizontal = Weave.size.touchMin + Weave.space.space1),
-                                style = Weave.type.titleSmall,
-                                maxLines = 1,
-                                textAlign = TextAlign.Center,
-                            )
+                                transitionSpec = { motion.fadeThrough() },
+                                contentAlignment = Alignment.Center,
+                                label = "weave-sheet-title",
+                            ) { WeaveText(it, Modifier.fillMaxWidth(), style = Weave.type.titleSmall, maxLines = 1, textAlign = TextAlign.Center) }
                             WeaveVisible(action, Modifier.align(Alignment.CenterEnd)) { it() }
                         }
                     }
@@ -351,17 +373,28 @@ private class MenuPosition : PopupPositionProvider {
  * @param expanded whether it shows.
  * @param onDismiss called on outside tap or back.
  * @param modifier applied to the menu card.
+ * @param matchAnchorWidth true makes the card exactly as wide as its anchor: for the choices of a field
+ *   (`WeaveDropdownField`), which should read as one control. False: as wide as its widest item.
  * @param content the items.
  */
 @WeaveComponent(WeaveCategory.Overlays, since = "0.1.0")
 @Composable
-public fun WeaveMenu(expanded: Boolean, onDismiss: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+public fun WeaveMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    matchAnchorWidth: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val state = remember { MutableTransitionState(false) }
     state.targetState = expanded
     val motion = Weave.motion
     val shape = Weave.shapes.container
     val position = remember { MenuPosition() }
     val density = LocalDensity.current
+    var anchorWidth by remember { mutableIntStateOf(0) }
+    // Measures the Box the menu is in before the menu opens, so its first frame already has the right width.
+    if (matchAnchorWidth) Spacer(Modifier.onPlaced { anchorWidth = it.parentLayoutCoordinates?.size?.width ?: 0 })
     if (!state.isIdle || state.targetState) {
         Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
           CompositionLocalProvider(LocalDensity provides density) {
@@ -376,17 +409,22 @@ public fun WeaveMenu(expanded: Boolean, onDismiss: () -> Unit, modifier: Modifie
                 label = "weave-menu",
             ) {
                 WeaveSurface(
-                    modifier.padding(Weave.space.space1),
+                    if (matchAnchorWidth) modifier.padding(vertical = Weave.space.space1) else modifier.padding(Weave.space.space1),
                     shape = shape,
                     ground = Weave.colors.surfaceOverlay,
                     lift = WeaveLift.Overlay,
                 ) {
-                    // As wide as its widest item (never the whole window), at least the minimum menu width.
+                    // As wide as its anchor, or as its widest item (never the whole window) and at least the minimum menu width.
                     CompositionLocalProvider(LocalMenuSelection provides group) {
                         Column(
                             Modifier
-                                .widthIn(min = Weave.space.space18 * 2 + Weave.space.space14)
-                                .width(IntrinsicSize.Max)
+                                .then(
+                                    if (matchAnchorWidth) {
+                                        Modifier.width(with(density) { anchorWidth.toDp() })
+                                    } else {
+                                        Modifier.widthIn(min = Weave.space.space18 * 2 + Weave.space.space14).width(IntrinsicSize.Max)
+                                    },
+                                )
                                 .padding(Weave.space.space1),
                             content = content,
                         )

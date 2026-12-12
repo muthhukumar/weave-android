@@ -107,7 +107,8 @@ public fun WeaveSlider(
         onChange(valueRange.start + f * span)
     }
     val fill by animateWeaveColor(if (enabled) c.accent else c.textDisabled)
-    val track = c.surfaceRaised
+    // On dark the raised tier is all but the ground it sits on; `border` is the next one that shows.
+    val track = if (Weave.mode.isDark) c.border else c.surfaceRaised
     val thumbColor = c.background
     val edge = c.border
     Canvas(
@@ -193,8 +194,8 @@ private fun WeaveStepperPreview() {
 }
 
 /**
- * A field-shaped button showing the current choice and a chevron; tapping it opens a [WeaveMenu] or
- * [WeaveOptionSheet] that the caller shows.
+ * A field-shaped button showing the current choice and a chevron; tapping it opens a [WeaveMenu] (with
+ * `matchAnchorWidth = true`, in the same `Box`) or [WeaveOptionSheet] that the caller shows.
  *
  * @param value the current choice, or null for none.
  * @param onClick open the choices.

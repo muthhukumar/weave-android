@@ -188,6 +188,8 @@ object Stubs {
         fun androidx.compose.ui.Modifier.animateWeaveItem(scope: androidx.compose.foundation.lazy.LazyItemScope, motion: WeaveMotion): androidx.compose.ui.Modifier = TODO()
         @androidx.compose.runtime.Composable
         fun WeaveIcon(icon: String, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier, tint: androidx.compose.ui.graphics.Color? = null) {}
+        @androidx.compose.runtime.Composable
+        fun WeaveSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {}
         object Weave {
             val motion: WeaveMotion get() = TODO()
             val space: WeaveSpace get() = TODO()

@@ -148,16 +148,25 @@ easings, or millisecond literals outside `foundation`.
   content) always animate through Weave transitions.
 - **Scrolling** is always native, plain smooth scrolling—no fancy scroll-triggered item animations.
 - **Micro-states** (presses, toggles, selection, borders) are owned internally by Weave components.
-- **No exit curves:** leaving/reverting uses `enter` or `gentle` settling.
+- **No exit curves:** leaving/reverting uses `enter` or `gentle` settling; large surfaces leave a little quicker than they came.
 - **Reduce Motion:** handled centrally in `WeaveTheme`—spatial springs snap (zero travel), effects
   springs and every enter/exit/swap become a calm `instant` fade (≥ 60ms, never a 0 ms cut), and loops
   hold still at their start value.
 - **Lists:** `Modifier.animateWeaveItem` is opt-in, only for lists whose items are inserted, removed or
   reordered on screen; it is never required, and nothing animates during normal scrolling.
 
-- **One cadence:** `WeaveSegmented`'s calm glide is the reference. Every theme's springs settle (95%) in
-  ~180–260 ms for controls and fades and ~260–320 ms for large surfaces (screens, sheets: `gentle` at 0.75 of its
-  stiffness). `tween` exists only for reduce-motion fades and the endless loops.
+- **Speed follows what moves:** the smaller and the more often used, the quicker. Nothing routine makes the user wait.
+  Themes keep a character of their own, inside the same band (a test holds every theme to it). Times are to 95%:
+
+  | Moves | Spring | Settles |
+  |---|---|---|
+  | Small, frequent controls: switch, checkbox, chip, search pill, segmented, tab and nav pills | `snappy` | 100–160 ms |
+  | Screens, sheets, dialogs, menus, accordions, drawers, list reorder | `gentle` | 180–240 ms in; surfaces leave 1.3× stiffer |
+  | Opacity and colour: scrims, revealed text, tab switch, selection | `enter`, `color` (damping 1.0) | 80–150 ms |
+  | A pushed screen turning opaque, swapped content leaving | `enter` × 2.4 | ~75 ms |
+  | Rare hero moment: the circular theme reveal, nothing else | `themeReveal` | ~300 ms |
+
+  `tween` exists only for reduce-motion fades and the endless loops.
 
 ### Which Transition (Context Matrix)
 
@@ -168,7 +177,7 @@ Motion says where the user is going. Pick by the relationship, never by taste:
 | Peer ↔ peer (bottom-nav tabs) | `tabSwitch` | Dissolve over the held, opaque old tab. No slide, no flash | `WeaveTabScreens` |
 | Parent → child, and back | `screenPush(forward)` | Subtle shared X: the child comes in over the still parent by 28 dp + fade; back is the exact reverse. No scale | `WeaveScreens` |
 | Parent → modal task | `modalSheet` | Rises from the bottom edge over a dimming scrim, drops back down | `WeaveSheet`, `WeaveFullScreenSheet` |
-| Step → step in one container | `sharedAxis(axis, forward)` | Directional X: onboarding, sheet drill-in, months | `WeaveSheetPages`, `WeaveCalendarMonth` |
+| Step → step in one container | `sharedAxis(axis, forward)` | Directional X: onboarding, sheet drill-in, months | `WeaveSheetPages` (the sheet's title changes on the same beat), `WeaveCalendarMonth` |
 | Trigger → contextual surface | `popover(origin)` | Grows out of its trigger and back into it | `WeaveMenu`, `WeaveTooltip` |
 | In-place expand | `snappy` width + `enter` fade | One pill grows around its pinned icon | `WeaveSearchField(collapsible)` |
 | Interruption | `dialog` | Centred: 0.96 → 1 + fade in; 1 → 0.97 + fade out | `WeaveDialog`, pickers |
@@ -182,8 +191,9 @@ function `screenPush`. Under reduce motion every row above is a short fade with 
 
 | Kind | Name | Physics & Purpose |
 |---|---|---|
-| Spatial Spring | `snappy` | Small controls: switches, press scale, the search pill |
-| Spatial Spring | `gentle` | Larger layout changes: segmented, tab and nav pills, accordions, drawers, list reorder |
+| Spatial Spring | `snappy` | Small, frequent controls: switches, press scale, the search pill, segmented, tab and nav pills |
+| Spatial Spring | `gentle` | Layout changes and large surfaces: screens, sheets, dialogs, accordions, drawers, list reorder |
+| Spatial Spring | `themeReveal` | The circle that uncovers a new theme, and only that |
 | Effects Spring | `enter` | Zero-overshoot opacity/reveal for arriving & departing overlays (damping 1.0; theme tunes stiffness only) |
 | Effects Spring | `color` | Zero-overshoot color, border, and theme cross-fades (damping 1.0; theme tunes stiffness only) |
 | Loop | `pulse` | Calm attention loop (a live dot) |

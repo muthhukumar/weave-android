@@ -1,5 +1,6 @@
 package com.muthukumar.weave.testing
 
+import androidx.compose.animation.core.FloatSpringSpec
 import androidx.compose.animation.core.SnapSpec
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.TweenSpec
@@ -7,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveIcons
+import com.muthukumar.weave.WeaveSpringTokens
 import com.muthukumar.weave.WeaveThemeDefinition
 import com.muthukumar.weave.theme.northstar.NorthstarMode
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
@@ -14,6 +16,7 @@ import com.muthukumar.weave.theme.quill.QuillMode
 import com.muthukumar.weave.theme.quill.QuillTheme
 import com.muthukumar.weave.theme.tide.TideMode
 import com.muthukumar.weave.theme.tide.TideTheme
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -49,6 +52,23 @@ class ThemeRuntimeTest {
         assertEquals(NorthstarTheme.Daylight.colors.background, ns)
         assertEquals(TideTheme.Pool.colors.background, tide)
         assertEquals(QuillTheme.Light.colors.background, quill)
+    }
+
+    /** SPEC › Speed follows what moves: every theme may have its own character, inside the same band. */
+    @Test
+    fun everyThemeSettlesInItsTiersBand() {
+        fun settleMs(spring: WeaveSpringTokens): Int {
+            val v = FloatSpringSpec(spring.damping, spring.stiffness, 0.0001f)
+            return (0..1000).last { abs(v.getValueFromNanos(it * 1_000_000L, 1f, 0f, 0f)) > 0.05f }
+        }
+        val wrong = listOf(NorthstarTheme.definition, TideTheme.definition, QuillTheme.definition).flatMap { theme ->
+            val m = theme.motion
+            listOf(
+                Triple("snappy", m.snappy, 100..160), Triple("gentle", m.gentle, 180..240),
+                Triple("enter", m.enter, 80..150), Triple("color", m.color, 80..150),
+            ).mapNotNull { (name, spring, band) -> settleMs(spring).takeIf { it !in band }?.let { "${theme.name} $name settles in $it ms, not $band" } }
+        }
+        assertEquals(emptyList<String>(), wrong)
     }
 
     @Test

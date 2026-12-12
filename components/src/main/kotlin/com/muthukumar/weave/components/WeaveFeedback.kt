@@ -37,6 +37,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
@@ -147,12 +148,16 @@ private fun WeaveSpinnerPreview() {
     WeavePreview { WeaveSpinner() }
 }
 
-/** How far the shimmer's highlight moves from the skeleton fill toward the text colour. */
+/** How far the shimmer's highlight moves from the skeleton fill toward the text colour; a dark fill needs more to show it. */
 private const val SKELETON_HIGHLIGHT = 0.09f
+private const val SKELETON_HIGHLIGHT_DARK = 0.16f
 
 /** The sweep's width in placeholders, and the part of it at full highlight (the rest is soft edges). */
 private const val SWEEP_WIDTH = 1.2f
 private const val SWEEP_EDGE = 0.35f
+
+/** From one highlight to the next, in placeholders: the next one enters as the last one leaves, with no empty pause. */
+private const val SWEEP_PERIOD = 1.6f
 
 /**
  * A loading placeholder that keeps the final layout: [content] is laid out underneath and covered by a
@@ -182,24 +187,32 @@ public fun WeaveSkeleton(
     }
 }
 
-/** The theme's skeleton fill (validated against background and surface) with a broad highlight sweeping across. */
+/**
+ * The theme's skeleton fill (validated against background and surface) with broad highlights sweeping across, one after
+ * the other; a plain fill under reduced motion.
+ */
 @Composable
 private fun SkeletonCover(shape: Shape, modifier: Modifier) {
     val base = Weave.colors.skeleton
-    val highlight = lerp(base, Weave.colors.text, SKELETON_HIGHLIGHT)
+    if (Weave.motion.reduced) {
+        WeaveSurface(modifier, shape = shape, ground = base) {}
+        return
+    }
+    val highlight = lerp(base, Weave.colors.text, if (Weave.mode.isDark) SKELETON_HIGHLIGHT_DARK else SKELETON_HIGHLIGHT)
     val sweep = rememberInfiniteTransition(label = "weave-skeleton")
         .animateFloat(0f, 1f, Weave.motion.shimmer(), label = "weave-skeleton-sweep")
     WeaveSurface(modifier, shape = shape, ground = base, propagateMinConstraints = true) {
         Spacer(
             Modifier.drawWithCache {
-                val band = size.width * SWEEP_WIDTH
+                val period = size.width * SWEEP_PERIOD
+                val band = SWEEP_WIDTH / SWEEP_PERIOD // the highlight's part of one period
                 val brush = Brush.horizontalGradient(
-                    0f to base, SWEEP_EDGE to highlight, 1f - SWEEP_EDGE to highlight, 1f to base,
-                    startX = 0f, endX = band,
+                    0f to base, SWEEP_EDGE * band to highlight, (1f - SWEEP_EDGE) * band to highlight, band to base, 1f to base,
+                    startX = 0f, endX = period, tileMode = TileMode.Repeated,
                 )
-                val area = size.copy(width = band)
-                // From just outside the start edge to just outside the end edge.
-                onDrawBehind { translate(left = -band + (size.width + band) * sweep.value) { drawRect(brush, size = area) } }
+                val area = size.copy(width = size.width + period)
+                // One period to the right per turn, so the end of a turn looks exactly like its start.
+                onDrawBehind { translate(left = -period * (1f - sweep.value)) { drawRect(brush, size = area) } }
             },
         )
     }
@@ -343,12 +356,14 @@ public class WeaveSnackbarHostState {
     /** Shows [message] (and an action) until it times out, is acted on, or the next one replaces it. */
     public suspend fun show(message: String, actionLabel: String? = null): WeaveSnackbarResult {
         current?.let { if (it.continuation.isActive) it.continuation.resume(WeaveSnackbarResult.Dismissed) }
+        var mine: Shown? = null
         return try {
             withTimeoutOrNull(if (actionLabel == null) SNACK_MS else SNACK_ACTION_MS) {
-                suspendCancellableCoroutine { cont -> current = Shown(message, actionLabel, cont) }
+                suspendCancellableCoroutine { cont -> current = Shown(message, actionLabel, cont).also { mine = it } }
             } ?: WeaveSnackbarResult.Dismissed
         } finally {
-            current = null
+            // A replaced message ends after its successor is already showing: clear only our own.
+            if (current === mine) current = null
         }
     }
 

@@ -133,7 +133,7 @@ private fun TaskForm(form: TaskDraft) {
         WeaveTextField(form.notes, { form.notes = it }, label = "Notes", singleLine = false, minLines = 3, helper = "Optional")
         Box {
             WeaveDropdownField(form.project, { projectOpen = true }, label = "Project")
-            WeaveMenu(projectOpen, { projectOpen = false }) {
+            WeaveMenu(projectOpen, { projectOpen = false }, matchAnchorWidth = true) {
                 projects.forEach { WeaveMenuItem(it, { form.project = it; projectOpen = false }, selected = it == form.project) }
             }
         }

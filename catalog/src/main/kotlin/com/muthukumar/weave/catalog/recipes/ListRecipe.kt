@@ -67,10 +67,14 @@ internal fun ListRecipe(onBack: () -> Unit) {
     }
 
     fun delete(task: RecipeTask) {
-        val before = tasks
+        val at = tasks.indexOf(task)
+        if (at < 0) return
         tasks = tasks - task
         scope.launch {
-            if (snackbar.show("Deleted “${task.title}”", actionLabel = "Undo") == WeaveSnackbarResult.ActionPerformed) tasks = before
+            // Undo puts back this task only: the list may have changed while the message was up.
+            if (snackbar.show("Deleted “${task.title}”", actionLabel = "Undo") == WeaveSnackbarResult.ActionPerformed) {
+                tasks = tasks.toMutableList().apply { add(at.coerceAtMost(size), task) }
+            }
         }
     }
 
