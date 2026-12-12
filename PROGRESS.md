@@ -1,4 +1,4 @@
-# Progress — 2026-12-12 (hold pass finished and approved on the device; NEXT: Phase D step 2, migrate Northstar, in a fresh session)
+# Progress — 2026-12-12 (Phase D step 2 done locally, nothing pushed; NEXT: the Architect's decision on Northstar Slice 2)
 
 ## Goal
 One shared Jetpack Compose design system ("Weave") with a theme per app (Northstar, Tide, Quill; Atlas and
@@ -114,43 +114,26 @@ vocabulary). AGENTS.md describes the v2 target; Layer 0 (`WeaveSurface`, `WeaveI
   use `weaveTrackColor()` (dark: `border`). Konsist rule against `launch { x.snapTo() }` in drag handlers. In kit (not
   committed there): `emu` refuses swipes starting at a screen edge, and Back without a fresh screenshot.
 
-## Next: Phase D step 2 — migrate Northstar, Slice 1 only (Architect directive, 2026-12-12)
-The user wants this in a fresh session. Do 1, then 2, then stop with the ARCHITECT HANDOFF. Nothing of it is started.
+- [x] 2026-12-12 Phase D step 2. Weave `6bfba9b` (local): light tracks use `skeleton` (`border` was 1.24:1 on Quill light);
+  button sizes, field trailing slot, section header / top bar / chip slots, nav badges, ring centre, meta chip colour, 17
+  icons (53 roles), and the motion lint rule knows Navigation 3's `NavDisplay`. Northstar `feat/weave-migration @ 4b31ef0`
+  (local, from `6851106`): Weave's toolchain and catalog + `appLibs`, `weave.app` plugin, root `NorthstarTheme`; `NsTheme` is
+  now only a bridge that hands Weave's values to the old `Ns*` components.
 
-**1. Weave: Core API additions for Northstar.** Commit on local `main`; do NOT push until Northstar has validated them.
-- `WeaveButton`: `size: WeaveButtonSize = WeaveButtonSize.Medium` (`Small` / `Medium`), touch target stays 48dp or more.
-- `WeaveTextField`: optional `trailing: (@Composable () -> Unit)? = null`.
-- `WeaveSectionHeader`: optional `leading` and `trailing` slots; the simple defaults stay as they are.
-- `WeaveTopBar`: optional `leading` and `titleLeading` slots.
-- `WeaveChip`: optional `leading` icon slot, stays interactive (it already has `icon`: check the overlap first).
-  `WeaveMetaChip`: optional `color` / `tint` for coloured tags that are not interactive.
-- `WeaveNavBar`: optional badge on `WeaveNavItem` (dot or short count).
-- `WeaveProgressRing` (extended): optional `center` slot.
-- `Weave.icons`: add missing icons only if universal (`tools/icons/build.mjs`); Northstar's own glyphs stay in Northstar.
-- Check whether the navigation lint rule should know Navigation 3's `NavDisplay` beside `NavHost` (the push transition is
-  `screenPush`, not `inPlace`).
-- Run `./gradlew weaveAbiUpdate weaveDocs recordRoborazziDebug` and `./gradlew weaveCheck`.
-
-**2. Northstar (`~/workspace/apps/northstar/android`), Slice 1: toolchain, theme, foundation wiring.**
-- First check its git tree. If there are uncommitted changes, STOP and report before any edit. On 2026-12-12 the repo was on
-  `main` @ `6851106`, 3 commits ahead of origin, with one untracked folder: `design/tools/__pycache__/` (Python cache).
-- New branch (`feat/weave-migration`); record the base hash.
-- Toolchain (Gradle, AGP, Kotlin, Compose BOM, lifecycle, SDK levels) to match `weave-catalog`; Northstar-only
-  dependencies (Navigation 3, Glance, Work, DataStore, Firebase) in a second catalog, `appLibs`.
-- `weave.local=true` (`includeBuild`), apply `com.muthukumar.weave.app`, depend on `:components`, `:components-extended`,
-  `:themes:northstar`.
-- Root `NorthstarTheme` (accept Weave's v2 light tokens and `rowCompact = 48dp`); system bar icons follow `Weave.mode.isDark`.
-- `:app:assembleDebug` compiles; note what `targetSdk 37` changes; save the Weave lint report as counts per rule id.
-- Do NOT swap screen components yet. Commit on the branch, do not push Northstar.
-
-**3. Stop and hand off:** the Core additions; branch name, base hash, compile status, `targetSdk 37` notes, lint counts; and
-the Slice 2 order: design-module replacement → screen by screen → local Layer 0 rebuilds of `NsTabBar`, `SwipeActions`,
-`TaskRow` → `WeaveFullScreenSheet` for creation and heavy flows → `NavDisplay` with `screenPush` + `WeaveTabScreens`.
+## Next: Northstar Slice 2 (waits for the Architect)
+- Lint to clear, `:app` + `:core:design`: WeaveMaterialComponent 153, WeaveRawColor 139, WeaveOffScaleDp 97 (warnings),
+  WeaveRawMotion 65, WeaveDefaultMotion 39, WeaveHardcodedType 16, WeaveMaterialThemeRead 1.
+- Until `:app` has no Weave errors, `assembleRelease` fails in `lintVitalRelease`. For emulator checks only:
+  `./gradlew :app:assembleRelease -PnoBump -Pbackend=demo -x lintVitalRelease`.
+- Proposed order: design-module replacement → screen by screen → local Layer 0 rebuilds of `NsTabBar`, `SwipeActions`,
+  `TaskRow` → `WeaveFullScreenSheet` for creation and heavy flows → `NavDisplay` with `screenPush` + `WeaveTabScreens`.
+- The branch can't merge to Northstar's `main` before Weave `v0.1.0` is published and the repo has `WEAVE_PACKAGES_TOKEN`:
+  a push to `main` releases from CI, which has no Weave sources.
 
 **Limits:** no `v0.1.0` tag yet (`weave.local=true` until the migration has shaken out the friction). Do not push or commit
 `~/workspace/kit` or `~/workspace/templates/android-app-template`. No more performance work unless the user feels slowness.
 
-Open LOW: light-mode progress tracks are faint too (seen 2026-12-12; only dark was approved to change); Tide foam Segmented
+Open LOW: Tide foam Segmented
 reads as a darker well (surface on a white track); avatars no longer vary per person by default; `emu` scales taps for
 portrait only.
 
