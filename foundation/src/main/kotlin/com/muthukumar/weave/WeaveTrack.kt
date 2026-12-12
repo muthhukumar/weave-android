@@ -5,10 +5,10 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 
 /**
- * The resting track of anything that fills up: progress bars and rings, sliders, the empty part of a chart. In a light
- * mode a raised surface is clear enough; in a dark one it nearly merges with the page, so the track takes the border
- * colour.
+ * The resting track of anything that fills up: progress bars and rings, sliders, the empty part of a chart. At least
+ * 1.25:1 on the page, on cards and on sheets in every mode. Dark modes use `border`; light ones `skeleton`, because a
+ * light theme's border can be too faint on a tinted page (Quill).
  */
 @Composable
 @ReadOnlyComposable
-public fun weaveTrackColor(): Color = if (Weave.mode.isDark) Weave.colors.border else Weave.colors.surfaceRaised
+public fun weaveTrackColor(): Color = if (Weave.mode.isDark) Weave.colors.border else Weave.colors.skeleton

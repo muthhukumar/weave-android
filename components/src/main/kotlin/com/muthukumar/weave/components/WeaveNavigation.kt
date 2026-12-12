@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -39,6 +41,7 @@ import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -46,8 +49,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
@@ -72,6 +78,8 @@ import com.muthukumar.weave.weaveInteractive
  * @param largeTitle shows the title large under the bar.
  * @param actions icon buttons at the end.
  * @param search a slot under the title, usually a [WeaveSearchField].
+ * @param leading a slot before the title and subtitle, centred on both: a progress ring, an avatar.
+ * @param titleLeading a slot on the title's own line, right before its text: a project's colour dot, a small icon.
  */
 @WeaveComponent(WeaveCategory.Navigation, since = "0.1.0")
 @Composable
@@ -83,6 +91,8 @@ public fun WeaveTopBar(
     largeTitle: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
     search: (@Composable () -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
+    titleLeading: (@Composable () -> Unit)? = null,
 ) {
     WeaveSurface(modifier.fillMaxWidth(), ground = Weave.colors.background, propagateMinConstraints = true) {
     Column(Modifier.statusBarsPadding()) {
@@ -91,9 +101,13 @@ public fun WeaveTopBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             WeaveVisible(onBack) { WeaveIconButton(Weave.icons.back, "Back", it) }
+            WeaveVisible(leading.takeIf { !largeTitle }, Modifier.padding(start = Weave.space.space2)) { it() }
             Column(Modifier.weight(1f).padding(horizontal = Weave.space.space2)) {
-                WeaveVisible(title.takeIf { !largeTitle }) {
-                    WeaveText(it, Modifier.semantics { heading() }, style = Weave.type.titleSmall, maxLines = 1)
+                WeaveVisible(title.takeIf { !largeTitle }) { text ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        WeaveVisible(titleLeading, Modifier.padding(end = Weave.space.space2)) { it() }
+                        WeaveText(text, Modifier.semantics { heading() }, style = Weave.type.titleSmall, maxLines = 1)
+                    }
                 }
                 WeaveVisible(subtitle.takeIf { !largeTitle }) {
                     WeaveText(it, style = Weave.type.caption, color = Weave.colors.textSecondary, maxLines = 1)
@@ -101,10 +115,19 @@ public fun WeaveTopBar(
             }
             Row(verticalAlignment = Alignment.CenterVertically, content = actions)
         }
-        WeaveVisible(title.takeIf { largeTitle }) {
-            Column(Modifier.fillMaxWidth().padding(start = Weave.space.space4, end = Weave.space.space4, bottom = Weave.space.space2)) {
-                WeaveText(it, Modifier.semantics { heading() }, style = Weave.type.headline, maxLines = 2)
-                WeaveVisible(subtitle) { sub -> WeaveText(sub, style = Weave.type.callout, color = Weave.colors.textSecondary, maxLines = 1) }
+        WeaveVisible(title.takeIf { largeTitle }) { text ->
+            Row(
+                Modifier.fillMaxWidth().padding(start = Weave.space.space4, end = Weave.space.space4, bottom = Weave.space.space2),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                WeaveVisible(leading, Modifier.padding(end = Weave.space.space3)) { it() }
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        WeaveVisible(titleLeading, Modifier.padding(end = Weave.space.space2)) { it() }
+                        WeaveText(text, Modifier.semantics { heading() }, style = Weave.type.headline, maxLines = 2)
+                    }
+                    WeaveVisible(subtitle) { sub -> WeaveText(sub, style = Weave.type.callout, color = Weave.colors.textSecondary, maxLines = 1) }
+                }
             }
         }
         WeaveVisible(search, Modifier.padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space2)) { it() }
@@ -118,9 +141,19 @@ private fun WeaveTopBarPreview() {
     WeavePreview { WeaveTopBar("Inbox", subtitle = "12 tasks", onBack = {}) }
 }
 
-/** One destination of a [WeaveNavBar]. */
+/** One destination of a [WeaveNavBar]. [badge] marks something waiting there; null for nothing. */
 @Immutable
-public data class WeaveNavItem(val icon: ImageVector, val label: String)
+public data class WeaveNavItem(val icon: ImageVector, val label: String, val badge: WeaveNavBadge? = null)
+
+/** What a [WeaveNavItem] shows at the corner of its icon. Screen readers hear it after the label. */
+@Immutable
+public sealed interface WeaveNavBadge {
+    /** A dot: something needs a look. */
+    public data object Dot : WeaveNavBadge
+
+    /** How many, up to "99+". Zero or less shows nothing. */
+    public data class Count(public val value: Int) : WeaveNavBadge
+}
 
 /**
  * The bottom navigation bar: a pill slides behind the selected destination. Destinations show icon and
@@ -128,7 +161,7 @@ public data class WeaveNavItem(val icon: ImageVector, val label: String)
  * with no divider, as in Quill). Taps do not ripple: the pill moving, with a haptic tick, is the feedback. It collapses away
  * while the keyboard is open. Labels grow with the system font size up to 1.3×; a screen reader always gets them whole.
  *
- * @param items the destinations, three to five.
+ * @param items the destinations, three to five, each with an optional [WeaveNavBadge].
  * @param selected the selected index.
  * @param onSelect called with the tapped index.
  * @param modifier applied to the bar.
@@ -171,17 +204,26 @@ public fun WeaveNavBar(items: List<WeaveNavItem>, selected: Int, onSelect: (Int)
                 WeaveEqualWidthRow(Modifier.fillMaxSize()) {
                     WeaveForEach(items.withIndex().toList(), key = { it.index }) { (i, item) ->
                         val source = remember { MutableInteractionSource() }
+                        val badge = item.badge.text()
                         // NoRipple: the pill moving is the feedback; the ink hands over single-owner.
                         Column(
                             Modifier
                                 .fillMaxHeight()
                                 .weaveInteractive(WeaveAction.Select(i == selected, { if (i != selected) haptics.tick(); onSelect(i) }, Role.Tab), source)
-                                .semantics { contentDescription = item.label },
+                                .semantics {
+                                    contentDescription = item.label
+                                    badge?.let { stateDescription = if (it.isEmpty()) "New" else "$it new" }
+                                },
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
                             val ink = ColorProducer { selection.color(i, on = c.onNavSelected, off = c.textSecondary) }
-                            WeaveIcon(item.icon, contentDescription = null, tint = ink)
+                            Box {
+                                WeaveIcon(item.icon, contentDescription = null, tint = ink)
+                                CompositionLocalProvider(LocalDensity provides labelDensity) {
+                                    WeaveVisible(badge, Modifier.align(Alignment.TopEnd).hangOnCorner(Weave.space.space1)) { NavBadge(it) }
+                                }
+                            }
                             // Inside the pill's inset with room to spare: a very long label ellipsizes in the pill, never past it.
                             WeaveVisible(item.label.takeIf { labels }) {
                                 CompositionLocalProvider(LocalDensity provides labelDensity) {
@@ -196,6 +238,44 @@ public fun WeaveNavBar(items: List<WeaveNavItem>, selected: Int, onSelect: (Int)
         }
     }
 }
+
+/** The badge's text: empty for a dot, null for no badge. */
+private fun WeaveNavBadge?.text(): String? = when (this) {
+    null -> null
+    WeaveNavBadge.Dot -> ""
+    is WeaveNavBadge.Count -> when {
+        value <= 0 -> null
+        value > MAX_BADGE -> "$MAX_BADGE+"
+        else -> "$value"
+    }
+}
+
+/** The colours of a solid accent [WeaveBadge]: readable in every mode, where a light accent fill may not be. */
+@Composable
+private fun NavBadge(text: String) {
+    val count = text.isNotEmpty()
+    WeaveSurface(
+        if (count) Modifier.sizeIn(minWidth = Weave.space.space4, minHeight = Weave.space.space4) else Modifier.size(Weave.space.space2),
+        shape = Weave.shapes.pill,
+        ground = Weave.colors.accentText,
+        contentColor = Weave.colors.background,
+        contentAlignment = Alignment.Center,
+    ) {
+        if (count) WeaveText(text, Modifier.padding(horizontal = Weave.space.space1), style = Weave.type.caption, maxLines = 1)
+    }
+}
+
+/**
+ * Takes no room, so the icon it hangs on never moves: starts [overlap] inside the corner it is aligned to and grows
+ * outwards, its middle [overlap] / 2 below the top.
+ */
+private fun Modifier.hangOnCorner(overlap: Dp): Modifier = layout { measurable, _ ->
+    val placeable = measurable.measure(Constraints())
+    layout(0, 0) { placeable.placeRelative(-overlap.roundToPx(), (overlap / 2).roundToPx() - placeable.height / 2) }
+}
+
+/** The highest count a badge spells out. */
+private const val MAX_BADGE = 99
 
 /** The largest font scale the labels of a [WeaveNavBar] follow. */
 private const val MAX_LABEL_SCALE = 1.3f

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -95,6 +96,8 @@ import kotlin.math.roundToInt
  * @param keyboardOptions keyboard type and IME action.
  * @param keyboardActions what the IME action does.
  * @param visualTransformation e.g. `PasswordVisualTransformation()`.
+ * @param trailing an optional slot at the end of the field: a `WeaveIconButton(ground = false)` (show password, clear)
+ *   or a short unit ("kg"). It gets a square touch target and does not make the field taller.
  */
 @WeaveComponent(WeaveCategory.Inputs, since = "0.1.0")
 @Composable
@@ -114,6 +117,7 @@ public fun WeaveTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val c = Weave.colors
     val motion = Weave.motion
@@ -152,18 +156,28 @@ public fun WeaveTextField(
                     borderWidth = if (focused || error != null) Weave.space.space05 else Dp.Hairline,
                     contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
                 ) {
+                    // The insets belong to the parts, not the row: a trailing button reaches the field's edges with its
+                    // whole touch target and leaves the field's height alone.
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = Weave.space.space3, vertical = Weave.space.space3),
+                        Modifier.fillMaxWidth().padding(start = Weave.space.space3),
                         verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(Weave.space.space2),
                     ) {
-                        WeaveVisible(leadingIcon) { WeaveIcon(it, contentDescription = null, tint = c.textSecondary, size = Weave.size.iconSm) }
-                        Box(Modifier.weight(1f)) {
+                        WeaveVisible(leadingIcon) {
+                            WeaveIcon(it, contentDescription = null, Modifier.padding(top = Weave.space.space3, end = Weave.space.space2, bottom = Weave.space.space3), tint = c.textSecondary, size = Weave.size.iconSm)
+                        }
+                        Box(Modifier.weight(1f).padding(top = Weave.space.space3, end = Weave.space.space3, bottom = Weave.space.space3)) {
                             // The placeholder leaves in the frame the first character lands: it never fades over typed text.
                             if (value.isEmpty() && placeholder != null) {
                                 WeaveText(placeholder, style = style, color = c.textTertiary, maxLines = 1)
                             }
                             inner()
+                        }
+                        WeaveVisible(trailing) { slot ->
+                            WeaveSurface(
+                                Modifier.sizeIn(minWidth = Weave.size.touchMin, minHeight = Weave.size.touchMin),
+                                contentColor = if (enabled) c.textSecondary else c.textDisabled,
+                                contentAlignment = Alignment.Center,
+                            ) { slot() }
                         }
                     }
                 }
@@ -484,7 +498,9 @@ private fun WeaveRadioListPreview() {
  * @param selected whether it is on.
  * @param onClick called on tap (toggle it).
  * @param modifier applied to the chip.
- * @param icon an optional leading icon.
+ * @param icon an optional leading icon, in the label's colour.
+ * @param leading an optional slot before the label for something with its own colour: a project's dot, a small avatar.
+ *   For a plain icon use [icon], which follows the selection.
  */
 @WeaveComponent(WeaveCategory.Inputs, since = "0.1.0")
 @Composable
@@ -494,6 +510,7 @@ public fun WeaveChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val c = Weave.colors
     val haptics = Weave.haptics
@@ -505,6 +522,7 @@ public fun WeaveChip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
         ) {
+            WeaveVisible(leading) { it() }
             WeaveVisible(icon) {
                 if (ink == null) WeaveIcon(it, contentDescription = null, size = Weave.size.iconSm) else WeaveIcon(it, contentDescription = null, tint = ink, size = Weave.size.iconSm)
             }

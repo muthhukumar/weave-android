@@ -53,6 +53,7 @@ class WeaveExtendedTest {
                 WeaveIconTile(Weave.icons.calendar)
                 WeaveIconTile(Weave.icons.warning, tint = Weave.colors.warning)
                 WeaveMetaChip("Sun", icon = Weave.icons.calendar)
+                WeaveMetaChip("Overdue", icon = Weave.icons.warning, color = Weave.colors.danger)
             }
             WeaveCopyButton("npm install")
         }
@@ -93,6 +94,8 @@ class WeaveExtendedTest {
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
                 WeaveProgressRing(0.42f)
                 WeaveProgressRing(0.8f, size = Weave.size.iconLg, showNumber = false)
+                WeaveProgressRing(0.6f, center = { WeaveIcon(Weave.icons.check, null, tint = Weave.colors.accentText) })
+                WeaveProgressRing(0.6f, center = { WeaveText("3/5", style = Weave.type.caption) })
             }
             WeaveThinking(verbs = listOf("Thinking"))
         }

@@ -108,7 +108,6 @@ public fun WeaveSlider(
         onChange(valueRange.start + f * span)
     }
     val fill by animateWeaveColor(if (enabled) c.accent else c.textDisabled)
-    // On dark the raised tier is all but the ground it sits on; `border` is the next one that shows.
     val track = weaveTrackColor()
     val thumbColor = c.background
     val edge = c.border

@@ -118,7 +118,7 @@ Source of truth: `tokens/<theme>.tokens.json` (flat JSON). Generated into `build
 - **Shapes:** `control`, `button`, `container`, `sheet`, `dialog`, `pill`, `indicator`
 - **Spacing & Size:** 4dp scale `space0..space18`; semantic `screenGutter`, `sectionGap`, `rowGap`,
   `sheetInset`; `touchMin` (≥ 48dp), `rowHeight`, `icon` (sm/md/lg).
-- **Icons:** 35 roles via `Weave.icons.<role>` (Lucide default; themes may override).
+- **Icons:** 53 roles via `Weave.icons.<role>` (Lucide default; themes may override).
 
 ### Theme DNA (Visual Personality Flags)
 Allows themes (Northstar, Tide, Quill, future apps) to look genuinely distinct without component
@@ -303,7 +303,7 @@ One meaning, one haptic. Core plays these by default through `Weave.haptics`, wh
 - Raw `tween`/`spring`/`keyframes`/`snap`/easings/ms literals $\rightarrow$ `Weave.motion.*`
 - Defaulted animation APIs without a `Weave.motion` spec $\rightarrow$ pass `Weave.motion.*`
 - Lazy list `items` without a stable `key` $\rightarrow$ add `key` (no forced scroll animation)
-- Bare `NavHost` without `screenPush` / bare window `Dialog` or `Popup` $\rightarrow$ `WeaveScreens` /
+- Bare `NavHost` or Navigation 3 `NavDisplay` without `screenPush` / bare window `Dialog` or `Popup` $\rightarrow$ `WeaveScreens` /
   `WeaveDialog` / `WeaveSheet`
 - `@Suppress` / `lint.xml` / baseline overrides of Weave IDs $\rightarrow$ error (`weaveAppCheck`)
 

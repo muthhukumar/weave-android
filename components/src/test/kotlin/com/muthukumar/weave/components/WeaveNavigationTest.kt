@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,9 +18,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -26,16 +33,17 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.math.abs
 
 /** Top bars, the nav bar, tabs, the scaffold and screens. */
 @RunWith(RobolectricTestRunner::class)
@@ -56,6 +64,42 @@ class WeaveNavigationTest {
             WeaveTopBar("Today", largeTitle = true, search = { WeaveSearchField("", {}) })
             WeaveTabs(listOf("Open", "Done"), 1, {})
             WeaveNavBar(navItems, 0, {})
+        }
+    }
+
+    @Test
+    fun barSlotsAndBadges() = compose.weaveSnapshot("WeaveTopBarSlots", weaveVariants(TestThemes.all)) {
+        val dot: @Composable () -> Unit = { WeaveSurface(Modifier.size(Weave.space.space2), shape = Weave.shapes.pill, ground = Weave.colors.paletteColor(0)) {} }
+        Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
+            WeaveTopBar("Garden", subtitle = "Home", onBack = {}, titleLeading = dot)
+            WeaveTopBar("Ada", subtitle = "Online", onBack = {}, leading = { WeaveAvatar("Ada Lovelace", size = Weave.space.space10) })
+            WeaveTopBar("Today", subtitle = "3 of 5 done", largeTitle = true, leading = { WeaveAvatar("Me") }, titleLeading = dot)
+            WeaveNavBar(
+                listOf(
+                    WeaveNavItem(Weave.icons.mail, "Inbox", WeaveNavBadge.Count(3)),
+                    WeaveNavItem(Weave.icons.check, "Today", WeaveNavBadge.Dot),
+                    WeaveNavItem(Weave.icons.bell, "Alerts", WeaveNavBadge.Count(128)),
+                    WeaveNavItem(Weave.icons.search, "Search", WeaveNavBadge.Count(0)),
+                ),
+                0, {},
+            )
+        }
+    }
+
+    /** A badge coming or going never nudges the icon or the label, and a screen reader hears it. */
+    @Test
+    fun aBadgeTakesNoRoom() {
+        var badge by mutableStateOf<WeaveNavBadge?>(null)
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) { WeaveNavBar(listOf(WeaveNavItem(Weave.icons.mail, "Inbox", badge), WeaveNavItem(Weave.icons.check, "Today")), 0, {}) }
+        }
+        fun label() = compose.onNodeWithText("Inbox", useUnmergedTree = true).getBoundsInRoot()
+        val before = label()
+        for (b in listOf(WeaveNavBadge.Dot to "New", WeaveNavBadge.Count(3) to "3 new", WeaveNavBadge.Count(128) to "99+ new")) {
+            badge = b.first
+            compose.waitForIdle()
+            assertEquals(before, label())
+            compose.onNodeWithContentDescription("Inbox").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, b.second))
         }
     }
 

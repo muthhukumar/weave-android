@@ -85,6 +85,40 @@ public data class WeaveIcons(
     val thumbsUp: ImageVector,
     /** Negative feedback. */
     val thumbsDown: ImageVector,
+    /** Collapse or move up (chevron up). */
+    val chevronUp: ImageVector,
+    /** Go on to the next step (arrow right). */
+    val forward: ImageVector,
+    /** Filter a list. */
+    val filter: ImageVector,
+    /** A tag or label. */
+    val tag: ImageVector,
+    /** A folder or collection. */
+    val folder: ImageVector,
+    /** A favourite. */
+    val star: ImageVector,
+    /** Notifications and reminders. */
+    val bell: ImageVector,
+    /** Past activity or earlier versions. */
+    val history: ImageVector,
+    /** Bring something back (restore, undo a change). */
+    val restore: ImageVector,
+    /** A person or the account. */
+    val user: ImageVector,
+    /** Sign out. */
+    val signOut: ImageVector,
+    /** Email. */
+    val mail: ImageVector,
+    /** Show what is hidden (a password). */
+    val visible: ImageVector,
+    /** Hide what is shown (a password). */
+    val hidden: ImageVector,
+    /** Download or import. */
+    val download: ImageVector,
+    /** Upload or export. */
+    val upload: ImageVector,
+    /** No connection, or not synced. */
+    val offline: ImageVector,
 ) {
     public companion object {
         /** Weave's default set (Lucide, ISC licence). */

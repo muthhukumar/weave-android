@@ -112,7 +112,7 @@ class ThemeRuntimeTest {
         compose.waitForIdle()
         assertEquals(setOf("northstar", "tide", "quill"), seen.keys)
         val roles = WeaveIcons::class.java.declaredFields.filter { it.type.name.endsWith("ImageVector") }
-        assertEquals(36, roles.size)
+        assertEquals(53, roles.size)
         for ((theme, icons) in seen) {
             for (f in roles) {
                 f.isAccessible = true

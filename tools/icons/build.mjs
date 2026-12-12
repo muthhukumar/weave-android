@@ -21,6 +21,10 @@ const ROLES = [
   ["send", "send"], ["stop", "square"], ["attach", "paperclip"], ["camera", "camera"], ["photo", "image"],
   ["file", "file-text"], ["pin", "pin"], ["archive", "archive"], ["refresh", "refresh-cw"], ["link", "link"],
   ["menu", "menu"], ["thumbsUp", "thumbs-up"], ["thumbsDown", "thumbs-down"],
+  ["chevronUp", "chevron-up"], ["forward", "arrow-right"], ["filter", "list-filter"], ["tag", "tag"], ["folder", "folder"],
+  ["star", "star"], ["bell", "bell"], ["history", "history"], ["restore", "rotate-ccw"], ["user", "user"],
+  ["signOut", "log-out"], ["mail", "mail"], ["visible", "eye"], ["hidden", "eye-off"], ["download", "download"],
+  ["upload", "upload"], ["offline", "cloud-off"],
 ];
 
 const num = (v) => parseFloat(v ?? "0");

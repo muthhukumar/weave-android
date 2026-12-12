@@ -34,6 +34,7 @@ class WeaveLintTest {
         import androidx.compose.runtime.*
         import androidx.compose.ui.window.Dialog
         import androidx.navigation.compose.NavHost
+        import androidx.navigation3.ui.NavDisplay
         import com.muthukumar.weave.Weave
         import com.muthukumar.weave.animateWeaveItem
 
@@ -259,6 +260,30 @@ class WeaveLintTest {
             .expectContains("screenPush(forward = true).targetContentEnter")
             .expectContains("WeaveDialog or WeaveSheet")
             .expectErrorCount(2)
+    }
+
+    @Test fun `NavDisplay names each transition it leaves to Navigation 3`() {
+        check(app("""
+            @Composable fun s() {
+                NavDisplay(listOf("home"), transitionSpec = { Weave.motion.enter() }) { it }
+            }
+        """))
+            .expectContains("without popTransitionSpec and predictivePopTransitionSpec")
+            .expectContains("popTransitionSpec = { motion.screenPush(forward = false) }")
+            .expectErrorCount(1)
+    }
+
+    @Test fun `NavDisplay with all its transitions is clean`() {
+        check(app("""
+            @Composable fun s() {
+                NavDisplay(
+                    listOf("home"),
+                    transitionSpec = { Weave.motion.enter() },
+                    popTransitionSpec = { Weave.motion.enter() },
+                    predictivePopTransitionSpec = { Weave.motion.enter() }
+                ) { it }
+            }
+        """)).expectClean()
     }
 
     // endregion
