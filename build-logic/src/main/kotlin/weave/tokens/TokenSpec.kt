@@ -88,7 +88,7 @@ object TokenSpec {
 
     val requiredTypeRoles = listOf(
         "display", "headline", "title", "titleSmall", "body", "bodyStrong",
-        "callout", "label", "caption", "overline", "mono", "numeral",
+        "callout", "label", "caption", "overline", "mono", "code", "numeral",
     )
 
     /** Optional type roles and the role each copies when a theme leaves it out. */

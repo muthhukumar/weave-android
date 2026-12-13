@@ -47,6 +47,7 @@
     "caption": {"font": "sans", "size": 12, "lineHeight": 16, "weight": 400},
     "overline": {"font": "sans", "size": 11, "lineHeight": 14, "weight": 600, "tracking": 0.8},
     "mono": {"font": "mono", "size": 14, "lineHeight": 20, "weight": 400},
+    "code": {"font": "mono", "size": 22, "lineHeight": 28, "weight": 500},
     "numeral": {"font": "sans", "size": 48, "lineHeight": 52, "weight": 600}
   },
   "shape": {"control": 10, "container": 14, "sheet": 24, "dialog": 20, "pill": "full", "indicator": 6},

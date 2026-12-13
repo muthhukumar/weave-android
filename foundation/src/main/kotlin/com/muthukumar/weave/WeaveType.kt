@@ -28,6 +28,8 @@ public data class WeaveType(
     val overline: TextStyle,
     /** Code, IDs and figures in monospace. */
     val mono: TextStyle,
+    /** A large monospace value: an account, card or ID number that is the record's hero. */
+    val code: TextStyle,
     /** A big standalone number (a total, a count). */
     val numeral: TextStyle,
     /** Long-form reading text (documents, summaries). Same as [body] unless a theme sets it, e.g. a serif. */

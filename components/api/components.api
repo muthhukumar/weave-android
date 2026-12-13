@@ -25,6 +25,28 @@ public final class com/muthukumar/weave/components/WeaveButtonSize : java/lang/E
 	public static fun values ()[Lcom/muthukumar/weave/components/WeaveButtonSize;
 }
 
+public abstract interface class com/muthukumar/weave/components/WeaveDetailGroupScope {
+	public abstract fun row (Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;)V
+	public static synthetic fun row$default (Lcom/muthukumar/weave/components/WeaveDetailGroupScope;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
+}
+
+public final class com/muthukumar/weave/components/WeaveDetailGroupScope$DefaultImpls {
+	public static synthetic fun row$default (Lcom/muthukumar/weave/components/WeaveDetailGroupScope;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
+}
+
+public final class com/muthukumar/weave/components/WeaveDetailKt {
+	public static final fun WeaveDetailGroup (Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/components/WeaveDetailLayout;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveDetailRow (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/muthukumar/weave/components/WeaveDetailLayout : java/lang/Enum {
+	public static final field Inline Lcom/muthukumar/weave/components/WeaveDetailLayout;
+	public static final field Stacked Lcom/muthukumar/weave/components/WeaveDetailLayout;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/components/WeaveDetailLayout;
+	public static fun values ()[Lcom/muthukumar/weave/components/WeaveDetailLayout;
+}
+
 public final class com/muthukumar/weave/components/WeaveDisplayKt {
 	public static final fun WeaveAvatar-i2-NWbI (Ljava/lang/String;Landroidx/compose/ui/Modifier;FLandroidx/compose/ui/graphics/painter/Painter;JLandroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveBadge (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/components/WeaveTone;ZLandroidx/compose/runtime/Composer;II)V

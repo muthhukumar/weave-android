@@ -156,6 +156,14 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
         }
     },
     CatalogEntry("WeaveGroup", WeaveCategory.Layout) { WeaveGroup { item { WeaveListRow("Account", chevron = true) }; item { WeaveListRow("Appearance", value = "System") } } },
+    CatalogEntry("WeaveDetailGroup", WeaveCategory.Layout) {
+        WeaveDetailGroup {
+            row("Issuer", "HDFC Bank")
+            row("Account number", "•••• 9012", mono = true)
+            row("IFSC", "HDFC0000123", mono = true)
+        }
+    },
+    CatalogEntry("WeaveDetailRow", WeaveCategory.Layout) { WeaveDetailRow("Expiry", "08/29", mono = true) },
     CatalogEntry("WeaveSectionHeader", WeaveCategory.Layout) {
         Column {
             WeaveSectionHeader("Recent", actionText = "See all", onAction = {}, trailing = { WeaveText("12") })
