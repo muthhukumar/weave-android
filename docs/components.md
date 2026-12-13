@@ -1073,8 +1073,8 @@ Since 0.1.1 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `label` | `String` | — | the field name. |
 | `value` | `String` | — | the value, already masked by the app when it is sensitive. |
 | `modifier` | `Modifier` | `Modifier` | applied to the row. |
-| `mono` | `Boolean` | `false` | true writes the value in the theme's monospace role (14sp): numbers, IDs and codes. |
-| `trailing` | `(@Composable () -> Unit)?` | `null` | an optional action slot beside the label, which keeps its 48dp touch targets. |
+| `mono` | `Boolean` | `false` | true writes the value in the theme's monospace role (15sp in Tide): numbers, IDs and codes. |
+| `trailing` | `(@Composable () -> Unit)?` | `null` | an optional action slot beside the label in Stacked, at the row's end in Inline. |
 
 ```kotlin
 WeavePreview { WeaveDetailRow("IFSC", "HDFC0000123", mono = true) }

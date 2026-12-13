@@ -794,13 +794,13 @@
                 "name": "mono",
                 "type": "Boolean",
                 "default": "false",
-                "description": "true writes the value in the theme's monospace role (14sp): numbers, IDs and codes."
+                "description": "true writes the value in the theme's monospace role (15sp in Tide): numbers, IDs and codes."
             },
             {
                 "name": "trailing",
                 "type": "(@Composable () -> Unit)?",
                 "default": "null",
-                "description": "an optional action slot beside the label, which keeps its 48dp touch targets."
+                "description": "an optional action slot beside the label in Stacked, at the row's end in Inline."
             }
         ],
         "example": "WeavePreview { WeaveDetailRow(\"IFSC\", \"HDFC0000123\", mono = true) }"

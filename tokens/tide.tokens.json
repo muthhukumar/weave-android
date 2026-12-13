@@ -64,7 +64,7 @@
     "caption": {"font": "sans", "size": 12, "lineHeight": 17, "weight": 400, "tabular": true},
     "overline": {"font": "mono", "size": 10.5, "lineHeight": 14, "weight": 500, "tracking": 1.68, "tabular": true},
     "mono": {"font": "mono", "size": 15, "lineHeight": 20, "weight": 400, "tabular": true},
-    "code": {"font": "mono", "size": 22, "lineHeight": 28, "weight": 500},
+    "code": {"font": "mono", "size": 22, "lineHeight": 28, "weight": 500, "tabular": true},
     "numeral": {"font": "serif", "size": 48, "lineHeight": 52, "weight": 400, "tabular": true}
   },
   "shape": {"control": 4, "container": 4, "sheet": 4, "dialog": 4, "pill": 4, "indicator": 2},
