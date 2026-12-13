@@ -23,6 +23,7 @@ class WeaveTextTest {
             WeaveText("Title", style = Weave.type.title)
             WeaveText("Body text in the default role")
             WeaveText("Caption, secondary", style = Weave.type.caption, color = Weave.colors.textSecondary)
+            WeaveText("5010 0123 4567 89", style = Weave.type.code)
         }
     }
 

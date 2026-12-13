@@ -1028,6 +1028,58 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 WeavePreview { WeaveCard { WeaveText("Weekly review", style = Weave.type.title); WeaveText("Every Sunday") } }
 ```
 
+### WeaveDetailGroup
+
+A grouped card of label/value details for one record: bank, card, address, ID. One surface, hairline
+dividers, one layout for the whole group. Use [WeaveDetailLayout.Stacked] (the default) when a value is
+long or masked; [WeaveDetailLayout.Inline] only for short settings-style facts.
+
+```
+WeaveDetailGroup(layout = WeaveDetailLayout.Stacked) {
+row("Issuer", "HDFC Bank")
+row("Account number", "•••• 9012", mono = true) { copyButton() }
+}
+```
+
+Since 0.1.1 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveDetail.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `modifier` | `Modifier` | `Modifier` | applied to the group. |
+| `layout` | `WeaveDetailLayout` | `WeaveDetailLayout.Stacked` | how every row in this group lays out its label and value. |
+| `content` | `WeaveDetailGroupScope.() -> Unit` | — | the rows, declared with [WeaveDetailGroupScope.row]. |
+
+```kotlin
+WeavePreview {
+    WeaveDetailGroup {
+        row("Issuer", "HDFC Bank")
+        row("Account number", "•••• 9012", mono = true) {
+            WeaveIconButton(Weave.icons.copy, "Copy account number", onClick = {})
+        }
+    }
+}
+```
+
+### WeaveDetailRow
+
+One label and value inside a [WeaveDetailGroup]. The label is a caption in the secondary colour; the value
+is body text on a line of its own in [WeaveDetailLayout.Stacked], or beside the label in
+[WeaveDetailLayout.Inline]. Prefer declaring rows through the group's `row` so the layout is chosen once.
+
+Since 0.1.1 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveDetail.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `label` | `String` | — | the field name. |
+| `value` | `String` | — | the value, already masked by the app when it is sensitive. |
+| `modifier` | `Modifier` | `Modifier` | applied to the row. |
+| `mono` | `Boolean` | `false` | true writes the value in the theme's monospace role (14sp): numbers, IDs and codes. |
+| `trailing` | `(@Composable () -> Unit)?` | `null` | an optional action slot beside the label, which keeps its 48dp touch targets. |
+
+```kotlin
+WeavePreview { WeaveDetailRow("IFSC", "HDFC0000123", mono = true) }
+```
+
 ### WeaveDisclosureRow
 
 A quiet one-line toggle that reveals detail underneath ("Ran 4 commands ›"), as in an assistant's

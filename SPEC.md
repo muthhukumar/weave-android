@@ -114,7 +114,7 @@ Source of truth: `tokens/<theme>.tokens.json` (flat JSON). Generated into `build
 - **Loading:** `skeleton` (optional; derived as 17% `text` over `surface`; validated against `background` and
   `surface`; `WeaveSkeleton` fills with it)
 - **Typography:** `display`, `headline`, `title`, `titleSmall`, `body`, `bodyStrong`, `prose`,
-  `callout`, `label`, `caption`, `overline`, `mono`, `numeral`
+  `callout`, `label`, `caption`, `overline`, `mono`, `code`, `numeral`
 - **Shapes:** `control`, `button`, `container`, `sheet`, `dialog`, `pill`, `indicator`
 - **Spacing & Size:** 4dp scale `space0..space18`; semantic `screenGutter`, `sectionGap`, `rowGap`,
   `sheetInset`; `touchMin` (≥ 48dp), `rowHeight`, `icon` (sm/md/lg).

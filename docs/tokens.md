@@ -22,7 +22,7 @@ The app then calls the generated wrapper: `<App>Theme { … }` (e.g. `TideTheme(
 | `fonts` | font families: `{"resource": "<res/font name>", "variable": true}` or `{"system": "sans|serif|mono"}` |
 | `color` | every colour role → `{"<mode>": "#RRGGBB"}`, or `{"hex": "#RRGGBB", "alpha": 0.7}` for translucent |
 | `palette` | exactly 8 categorical colours (tags, projects, chart series) |
-| `type` | 12 text roles: `font`, `size`, `lineHeight` (sp), `weight`, optional `tracking` (sp), `italic`, `tabular` |
+| `type` | 13 text roles: `font`, `size`, `lineHeight` (sp), `weight`, optional `tracking` (sp), `italic`, `tabular` |
 | `shape` | corner radius (dp, or `"full"`) for control, container, sheet, dialog, pill, indicator; optional `button` (default: control) |
 | `space` | screenGutter, sectionGap, rowGap, sheetInset (dp); the 4dp scale is shared |
 | `size` | touchMin (≥ 48), row heights (≥ touchMin), icon sizes |

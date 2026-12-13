@@ -66,6 +66,7 @@
     "caption": {"font": "sans", "size": 12, "lineHeight": 16, "weight": 400},
     "overline": {"font": "sans", "size": 11, "lineHeight": 14, "weight": 500, "tracking": 0.1},
     "mono": {"font": "mono", "size": 14, "lineHeight": 20, "weight": 400},
+    "code": {"font": "mono", "size": 22, "lineHeight": 28, "weight": 500},
     "numeral": {"font": "sans", "size": 40, "lineHeight": 44, "weight": 500, "tracking": -1, "tabular": true},
     "prose": {"font": "serif", "size": 17, "lineHeight": 26, "weight": 400}
   },

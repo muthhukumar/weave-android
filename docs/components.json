@@ -738,6 +738,74 @@
         "example": "WeavePreview { WeaveDayPicker(setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), {}) }"
     },
     {
+        "name": "WeaveDetailGroup",
+        "category": "Layout",
+        "since": "0.1.1",
+        "summary": "A grouped card of label/value details for one record: bank, card, address, ID. One surface, hairline\ndividers, one layout for the whole group. Use [WeaveDetailLayout.Stacked] (the default) when a value is\nlong or masked; [WeaveDetailLayout.Inline] only for short settings-style facts.\n\n```\nWeaveDetailGroup(layout = WeaveDetailLayout.Stacked) {\nrow(\"Issuer\", \"HDFC Bank\")\nrow(\"Account number\", \"•••• 9012\", mono = true) { copyButton() }\n}\n```",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDetail.kt",
+        "parameters": [
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the group."
+            },
+            {
+                "name": "layout",
+                "type": "WeaveDetailLayout",
+                "default": "WeaveDetailLayout.Stacked",
+                "description": "how every row in this group lays out its label and value."
+            },
+            {
+                "name": "content",
+                "type": "WeaveDetailGroupScope.() -> Unit",
+                "default": null,
+                "description": "the rows, declared with [WeaveDetailGroupScope.row]."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveDetailGroup {\n        row(\"Issuer\", \"HDFC Bank\")\n        row(\"Account number\", \"•••• 9012\", mono = true) {\n            WeaveIconButton(Weave.icons.copy, \"Copy account number\", onClick = {})\n        }\n    }\n}"
+    },
+    {
+        "name": "WeaveDetailRow",
+        "category": "Layout",
+        "since": "0.1.1",
+        "summary": "One label and value inside a [WeaveDetailGroup]. The label is a caption in the secondary colour; the value\nis body text on a line of its own in [WeaveDetailLayout.Stacked], or beside the label in\n[WeaveDetailLayout.Inline]. Prefer declaring rows through the group's `row` so the layout is chosen once.",
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDetail.kt",
+        "parameters": [
+            {
+                "name": "label",
+                "type": "String",
+                "default": null,
+                "description": "the field name."
+            },
+            {
+                "name": "value",
+                "type": "String",
+                "default": null,
+                "description": "the value, already masked by the app when it is sensitive."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the row."
+            },
+            {
+                "name": "mono",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true writes the value in the theme's monospace role (14sp): numbers, IDs and codes."
+            },
+            {
+                "name": "trailing",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "an optional action slot beside the label, which keeps its 48dp touch targets."
+            }
+        ],
+        "example": "WeavePreview { WeaveDetailRow(\"IFSC\", \"HDFC0000123\", mono = true) }"
+    },
+    {
         "name": "WeaveDialog",
         "category": "Overlays",
         "since": "0.1.0",
