@@ -38,12 +38,14 @@ public interface WeaveDetailGroupScope {
      * @param label the field name, e.g. "IFSC".
      * @param value the value, already masked by the app when it is sensitive.
      * @param mono true writes the value in the theme's monospace role (numbers, IDs, codes).
-     * @param trailing an optional action slot beside the label, e.g eye and copy buttons.
+     * @param trailing an optional action slot beside the label in Stacked, at the row's end in Inline.
+     * @param modifier applied to this row.
      */
     public fun row(
         label: String,
         value: String,
         mono: Boolean = false,
+        modifier: Modifier = Modifier,
         trailing: (@Composable () -> Unit)? = null,
     )
 }
@@ -51,8 +53,14 @@ public interface WeaveDetailGroupScope {
 private class DetailRows : WeaveDetailGroupScope {
     val rows = mutableListOf<DetailRowSpec>()
 
-    override fun row(label: String, value: String, mono: Boolean, trailing: (@Composable () -> Unit)?) {
-        rows += DetailRowSpec(label, value, mono, trailing)
+    override fun row(
+        label: String,
+        value: String,
+        mono: Boolean,
+        modifier: Modifier,
+        trailing: (@Composable () -> Unit)?,
+    ) {
+        rows += DetailRowSpec(label, value, mono, trailing, modifier)
     }
 }
 
@@ -61,6 +69,7 @@ private class DetailRowSpec(
     val value: String,
     val mono: Boolean,
     val trailing: (@Composable () -> Unit)?,
+    val modifier: Modifier,
 )
 
 /**
@@ -94,6 +103,7 @@ public fun WeaveDetailGroup(
                     WeaveDetailRow(
                         label = row.label,
                         value = row.value,
+                        modifier = row.modifier,
                         mono = row.mono,
                         trailing = row.trailing,
                     )
@@ -111,8 +121,8 @@ public fun WeaveDetailGroup(
  * @param label the field name.
  * @param value the value, already masked by the app when it is sensitive.
  * @param modifier applied to the row.
- * @param mono true writes the value in the theme's monospace role (14sp): numbers, IDs and codes.
- * @param trailing an optional action slot beside the label, which keeps its 48dp touch targets.
+ * @param mono true writes the value in the theme's monospace role (15sp in Tide): numbers, IDs and codes.
+ * @param trailing an optional action slot beside the label in Stacked, at the row's end in Inline.
  */
 @WeaveComponent(WeaveCategory.Layout, since = "0.1.1")
 @Composable
@@ -159,12 +169,17 @@ public fun WeaveDetailRow(
         ) {
             WeaveText(
                 text = label,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f, fill = false),
                 style = Weave.type.caption,
                 color = Weave.colors.textSecondary,
                 maxLines = 2,
             )
-            WeaveText(text = value, style = valueStyle, maxLines = 4)
+            WeaveText(
+                text = value,
+                modifier = Modifier.weight(1f),
+                style = valueStyle,
+                maxLines = 4,
+            )
             WeaveVisible(trailing) { it() }
         }
     }

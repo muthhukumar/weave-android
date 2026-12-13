@@ -24,9 +24,11 @@ Releases are tagged `v<version>` in this repo; CI publishes them after `weaveChe
 
 Copy `settings.gradle.kts` from the template. It does three things:
 
-1. Adds the Weave Maven repository with credentials. Locally these are `gpr.user` + `gpr.key` in
-   `~/.gradle/gradle.properties` (a GitHub token with `read:packages`). In CI they are `GITHUB_ACTOR` +
-   the `WEAVE_PACKAGES_TOKEN` secret.
+1. Adds the Weave Maven repository with credentials. The username comes from the `gpr.user` Gradle
+   property or `GITHUB_ACTOR` in CI. The token comes from, in order, the `gpr.key` Gradle property,
+   `WEAVE_PACKAGES_TOKEN`, or a 600 file at `~/.config/weave/packages-token`; CI uses the
+   `WEAVE_PACKAGES_TOKEN` secret. Never put the plaintext token in `~/.gradle/gradle.properties`:
+   `~/workspace/AGENTS.md` forbids it, and the file source above is the supported local path.
 2. Makes `libs` Weave's catalog: `from("com.muthukumar.weave:weave-catalog:$weaveVersion")`. Delete
    the app's own `gradle/libs.versions.toml`, because Gradle would register it as `libs` too. Libraries
    only the app needs go in as plain coordinates or a second catalog (e.g. `appLibs`).
@@ -68,6 +70,13 @@ runtime with the fix in the message.
 
 Change `weaveVersion` in `settings.gradle.kts`. That one line moves Weave and the whole toolchain
 (AGP, Kotlin, Compose) together. Then run the app's build and lint, and fix what the new rules name.
+
+**0.1.1 migration:** the `code` type role is now required. A custom `tokens/*.tokens.json` that does not
+define it fails the theme build. Add the role under `type`:
+
+```json
+"code": {"font": "mono", "size": 22, "lineHeight": 28, "weight": 500, "tabular": true}
+```
 
 ## Releasing Weave (maintainers)
 
