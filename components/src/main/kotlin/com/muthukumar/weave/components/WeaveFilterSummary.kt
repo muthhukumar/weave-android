@@ -6,14 +6,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -38,8 +36,13 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.ParentDataModifier
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
@@ -50,7 +53,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.util.lerp
@@ -229,66 +231,19 @@ private fun ChipsSummary(
     val live = items.map { it.id }
     val clear = { if (interactive) clearOnce.run(onClearAll) }
     val open = { if (interactive) onOpenFilters() }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val viewport = if (constraints.hasBoundedWidth) maxWidth else Weave.window.widthDp
-        // One chip leaves room for a neighbour on screen: the gutter both sides and a neighbour's minimum width.
-        val maxChip = (viewport - space.screenGutter * 2 - space.space14).coerceAtLeast(Weave.size.touchMin)
-        Layout(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(scroll)
-                .padding(PaddingValues(horizontal = space.screenGutter)),
-            content = {
-                key(FILTERS_CELL) {
-                    FiltersChip(
-                        count = filters.size,
-                        enabled = interactive,
-                        onClick = open,
-                        modifier = Modifier
-                            .filterCell(FILTERS_CELL)
-                            .focusRequester(filtersRequester)
-                            .testTag(FILTERS_CHIP_TAG),
-                    )
-                }
-                items.forEachIndexed { index, item ->
-                    key(item.id) {
-                        val requester = remember { FocusRequester() }
-                        DisposableEffect(item.id, requester) {
-                            requesters[item.id] = requester
-                            onDispose { if (requesters[item.id] === requester) requesters.remove(item.id) }
-                        }
-                        ActiveFilterChip(
-                            text = item.filter.label,
-                            enabled = interactive,
-                            onRemove = {
-                                val next = items.getOrNull(index + 1)?.id
-                                val previous = items.getOrNull(index - 1)?.id
-                                val target = when {
-                                    next != null -> requesters[next]
-                                    previous != null -> requesters[previous]
-                                    else -> filtersRequester
-                                }
-                                target?.requestFocus()
-                                onRemove(item.filter)
-                            },
-                            maxWidth = maxChip,
-                            modifier = Modifier
-                                .filterCell(item.id)
-                                .focusRequester(requester)
-                                .testTag(activeFilterChipTag(index)),
-                        )
-                    }
-                }
-                key(CLEAR_CELL) {
-                    WeaveButton("Clear", clear, Modifier.filterCell(CLEAR_CELL), kind = WeaveButtonKind.Text)
-                }
-            },
-        ) { measurables, constraints ->
+    val window = Weave.window.widthDp
+    val touchMin = Weave.size.touchMin
+    val policy = object : MeasurePolicy {
+        override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
             val gap = space.space2.roundToPx()
-            // A chip takes the room its label needs, never the row's: the row is unbounded inside its scroll.
-            val childConstraints = Constraints()
-            val placeables = measurables.map { it.measure(childConstraints) }
+            // The scroll hands on the room on screen, less the gutters, as the least width. One chip leaves room in it
+            // for a neighbour. In a parent with no width of its own the window is the screen.
+            val room = constraints.minWidth.takeIf { it > 0 } ?: (window - space.screenGutter * 2).roundToPx()
+            val maxChip = (room - space.space14.roundToPx()).coerceAtLeast(touchMin.roundToPx())
             val cells: List<Any> = measurables.mapIndexed { i, measurable -> measurable.filterCellKey() ?: i }
+            val placeables = measurables.mapIndexed { i, measurable ->
+                measurable.measure(if (cells[i] is FilterId) Constraints(maxWidth = maxChip) else Constraints())
+            }
             val targets = IntArray(placeables.size)
             var cursor = 0
             placeables.forEachIndexed { i, placeable ->
@@ -299,7 +254,7 @@ private fun ChipsSummary(
             val where = glide.positions(cells, targets, glideTo, scope, motion)
             follow.onMeasure(live, scroll, scope, motion)
             val height = placeables.maxOfOrNull { it.height } ?: 0
-            layout(
+            return layout(
                 where.width.coerceIn(constraints.minWidth, constraints.maxWidth),
                 height.coerceIn(constraints.minHeight, constraints.maxHeight),
             ) {
@@ -308,7 +263,71 @@ private fun ChipsSummary(
                 }
             }
         }
+
+        // A parent that only asks for the size must not start the glide, so these answer without measuring.
+        override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+            measurables.maxOfOrNull { it.minIntrinsicHeight(Constraints.Infinity) } ?: 0
+
+        override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+            measurables.maxOfOrNull { it.maxIntrinsicHeight(Constraints.Infinity) } ?: 0
+
+        override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
+            measurables.maxOfOrNull { it.minIntrinsicWidth(height) } ?: 0
+
+        override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
+            measurables.sumOf { it.maxIntrinsicWidth(height) } + space.space2.roundToPx() * (measurables.size - 1).coerceAtLeast(0)
     }
+    Layout(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(scroll)
+            .padding(PaddingValues(horizontal = space.screenGutter)),
+        content = {
+            key(FILTERS_CELL) {
+                FiltersChip(
+                    count = filters.size,
+                    enabled = interactive,
+                    onClick = open,
+                    modifier = Modifier
+                        .filterCell(FILTERS_CELL)
+                        .focusRequester(filtersRequester)
+                        .testTag(FILTERS_CHIP_TAG),
+                )
+            }
+            items.forEachIndexed { index, item ->
+                key(item.id) {
+                    val requester = remember { FocusRequester() }
+                    DisposableEffect(item.id, requester) {
+                        requesters[item.id] = requester
+                        onDispose { if (requesters[item.id] === requester) requesters.remove(item.id) }
+                    }
+                    ActiveFilterChip(
+                        text = item.filter.label,
+                        enabled = interactive,
+                        onRemove = {
+                            val next = items.getOrNull(index + 1)?.id
+                            val previous = items.getOrNull(index - 1)?.id
+                            val target = when {
+                                next != null -> requesters[next]
+                                previous != null -> requesters[previous]
+                                else -> filtersRequester
+                            }
+                            target?.requestFocus()
+                            onRemove(item.filter)
+                        },
+                        modifier = Modifier
+                            .filterCell(item.id)
+                            .focusRequester(requester)
+                            .testTag(activeFilterChipTag(index)),
+                    )
+                }
+            }
+            key(CLEAR_CELL) {
+                WeaveButton("Clear", clear, Modifier.filterCell(CLEAR_CELL), kind = WeaveButtonKind.Text)
+            }
+        },
+        measurePolicy = policy,
+    )
 }
 
 @Composable
@@ -339,7 +358,6 @@ private fun ActiveFilterChip(
     text: String,
     enabled: Boolean,
     onRemove: () -> Unit,
-    maxWidth: Dp,
     modifier: Modifier = Modifier,
 ) {
     val source = remember { MutableInteractionSource() }
@@ -351,7 +369,6 @@ private fun ActiveFilterChip(
         source = source,
         selected = true,
         modifier = modifier
-            .widthIn(max = maxWidth)
             .then(fallback)
             .onKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown || (event.key != Key.Backspace && event.key != Key.Delete)) {
