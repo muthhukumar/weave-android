@@ -49,6 +49,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.graphics.toPixelMap
 import com.muthukumar.weave.WeaveStatus
+import androidx.compose.ui.test.assertIsNotEnabled
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveBadgeValue
 import com.muthukumar.weave.WeaveIconAction
@@ -446,6 +447,15 @@ class WeaveTopBarTest {
         compose.onNodeWithContentDescription("More actions").performClick()
         compose.onNodeWithText("Share").performClick()
         assertEquals(1, shared)
+    }
+
+    @Test
+    fun aDisabledActionLooksAndActsDisabledBehindMore() {
+        compose.setWeaveContent {
+            WeaveTopBar("Inbox", selection = WeaveTopBarSelection(3, {}, actions = listOf(archive, delete, share, WeaveIconAction(Weave.icons.edit, "Rename", {}, enabled = false))))
+        }
+        compose.onNodeWithContentDescription("More actions").performClick()
+        compose.onNodeWithText("Rename").assertIsNotEnabled()
     }
 
     @Test
