@@ -47,8 +47,12 @@ import com.muthukumar.weave.catalog.demos.WeaveLineChartDemo
 import com.muthukumar.weave.catalog.demos.WeaveLinkDemo
 import com.muthukumar.weave.catalog.demos.WeaveListRowDemo
 import com.muthukumar.weave.catalog.demos.WeaveMarkdownDemo
+import com.muthukumar.weave.catalog.demos.WeaveContextMenuDemo
 import com.muthukumar.weave.catalog.demos.WeaveMenuDemo
 import com.muthukumar.weave.catalog.demos.WeaveMenuItemDemo
+import com.muthukumar.weave.catalog.demos.WeaveMenuDividerDemo
+import com.muthukumar.weave.catalog.demos.WeaveMenuSectionDemo
+import com.muthukumar.weave.catalog.demos.WeaveSubmenuItemDemo
 import com.muthukumar.weave.catalog.demos.WeaveMetaChipDemo
 import com.muthukumar.weave.catalog.demos.WeaveNavBarDemo
 import com.muthukumar.weave.catalog.demos.WeaveOnboardingPageDemo
@@ -186,6 +190,10 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveDialog", WeaveCategory.Overlays) { WeaveDialogDemo() },
     CatalogEntry("WeaveMenu", WeaveCategory.Overlays) { WeaveMenuDemo() },
     CatalogEntry("WeaveMenuItem", WeaveCategory.Overlays) { WeaveMenuItemDemo() },
+    CatalogEntry("WeaveMenuSection", WeaveCategory.Overlays) { WeaveMenuSectionDemo() },
+    CatalogEntry("WeaveMenuDivider", WeaveCategory.Overlays) { WeaveMenuDividerDemo() },
+    CatalogEntry("WeaveSubmenuItem", WeaveCategory.Overlays) { WeaveSubmenuItemDemo() },
+    CatalogEntry("WeaveContextMenu", WeaveCategory.Overlays) { WeaveContextMenuDemo() },
     // Navigation
     CatalogEntry("WeaveTopBar", WeaveCategory.Navigation) { WeaveTopBarDemo() },
     CatalogEntry("WeaveNavBar", WeaveCategory.Navigation) { WeaveNavBarDemo() },
