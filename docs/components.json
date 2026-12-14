@@ -3404,36 +3404,62 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A segmented control: two to four equal options on a track; the selected pill glides between them,\nwith a haptic tick. For more than four use a single-choice [WeaveChipRow] or [WeaveTabs]: the labels no longer fit.",
-        "keywords": [],
+        "summary": "A segmented control: two to four equal options on a track; the selected pill glides between them, with a haptic\ntick. For more than four use a single-choice [WeaveChipRow] or [WeaveTabs]: the labels no longer fit.\n\nOne progress drives the pill and the labels, so a label under half the pill is half lit: the colour can never lag or\nlead the pill. An option may carry an icon before its label. Where one of the labels has no room beside its icon\n(large text, a narrow control) all icons go, and only then is a label cut.",
+        "keywords": [
+            "segmented",
+            "toggle",
+            "switch views",
+            "tabs",
+            "filter",
+            "range",
+            "one of many"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveSegmented.kt",
         "parameters": [
             {
                 "name": "options",
-                "type": "List<String>",
+                "type": "List<T>",
                 "default": null,
-                "description": "the option labels, two to four."
+                "description": "the options, found by value; two equal values are a mistake the caller must not make."
             },
             {
                 "name": "selected",
-                "type": "Int",
+                "type": "T",
                 "default": null,
-                "description": "the selected index."
+                "description": "the value that is chosen; a value that is not in [options] draws no pill."
             },
             {
                 "name": "onSelect",
-                "type": "(Int) -> Unit",
+                "type": "(T) -> Unit",
                 "default": null,
-                "description": "called with the tapped index."
+                "description": "called with the tapped option's value; not called for the option already chosen."
+            },
+            {
+                "name": "label",
+                "type": "(T) -> String",
+                "default": null,
+                "description": "the words of an option."
             },
             {
                 "name": "modifier",
                 "type": "Modifier",
                 "default": "Modifier",
                 "description": "applied to the control."
+            },
+            {
+                "name": "icon",
+                "type": "(T) -> ImageVector?",
+                "default": "{ null }",
+                "description": "an optional glyph for an option, from `Weave.icons`; null (the default) shows words only."
+            },
+            {
+                "name": "enabled",
+                "type": "Boolean",
+                "default": "true",
+                "description": "false greys the whole control out, ignores taps, keeps it out of the keyboard's reach and says\n\"disabled\" to a screen reader."
             }
         ],
-        "example": "WeavePreview { WeaveSegmented(listOf(\"Day\", \"Week\", \"Month\"), 1, {}) }"
+        "example": "WeavePreview { WeaveSegmented(listOf(\"Day\", \"Week\", \"Month\"), \"Week\", {}, label = { it }) }"
     },
     {
         "name": "WeaveSheet",
@@ -4041,6 +4067,67 @@
         "example": "WeavePreview { WeaveSwitch(checked = true, onCheckedChange = {}) }"
     },
     {
+        "name": "WeaveTabPager",
+        "category": "Navigation",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "Tabs over a row of pages that can also be swiped: profile tabs, category tabs, a record's sections. The underline\nfollows the finger — at half a page it is half way — and the row and the pages are one choice, so the tab, the page\nand [selected] never disagree.\n\nThe caller owns the page. A tap or a swipe calls [onSelect] once, when the page settles, never for the pages passed\non the way, and only by a touch: a change the caller makes itself is silent (no haptic, no callback). A caller that\nrefuses a change — it does not move [selected] within a moment — gets the old page back.\n\nA tap three pages away does not scroll through the pages between in full: like a native pager it jumps and travels\nthe last screen. Each page keeps its own scroll and its typed text while it is away, under its own value, so a\nreordered list keeps them with the right page. A page on its way out of view is composed (the swipe must be smooth)\nbut a screen reader cannot reach it.\n\n`WeaveTab.enabled` is ignored here: every page of a pager stays reachable by swiping, and a tab that cannot be\ntapped while its page slides in under the finger would leave a screen reader unable to open that page at all. Use\n[WeaveTabs] where a tab must be out of reach.",
+        "keywords": [
+            "tab pager",
+            "swipeable tabs",
+            "pages",
+            "view pager",
+            "sections",
+            "category tabs"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveTabPager.kt",
+        "parameters": [
+            {
+                "name": "tabs",
+                "type": "List<T>",
+                "default": null,
+                "description": "the tabs, found by value; two equal values are a mistake the caller must not make."
+            },
+            {
+                "name": "selected",
+                "type": "T",
+                "default": null,
+                "description": "the value of the page that is open; a value that is not in [tabs] marks nothing."
+            },
+            {
+                "name": "onSelect",
+                "type": "(T) -> Unit",
+                "default": null,
+                "description": "called once with the value of the page the pager settled on, for a tap or a swipe."
+            },
+            {
+                "name": "tab",
+                "type": "(T) -> WeaveTab",
+                "default": null,
+                "description": "the label, icon and badge of a value."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the whole block; the pages take the height it is given."
+            },
+            {
+                "name": "scrollable",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true gives each tab the room its label needs and lets the row scroll sideways."
+            },
+            {
+                "name": "page",
+                "type": "@Composable (T) -> Unit",
+                "default": null,
+                "description": "the content of a page; it is composed for the page on screen and its neighbours."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveTabPager(listOf(\"Overview\", \"Tasks\"), \"Overview\", {}, tab = { WeaveTab(it) }) { WeaveText(it) }\n}"
+    },
+    {
         "name": "WeaveTabScreens",
         "category": "Navigation",
         "kind": null,
@@ -4075,36 +4162,54 @@
         "category": "Navigation",
         "kind": null,
         "since": "0.1.0",
-        "summary": "Tabs across the top of a section, equal width, with an underline that slides to the selected tab (no\nripple: the underline moving, with a haptic tick, is the feedback).\nSwap the content below with `AnimatedContent(selected, transitionSpec = { Weave.motion.sharedAxis(WeaveAxis.X, forward) })`.",
-        "keywords": [],
+        "summary": "Tabs across the top of a section, with an underline that slides to the selected tab (no ripple: the underline\nmoving, with a haptic tick, is the feedback). Fixed tabs share the width between two to four labels; scrollable\ntabs are as wide as their labels, and the selected one is brought into view.\n\nOne progress draws the underline and lights the labels, so the label under half the underline is half lit, and the\nink can never lag the mark. Swap the content below with a [WeaveTabPager], or with\n`AnimatedContent(selected, transitionSpec = { Weave.motion.sharedAxis(WeaveAxis.X, forward) })`.",
+        "keywords": [
+            "tabs",
+            "tab row",
+            "segmented pages",
+            "sections",
+            "switcher"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveTabs.kt",
         "parameters": [
             {
                 "name": "tabs",
-                "type": "List<String>",
+                "type": "List<T>",
                 "default": null,
-                "description": "the tab labels."
+                "description": "the tabs, found by value; two equal values are a mistake the caller must not make."
             },
             {
                 "name": "selected",
-                "type": "Int",
+                "type": "T",
                 "default": null,
-                "description": "the selected index."
+                "description": "the value of the tab that is open; a value that is not in [tabs] marks nothing."
             },
             {
                 "name": "onSelect",
-                "type": "(Int) -> Unit",
+                "type": "(T) -> Unit",
                 "default": null,
-                "description": "called with the tapped index."
+                "description": "called with the tapped tab's value; not called for the tab already open."
+            },
+            {
+                "name": "tab",
+                "type": "(T) -> WeaveTab",
+                "default": null,
+                "description": "the label, icon and badge of a value."
             },
             {
                 "name": "modifier",
                 "type": "Modifier",
                 "default": "Modifier",
                 "description": "applied to the row."
+            },
+            {
+                "name": "scrollable",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true gives each tab the room its label needs and lets the row scroll sideways, with the selected\ntab kept in view and an edge that fades where there is more; false (the default) shares the width evenly."
             }
         ],
-        "example": "WeavePreview { WeaveTabs(listOf(\"Open\", \"Done\"), 0, {}) }"
+        "example": "WeavePreview { WeaveTabs(listOf(\"Open\", \"Done\"), \"Open\", {}, tab = { WeaveTab(it) }) }"
     },
     {
         "name": "WeaveText",
