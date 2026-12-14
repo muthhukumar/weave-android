@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -26,6 +27,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveBadgeValue
@@ -34,6 +36,7 @@ import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import kotlin.math.hypot
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,17 +53,22 @@ class WeaveBadgedBoxTest {
      */
     @Test
     fun badgedBox() = compose.weaveSnapshot("WeaveBadgedBox", weaveVariants(TestThemes.all)) {
-        Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space4)) {
+        // Padded, so the badges that hang over an edge stay inside the captured box: they take no room.
+        Column(
+            Modifier.padding(Weave.space.space4),
+            verticalArrangement = Arrangement.spacedBy(Weave.space.space4),
+        ) {
             // Generous gaps: at font scale 2 the pills grow, and a badge hangs past its icon.
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space14), verticalAlignment = Alignment.CenterVertically) {
-                WeaveBadgedBox(null) { WeaveIcon(Weave.icons.bell, "Nothing new") }
-                WeaveBadgedBox(WeaveBadgeValue.Dot) { WeaveIcon(Weave.icons.bell, "Something new") }
-                WeaveBadgedBox(WeaveBadgeValue.Count(1)) { WeaveIcon(Weave.icons.bell, "One new") }
-                WeaveBadgedBox(WeaveBadgeValue.Count(3)) { WeaveIcon(Weave.icons.bell, "Three new") }
-                WeaveBadgedBox(WeaveBadgeValue.Count(128)) { WeaveIcon(Weave.icons.bell, "More than ninety-nine new") }
+                WeaveBadgedBox(null) { WeaveIcon(Weave.icons.bell, "Alerts") }
+                WeaveBadgedBox(WeaveBadgeValue.Dot) { WeaveIcon(Weave.icons.bell, "Alerts") }
+                WeaveBadgedBox(WeaveBadgeValue.Count(1)) { WeaveIcon(Weave.icons.bell, "Alerts") }
+                WeaveBadgedBox(WeaveBadgeValue.Count(3)) { WeaveIcon(Weave.icons.bell, "Alerts") }
+                WeaveBadgedBox(WeaveBadgeValue.Count(128)) { WeaveIcon(Weave.icons.bell, "Alerts") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space14), verticalAlignment = Alignment.CenterVertically) {
-                WeaveBadgedBox(WeaveBadgeValue.Count(12)) { WeaveAvatar("Ada Lovelace", size = Weave.size.avatarMd) }
+                // Large avatars, because the initials grow with the font and the avatar does not.
+                WeaveBadgedBox(WeaveBadgeValue.Count(12)) { WeaveAvatar("Ada Lovelace", size = Weave.size.avatarLg) }
                 WeaveBadgedBox(WeaveBadgeValue.Dot) { WeaveAvatar("Grace Hopper", size = Weave.size.avatarLg) }
             }
         }
@@ -217,31 +225,49 @@ class WeaveBadgedBoxTest {
         assertTrue("it grows from 80% over several frames: $widths", widths.indexOf(widths.max()) > 2)
     }
 
+    /** A badge on its way out keeps the count it is drawing, but stops being announced at once. */
     @Test
-    fun aBadgeIsStillLeavingAFewFramesLaterWithMotionOn() {
+    fun aLeavingBadgeIsStillDrawnButNoLongerAnnounced() {
         var badge by mutableStateOf<WeaveBadgeValue?>(WeaveBadgeValue.Count(7))
         compose.mainClock.autoAdvance = false
         compose.setWeaveContent(reduceMotion = false) {
             WeaveBadgedBox(badge) { WeaveIcon(Weave.icons.bell, "Alerts") }
         }
         repeat(2) { compose.mainClock.advanceTimeByFrame() }
+
         compose.runOnIdle { badge = null }
-        repeat(4) { compose.mainClock.advanceTimeByFrame() }
-        assertEquals("still on its way out", 1, compose.onAllNodesWithContentDescription("7 new").fetchSemanticsNodes().size)
+        // The change is composed and the next frame moves it: the announcement goes at once, the count it drew
+        // stays for the short fade.
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals("but it says nothing any more", 0, compose.onAllNodesWithContentDescription("7 new").fetchSemanticsNodes().size)
+        assertTrue("while the count it drew is still leaving", drawnWidth() > 0)
+
+        compose.mainClock.advanceTimeBy(2_000)
+        assertEquals("and then it is gone", 0, drawnWidth())
     }
 
+    /**
+     * A dot on a round avatar hangs on its rim, not in the empty corner of the box: the corner of a circle's box
+     * is outside the circle, which is what made it float.
+     */
     @Test
-    fun theBadgeKeepsItsLastCountWhileItLeaves() {
-        var badge by mutableStateOf<WeaveBadgeValue?>(WeaveBadgeValue.Count(7))
-        compose.mainClock.autoAdvance = false
-        compose.setWeaveContent(reduceMotion = false) {
-            WeaveBadgedBox(badge) { WeaveIcon(Weave.icons.bell, "Alerts") }
+    fun aDotOnAnAvatarSitsOnItsRim() {
+        compose.setWeaveContent {
+            WeaveBadgedBox(WeaveBadgeValue.Dot) {
+                WeaveAvatar("Ada Lovelace", Modifier.testTag("avatar"), size = Weave.size.avatarMd)
+            }
         }
-        repeat(2) { compose.mainClock.advanceTimeByFrame() }
-        compose.runOnIdle { badge = null }
-        compose.mainClock.advanceTimeByFrame()
-        assertEquals("it still says what it said while it fades", 1, compose.onAllNodesWithContentDescription("7 new").fetchSemanticsNodes().size)
-        compose.mainClock.advanceTimeBy(2_000)
-        assertEquals("and then it is gone", 0, compose.onAllNodesWithContentDescription("7 new").fetchSemanticsNodes().size)
+        val avatar = compose.onNodeWithTag("avatar", useUnmergedTree = true).getBoundsInRoot()
+        val dot = compose.onNodeWithContentDescription("New", useUnmergedTree = true).getBoundsInRoot()
+        val radius = avatar.width.value / 2f
+        val dotRadius = dot.height.value / 2f
+        val across = middle(dot) - middle(avatar)
+        val down = (dot.top + dot.bottom).value / 2f - (avatar.top + avatar.bottom).value / 2f
+        val distance = hypot(across.value.toDouble(), down.toDouble()).toFloat()
+        assertTrue(
+            "the dot straddles the rim: its middle is ${distance}dp from the middle of a ${radius}dp avatar",
+            distance <= radius + dotRadius && distance >= radius - dotRadius,
+        )
     }
 }

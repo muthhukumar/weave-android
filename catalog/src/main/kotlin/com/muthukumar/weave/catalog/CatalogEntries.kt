@@ -5,6 +5,7 @@ import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.catalog.demos.WeaveAccordionDemo
 import com.muthukumar.weave.catalog.demos.WeaveAvatarDemo
 import com.muthukumar.weave.catalog.demos.WeaveBadgeDemo
+import com.muthukumar.weave.catalog.demos.WeaveBadgedBoxDemo
 import com.muthukumar.weave.catalog.demos.WeaveBannerDemo
 import com.muthukumar.weave.catalog.demos.WeaveBarChartDemo
 import com.muthukumar.weave.catalog.demos.WeaveButtonDemo
@@ -134,6 +135,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeavePullToRefresh", WeaveCategory.Layout) { WeavePullToRefreshDemo() },
     // Display
     CatalogEntry("WeaveBadge", WeaveCategory.Display) { WeaveBadgeDemo() },
+    CatalogEntry("WeaveBadgedBox", WeaveCategory.Display) { WeaveBadgedBoxDemo() },
     CatalogEntry("WeaveAvatar", WeaveCategory.Display) { WeaveAvatarDemo() },
     CatalogEntry("WeaveIconTile", WeaveCategory.Display) { WeaveIconTileDemo() },
     CatalogEntry("WeaveInlineCode", WeaveCategory.Text) { WeaveInlineCodeDemo() },
