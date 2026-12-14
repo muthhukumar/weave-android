@@ -109,12 +109,12 @@ public fun WeaveDateHeader(
         }
         layout(width, height) {
             if (onOneBaseline) {
-                textPlaceable.place(0, baseline - textBaseline)
-                trailingPlaceable?.place(width - trailingPlaceable.width, baseline - trailingBaseline)
+                textPlaceable.placeRelative(0, baseline - textBaseline)
+                trailingPlaceable?.placeRelative(width - trailingPlaceable.width, baseline - trailingBaseline)
             } else {
                 // A trailing slot without a line of writing (an icon, a row of small things) is centred beside the date.
-                textPlaceable.place(0, 0)
-                trailingPlaceable?.place(width - trailingPlaceable.width, (height - trailingPlaceable.height) / 2)
+                textPlaceable.placeRelative(0, (height - textPlaceable.height) / 2)
+                trailingPlaceable?.placeRelative(width - trailingPlaceable.width, (height - trailingPlaceable.height) / 2)
             }
         }
     }

@@ -212,7 +212,7 @@ private class Folded(source: String, ignoreCase: Boolean, ignoreAccents: Boolean
         for (i in source.indices) {
             val chunk = if (ignoreAccents) Normalizer.normalize(source.substring(i, i + 1), Normalizer.Form.NFKD) else source.substring(i, i + 1)
             for (c in chunk) {
-                if (ignoreAccents && isMark(c)) continue
+                if (ignoreAccents && isAccent(c)) continue
                 out.append(if (ignoreCase) Character.toLowerCase(c) else c)
                 from.add(i)
                 to.add(i + 1)
@@ -230,10 +230,14 @@ private class Folded(source: String, ignoreCase: Boolean, ignoreAccents: Boolean
     fun originalEnd(exclusive: Int): Int = ends[exclusive - 1]
 }
 
-private fun isMark(c: Char): Boolean = when (Character.getType(c)) {
-    Character.NON_SPACING_MARK.toInt(), Character.COMBINING_SPACING_MARK.toInt(), Character.ENCLOSING_MARK.toInt() -> true
-    else -> false
-}
+/**
+ * A mark people leave out when they search: the accents of Latin, Greek and Cyrillic, and Hebrew and Arabic points. The
+ * vowel signs of Tamil, Hindi and their neighbours are marks to Unicode too, but they are letters: without them "பால்"
+ * (milk) and "பல்" (tooth) would be the same word.
+ */
+private fun isAccent(c: Char): Boolean = Character.getType(c) == Character.NON_SPACING_MARK.toInt() &&
+    (c in '\u0300'..'\u036F' || c in '\u0483'..'\u0487' || c in '\u0591'..'\u05C7' || c in '\u0610'..'\u06ED' ||
+        c in '\u1AB0'..'\u1AFF' || c in '\u1DC0'..'\u1DFF')
 
 /**
  * A match, grown to whole character clusters so a vowel sign or a combining mark is never left outside it: an index

@@ -157,6 +157,10 @@ internal data class WeaveLinkRange(public val link: WeaveTextLink, public val ra
 internal fun weaveTextLinks(text: String, detect: Set<WeaveLinkKind> = WeaveLinkKind.entries.toSet()): List<WeaveLinkRange> {
     if (text.isEmpty() || detect.isEmpty()) return emptyList()
     val found = ArrayList<WeaveLinkRange>()
+    // Where the last address and the last number ended: nothing inside them is read again, or a long run of near-misses
+    // would be read once for each of its characters.
+    var nextUrl = 0
+    var nextNumber = 0
     for (i in text.indices) {
         val c = text[i]
         when {
@@ -178,13 +182,17 @@ internal fun weaveTextLinks(text: String, detect: Set<WeaveLinkKind> = WeaveLink
                 }
             }
             (c.isDigit() || c == '+') && WeaveLinkKind.Phone in detect -> {
-                phoneAt(text, i)?.let {
+                if (i < nextNumber || !startsNumber(text, i)) continue
+                val scan = numberAt(text, i)
+                nextNumber = scan.next
+                scan.phone?.let {
                     val value = text.substring(it.first, it.last + 1).filter { ch -> ch.isDigit() || ch == '+' }
                     found += WeaveLinkRange(WeaveTextLink(WeaveLinkKind.Phone, value), it)
                 }
             }
-            c.isLetter() && WeaveLinkKind.Url in detect -> {
+            c.isLetter() && i >= nextUrl && WeaveLinkKind.Url in detect -> {
                 urlAt(text, i)?.let {
+                    nextUrl = it.last + 1
                     val written = text.substring(it.first, it.last + 1)
                     val value = if (hasScheme(written)) written else "https://" + written
                     found += WeaveLinkRange(WeaveTextLink(WeaveLinkKind.Url, value), it)
@@ -228,6 +236,10 @@ private fun schemeLength(text: String, at: Int): Int = when {
 private fun bareDomainAt(text: String, i: Int): IntRange? {
     if (!startsWord(text, i) || !text[i].isLetterOrDigit()) return null
     val end = domainEnd(text, i) ?: return null
+    // "late.It rained" is a forgotten space, and "john.me@…" is the front of an email.
+    val ending = text.substring(text.lastIndexOf('.', end - 1) + 1, end)
+    if (ending.first().isUpperCase() && ending.last().isLowerCase()) return null
+    if (end < text.length && text[end] == '@') return null
     return i until trimTrailing(text, end, urlEnd(text, end))
 }
 
@@ -272,43 +284,57 @@ private fun nameAt(text: String, i: Int): IntRange? {
     return if (j == i + 1) null else i until j
 }
 
-/** A number that can be dialled: seven to fifteen digits, with spaces, dashes, dots, brackets or a leading "+". */
-private fun phoneAt(text: String, i: Int): IntRange? {
-    if (!startsWord(text, i)) return null
-    if (text[i] == '+' && (i + 1 >= text.length || !text[i + 1].isDigit())) return null
-    var digits = 0
-    var lastDigit = -1
-    var j = i
-    while (j < text.length && text[j] in PHONE_CHARS) {
-        if (text[j].isDigit()) {
-            digits++
-            lastDigit = j
-        }
-        j++
-    }
-    if (lastDigit < 0) return null
-    val end = lastDigit + 1
-    // A number ends with its last digit: "555 1234 and" is not "555 1234 a".
-    if (digits !in 7..15) return null
-    val candidate = text.substring(i, end)
-    if (looksLikeDate(candidate) || looksLikeVersion(candidate) || looksLikeId(candidate)) return null
-    return i until end
-}
+/** What reading a number at one place gave: the phone, if it is one, and where the next number may start. */
+private class NumberScan(val phone: IntRange?, val next: Int)
 
-/** "2026-12-14", "14.12.2026", "14 12 2026": a day, not a number to dial. */
-private fun looksLikeDate(candidate: String): Boolean =
-    DATE_FIRST.matches(candidate) || DATE_LAST.matches(candidate)
+/**
+ * Reads the number that starts at [i]: seven to fifteen digits, with a leading "+" and single spaces, dashes, dots or a
+ * bracketed area code between them. A number that is not a phone is passed over as a whole, so its tail is never taken
+ * for one and no digit is read twice.
+ */
+private fun numberAt(text: String, i: Int): NumberScan {
+    (DATE_FIRST.matchAt(text, i) ?: DATE_LAST.matchAt(text, i))?.let { return NumberScan(null, it.range.last + 1) }
+    val plus = text[i] == '+'
+    val groups = ArrayList<Int>()
+    var digits = 0
+    var end = if (plus) i + 1 else i
+    while (true) {
+        var j = end
+        if (groups.isNotEmpty()) {
+            while (j < text.length && j - end <= 2 && text[j] in PHONE_SEPARATORS) j++
+            val separator = text.substring(end, j)
+            // A bracket opens an area code, near the start; after the number it opens a remark.
+            if (separator !in PHONE_GAPS || ('(' in separator && digits > 3)) break
+        }
+        val from = j
+        while (j < text.length && text[j].isDigit()) j++
+        if (j == from) break
+        groups += j - from
+        digits += j - from
+        end = j
+        // An Indian mobile number is complete: "98765 43210 10 am" does not call the hour as well.
+        if (digits <= 13 && groups.takeLast(2) == listOf(5, 5)) break
+    }
+    val candidate = text.substring(i, end)
+    val isPhone = digits in 7..15 && !looksLikeVersion(candidate) && !looksLikeId(groups, plus)
+    if (!isPhone) return NumberScan(null, maxOf(end, i + 1))
+    val bracketed = i > 0 && text[i - 1] == '(' && ')' in candidate
+    return NumberScan((if (bracketed) i - 1 else i) until end, end)
+}
 
 /** "1.2.3", "10.0.12345": a version. A phone written with dots ("555.123.4567") keeps its shape. */
 private fun looksLikeVersion(candidate: String): Boolean =
     '.' in candidate && candidate.none { it == '+' || it == ' ' || it == '-' || it == '(' } &&
         !US_DOTTED.matches(candidate)
 
-/** "2026-0042", "2026 0042 0001": a code, whose every group is a whole word of digits, never a phone's shape. */
-private fun looksLikeId(candidate: String): Boolean {
-    if ('+' in candidate) return false
-    val groups = candidate.split('-', '.', ' ', '(', ')').filter { it.isNotEmpty() }
-    return groups.size > 1 && groups.all { it.length in 4..5 }
+/**
+ * "2026-0042", "2026 0042 0001": a code in even groups; "5 10 15 20 25": a row of small numbers. "98765 43210" is how
+ * an Indian mobile number is written, so two groups of five are a phone.
+ */
+private fun looksLikeId(groups: List<Int>, plus: Boolean): Boolean = when {
+    plus || groups.size < 2 || groups.takeLast(2) == listOf(5, 5) -> false
+    groups.all { it in 4..5 } -> true
+    else -> groups.none { it >= 3 }
 }
 
 private fun urlEnd(text: String, from: Int): Int {
@@ -362,6 +388,11 @@ private fun startsWord(text: String, i: Int): Boolean {
         before == '@' || before == '#' || before == '/')
 }
 
+/** True when a number may start at [i]: a word starts there, it is not an amount of money, and a "+" has a digit. */
+private fun startsNumber(text: String, i: Int): Boolean = startsWord(text, i) &&
+    (i == 0 || Character.getType(text[i - 1]) != Character.CURRENCY_SYMBOL.toInt()) &&
+    (text[i] != '+' || (i + 1 < text.length && text[i + 1].isDigit()))
+
 private fun isEmailLocal(c: Char): Boolean = c.isLetterOrDigit() || c == '.' || c == '_' || c == '%' || c == '+' || c == '-'
 
 /** A letter, a digit, a mark of any script (a Tamil vowel sign) or a joiner: one name, never half a cluster. */
@@ -370,7 +401,10 @@ private fun isNameChar(c: Char): Boolean = c.isLetterOrDigit() || c == '_' || c 
     else -> false
 }
 
-private const val PHONE_CHARS: String = "0123456789 +-.()"
+private const val PHONE_SEPARATORS: String = " -.()"
+
+/** What may stand between two groups of one number. Anything longer ends it. */
+private val PHONE_GAPS: Set<String> = setOf(" ", "-", ".", "(", ")", ") ", ")-", " (")
 
 private const val URL_PUNCTUATION: String = "-._~:/?#[]@!$&'()*+,;=%"
 
@@ -383,9 +417,9 @@ private val TLD: Set<String> = setOf(
     "au", "nz", "br", "mx", "za", "ae", "sa", "ng", "ke", "eg",
 )
 
-private val DATE_FIRST = Regex("""\d{4}[-/. ]\d{1,2}[-/. ]\d{1,2}""")
+private val DATE_FIRST = Regex("""\d{4}[-/. ]\d{1,2}[-/. ]\d{1,2}(?!\d)""")
 
-private val DATE_LAST = Regex("""\d{1,2}[-/. ]\d{1,2}[-/. ]\d{2,4}""")
+private val DATE_LAST = Regex("""\d{1,2}[-/. ]\d{1,2}[-/. ](\d{4}|\d{2})(?!\d)""")
 
 private val US_DOTTED = Regex("""\d{3}\.\d{3}\.\d{4}""")
 

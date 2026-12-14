@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveFormat
 import com.muthukumar.weave.testing.assertWeaveA11y
@@ -141,6 +143,21 @@ class WeaveDateHeaderTest {
         val mark = compose.onNodeWithTag("mark").fetchSemanticsNode().boundsInRoot
         assertTrue("the mark is inside the header", mark.left >= header.left && mark.right <= header.right)
         assertTrue("the mark is as tall as the day's line", mark.height <= header.height)
+    }
+
+    /** Read from right to left, the day starts at the right and the total ends at the left. */
+    @Test
+    fun theHeaderIsMirroredRightToLeft() {
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    WeaveDateHeader("Today", trailing = { WeaveText("12") })
+                }
+            }
+        }
+        val day = compose.onNodeWithText("TODAY", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val count = compose.onNodeWithText("12", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("day at ${day.left}, total at ${count.right}", day.left > count.right)
     }
 
     private fun total(minor: Long): String = WeaveFormat.amount(minor, "INR", locale = Locale.US)
