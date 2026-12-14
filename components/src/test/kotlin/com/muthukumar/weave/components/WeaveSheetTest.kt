@@ -834,9 +834,10 @@ class WeaveSheetTest {
         val panel = compose.onNodeWithTag("panel").fetchSemanticsNode().boundsInRoot
         val close = compose.onNodeWithContentDescription("Close").fetchSemanticsNode().boundsInRoot
         val body = compose.onNodeWithTag("body").fetchSemanticsNode().boundsInRoot
-        assertTrue("close stays clear of the start inset: " + close.left + " vs " + panel.left, close.left >= panel.left + 31f)
-        assertTrue("content stays clear of the start inset", body.left >= panel.left + 31f)
-        assertTrue("content stays clear of the end inset", body.right <= panel.right - 23f)
+        // Clear of the bars themselves, which are the window's: the centred panel starts 16dp in, half way over them.
+        assertTrue("close stays clear of the start inset: " + close.left, close.left >= 31f)
+        assertTrue("content stays clear of the start inset", body.left >= 31f)
+        assertTrue("content stays clear of the end inset", body.right <= 673f - 23f)
         assertTrue("content stays clear of the bottom inset", body.bottom <= panel.bottom - 19f)
     }
 
