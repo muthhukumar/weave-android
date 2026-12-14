@@ -665,20 +665,27 @@ WeavePreview { WeaveSearchField("", {}) }
 
 ### WeaveSegmented
 
-A segmented control: two to four equal options on a track; the selected pill glides between them,
-with a haptic tick. For more than four use a single-choice [WeaveChipRow] or [WeaveTabs]: the labels no longer fit.
+A segmented control: two to four equal options on a track; the selected pill glides between them, with a haptic
+tick. For more than four use a single-choice [WeaveChipRow] or [WeaveTabs]: the labels no longer fit.
+
+One progress drives the pill and the labels, so a label under half the pill is half lit: the colour can never lag or
+lead the pill. An option may carry an icon before its label. Where one of the labels has no room beside its icon
+(large text, a narrow control) all icons go, and only then is a label cut.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSegmented.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `options` | `List<String>` | — | the option labels, two to four. |
-| `selected` | `Int` | — | the selected index. |
-| `onSelect` | `(Int) -> Unit` | — | called with the tapped index. |
+| `options` | `List<T>` | — | the options, found by value; two equal values are a mistake the caller must not make. |
+| `selected` | `T` | — | the value that is chosen; a value that is not in [options] draws no pill. |
+| `onSelect` | `(T) -> Unit` | — | called with the tapped option's value; not called for the option already chosen. |
+| `label` | `(T) -> String` | — | the words of an option. |
 | `modifier` | `Modifier` | `Modifier` | applied to the control. |
+| `icon` | `(T) -> ImageVector?` | `{ null }` | an optional glyph for an option, from `Weave.icons`; null (the default) shows words only. |
+| `enabled` | `Boolean` | `true` | false greys the whole control out, ignores taps, keeps it out of the keyboard's reach and says "disabled" to a screen reader. |
 
 ```kotlin
-WeavePreview { WeaveSegmented(listOf("Day", "Week", "Month"), 1, {}) }
+WeavePreview { WeaveSegmented(listOf("Day", "Week", "Month"), "Week", {}, label = { it }) }
 ```
 
 ### WeaveSlider
@@ -2280,6 +2287,43 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 WeavePreview { WeaveScreens(listOf("Inbox", "Task")) { WeaveText(it) } }
 ```
 
+### WeaveTabPager
+
+Tabs over a row of pages that can also be swiped: profile tabs, category tabs, a record's sections. The underline
+follows the finger — at half a page it is half way — and the row and the pages are one choice, so the tab, the page
+and [selected] never disagree.
+
+The caller owns the page. A tap or a swipe calls [onSelect] once, when the page settles, never for the pages passed
+on the way, and only by a touch: a change the caller makes itself is silent (no haptic, no callback). A caller that
+refuses a change — it does not move [selected] within a moment — gets the old page back.
+
+A tap three pages away does not scroll through the pages between in full: like a native pager it jumps and travels
+the last screen. Each page keeps its own scroll and its typed text while it is away, under its own value, so a
+reordered list keeps them with the right page. A page on its way out of view is composed (the swipe must be smooth)
+but a screen reader cannot reach it.
+
+`WeaveTab.enabled` is ignored here: every page of a pager stays reachable by swiping, and a tab that cannot be
+tapped while its page slides in under the finger would leave a screen reader unable to open that page at all. Use
+[WeaveTabs] where a tab must be out of reach.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveTabPager.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `tabs` | `List<T>` | — | the tabs, found by value; two equal values are a mistake the caller must not make. |
+| `selected` | `T` | — | the value of the page that is open; a value that is not in [tabs] marks nothing. |
+| `onSelect` | `(T) -> Unit` | — | called once with the value of the page the pager settled on, for a tap or a swipe. |
+| `tab` | `(T) -> WeaveTab` | — | the label, icon and badge of a value. |
+| `modifier` | `Modifier` | `Modifier` | applied to the whole block; the pages take the height it is given. |
+| `scrollable` | `Boolean` | `false` | true gives each tab the room its label needs and lets the row scroll sideways. |
+| `page` | `@Composable (T) -> Unit` | — | the content of a page; it is composed for the page on screen and its neighbours. |
+
+```kotlin
+WeavePreview {
+    WeaveTabPager(listOf("Overview", "Tasks"), "Overview", {}, tab = { WeaveTab(it) }) { WeaveText(it) }
+}
+```
+
 ### WeaveTabScreens
 
 The screens behind a bottom nav bar: one per tab, switched in place. Each tab keeps its own state
@@ -2306,21 +2350,27 @@ WeavePreview { WeaveTabScreens("Inbox") { WeaveText(it) } }
 
 ### WeaveTabs
 
-Tabs across the top of a section, equal width, with an underline that slides to the selected tab (no
-ripple: the underline moving, with a haptic tick, is the feedback).
-Swap the content below with `AnimatedContent(selected, transitionSpec = { Weave.motion.sharedAxis(WeaveAxis.X, forward) })`.
+Tabs across the top of a section, with an underline that slides to the selected tab (no ripple: the underline
+moving, with a haptic tick, is the feedback). Fixed tabs share the width between two to four labels; scrollable
+tabs are as wide as their labels, and the selected one is brought into view.
+
+One progress draws the underline and lights the labels, so the label under half the underline is half lit, and the
+ink can never lag the mark. Swap the content below with a [WeaveTabPager], or with
+`AnimatedContent(selected, transitionSpec = { Weave.motion.sharedAxis(WeaveAxis.X, forward) })`.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveTabs.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `tabs` | `List<String>` | — | the tab labels. |
-| `selected` | `Int` | — | the selected index. |
-| `onSelect` | `(Int) -> Unit` | — | called with the tapped index. |
+| `tabs` | `List<T>` | — | the tabs, found by value; two equal values are a mistake the caller must not make. |
+| `selected` | `T` | — | the value of the tab that is open; a value that is not in [tabs] marks nothing. |
+| `onSelect` | `(T) -> Unit` | — | called with the tapped tab's value; not called for the tab already open. |
+| `tab` | `(T) -> WeaveTab` | — | the label, icon and badge of a value. |
 | `modifier` | `Modifier` | `Modifier` | applied to the row. |
+| `scrollable` | `Boolean` | `false` | true gives each tab the room its label needs and lets the row scroll sideways, with the selected tab kept in view and an edge that fades where there is more; false (the default) shares the width evenly. |
 
 ```kotlin
-WeavePreview { WeaveTabs(listOf("Open", "Done"), 0, {}) }
+WeavePreview { WeaveTabs(listOf("Open", "Done"), "Open", {}, tab = { WeaveTab(it) }) }
 ```
 
 ### WeaveTopBar

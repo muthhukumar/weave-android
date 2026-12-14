@@ -50,7 +50,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | A single-choice list: one row per option, with a check on the chosen one and an optional subtitle | [`WeaveRadioList`](components.md#weaveradiolist) |
 | A search field with a search icon and a clear button that appears once there is text: a pill with the text fields' one border, a hairline at rest and the focus… | [`WeaveSearchField`](components.md#weavesearchfield) |
 | A search field that only opens a search screen: the same pill, border, icon and placeholder as the field, but a tap calls onClick instead of bringing up the… | [`WeaveSearchField`](components.md#weavesearchfield) |
-| A segmented control: two to four equal options on a track; the selected pill glides between them, with a haptic tick | [`WeaveSegmented`](components.md#weavesegmented) |
+| segmented, toggle, switch views, tabs, filter, range, one of many | [`WeaveSegmented`](components.md#weavesegmented) |
 | A slider for a value in a range | [`WeaveSlider`](components.md#weaveslider) |
 | A number with minus and plus buttons; as it changes each digit rolls on its own (up when it grows, down when it shrinks), clipped to the number's line | [`WeaveStepper`](components.md#weavestepper) |
 | Cards that preview colour choices (themes, modes, accents): each shows its colours and name; the chosen one gets an accent ring | [`WeaveSwatchPicker`](components.md#weaveswatchpicker) |
@@ -146,6 +146,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | A screen's frame: top bar, content, bottom bar, a floating action at the bottom end and snackbars at the bottom | [`WeaveScaffold`](components.md#weavescaffold) |
 | An app's screens as a stack: shows the last entry of stack and moves between screens with the motion that fits what happened to it: - a screen was pushed, or… | [`WeaveScreens`](components.md#weavescreens) |
 | WeaveScreens driven by a WeaveScreensState: system back pops it, and the stack survives rotation when its routes can be saved (see rememberWeaveScreensState) | [`WeaveScreens`](components.md#weavescreens) |
+| tab pager, swipeable tabs, pages, view pager, sections, category tabs | [`WeaveTabPager`](components.md#weavetabpager) |
 | The screens behind a bottom nav bar: one per tab, switched in place | [`WeaveTabScreens`](components.md#weavetabscreens) |
-| Tabs across the top of a section, equal width, with an underline that slides to the selected tab (no ripple: the underline moving, with a haptic tick, is the… | [`WeaveTabs`](components.md#weavetabs) |
+| tabs, tab row, segmented pages, sections, switcher | [`WeaveTabs`](components.md#weavetabs) |
 | The top of a screen: a round back button, the title (with an optional subtitle) and an action cluster | [`WeaveTopBar`](components.md#weavetopbar) |
