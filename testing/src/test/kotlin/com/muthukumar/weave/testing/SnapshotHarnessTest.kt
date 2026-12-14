@@ -59,6 +59,26 @@ class SnapshotHarnessTest {
     }
 
     @Test
+    fun aNonPhoneWidthVariantLaysOutAtThatWidth() {
+        val landscape = weaveVariants(
+            listOf(NorthstarTheme.definition),
+            fontScales = listOf(1f),
+            widths = listOf(WeaveTestWidth.PhoneLandscape),
+        ).first()
+        var inset = 0f
+        compose.setContent {
+            WeaveVariantContent(landscape) {
+                inset = 2 * Weave.space.space4.value
+                Box(Modifier.fillMaxSize().testTag("probe"))
+            }
+        }
+        val node = compose.onNodeWithTag("probe", useUnmergedTree = true).fetchSemanticsNode()
+        val density = node.layoutInfo.density.density
+        assertEquals(891f - inset, node.size.width / density, 1f)
+        assertEquals(411f - inset, node.size.height / density, 1f)
+    }
+
+    @Test
     fun setWeaveContentGivesTheContentTheRequestedWindow() {
         compose.setWeaveContent(NorthstarTheme.definition) { Box(Modifier.fillMaxSize().testTag("probe")) }
         val node = compose.onNodeWithTag("probe", useUnmergedTree = true).fetchSemanticsNode()
