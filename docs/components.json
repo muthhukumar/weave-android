@@ -1042,8 +1042,15 @@
         "category": "Overlays",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A centred dialog over a scrim: title, body text or custom content, an optional \"don't ask again\"\ncheckbox, and two equal buttons (dismiss outlined, confirm filled). It settles up from just under full size\nas it fades in, and leaves the same way.\n\nFor short confirmations and destructive alerts with one or two actions, never for typing: forms go in a\n[WeaveFullScreenSheet], light choices in a [WeaveSheet].",
-        "keywords": [],
+        "summary": "A centred dialog over a scrim: an optional icon, a title, body text or custom content, an optional \"don't ask\nagain\" checkbox, and two buttons (dismiss outlined, confirm filled). It settles up from just under full size as\nit fades in, and leaves the same way.\n\nFor short confirmations and destructive alerts with one or two actions, never for typing: forms go in a\n[WeaveFullScreenSheet], light choices in a [WeaveSheet].\n\nWhile [confirmLoading] the dialog cannot be left: the scrim, system Back and the dismiss button do nothing, the\ncheckbox is disabled, and the confirm button shows the spinner [WeaveButton] draws without changing width. When\nthe work finishes without closing the dialog (an error), everything works again. Body text longer than the window\nscrolls while the title and the buttons stay in place, and two labels that no longer fit side by side stack\ninstead of being cut. The [icon] is decoration: a screen reader skips it and hears the title, as the dialog's\nheading and its pane title, once when the dialog opens.",
+        "keywords": [
+            "dialog",
+            "alert",
+            "confirm",
+            "delete",
+            "prompt",
+            "modal"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDialog.kt",
         "parameters": [
             {
@@ -1062,7 +1069,7 @@
                 "name": "title",
                 "type": "String",
                 "default": null,
-                "description": "the question or statement."
+                "description": "the question or statement; also the window's pane title."
             },
             {
                 "name": "modifier",
@@ -1098,7 +1105,7 @@
                 "name": "danger",
                 "type": "Boolean",
                 "default": "false",
-                "description": "true makes the confirm button destructive."
+                "description": "true makes the confirm button destructive, and tints [icon] red."
             },
             {
                 "name": "checkboxLabel",
@@ -1117,6 +1124,24 @@
                 "type": "(Boolean) -> Unit",
                 "default": "{}",
                 "description": "called when the checkbox changes."
+            },
+            {
+                "name": "confirmEnabled",
+                "type": "Boolean",
+                "default": "true",
+                "description": "false greys the confirm button out until the dialog can be answered."
+            },
+            {
+                "name": "confirmLoading",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true shows the confirm button working and holds the dialog open: nothing dismisses it except\nthe caller setting [visible] to false. The button keeps its width."
+            },
+            {
+                "name": "icon",
+                "type": "ImageVector?",
+                "default": "null",
+                "description": "a decorative icon from `Weave.icons`, drawn above the title in the accent colour (red when [danger]);\nnull leaves it out, and it animates in and out."
             },
             {
                 "name": "content",

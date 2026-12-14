@@ -125,7 +125,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 
 | I need… | Use |
 |---|---|
-| A centred dialog over a scrim: title, body text or custom content, an optional "don't ask again" checkbox, and two equal buttons (dismiss outlined, confirm… | [`WeaveDialog`](components.md#weavedialog) |
+| dialog, alert, confirm, delete, prompt, modal | [`WeaveDialog`](components.md#weavedialog) |
 | A modal task over the whole screen: creating or editing something | [`WeaveFullScreenSheet`](components.md#weavefullscreensheet) |
 | A popover menu anchored to the element it sits next to: put it in the same `Box` as its trigger | [`WeaveMenu`](components.md#weavemenu) |
 | One row of a WeaveMenu: an optional icon, the label and subtitle, and a check when selected | [`WeaveMenuItem`](components.md#weavemenuitem) |
