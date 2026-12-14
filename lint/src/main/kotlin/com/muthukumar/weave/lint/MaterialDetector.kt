@@ -87,7 +87,8 @@ class MaterialDetector : Detector(), SourceCodeScanner {
                 all("WeaveFab", "FloatingActionButton", "SmallFloatingActionButton", "LargeFloatingActionButton", "ExtendedFloatingActionButton") +
                 all("WeaveIcon", "Icon") +
                 all("WeaveDivider", "Divider", "HorizontalDivider", "VerticalDivider") +
-                all("WeaveTextField", "TextField", "OutlinedTextField", "SecureTextField", "OutlinedSecureTextField") +
+                all("WeaveTextField", "TextField", "OutlinedTextField") +
+                all("WeavePasswordField", "SecureTextField", "OutlinedSecureTextField") +
                 all("WeaveSwitch", "Switch") +
                 all("WeaveCheckbox", "Checkbox", "TriStateCheckbox") +
                 all("WeaveChip", "AssistChip", "FilterChip", "InputChip", "SuggestionChip", "ElevatedAssistChip", "ElevatedFilterChip", "ElevatedSuggestionChip") +
