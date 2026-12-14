@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -24,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveTheme
 import com.muthukumar.weave.testing.assertWeaveA11y
@@ -169,6 +171,48 @@ class WeaveSnackbarTest {
         assertEquals("the bottom start corner is the page, not the line", page.toArgb(), bitmap.getPixel(0, bottom))
         assertEquals("the bottom end corner is the page, not the line", page.toArgb(), bitmap.getPixel(bitmap.width - 1, bottom))
         assertEquals("the ground above the line is untouched", ground.toArgb(), bitmap.getPixel(bitmap.width / 2, bottom - 2))
+    }
+
+    /** The icon stands on the message's line, also when a button makes the row taller than the words. */
+    @Test
+    fun theIconIsInLineWithTheMessage() {
+        compose.setWeaveContent { WeaveSnackbar("Task deleted", Modifier.testTag("snackbar"), actionLabel = "Undo", icon = Weave.icons.check) }
+        val top = compose.onNodeWithTag("snackbar").fetchSemanticsNode().boundsInRoot.top
+        val message = compose.onNodeWithText("Task deleted", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals(message.center.y - top, inkMiddle("snackbar", 14, 38), 1f)
+    }
+
+    /** The message keeps its distance from the action, as it always had: the button's own padding is not a gap. */
+    @Test
+    fun theActionKeepsItsDistanceFromTheMessage() {
+        compose.setWeaveContent { WeaveSnackbar("Task deleted", actionLabel = "Undo") }
+        val message = compose.onNodeWithText("Task deleted", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val action = compose.onNodeWithText("Undo", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        // More than the button's own padding (12); the pictures of WeaveMessages hold the exact place.
+        assertTrue("only ${action.left - message.right} apart", action.left - message.right > 16f)
+    }
+
+    /** Right to left, the time runs out toward the right, where the reading starts. */
+    @Test
+    fun theCountdownLineIsMirroredRightToLeft() {
+        compose.setWeaveContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                WeaveSnackbar("Task deleted", Modifier.testTag("snackbar"), countdownProgress = { 0.5f })
+            }
+        }
+        val image = compose.onNodeWithTag("snackbar").captureToImage().asAndroidBitmap()
+        val y = image.height - 1
+        val ground = image.getPixel(image.width / 4, y - 3)
+        assertEquals("the left half is empty", ground, image.getPixel(image.width / 4, y))
+        assertTrue("the right half has the line", ground != image.getPixel(image.width * 3 / 4, y))
+    }
+
+    /** The middle of what is drawn between [from] and [to] (pixels from the start), against the ground around it. */
+    private fun inkMiddle(tag: String, from: Int, to: Int): Float {
+        val image = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+        val ground = image.getPixel(from, image.height / 2)
+        val rows = (4 until image.height - 4).filter { y -> (from until to).any { x -> image.getPixel(x, y) != ground } }
+        return (rows.first() + rows.last() + 1) / 2f
     }
 
     /** A label too long to leave the message room goes under it, and the message is not squeezed beside it. */

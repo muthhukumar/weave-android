@@ -158,15 +158,32 @@ class WeaveBannerTest {
         assertTrue("the action is after the message, not under it", action.left >= message.right - 1f)
     }
 
-    /** An action and a close button together leave the words too little room: the action goes under the message. */
+    /** The icon stands on the message's line, also when a close button makes the row taller than the words. */
     @Test
-    fun withACloseButtonTheActionSitsUnderTheMessage() {
+    fun theIconIsInLineWithTheMessage() {
+        compose.setWeaveContent { WeaveBanner("Mobile data is off.", Modifier.testTag("banner"), tone = WeaveTone.Danger, onDismiss = {}) }
+        val top = compose.onNodeWithTag("banner").fetchSemanticsNode().boundsInRoot.top
+        val message = compose.onNodeWithText("Mobile data is off.", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals(message.center.y - top, inkMiddle("banner", 11, 33), 1f)
+    }
+
+    /** The middle of what is drawn between [from] and [to] (pixels from the start), against the ground around it. */
+    private fun inkMiddle(tag: String, from: Int, to: Int): Float {
+        val image = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+        val ground = image.getPixel(from, image.height / 2)
+        val rows = (4 until image.height - 4).filter { y -> (from until to).any { x -> image.getPixel(x, y) != ground } }
+        return (rows.first() + rows.last() + 1) / 2f
+    }
+
+    /** An action and a close button both stay beside the words at the default text size, as they always have. */
+    @Test
+    fun withACloseButtonTheActionStaysBesideTheMessage() {
         compose.setWeaveContent {
             WeaveBanner(wrapped, Modifier.testTag("banner"), tone = WeaveTone.Warning, actionText = "Try again", onAction = {}, onDismiss = {})
         }
         val message = compose.onNodeWithText(wrapped, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val action = compose.onNodeWithText("Try again", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertTrue("the action sits under the message", action.top >= message.bottom - 1f)
+        assertTrue("the action is beside the message", action.left >= message.right - 1f)
     }
 
     /** At 200% text the action would leave the message a column of broken lines, so it moves under it. */

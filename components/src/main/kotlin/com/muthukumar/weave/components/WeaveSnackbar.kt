@@ -23,6 +23,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.LastBaseline
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
@@ -31,6 +35,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
@@ -90,10 +95,6 @@ public fun WeaveSnackbar(
     val space = Weave.space
     val messageStyle = Weave.type.callout
     val actionStyle = Weave.type.label
-    val line = with(LocalDensity.current) {
-        val measure = if (messageStyle.lineHeight.isSp) messageStyle.lineHeight else messageStyle.fontSize
-        measure.toDp()
-    }
     val measurer = rememberTextMeasurer()
     val iconInk = tone.snackbarIconInk()
     val hairline = Weave.stroke.hairline
@@ -123,9 +124,10 @@ public fun WeaveSnackbar(
                         Modifier.drawBehind {
                             val left = countdownProgress().coerceIn(0f, 1f)
                             val thickness = hairline.toPx()
+                            val start = if (layoutDirection == LayoutDirection.Rtl) size.width * (1f - left) else 0f
                             drawRect(
                                 lineInk,
-                                topLeft = Offset(0f, size.height - thickness),
+                                topLeft = Offset(start, size.height - thickness),
                                 size = Size(size.width * left, thickness),
                             )
                         }
@@ -144,17 +146,13 @@ public fun WeaveSnackbar(
             val under = actionLabel != null && constraints.maxWidth != Constraints.Infinity && room > constraints.maxWidth / 2
             Column(Modifier.padding(start = space.space4, end = space.space1)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    WeaveRowSlot(
-                        icon,
-                        Modifier.align(Alignment.Top).padding(top = space.space3, end = space.space3),
-                    ) { leading ->
-                        Box(Modifier.heightIn(min = line), contentAlignment = Alignment.Center) {
-                            WeaveIcon(leading, contentDescription = null, tint = iconInk)
-                        }
-                    }
-                    Column(Modifier.weight(1f, fill = false).padding(vertical = space.space3)) {
-                        WeaveText(message, style = messageStyle, maxLines = MESSAGE_LINES)
-                    }
+                    // The icon and the words are centred as one, so a taller button beside them can't pull them apart.
+                    FirstLineRow(
+                        icon = {
+                            WeaveRowSlot(icon, Modifier.padding(end = space.space3)) { WeaveIcon(it, contentDescription = null, tint = iconInk) }
+                        },
+                        Modifier.weight(1f, fill = false).padding(top = space.space3, bottom = space.space3, end = space.space3),
+                    ) { WeaveText(message, style = messageStyle, maxLines = MESSAGE_LINES) }
                     if (!under) {
                         WeaveRowSlot(actionLabel) { label -> SnackbarAction(label, onAction, actionStyle) }
                     }
@@ -166,6 +164,29 @@ public fun WeaveSnackbar(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * An [icon] beside [words], centred on their first line: measured from the words' own baselines, so it holds for every
+ * type role, text size and number of lines. The icon never moves the words.
+ */
+@Composable
+internal fun FirstLineRow(icon: @Composable () -> Unit, modifier: Modifier = Modifier, words: @Composable () -> Unit) {
+    Layout(content = { Box { icon() }; Box(propagateMinConstraints = true) { words() } }, modifier = modifier) { (mark, text), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val drawn = mark.measure(loose)
+        val room = (constraints.maxWidth - drawn.width).coerceAtLeast(0)
+        val written = text.measure(loose.copy(minWidth = (constraints.minWidth - drawn.width).coerceIn(0, room), maxWidth = room))
+        val first = written[FirstBaseline]
+        val last = written[LastBaseline]
+        // From the first baseline to the last is the height of all lines but one.
+        val lines = if (first == AlignmentLine.Unspecified || last == AlignmentLine.Unspecified) 0 else last - first
+        val middle = (written.height - lines) / 2f
+        layout(drawn.width + written.width, written.height) {
+            drawn.placeRelative(0, (middle - drawn.height / 2f).roundToInt())
+            written.placeRelative(drawn.width, 0)
         }
     }
 }
