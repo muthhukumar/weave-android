@@ -14,7 +14,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
-import androidx.compose.ui.autofill.contentType
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -72,7 +71,7 @@ class WeaveBasicFieldTest {
     }
 
     @Test
-    fun labelValueHelperAndErrorAreAllOnTheOneNodeAndInThatOrder() {
+    fun labelValueHelperAndErrorAreAllOnTheOneNodeOfThePlatform() {
         var ink = Color.Unspecified
         var text by mutableStateOf("ada@example.com")
         compose.setContent {
@@ -89,19 +88,15 @@ class WeaveBasicFieldTest {
             }
         }
         compose.waitForIdle()
-        val node = compose.onNodeWithTag("f", useUnmergedTree = true).fetchSemanticsNode()
         val info = nodeInfo()
         assertEquals("the typed text is still the node's text", "ada@example.com", info.text.toString())
         assertNull("a description would replace the value", info.contentDescription)
-        assertEquals("Email", info.hintText.toString())
-        // Compose 1.13's bridge leaves a text field's state description off the platform node under Robolectric (a
-        // bare BasicTextField loses it too), so the helper is checked on the node's own semantics.
-        assertEquals("the helper stays beside an error", "We use it to sign you in", node.config.getOrNull(SemanticsProperties.StateDescription))
+        assertEquals("the helper stays beside an error", "Email, We use it to sign you in", info.hintText.toString())
         assertEquals("the error is the node's error", "Enter a valid address", info.error.toString())
         val all = listOf(
             info.text,
             info.hintText,
-            info.stateDescription ?: node.config.getOrNull(SemanticsProperties.StateDescription),
+            info.stateDescription,
             info.error,
         ).joinToString("|")
         assertEquals("one of each", 1, count(all, "Email"))
@@ -296,16 +291,16 @@ class WeaveBasicFieldTest {
         assertEquals("the caller's own colours, untouched", caller, seen)
     }
 
-    /** The autofill hint is the caller's, on the field's own node, beside the label the field sets itself. */
     @Test
-    fun anAutofillHintOnTheCallersModifierLandsOnTheFieldBesideItsLabel() {
+    fun theAutofillHintLandsOnTheFieldBesideItsLabel() {
         compose.setContent {
             Themed {
                 WeaveBasicField(
                     "ada@example.com",
                     {},
-                    Modifier.testTag("f").contentType(ContentType.EmailAddress),
+                    Modifier.testTag("f"),
                     semanticLabel = "Email",
+                    contentType = ContentType.EmailAddress,
                 )
             }
         }

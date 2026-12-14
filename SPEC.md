@@ -174,6 +174,12 @@ root, so components never read `LocalConfiguration` widths or listen for pointer
 - **`WeaveSelectionState`:** multi-select mode. **`WeaveScrollBehavior`:** what the content's scroll does to bars:
   a large title collapses before the content moves and expands only at the top; a hiding bar floats and takes no scroll;
   both settle when the finger leaves, never under a resting finger.
+- **Overlays:** `WeaveOverlayWindow` + `WeaveScrimAndPanel` for anything modal, `WeavePopup` + `WeavePopupPanel` for anything
+  anchored. Never a bare `Dialog` or `Popup`. A panel without a scrim sits in the app's own layout with
+  `rememberWeaveOverlayTransition`, never in a window (a window takes every touch). `rememberWhileOpen` keeps the item on screen
+  while its overlay closes. `WeaveOverlayTransition.progress` is read only in layout or draw.
+- **`WeaveBasicField`:** the only text field core; every Weave field draws itself in its `decoration`. Label and helper are the
+  hint and the error is the error, so a screen reader always hears the typed text too.
 - **Models:** `WeaveStatus` (label, icon, tone), `WeaveLoadState`, `WeaveDateRange`, `WeaveBadgeValue`, `WeaveIconAction`,
   `WeaveSortDirection`.
 

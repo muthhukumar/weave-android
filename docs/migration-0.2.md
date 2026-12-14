@@ -35,3 +35,9 @@
   deprecated typealias for one release.
 - `WeaveIconAction(icon, "Close") { … }` → `WeaveIconAction(icon, "Close", onClick = { … })`: `enabled` is now the last
   parameter, so a trailing lambda no longer means `onClick`.
+
+## Overlays and fields of your own
+
+- A bare `Dialog { … }` → `WeaveOverlayWindow(visible, onDismissRequest) { t -> WeaveScrimAndPanel(t, …) { … } }`.
+- A bare `Popup { … }` → `WeavePopup(expanded, onDismissRequest) { t -> WeavePopupPanel(t) { … } }`.
+- `BasicTextField(…)` → `WeaveBasicField(…)`. Autofill is its `contentType`, e.g. `ContentType.EmailAddress`.

@@ -163,3 +163,9 @@ included) and fully qualified calls of `foundation.clickable`, `combinedClickabl
 Allowed: `Canvas`/`DrawScope` drawing, `pointerInput`/`draggable`, `detectTapGestures` (positional input,
 scrim). Fixture: `architecture/src/test/resources/fixtures/components/RawLayerZero.kt`. Known gap:
 `drawBehind { drawRect(…) }` can imitate a background; caught in review.
+
+## 9. Overlays and fields (0.2)
+
+`WeaveOverlayWindow`, `WeaveOverlayTransition`, `rememberWeaveOverlayTransition`, `WeaveScrimAndPanel`,
+`Modifier.weaveOverlayImePadding`, `rememberWhileOpen`, `WeavePopup`, `WeavePopupPanel`, `WeavePopupPosition` and
+`WeaveBasicField` are public in foundation. The sheets, dialog, menu and tooltip are built on them.
