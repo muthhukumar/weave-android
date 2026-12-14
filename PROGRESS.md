@@ -1,4 +1,31 @@
-# Progress — 2026-12-12 (Phase D complete: Weave v0.1.0 published, Northstar merged to main, live release verified; NEXT: the user re-tests on their phone)
+# Progress — 2026-12-14 (Weave 0.2 program: setup done, waiting for the owner to confirm the defaults)
+
+## Weave 0.2 program — read this first
+**Goal:** the 0.2.0 expansion in `docs/program/weave-0.2-spec.md`: 133 work packages in 6 waves. This session's role is the
+orchestrator (spec Part 6): dispatch, review, integrate; never write component, template or test code.
+
+**Done:** branch `weave-0.2` from b07ad0f (local, not pushed), migration guide stub, and `../weave-program/`:
+`STATUS.md` (the board, all 133 `queued`), `owned/<ID>.txt` (all 133), `NOTES.md` (ownership judgement calls), `check_owned.sh`.
+
+**In progress:** nothing dispatched. **P0-01 must not start until the user confirms or vetoes spec §0.2 (A1–A15).**
+
+**Next:**
+1. `python3 ../weave-program/build_board.py --check` and read `../weave-program/NOTES.md`.
+2. Get the user's answers on A1–A15 and on committing the spec and audit; record them here under Decisions.
+3. Write `../weave-program/briefs/P0-01.md` (§6.4), create `../wt/P0-01`, dispatch. Phase 0 is strictly one at a time.
+
+**Decisions:** worker ratio 4 DeepSeek V4.1 Flash (`ds-worker`) : 1 Sonnet 5.5 (`sonnet-worker`) (user, 2026-12-14).
+
+**Known issues:**
+- `docs/program/` and `weave-audit.md` are untracked, so package worktrees do not contain them. P0-01, P0-05 and W5-06 cite the audit.
+- 16 GB RAM, 14 GB free disk, 4 GB Gradle heap per build: the spec's 6 parallel workers will probably not fit. Start Wave 1 with 2–3.
+- No Gradle check was run in the setup session (no code changed).
+
+---
+
+# Earlier: Weave 0.1 (2026-12-12)
+
+## Progress — 2026-12-12 (Phase D complete: Weave v0.1.0 published, Northstar merged to main, live release verified; NEXT: the user re-tests on their phone)
 
 ## Goal
 One shared Jetpack Compose design system ("Weave") with a theme per app (Northstar, Tide, Quill; Atlas and
