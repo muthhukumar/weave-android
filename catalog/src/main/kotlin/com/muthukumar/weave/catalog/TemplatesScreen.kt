@@ -50,12 +50,16 @@ internal fun TemplateEntry.matchesSearch(query: String, keywords: Map<String, Li
 /**
  * Every screen template, grouped by kind, with a search field. A template is a whole screen an app fills with
  * data; its recipe shows one filled in.
+ *
+ * @param onOpen opens the template's page.
+ * @param onSettings opens the theme and settings sheet.
+ * @param entries the templates to list; the catalog's registry by default.
  */
 @Composable
-internal fun TemplatesScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) {
+internal fun TemplatesScreen(onOpen: (String) -> Unit, onSettings: () -> Unit, entries: List<TemplateEntry> = templateEntries) {
     var query by rememberSaveable { mutableStateOf("") }
     val motion = Weave.motion
-    val found = templateEntries.filter { it.matchesSearch(query) }
+    val found = entries.filter { it.matchesSearch(query) }
     val lines = WeaveTemplateKind.entries.flatMap { kind ->
         val names = found.filter { it.kind == kind }.map { it.name }
         if (names.isEmpty()) {
@@ -70,7 +74,7 @@ internal fun TemplatesScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) {
             WeaveTopBar(
                 "Templates",
                 largeTitle = true,
-                subtitle = "${templateEntries.size} screen templates",
+                subtitle = "${entries.size} screen templates",
                 actions = { WeaveIconButton(Weave.icons.settings, "Theme and settings", onSettings) },
                 search = { WeaveSearchField(query, { query = it }, placeholder = "Find by screen or what it does") },
             )
@@ -87,7 +91,7 @@ internal fun TemplatesScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) {
             }
             item(key = "empty", contentType = "empty") {
                 // Nothing yet, or nothing that matches: both say what is here and what to do next.
-                if (templateEntries.isEmpty()) {
+                if (entries.isEmpty()) {
                     WeaveEmptyState(
                         "No templates yet",
                         message = "Slot-based screens land in Weave 0.2; each ships with a recipe that fills it with data.",

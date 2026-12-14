@@ -124,16 +124,18 @@ class TierDirectionRuleTest {
         }
         val v = ComponentRules.tierViolations(names) { text(it) }
         fun has(s: String) = assertTrue("missing \"$s\" in\n${v.joinToString("\n")}", v.any { s in it })
-        // components ↛ components-extended
+        // F-MODULE, one fixture per forbidden direction: core ↛ extended / data / templates,
+        // extended ↛ data / templates, data ↛ templates.
         has("components calls WeaveExtSlider from components-extended. Fix: Core must not use an opt-in tier")
-        // components-extended ↛ components-data
+        has("components calls WeaveDataChart from components-data. Fix: Core must not use an opt-in tier")
+        has("components calls WeaveListScreen from templates. Fix: nothing may depend on templates")
         has("components-extended calls WeaveDataChart from components-data. Fix: components-extended must not use components-data")
-        // nothing ↛ templates
         has("components-extended calls WeaveListScreen from templates. Fix: nothing may depend on templates")
-        // components-data may use components-extended, and templates may use every tier.
-        assertTrue(v.joinToString("\n"), v.none { "components-data calls" in it })
+        has("components-data calls WeaveListScreen from templates. Fix: nothing may depend on templates")
+        // The allowed directions stay silent: data → extended, and templates → every tier.
+        assertTrue(v.joinToString("\n"), v.none { "components-data calls WeaveExtSlider" in it })
         assertTrue(v.joinToString("\n"), v.none { "templates calls" in it })
-        assertEquals(v.joinToString("\n"), 3, v.size)
+        assertEquals(v.joinToString("\n"), 6, v.size)
         assertTrue(v.all { "Fix:" in it })
     }
 }
@@ -236,10 +238,37 @@ class DocsIndexTest {
         assertTrue(DocsGenerator.json(comps).contains("\"kind\": \"Collection\""))
     }
 
-    @Test fun `the real registry's flows are read in order`() {
-        val root = File(System.getProperty("weave.root") ?: "..")
-        val flows = DocsGenerator.flows(root)
-        // No flows ship yet; the index grows with CAT/FlowEntries.kt and stays deterministic.
-        assertEquals(emptyList<DocsGenerator.Flow>(), flows)
+    @Test fun `flows are read from the registry text in order, and an empty registry gives none`() {
+        val registry = """
+            |package com.muthukumar.weave.catalog
+            |
+            |internal val flowEntries: List<FlowEntry> = listOf(
+            |    FlowEntry("F1 Records CRUD") { RecordsCrudFlow() },
+            |    FlowEntry("F2 Entry") { EntryFlow() },
+            |    // weave:flow-entries (a flow package adds entries above this line)
+            |)
+        """.trimMargin()
+        assertEquals(
+            listOf(DocsGenerator.Flow("F1 Records CRUD"), DocsGenerator.Flow("F2 Entry")),
+            DocsGenerator.flows(registry),
+        )
+        assertEquals(emptyList<DocsGenerator.Flow>(), DocsGenerator.flows("package com.muthukumar.weave.catalog\n// weave:flow-entries\n"))
+    }
+
+    @Test fun `the fallback text keeps e-g-a sentence together and shows KDoc links as plain names`() {
+        val pair = DocsGenerator.Component(
+            name = "WeavePair",
+            category = "Actions",
+            since = "0.2.0",
+            summary = "Like [WeaveButton] and [com.muthukumar.weave.WeaveSelection], plus a `[code]` and a [link](https://example.com) " +
+                "inside one pill ground (e.g. copy and share). Use it for two actions.",
+            params = emptyList(),
+            example = "",
+            file = "components/src/main/kotlin/com/muthukumar/weave/components/WeavePair.kt",
+        )
+        assertEquals(
+            "Like WeaveButton and WeaveSelection, plus a `[code]` and a [link](https://example.com) inside one pill ground (e.g. copy and share)",
+            pair.findAs,
+        )
     }
 }

@@ -42,11 +42,12 @@ class CatalogSmokeTest {
     fun everyDemoAndRecipeRendersInEveryTheme() {
         var theme by mutableStateOf(catalogThemes.first())
         var demo by mutableStateOf<Demo?>(demos.first())
-        var template by mutableStateOf<TemplateEntry?>(templateEntries.firstOrNull())
-        var flow by mutableStateOf<FlowEntry?>(flowEntries.firstOrNull())
+        var template by mutableStateOf<TemplateEntry?>(null)
+        var flow by mutableStateOf<FlowEntry?>(null)
         compose.setContent {
             WeaveTheme(theme, reduceMotion = true) {
                 key(theme.name, demo?.name, template?.name, flow?.title) {
+                    // Exactly one page is composed at a time: a demo, a template recipe or a flow.
                     demo?.content?.invoke {}
                     template?.content?.invoke()
                     flow?.content?.invoke()
@@ -56,16 +57,22 @@ class CatalogSmokeTest {
         for (t in catalogThemes) for (d in demos) {
             theme = t
             demo = d
+            template = null
+            flow = null
             compose.waitForIdle()
         }
         // Templates and flows are recipe-backed pages too: they render in every theme once they exist.
         for (t in catalogThemes) for (e in templateEntries) {
             theme = t
+            demo = null
             template = e
+            flow = null
             compose.waitForIdle()
         }
         for (t in catalogThemes) for (f in flowEntries) {
             theme = t
+            demo = null
+            template = null
             flow = f
             compose.waitForIdle()
         }
@@ -98,15 +105,59 @@ class CatalogSmokeTest {
     }
 
     @Test
-    fun templatesAndFlowsTabsShowTheirEmptyStates() {
+    fun templatesAndFlowsTabsOpen() {
         compose.setContent { CatalogApp() }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Templates").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("No templates yet").assertExists()
+        compose.onNodeWithText("Find by screen or what it does").assertExists()
         compose.onNodeWithContentDescription("Flows").performClick()
         compose.waitForIdle()
+        compose.onNodeWithText("${flowEntries.size} runnable journeys").assertExists()
+    }
+
+    @Test
+    fun anEmptyTemplateListShowsItsEmptyState() {
+        compose.setContent {
+            WeaveTheme(catalogThemes.first(), reduceMotion = true) {
+                TemplatesScreen(onOpen = {}, onSettings = {}, entries = emptyList())
+            }
+        }
+        compose.onNodeWithText("No templates yet").assertExists()
+    }
+
+    @Test
+    fun anEmptyFlowListShowsItsEmptyState() {
+        compose.setContent {
+            WeaveTheme(catalogThemes.first(), reduceMotion = true) {
+                FlowsScreen(onOpen = {}, onSettings = {}, entries = emptyList())
+            }
+        }
         compose.onNodeWithText("No flows yet").assertExists()
+    }
+
+    @Test
+    fun aTemplateListShowsItsRowsAndNoEmptyState() {
+        val entries = listOf(TemplateEntry("WeaveListScreen", WeaveTemplateKind.Collection) {})
+        compose.setContent {
+            WeaveTheme(catalogThemes.first(), reduceMotion = true) {
+                TemplatesScreen(onOpen = {}, onSettings = {}, entries = entries)
+            }
+        }
+        compose.onNodeWithText("WeaveListScreen").assertExists()
+        assertTrue(compose.onAllNodesWithText("No templates yet").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun aFlowListShowsItsRowsAndNoEmptyState() {
+        val entries = listOf(FlowEntry("F1 Records CRUD") {})
+        compose.setContent {
+            WeaveTheme(catalogThemes.first(), reduceMotion = true) {
+                FlowsScreen(onOpen = {}, onSettings = {}, entries = entries)
+            }
+        }
+        compose.onNodeWithText("F1 Records CRUD").assertExists()
+        assertTrue(compose.onAllNodesWithText("No flows yet").fetchSemanticsNodes().isEmpty())
     }
 
     @Test

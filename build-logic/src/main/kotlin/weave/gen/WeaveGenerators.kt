@@ -32,6 +32,7 @@ object WeaveGenerators {
     private const val CATALOG_RECIPES = "$CATALOG/recipes"
     private const val CATALOG_TESTS = "catalog/src/test/kotlin/com/muthukumar/weave/catalog"
     private const val CATALOG_APP = "$CATALOG/CatalogApp.kt"
+    private const val TEMPLATE_DOCS = "docs/patterns/templates"
 
     fun categories(root: File): List<String> {
         val text = File(root, "foundation/src/main/kotlin/com/muthukumar/weave/WeaveComponent.kt").readText()
@@ -69,7 +70,9 @@ object WeaveGenerators {
             root,
             if (templates) "$CATALOG_TESTS/recipes/${name}RecipeTest.kt" else "$CATALOG_TESTS/demos/${name}DemoTest.kt",
         )
-        for (f in listOf(main, test, recipe, recipeTest)) {
+        // A template also gets its page under docs/patterns/templates (C2's ST file set); a component has none.
+        val docsPage = File(root, "$TEMPLATE_DOCS/$name.md").takeIf { templates }
+        for (f in listOf(main, test, recipe, recipeTest) + listOfNotNull(docsPage)) {
             if (f.exists()) throw GeneratorException("${f.relativeTo(root).path} already exists. Pick another name or edit that file.")
         }
         // Check every marker before writing anything, so a failure leaves no half-made component.
@@ -85,6 +88,10 @@ object WeaveGenerators {
         recipe.writeText(if (templates) recipeSource(name) else demoSource(name))
         recipeTest.parentFile.mkdirs()
         recipeTest.writeText(if (templates) recipeTest(name) else demoTest(name))
+        if (docsPage != null) {
+            docsPage.parentFile.mkdirs()
+            docsPage.writeText(templatePage(name, category, version))
+        }
         if (templates) {
             insertAbove(registry, "weave:template-imports", "import com.muthukumar.weave.catalog.recipes.${name}Recipe")
             insertAbove(registry, "weave:template-entries", "TemplateEntry(\"$name\", WeaveTemplateKind.$category) { ${name}Recipe() },")
@@ -92,7 +99,7 @@ object WeaveGenerators {
             insertAbove(registry, "weave:catalog-imports", "import com.muthukumar.weave.catalog.demos.${name}Demo")
             insertAbove(registry, "weave:catalog-entries", "CatalogEntry(\"$name\", WeaveCategory.$category) { ${name}Demo() },")
         }
-        return listOf(main, test, recipe, recipeTest, registry).map { it.relativeTo(root).path }
+        return (listOf(main, test, recipe, recipeTest, registry) + listOfNotNull(docsPage)).map { it.relativeTo(root).path }
     }
 
     /** @return the paths created or changed, relative to [root]. */
@@ -183,6 +190,26 @@ object WeaveGenerators {
         val indent = lines[i].takeWhile { it == ' ' }
         file.writeText((lines.subList(0, i) + (indent + line) + lines.subList(i, lines.size)).joinToString("\n") + "\n")
     }
+
+    private fun templatePage(name: String, kind: String, version: String) = """
+        |# $name
+        |
+        |TODO: what screen this is, and when to use it instead of composing the screen from components.
+        |
+        |Kind: $kind · Since $version.
+        |
+        |## Slots
+        |
+        |- `text` — TODO: what the app passes here, and how the slot looks when it is empty.
+        |
+        |## Recipe
+        |
+        |[`${name}Recipe`](../../../catalog/src/main/kotlin/com/muthukumar/weave/catalog/recipes/${name}Recipe.kt) shows the screen with sample data.
+        |
+        |## States
+        |
+        |TODO: loading, empty, error and content; what the screen does at phone and tablet widths, and at font scale 2.0.
+        |""".trimMargin()
 
     private fun componentSource(name: String, category: String, version: String) = """
         |package com.muthukumar.weave.components

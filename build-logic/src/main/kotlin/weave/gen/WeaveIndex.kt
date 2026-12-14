@@ -14,8 +14,8 @@ object WeaveIndex {
     /** Modules whose public composables the catalog lists. */
     val MODULES: List<String> = listOf("components", "components-extended", "components-data", "templates")
 
-    /** `@WeaveComponent(…)` or `@WeaveTemplate(…)`; keyword lists contain no `)`. */
-    private val ANNOTATION = Regex("""@(?:WeaveComponent|WeaveTemplate)\s*\(([^)]*)\)""", RegexOption.DOT_MATCHES_ALL)
+    /** `@WeaveComponent(…)` or `@WeaveTemplate(…)`; a `)` inside a quoted keyword ("code (otp)") does not end it. */
+    private val ANNOTATION = Regex("""@(?:WeaveComponent|WeaveTemplate)\s*\(((?:"[^"]*"|[^)"]*)*)\)""", RegexOption.DOT_MATCHES_ALL)
     private val FUNCTION = Regex("""\bfun\s+(Weave\w+)\s*\(""")
     private val KEYWORDS = Regex("""keywords\s*=\s*\[([^\]]*)]""", RegexOption.DOT_MATCHES_ALL)
     private val WORD = Regex("\"([^\"]*)\"")
