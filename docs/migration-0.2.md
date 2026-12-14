@@ -116,3 +116,10 @@
 - Nothing breaks. `WeaveProgressBar` and `WeaveProgressRing` take `progress: Float?`: pass null while the length is unknown, instead of a spinner beside the bar.
   New on the bar: `buffer`, `label`, `showValue`. NaN counts as unknown, other values are clamped.
 - `WeaveSkeleton` hides covered content from TalkBack, taps and the keyboard, and says `loadingLabel` once. Remove your own "Loading" description, and put one skeleton round a list rather than one per row.
+
+## Screens and detail groups
+
+- Nothing breaks. `WeaveScreens` previews the pop under the finger during the system back gesture; `predictiveBack = false` keeps the plain Back. Remove your own `PredictiveBackHandler`.
+  The app needs `android:enableOnBackInvokedCallback="true"` in its manifest below target SDK 36.
+- Shared bounds between screens: `LocalWeaveSharedTransitionScope` and `LocalWeaveAnimatedVisibilityScope`, both null outside `WeaveScreens`.
+- `emphasis = true` on `row` and `WeaveDetailRow` for a totals row. Remove a divider of your own above it.
