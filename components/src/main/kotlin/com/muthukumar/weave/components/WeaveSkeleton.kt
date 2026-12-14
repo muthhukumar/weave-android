@@ -28,10 +28,6 @@ import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.weaveItemShape
 
-/** How far the shimmer's highlight moves from the skeleton fill toward the text colour; a dark fill needs more to show it. */
-private const val SKELETON_HIGHLIGHT = 0.09f
-private const val SKELETON_HIGHLIGHT_DARK = 0.16f
-
 /** The sweep's width in placeholders, and the part of it at full highlight (the rest is soft edges). */
 private const val SWEEP_WIDTH = 1.2f
 private const val SWEEP_EDGE = 0.35f
@@ -78,7 +74,7 @@ private fun SkeletonCover(shape: Shape, modifier: Modifier) {
         WeaveSurface(modifier, shape = shape, ground = base) {}
         return
     }
-    val highlight = lerp(base, Weave.colors.text, if (Weave.mode.isDark) SKELETON_HIGHLIGHT_DARK else SKELETON_HIGHLIGHT)
+    val highlight = lerp(base, Weave.colors.text, if (Weave.mode.isDark) Weave.opacity.skeletonHighlightDark else Weave.opacity.skeletonHighlightLight)
     val sweep = rememberInfiniteTransition(label = "weave-skeleton")
         .animateFloat(0f, 1f, Weave.motion.shimmer(), label = "weave-skeleton-sweep")
     WeaveSurface(modifier, shape = shape, ground = base, propagateMinConstraints = true) {

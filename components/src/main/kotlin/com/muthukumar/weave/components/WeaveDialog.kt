@@ -66,7 +66,7 @@ public fun WeaveDialog(
             WeaveSurface(
                 modifier
                     .padding(Weave.space.screenGutter)
-                    .widthIn(max = Weave.space.space18 * 6)
+                    .widthIn(max = Weave.size.dialogMaxWidth)
                     .keepTaps(),
                 shape = Weave.shapes.dialog,
                 ground = Weave.colors.surfaceOverlay,

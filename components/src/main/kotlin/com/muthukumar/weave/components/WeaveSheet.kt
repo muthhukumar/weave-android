@@ -81,8 +81,8 @@ public fun WeaveSheet(
     LaunchedEffect(visible) { if (visible) drag.snapTo(0f) }
     OverlayWindow(visible, onBack ?: onDismiss, leavesFieldBelow = true) { state ->
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val maxSheet = maxHeight * 0.92f
-            val dismissPx = constraints.maxHeight * 0.18f
+            val maxSheet = maxHeight * Weave.metrics.sheetMaxHeight
+            val dismissPx = constraints.maxHeight * Weave.metrics.sheetDismissDistance
             ScrimAndPanel(state, onDismiss, Alignment.BottomCenter, motion.modalSheet()) {
                 WeaveSurface(
                     modifier

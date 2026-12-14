@@ -61,10 +61,13 @@ internal val LocalWeaveStyle = staticCompositionLocalOf<WeaveStyle> { missing("s
 internal val LocalWeaveIcons = staticCompositionLocalOf<WeaveIcons> { missing("icons") }
 internal val LocalWeaveHaptics = staticCompositionLocalOf<WeaveHaptics> { missing("haptics") }
 
+/** Line widths, remembered per density: the hairline is one pixel, whatever the screen. */
+internal val LocalWeaveStroke = staticCompositionLocalOf<WeaveStroke> { missing("stroke") }
+
 /**
  * The current theme's values. The only way app and component code gets colours, type, shapes,
  * spacing, sizes, icons, motion and haptics: `Weave.colors.accent`, `Weave.type.body`, `Weave.icons.add`,
- * `Weave.motion.enter()`.
+ * `Weave.motion.enter()`. The groups every theme shares — `metrics`, `opacity`, `stroke`, `timing` — are constants.
  */
 public object Weave {
     public val colors: WeaveColors @Composable @ReadOnlyComposable get() = LocalWeaveColors.current
@@ -91,6 +94,14 @@ public object Weave {
     public val contentColor: Color @Composable @ReadOnlyComposable get() = LocalWeaveContentColor.current
     /** The text style content inherits: `type.body` at the theme root, or what a [WeaveSurface] sets. */
     public val textStyle: TextStyle @Composable @ReadOnlyComposable get() = LocalWeaveTextStyle.current
+    /** Gesture constants and fractions: sheet height, swipe thresholds, ratios. The same in every theme. */
+    public val metrics: WeaveMetrics get() = WeaveMetrics.Default
+    /** The alphas Weave draws with: hover, press, a dimmed neighbour, a spinner's track. The same in every theme. */
+    public val opacity: WeaveOpacity get() = WeaveOpacity.Default
+    /** Line widths: hairline, emphasis, focus ring, chart line, icon stroke. The same in every theme. */
+    public val stroke: WeaveStroke @Composable @ReadOnlyComposable get() = LocalWeaveStroke.current
+    /** Reading pauses in milliseconds: snackbar, "Copied", tooltip, undo. The same in every theme. */
+    public val timing: WeaveTiming get() = WeaveTiming.Default
 }
 
 /** True when the system "Remove animations" setting is on. Previews never reduce. */
@@ -129,6 +140,8 @@ public fun WeaveTheme(
     val reduced = reduceMotion ?: systemReducesMotion()
     val pxPerDp = LocalDensity.current.density
     val motion = remember(theme.motion, reduced, pxPerDp) { WeaveMotion(theme.motion, reduced, pxPerDp) }
+    val density = LocalDensity.current
+    val stroke = remember(density) { WeaveStroke(density) }
     val colors = if (animateColors) animatedColors(active.colors, motion) else active.colors
     val scheme = materialBridge(colors, active.isDark)
     MaterialTheme(colorScheme = scheme) {
@@ -144,6 +157,7 @@ public fun WeaveTheme(
             LocalWeaveStyle provides theme.style,
             LocalWeaveIcons provides theme.icons,
             LocalWeaveHaptics provides rememberWeaveHaptics(),
+            LocalWeaveStroke provides stroke,
             LocalWeaveHapticsEnabled provides hapticsEnabled,
             LocalTextSelectionColors provides TextSelectionColors(handleColor = colors.accent, backgroundColor = colors.selection),
             LocalIndication provides ripple(color = colors.text),

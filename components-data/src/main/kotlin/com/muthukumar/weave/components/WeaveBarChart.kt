@@ -50,10 +50,11 @@ public fun WeaveBarChart(
             Canvas(Modifier.fillMaxWidth().height(height)) {
                 val max = (data.maxOrNull() ?: 1f).takeIf { it > 0f } ?: 1f
                 val slot = size.width / data.size.coerceAtLeast(1)
-                val bar = slot * 0.56f
+                val bar = slot * Weave.metrics.chartBarWidth
+                val corner = bar * Weave.metrics.chartBarCorner
                 data.forEachIndexed { i, v ->
                     val h = size.height * (v / max) * reveal.value
-                    drawRoundRect(color, Offset(i * slot + (slot - bar) / 2, size.height - h), Size(bar, h), CornerRadius(bar / 4, bar / 4))
+                    drawRoundRect(color, Offset(i * slot + (slot - bar) / 2, size.height - h), Size(bar, h), CornerRadius(corner, corner))
                 }
             }
             WeaveEqualWidthRow(Modifier.fillMaxWidth()) {

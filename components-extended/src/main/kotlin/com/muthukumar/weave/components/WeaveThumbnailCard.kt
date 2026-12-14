@@ -41,7 +41,7 @@ public fun WeaveThumbnailCard(
         Column {
             val top = Weave.shapes.container.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize)
             WeaveSurface(
-                Modifier.fillMaxWidth().aspectRatio(4f / 3f),
+                Modifier.fillMaxWidth().aspectRatio(Weave.metrics.thumbnailRatio),
                 shape = top,
                 ground = Weave.colors.surfaceRaised,
                 contentAlignment = Alignment.Center,

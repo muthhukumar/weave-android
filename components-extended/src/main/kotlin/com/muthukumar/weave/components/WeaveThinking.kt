@@ -52,6 +52,8 @@ public fun WeaveThinking(
         }
     }
     val dot = Weave.colors.brand
+    // The faintest a dot gets as the wave passes; it brightens to full as it rises.
+    val faint = Weave.opacity.thinkingMin
     val rise = Weave.space.space1
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
         // The dots rest on the canvas's centre, which the row centres on the words.
@@ -62,7 +64,7 @@ public fun WeaveThinking(
                 val lift = swell(phase.value - i * SWELL_LAG)
                 val x = r + i * (2 * r + gap)
                 val y = size.height / 2 - lift * rise.toPx()
-                drawCircle(dot.copy(alpha = 0.4f + 0.6f * lift), r * (1f + 0.15f * lift), Offset(x, y))
+                drawCircle(dot.copy(alpha = faint + (1f - faint) * lift), r * (1f + 0.15f * lift), Offset(x, y))
             }
         }
         AnimatedContent(verbs.getOrElse(index) { "" }, transitionSpec = { motion.sharedAxis(WeaveAxis.Y) }, label = "weave-thinking-verb") { verb ->

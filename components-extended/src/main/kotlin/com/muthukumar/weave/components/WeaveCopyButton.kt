@@ -52,7 +52,7 @@ public fun WeaveCopyButton(
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) {
         if (copied) {
-            delay(COPIED_HOLD_MS)
+            delay(Weave.timing.confirmHold)
             copied = false
         }
     }
@@ -81,9 +81,6 @@ public fun WeaveCopyButton(
         }
     }
 }
-
-/** How long "Copied" stays before the button flips back. Not motion: a reading pause. */
-private const val COPIED_HOLD_MS = 1_800L
 
 @Preview
 @Composable

@@ -38,10 +38,10 @@ public fun WeaveCarousel(state: PagerState, modifier: Modifier = Modifier, page:
         Box(
             Modifier.graphicsLayer {
                 val offset = abs(state.currentPage - index + state.currentPageOffsetFraction).coerceIn(0f, 1f)
-                val scale = 1f - 0.08f * offset
+                val scale = 1f - Weave.metrics.carouselScale * offset
                 scaleX = scale
                 scaleY = scale
-                alpha = 1f - 0.4f * offset
+                alpha = 1f - Weave.opacity.dimmed * offset
             },
         ) { page(index) }
     }
