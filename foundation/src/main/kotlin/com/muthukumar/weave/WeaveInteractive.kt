@@ -24,9 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
@@ -221,12 +219,12 @@ private fun Modifier.weaveFocusRing(shape: Shape, source: InteractionSource): Mo
     val ring = Weave.colors.focusRing
     val ink = Weave.contentColor
     val focusWidth = Weave.stroke.focus
-    return Modifier.drawWithCache {
+    return this.then(
+        Modifier.drawWithCache {
         // Never wider than half the shorter side: a ring on a tiny cell stays a ring, not a filled shape.
         val width = (focusWidth.toPx() * visuals.width.value).coerceIn(0f, min(size.width, size.height) / 2f)
         val outline = shape.createOutline(size, layoutDirection, this)
         val inner = shape.createOutline(Size(size.width - width, size.height - width), layoutDirection, this)
-        val clip = Path().apply { addOutline(outline) }
         onDrawBehind {
             val hover = visuals.hover.value
             if (hover > 0f) drawOutline(outline, ink.copy(alpha = hover * ink.alpha))
@@ -235,7 +233,8 @@ private fun Modifier.weaveFocusRing(shape: Shape, source: InteractionSource): Mo
                 translate(width / 2, width / 2) { drawOutline(inner, ring.copy(alpha = ring.alpha * lit), style = Stroke(width)) }
             }
         }
-    }
+    },
+    )
 }
 
 /**
