@@ -16,7 +16,7 @@ P0-01 merged (files split, demos extracted) and P0-02 merged (templates module, 
 2. Merge, apply shared-file requests, regenerate (§6.7), verify (§6.9), then brief the next package:
    `python3 ../weave-program/make_brief.py <ID>`. Phase 0 is strictly one at a time.
 
-**Decisions:** worker ratio 4 DeepSeek V4.1 Flash (`ds-worker`) : 1 Sonnet 5.5 (`sonnet-worker`) (user, 2026-12-14).
+**Decisions:** the orchestrator picks DeepSeek, Haiku or Sonnet per task, never writes big changes itself, and logs results in `~/.claude/worker-log.md` (user, 2026-12-14; replaces the 4:1 ratio).
 Spec §0.2 defaults A1–A15 all confirmed by the user (2026-12-14). Spec and audit committed to `weave-0.2` at their request.
 P0-01: `.api` dumps may change only in `…Kt` file-class names (splitting files renames them); `../weave-program/abi_same.py` checks it.
 
