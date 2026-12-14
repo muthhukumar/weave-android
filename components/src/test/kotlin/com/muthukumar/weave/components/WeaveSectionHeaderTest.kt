@@ -29,6 +29,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.Weave
@@ -229,6 +230,28 @@ class WeaveSectionHeaderTest {
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         assertTrue("the count opened over frames: $ink", ink.any { it > 0 && it < ink.last() })
+    }
+
+    /** The first count a header ever gets, as when the rows have just been loaded: it must not pop in either. */
+    @Test
+    fun theFirstCountOpensItsRoomToo() {
+        var count by mutableStateOf<Int?>(null)
+        compose.setWeaveContent { WeaveSectionHeader("Today", Modifier.testTag("header"), count = count) }
+        compose.waitForIdle()
+        val band = compose.onNodeWithTag("header").getBoundsInRoot().let { it.copy(left = it.right / 2) }
+        val full = DpRect(60.dp, band.top, band.right, band.bottom)
+        compose.mainClock.autoAdvance = false
+        count = 1_234
+        Snapshot.sendApplyNotifications()
+        val ink = List(20) { compose.mainClock.advanceTimeByFrame(); inkIn("header", full) }
+        compose.mainClock.autoAdvance = true
+        assertTrue("the count opened over frames: $ink", ink.distinct().size > 4)
+    }
+
+    @Test
+    fun aSectionThatCannotBeOpenedStillSaysItIsClosed() {
+        compose.setWeaveContent { WeaveSectionHeader("Today", collapsed = true) }
+        compose.onNodeWithText("TODAY").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
     }
 
     @Test

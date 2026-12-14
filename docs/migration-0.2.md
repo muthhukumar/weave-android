@@ -82,3 +82,11 @@
 
 - Nothing breaks. New: `enabled`, and `onRemove` for a value that can be taken away: a × with its own 48 dp target, and Backspace or Delete with a keyboard.
 - In a `WeaveChipRow` the chips that stay glide when one leaves. Give each chip a key: `WeaveForEach(items, key = { it.id }) { WeaveChip(…) }`.
+
+## Groups and sections in a lazy list
+
+- `WeaveGroup { item { … } }` inside a `LazyColumn` → `weaveGroup(key, items, itemKey = { it.id }) { row -> … }`: the same look, and only what is on the screen
+  is composed. Leave a spacer item between two groups. Don't add `animateWeaveItem` to its rows; the group does it.
+- `weaveSection(key, title, sticky, collapsed, onCollapsedChange, count) { … }` is a header with its rows. Give a sticky section that can close the list's
+  `state` too, or closing it from the middle of its rows loses the reader's place.
+- `WeaveSectionHeader`: nothing breaks. New: `count`, `collapsed`, `onCollapsedChange`; screen readers hear it as a heading.
