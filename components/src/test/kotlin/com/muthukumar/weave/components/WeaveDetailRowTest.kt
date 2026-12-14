@@ -13,7 +13,18 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.dp
+import com.muthukumar.weave.testing.setWeaveContent
+import org.junit.Assert.assertTrue
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.components.internal.LocalWeaveDetailLayout
 import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
@@ -117,6 +128,28 @@ class WeaveDetailRowTest {
         compose.onNodeWithText("எச்டிஎப்சி").assertExists()
         compose.onNodeWithText("98765 43210").assertExists()
         compose.assertWeaveA11y()
+    }
+
+    /** On its own a totals row has its line in both layouts, with the row's own room between the line and the words. */
+    @Test
+    fun aTotalsRowOnItsOwnHasItsLineInBothLayouts() {
+        compose.setWeaveContent(reduceMotion = true) {
+            Column {
+                for (layout in WeaveDetailLayout.entries) for (emphasis in listOf(false, true)) {
+                    CompositionLocalProvider(LocalWeaveDetailLayout provides layout) {
+                        WeaveDetailRow("$layout $emphasis", "₹1,200", Modifier.testTag("$layout $emphasis"), emphasis = emphasis)
+                    }
+                }
+            }
+        }
+        for (layout in WeaveDetailLayout.entries) {
+            val pixels = compose.onNodeWithTag("$layout true").captureToImage().toPixelMap()
+            val x = pixels.width / 2
+            assertTrue("$layout has no line", pixels[x, 0] != pixels[x, 4])
+            val row = compose.onNodeWithTag("$layout true").getBoundsInRoot()
+            val words = compose.onNodeWithText("$layout true", useUnmergedTree = true).getBoundsInRoot()
+            assertTrue("$layout: the words stick to the line", words.top - row.top >= 8.dp)
+        }
     }
 }
 

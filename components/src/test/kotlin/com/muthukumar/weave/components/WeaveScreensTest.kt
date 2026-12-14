@@ -236,9 +236,9 @@ class WeaveScreensTest {
         assertEquals(listOf("List"), stack)
     }
 
-    /** A cancel brings the top screen back, and trying again reuses the composed screen instead of running it twice. */
+    /** A cancel brings the top screen back, and trying again shows the covered screen again. */
     @Test
-    fun aCancelledGestureSpringsBackAndTryingAgainDoesNotRecomposeTheCoveredScreen() {
+    fun aCancelledGestureSpringsBackAndCanBeTriedAgain() {
         var stack by mutableStateOf(listOf("List", "Detail"))
         var runs = 0
         val driver = compose.setBackStack {
@@ -259,8 +259,91 @@ class WeaveScreensTest {
         driver.start()
         driver.move(0.5f)
         repeat(5) { compose.mainClock.advanceTimeByFrame() }
-        assertEquals("trying again does not compose it again", 1, runs)
+        // It had left with the cancel (aCancelledGestureLeavesNothingOfTheCoveredScreen), so it starts once more, not twice.
+        assertEquals("the list is there again", 2, runs)
         assertTrue(compose.onNodeWithTag("Detail").fetchSemanticsNode().positionInRoot.x > 0f)
+    }
+
+    /** Without a gesture nothing is different: each frame of a push, a pop and a push turned round matches the plain stack. */
+    @Test
+    fun buttonsMoveTheScreensAsTheyDoWithoutTheGesture() {
+        var stack by mutableStateOf(listOf("List"))
+        compose.mainClock.autoAdvance = false
+        compose.setBackStack {
+            Column {
+                for (predictive in listOf(true, false)) {
+                    WeaveScreens(stack, Modifier.height(Weave.space.space18), onBack = {}, predictiveBack = predictive) { name ->
+                        Box(Modifier.fillMaxSize().testTag("$name $predictive"))
+                    }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(1000)
+        fun left(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().singleOrNull()?.positionInRoot?.x ?: -1f
+        fun compare(what: String, to: List<String>, frames: Int) {
+            compose.runOnIdle { stack = to; Snapshot.sendApplyNotifications() }
+            val both = List(frames) { compose.mainClock.advanceTimeByFrame(); left("Detail true") to left("Detail false") }
+            // The gesture's transition starts a frame later, which nobody sees; the way it goes is the same.
+            val same = both.zipWithNext().all { (a, b) -> abs(b.first - a.second) < 2f || abs(b.first - b.second) < 2f }
+            assertTrue("$what differs: $both", same)
+        }
+        compare("push", listOf("List", "Detail"), 60)
+        compare("pop", listOf("List"), 60)
+        // Turned round half way, the two keep a different momentum; each must go on without a jump and end gone.
+        compare("push", listOf("List", "Detail"), 6)
+        compose.runOnIdle { stack = listOf("List"); Snapshot.sendApplyNotifications() }
+        val turned = List(60) { compose.mainClock.advanceTimeByFrame(); left("Detail true") }
+        val moving = turned.takeWhile { it >= 0f }
+        assertTrue("it jumps: $turned", moving.zipWithNext().all { (a, b) -> abs(a - b) <= 5f } && moving.last() > 24f)
+        assertEquals(-1f, turned.last(), 0f)
+    }
+
+    /** After a cancel the covered screen is gone again: its own Back handler must not take the next Back. */
+    @Test
+    fun aCancelledGestureLeavesNothingOfTheCoveredScreen() {
+        var stack by mutableStateOf(listOf("List", "Detail"))
+        var searchClosed = false
+        val driver = compose.setBackStack {
+            WeaveScreens(stack, Modifier.fillMaxSize(), onBack = { stack = stack.dropLast(1) }) { name ->
+                if (name == "List") BackHandler { searchClosed = true }
+                Box(Modifier.fillMaxSize().testTag(name))
+            }
+        }
+        compose.mainClock.autoAdvance = false
+        compose.mainClock.advanceTimeBy(1000)
+        driver.start()
+        driver.move(0.5f)
+        repeat(5) { compose.mainClock.advanceTimeByFrame() }
+        driver.cancel()
+        compose.mainClock.advanceTimeBy(1500)
+        compose.onAllNodesWithTag("List").fetchSemanticsNodes().let { assertTrue("the covered screen stays", it.isEmpty()) }
+        driver.dispatcher.onBackPressed()
+        compose.mainClock.advanceTimeBy(1500)
+        assertEquals("Back pops the stack", listOf("List"), stack)
+        assertTrue("not the search of the covered screen", !searchClosed)
+    }
+
+    /** A push after a cancelled gesture moves like any push. */
+    @Test
+    fun aPushAfterACancelledGestureStillMoves() {
+        var stack by mutableStateOf(listOf("List", "Detail"))
+        val driver = compose.setBackStack {
+            WeaveScreens(stack, Modifier.fillMaxSize(), onBack = { stack = stack.dropLast(1) }) { name -> Box(Modifier.fillMaxSize().testTag(name)) }
+        }
+        compose.mainClock.autoAdvance = false
+        compose.mainClock.advanceTimeBy(1000)
+        driver.start()
+        driver.move(0.5f)
+        repeat(5) { compose.mainClock.advanceTimeByFrame() }
+        driver.cancel()
+        compose.mainClock.advanceTimeBy(1500)
+        compose.runOnIdle { stack = stack + "Photo"; Snapshot.sendApplyNotifications() }
+        val places = List(40) {
+            compose.mainClock.advanceTimeByFrame()
+            compose.onAllNodesWithTag("Photo").fetchSemanticsNodes().singleOrNull()?.positionInRoot?.x
+        }.filterNotNull()
+        assertTrue("it jumps in: $places", places.toSet().size > 4)
+        assertEquals(0f, places.last(), 0.5f)
     }
 
     /** A caller that refuses Back keeps the stack, and the top screen comes back instead of hanging half open. */
