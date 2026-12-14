@@ -1,27 +1,15 @@
 package com.muthukumar.weave.components
 
-import android.content.ClipData
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -33,125 +21,11 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveForEach
-import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-/**
- * A short piece of code inside running text: mono type on a quiet ground.
- *
- * @param text the code.
- * @param modifier applied to the chip.
- */
-@WeaveComponent(WeaveCategory.Text, since = "0.1.0")
-@Composable
-public fun WeaveInlineCode(text: String, modifier: Modifier = Modifier) {
-    WeaveSurface(modifier, shape = Weave.shapes.indicator, ground = Weave.colors.surfaceRaised) {
-        WeaveText(text, Modifier.padding(horizontal = Weave.space.space1), style = Weave.type.mono, maxLines = 1)
-    }
-}
-
-@Preview
-@Composable
-private fun WeaveInlineCodePreview() {
-    WeavePreview { WeaveInlineCode("./gradlew weaveCheck") }
-}
-
-/**
- * Tappable text in the accent text colour, underlined: "Learn more", a web address, an external link. Only for text
- * that opens something to read. An action ("Add", "Save", "See all") is a `WeaveButton(kind = WeaveButtonKind.Text)`.
- *
- * @param text the link text.
- * @param onClick called on tap (open the URL or screen).
- * @param modifier applied to the link; it keeps the touch target height.
- * @param external true adds a trailing external-link icon.
- */
-@WeaveComponent(WeaveCategory.Text, since = "0.1.0")
-@Composable
-public fun WeaveLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, external: Boolean = false) {
-    WeaveSurface(WeaveAction.Click(onClick), WeaveIndication.TonalRipple, modifier, shape = Weave.shapes.indicator, contentColor = Weave.colors.accentText) {
-        Row(
-            Modifier.padding(horizontal = Weave.space.space1, vertical = Weave.space.space1),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
-        ) {
-            WeaveText(text, style = Weave.type.label.copy(textDecoration = TextDecoration.Underline))
-            WeaveVisible(Weave.icons.external.takeIf { external }) { WeaveIcon(it, null, size = Weave.size.iconSm) }
-        }
-    }
-}
-
-@Preview
-@Composable
-private fun WeaveLinkPreview() {
-    WeavePreview { WeaveLink("Learn more", onClick = {}, external = true) }
-}
-
-/**
- * A block of code: mono type on a raised ground, scrolling sideways for long lines, with the language
- * and a copy button in a header.
- *
- * @param code the code.
- * @param modifier applied to the block.
- * @param language an optional language label ("kotlin").
- */
-@WeaveComponent(WeaveCategory.Text, since = "0.1.0")
-@Composable
-public fun WeaveCodeBlock(code: String, modifier: Modifier = Modifier, language: String? = null) {
-    WeaveSurface(modifier.fillMaxWidth(), shape = Weave.shapes.container, ground = Weave.colors.surfaceRaised, propagateMinConstraints = true) {
-    Column {
-        Row(Modifier.fillMaxWidth().padding(start = Weave.space.space3), verticalAlignment = Alignment.CenterVertically) {
-            WeaveText(language.orEmpty(), Modifier.weight(1f), style = Weave.type.caption, color = Weave.colors.textSecondary)
-            CopyAction(code)
-        }
-        WeaveText(
-            code,
-            Modifier.horizontalScroll(rememberScrollState()).padding(start = Weave.space.space3, end = Weave.space.space3, bottom = Weave.space.space3),
-            style = Weave.type.mono,
-        )
-    }
-    }
-}
-
-/** The code block's copy button: copies [code] and shows a check for a moment. */
-@Composable
-private fun CopyAction(code: String) {
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
-    val haptics = Weave.haptics
-    var copied by remember { mutableStateOf(false) }
-    LaunchedEffect(copied) {
-        if (copied) {
-            delay(COPIED_HOLD_MS)
-            copied = false
-        }
-    }
-    WeaveIconButton(
-        if (copied) Weave.icons.check else Weave.icons.copy,
-        if (copied) "Copied" else "Copy code",
-        onClick = {
-            scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Code", code))) }
-            haptics.confirm()
-            copied = true
-        },
-        tint = Weave.colors.textSecondary,
-        ground = false,
-    )
-}
-
-/** How long the check stays before the copy icon returns. Not motion: a reading pause. */
-private const val COPIED_HOLD_MS = 1_800L
-
-@Preview
-@Composable
-private fun WeaveCodeBlockPreview() {
-    WeavePreview { WeaveCodeBlock("fun main() = println(\"hi\")", language = "kotlin") }
-}
 
 /**
  * Light Markdown rendered in the theme's prose style: `#`/`##` headings, paragraphs, `-` and `1.` lists,
