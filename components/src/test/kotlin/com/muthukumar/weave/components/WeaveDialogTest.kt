@@ -13,7 +13,6 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.muthukumar.weave.Weave
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.testing.weaveWindowSnapshot
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
