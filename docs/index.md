@@ -24,11 +24,13 @@ Nothing fits: compose the screen from smaller components, and report the missing
 
 | I need… | Use |
 |---|---|
-| A button with a label and an optional leading icon, in the theme's button shape | [`WeaveButton`](components.md#weavebutton) |
+| button, action, cta, submit, save | [`WeaveButton`](components.md#weavebutton) |
 | Copies text to the clipboard | [`WeaveCopyButton`](components.md#weavecopybutton) |
 | The floating main action of a screen ("New task") | [`WeaveFab`](components.md#weavefab) |
-| A round icon-only button on a control ground, at least the touch target in size | [`WeaveIconButton`](components.md#weaveiconbutton) |
+| icon button, toolbar action, close, more, loading, badge, inbox | [`WeaveIconButton`](components.md#weaveiconbutton) |
 | Two icon actions joined on one pill ground with a thin divider between them (e.g. undo / redo, thumbs up / down) | [`WeaveIconButtonPair`](components.md#weaveiconbuttonpair) |
+| toggle, favourite, like, bookmark, pin, mute, reaction | [`WeaveIconToggleButton`](components.md#weaveicontogglebutton) |
+| toggle, follow, subscribe, save, two states, button | [`WeaveToggleButton`](components.md#weavetogglebutton) |
 
 ## Inputs
 

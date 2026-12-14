@@ -164,9 +164,10 @@ WeavePreview { WeaveText("The quick brown fox", style = Weave.type.title) }
 
 ### WeaveButton
 
-A button with a label and an optional leading icon, in the theme's button shape. Pressing shrinks the
+A button with a label and optional leading and trailing icons, in the theme's button shape. Pressing shrinks the
 button's shape (not its label) and spreads a ripple in the label colour; the two text kinds only ripple;
-disabled buttons get a muted fill; while [loading] the label swaps for a spinner and taps are ignored.
+disabled buttons get a muted fill; while [loading] a spinner takes the place of the leading icon (or, without one,
+of the label, which fades but keeps its width) and taps are ignored, so the button never changes width.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveButton.kt`
 
@@ -177,10 +178,11 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `modifier` | `Modifier` | `Modifier` | applied to the button. |
 | `kind` | `WeaveButtonKind` | `WeaveButtonKind.Primary` | the emphasis; one [WeaveButtonKind.Primary] per screen. |
 | `enabled` | `Boolean` | `true` | false greys the button out and ignores taps; changes cross-fade. |
-| `loading` | `Boolean` | `false` | true shows a spinner in place of the label and ignores taps; changes fade through. |
+| `loading` | `Boolean` | `false` | true shows a spinner in place of the leading icon and ignores taps, without changing the button's width; the label is read out with "Loading". Changes fade through. |
 | `fullWidth` | `Boolean` | `false` | true stretches the button to the width of its container (sheet and form CTAs). |
 | `icon` | `ImageVector?` | `null` | an optional leading icon from `Weave.icons`. |
-| `size` | `WeaveButtonSize` | `WeaveButtonSize.Medium` | [WeaveButtonSize.Small] for a compact button in a row, banner or card; its touch target stays full size. |
+| `size` | `WeaveButtonSize` | `WeaveButtonSize.Medium` | [WeaveButtonSize.Small] for a compact button in a row, banner or card, [WeaveButtonSize.Large] for the one main action of a screen; a small button's touch target stays full size. |
+| `trailingIcon` | `ImageVector?` | `null` | an optional icon after the label, in the same size as [icon], for a direction or a place ("Continue", "Open"); both icons may be set together. |
 
 ```kotlin
 WeavePreview { WeaveButton("Save", onClick = {}) }
@@ -225,19 +227,29 @@ WeavePreview { WeaveFab(Weave.icons.add, "New task", onClick = {}, text = "New t
 ### WeaveIconButton
 
 A round icon-only button on a control ground, at least the touch target in size. Use for toolbar
-actions (close, back, more). Give every one a [contentDescription].
+actions (close, back, more), a sheet's or a menu's actions, and search. Give every one a [contentDescription].
+
+The circle comes back to full size after a press; a [loading] button keeps its size, ground and place while a
+spinner takes the icon's place, ignores taps and says it is loading. A [badge] hangs on the icon, never over it,
+and stays part of the button's one screen-reader node ("Inbox, 3 new, button").
+
+Don't use it for an on/off control — use [WeaveIconToggleButton] — or for a labelled action, which is a
+[WeaveButton].
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveIconButton.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `icon` | `ImageVector` | — | a role from `Weave.icons`; changes fade through. |
-| `contentDescription` | `String` | — | what the button does, for screen readers ("Close"). |
-| `onClick` | `() -> Unit` | — | called on tap. |
+| `contentDescription` | `String` | — | what the button does, for screen readers ("Close"). The badge's count joins it, and while loading it reads "<description>, loading". |
+| `onClick` | `() -> Unit` | — | called on tap. A [loading] button ignores it. |
 | `modifier` | `Modifier` | `Modifier` | applied to the button. |
 | `enabled` | `Boolean` | `true` | false greys it out and ignores taps. |
 | `tint` | `Color` | `Weave.colors.text` | the icon colour; changes cross-fade. |
 | `ground` | `Boolean` | `true` | false drops the round control ground (icon only, still the full touch target). |
+| `size` | `WeaveIconButtonSize` | `WeaveIconButtonSize.Medium` | [WeaveIconButtonSize.Small] for a 32dp circle in a dense row or compact bar; [WeaveIconButtonSize.Medium] keeps the standard 44dp circle. |
+| `loading` | `Boolean` | `false` | true replaces the icon with a spinner of its size, keeps the ground and the width, hides the badge and ignores taps; changes fade through. |
+| `badge` | `WeaveBadgeValue?` | `null` | a dot or a count on the icon's top-end corner; null for none. A count of zero shows nothing and says nothing. Hidden while [loading]. |
 
 ```kotlin
 WeavePreview { WeaveIconButton(Weave.icons.close, "Close", onClick = {}) }
@@ -248,6 +260,10 @@ WeavePreview { WeaveIconButton(Weave.icons.close, "Close", onClick = {}) }
 Two icon actions joined on one pill ground with a thin divider between them (e.g. undo / redo,
 thumbs up / down). Each half is a full touch target, and a disabled half stays in place, greyed, so the pair
 never changes width.
+
+Each half is its own button: a press, a keyboard focus ring and a pointer's hover layer are drawn inside the half
+that has them, never across the divider or into the other half. Use it for two actions that belong together and
+are used together; two unrelated actions are two [WeaveIconButton]s.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveIconButtonPair.kt`
 
@@ -264,6 +280,75 @@ WeavePreview {
         WeaveIconAction(Weave.icons.thumbsDown, "Bad response", onClick = {}),
     )
 }
+```
+
+### WeaveIconToggleButton
+
+An icon-only button that is on or off: a favourite, a bookmark, a like, a pin, a mute. It looks like a
+[WeaveIconButton]; turning it on swaps in the filled icon, tints it and, with a ground, fills the circle.
+
+Give it the outline role as [icon] and the filled one as [checkedIcon] so the state is visible without colour
+(a heart that fills), then name the thing in [contentDescription] and never the state:
+
+```kotlin
+// Wrong: Android says "Saved" and then also says "not checked".
+WeaveIconToggleButton(Weave.icons.bookmark, if (saved) "Saved" else "Save", saved, { saved = it })
+// Right: the name stays put, and Android adds the state: "Save, checkbox, checked".
+WeaveIconToggleButton(Weave.icons.bookmark, "Save", saved, { saved = it }, checkedIcon = Weave.icons.bookmarkFilled)
+```
+
+Turning it on gives one small scale pop (1 → 1.15 → 1) and a toggle haptic; appearing already on does not, and
+neither does a row that is re-bound: give a lazy list's rows a stable `key`, so a row reused for another item is
+a new node that starts still. Under reduce motion the pop is skipped. A disabled button shows its state by the
+ground it keeps (and by the filled [checkedIcon]); its icon is muted in both states.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveIconToggleButton.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `icon` | `ImageVector` | — | the outline role from `Weave.icons`, drawn when it is off. |
+| `contentDescription` | `String` | — | the name of the thing that is on or off ("Favourite"), never the state. |
+| `checked` | `Boolean` | — | whether it is on. |
+| `onCheckedChange` | `(Boolean) -> Unit` | — | called with the new state. |
+| `modifier` | `Modifier` | `Modifier` | applied to the button. |
+| `checkedIcon` | `ImageVector` | `icon` | the icon drawn when it is on; the filled role ("heartFilled" for "heart"). Defaults to [icon]. |
+| `checkedTint` | `Color` | `Weave.colors.accentText` | the on icon's colour; the off icon uses `Weave.colors.text`. Ignored while disabled. |
+| `enabled` | `Boolean` | `true` | false mutes it and ignores taps. |
+| `size` | `WeaveIconButtonSize` | `WeaveIconButtonSize.Medium` | [WeaveIconButtonSize.Small] or the standard [WeaveIconButtonSize.Medium]. |
+| `ground` | `Boolean` | `true` | true gives the button its round control ground, filled with `accentSubtle` while on; false leaves it bare, so the filled [checkedIcon] alone shows the state. |
+
+```kotlin
+WeavePreview {
+    WeaveIconToggleButton(Weave.icons.heart, "Favourite", checked = true, onCheckedChange = {})
+    WeaveIconToggleButton(Weave.icons.bookmark, "Save", checked = false, onCheckedChange = {})
+}
+```
+
+### WeaveToggleButton
+
+A two-state button whose label says which state it is in: "Follow" becomes "Following", "Subscribe" becomes
+"Subscribed", "Save" becomes "Saved". Off it is outlined, on it has the soft accent fill of a quiet action; the
+label cross-fades and the button widens or narrows to the words it now shows, never clipping them.
+
+Use it for a relationship the person can undo at any time. Don't use it for a setting — that is [WeaveSwitch] — or
+for a filter — that is [WeaveChip].
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveToggleButton.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `text` | `String` | — | the label while it is off. |
+| `checked` | `Boolean` | — | true for the "on" state. |
+| `onCheckedChange` | `(Boolean) -> Unit` | — | called with the state it is turning to: true for on, false for off. |
+| `modifier` | `Modifier` | `Modifier` | applied to the button. |
+| `checkedText` | `String` | `text` | the label while it is on; the default keeps [text] for both states. |
+| `icon` | `ImageVector?` | `null` | an optional leading icon while it is off. |
+| `checkedIcon` | `ImageVector?` | `icon` | an optional leading icon while it is on; the default keeps [icon] for both states. Swaps with `WeaveIcon`'s fade-through. |
+| `size` | `WeaveButtonSize` | `WeaveButtonSize.Medium` | how big it is, as on [WeaveButton]. |
+| `enabled` | `Boolean` | `true` | false greys it out and ignores taps. |
+
+```kotlin
+WeavePreview { WeaveToggleButton("Follow", checked = false, onCheckedChange = {}) }
 ```
 
 ## Inputs

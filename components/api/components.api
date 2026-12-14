@@ -27,10 +27,11 @@ public final class com/muthukumar/weave/components/WeaveButtonKind : java/lang/E
 }
 
 public final class com/muthukumar/weave/components/WeaveButtonKt {
-	public static final fun WeaveButton (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/components/WeaveButtonKind;ZZZLandroidx/compose/ui/graphics/vector/ImageVector;Lcom/muthukumar/weave/components/WeaveButtonSize;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveButton (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/components/WeaveButtonKind;ZZZLandroidx/compose/ui/graphics/vector/ImageVector;Lcom/muthukumar/weave/components/WeaveButtonSize;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveButtonSize : java/lang/Enum {
+	public static final field Large Lcom/muthukumar/weave/components/WeaveButtonSize;
 	public static final field Medium Lcom/muthukumar/weave/components/WeaveButtonSize;
 	public static final field Small Lcom/muthukumar/weave/components/WeaveButtonSize;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
@@ -108,16 +109,28 @@ public final class com/muthukumar/weave/components/WeaveGroupKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveIconButtonKt {
-	public static final fun WeaveIconButton-cd68TDI (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZJZLandroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveIconButton-Yod850M (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZJZLcom/muthukumar/weave/components/WeaveIconButtonSize;ZLcom/muthukumar/weave/WeaveBadgeValue;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveIconButtonPairKt {
 	public static final fun WeaveIconButtonPair (Lcom/muthukumar/weave/WeaveIconAction;Lcom/muthukumar/weave/WeaveIconAction;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/muthukumar/weave/components/WeaveIconButtonSize : java/lang/Enum {
+	public static final field Medium Lcom/muthukumar/weave/components/WeaveIconButtonSize;
+	public static final field Small Lcom/muthukumar/weave/components/WeaveIconButtonSize;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/components/WeaveIconButtonSize;
+	public static fun values ()[Lcom/muthukumar/weave/components/WeaveIconButtonSize;
+}
+
 public final class com/muthukumar/weave/components/WeaveIconKt {
 	public static final fun WeaveIcon-FJfuzF0 (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Landroidx/compose/ui/graphics/ColorProducer;Landroidx/compose/ui/Modifier;FLandroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveIcon-q9LK7_k (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Landroidx/compose/ui/Modifier;JFLandroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/muthukumar/weave/components/WeaveIconToggleButtonKt {
+	public static final fun WeaveIconToggleButton-ueL0Wzs (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/vector/ImageVector;JZLcom/muthukumar/weave/components/WeaveIconButtonSize;ZLandroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveImageKt {
@@ -268,6 +281,10 @@ public final class com/muthukumar/weave/components/WeaveTextKt {
 	public static final fun WeaveText-cBvpUr4 (Ljava/lang/String;Landroidx/compose/ui/graphics/ColorProducer;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;IILandroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveText-sKVk3PE (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;JIILandroidx/compose/ui/text/style/TextAlign;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveText-uk7xEsk (Landroidx/compose/ui/text/AnnotatedString;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;JIILandroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/muthukumar/weave/components/WeaveToggleButtonKt {
+	public static final fun WeaveToggleButton (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/vector/ImageVector;Lcom/muthukumar/weave/components/WeaveButtonSize;ZLandroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveTone : java/lang/Enum {
