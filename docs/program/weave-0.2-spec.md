@@ -1794,7 +1794,7 @@ Do: show error only after the field was touched (document; enforcement is `Weave
 **Wave 1 · M · core, ext** · Depends on: P0 (F-OPACITY, F-A11Y, F-MOTION) · Implements: C-PROGRESS
 **Owns:** SF(WeaveProgressBar, core), SF(WeaveSpinner, core), SF(WeaveSkeleton, core), SF(WeaveProgressRing, ext)
 
-**WeaveProgressBar.** `null` = indeterminate: a segment sweeps start→end with `ambientLoop()` (reduce motion: the loop holds still as a static 30% segment). `buffer`: second fill in `border` behind progress. `label` (`caption`) above start, `showValue` percent above end (`WeaveFormat.percent`). Semantics: range info, label as content description; indeterminate announces "<label>, in progress".
+**WeaveProgressBar.** `null` = indeterminate: a segment sweeps start→end with `ambientLoop()` (reduce motion: the loop holds still as a static 30% segment in the middle of the track). `buffer`: second fill in `border` behind progress. `label` (`caption`) above start, `showValue` percent above end (`WeaveFormat.percent`). Semantics: range info, label as content description; indeterminate announces "<label>, in progress".
 **WeaveSpinner.** Track alpha from `opacity.track`. No API change.
 **WeaveSkeleton.** Covered content `weaveHidden()`; the skeleton node announces `loadingLabel` once per group (outermost skeleton only: nested skeletons inside a loading skeleton are silent).
 **WeaveProgressRing.** `null` = indeterminate spinning arc (`spin()`); centre number hidden when indeterminate.

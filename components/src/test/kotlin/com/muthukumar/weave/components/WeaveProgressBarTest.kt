@@ -240,9 +240,9 @@ class WeaveProgressBarTest {
         assertTrue("settled at 60%: ${filledFraction("bar", fill)}", abs(filledFraction("bar", fill) - 0.6f) < 0.03f)
     }
 
-    /** Reduce motion: a determinate bar rests at its value; an unknown bar is a still segment at the start. */
+    /** Reduce motion: a determinate bar rests at its value; an unknown bar is a still segment in the middle, which no share done can look like. */
     @Test
-    fun reduceMotionHoldsStillAndLeavesTheSegmentAtTheStart() {
+    fun reduceMotionHoldsStillWithTheSegmentInTheMiddle() {
         var fill = Color.Unspecified
         compose.mainClock.autoAdvance = false
         compose.setWeaveContent(reduceMotion = true) {
@@ -258,8 +258,8 @@ class WeaveProgressBarTest {
         assertTrue("unknown is a 30% segment: $unknown", abs(unknown - 0.3f) < 0.04f)
         val segment = pixels("unknown")
         val y = segment.height / 2
-        assertTrue("the segment starts at the track's start", distance(segment[(segment.width * 0.05f).toInt(), y], fill) < 0.05f)
-        assertTrue("and does not reach the middle", distance(segment[(segment.width * 0.5f).toInt(), y], fill) > 0.1f)
+        fun filledAt(share: Float) = distance(segment[(segment.width * share).toInt(), y], fill) < 0.05f
+        assertEquals("only the middle is filled", listOf(false, false, true, true, true, false, false), listOf(0.05f, 0.3f, 0.4f, 0.5f, 0.6f, 0.7f, 0.95f).map(::filledAt))
         val before = pixels("unknown")
         repeat(24) { compose.mainClock.advanceTimeByFrame() }
         assertEquals("nothing moves under reduce motion", 0, differing(pixels("unknown"), before))
@@ -409,7 +409,7 @@ class WeaveProgressBarTest {
         assertEquals("11% and 99% are the same width", eleven, ninetyNine)
     }
 
-    /** Right to left the bar fills from the right, and the still unknown segment sits at that (right) start. */
+    /** Right to left the bar fills from the right, and the still unknown segment stays in the middle. */
     @Test
     fun fillsFromTheRightInRtl() {
         var fill = Color.Unspecified
@@ -428,8 +428,8 @@ class WeaveProgressBarTest {
         assertTrue("the right side is filled", distance(known[(known.width * 0.8f).toInt(), y], fill) < 0.05f)
         assertTrue("the left side is track", distance(known[(known.width * 0.2f).toInt(), y], fill) > 0.1f)
         val unknown = pixels("unknown")
-        assertTrue("the unknown segment is at the right-hand start", distance(unknown[(unknown.width * 0.95f).toInt(), y], fill) < 0.05f)
-        assertTrue("and not at the left", distance(unknown[(unknown.width * 0.05f).toInt(), y], fill) > 0.1f)
+        assertTrue("the unknown segment is in the middle", distance(unknown[unknown.width / 2, y], fill) < 0.05f)
+        assertTrue("and not at the right", distance(unknown[(unknown.width * 0.95f).toInt(), y], fill) > 0.1f)
     }
 
     /** Changing the colour fades it: some frame in between is neither the old colour nor the new. */
