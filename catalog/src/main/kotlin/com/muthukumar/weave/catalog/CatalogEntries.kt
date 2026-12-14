@@ -94,6 +94,7 @@ import com.muthukumar.weave.catalog.demos.WeaveTrendDemo
 import com.muthukumar.weave.catalog.demos.WeaveVisibleDemo
 import com.muthukumar.weave.catalog.demos.WeaveDateHeaderDemo
 import com.muthukumar.weave.catalog.demos.WeaveHighlightedTextDemo
+import com.muthukumar.weave.catalog.demos.WeaveLazyGroupDemo
 import com.muthukumar.weave.catalog.demos.WeaveLinkifiedTextDemo
 // weave:catalog-imports (newComponent adds imports above this line)
 
@@ -130,6 +131,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     // Lists & layout
     CatalogEntry("WeaveListRow", WeaveCategory.Layout) { WeaveListRowDemo() },
     CatalogEntry("WeaveGroup", WeaveCategory.Layout) { WeaveGroupDemo() },
+    CatalogEntry("WeaveLazyGroup", WeaveCategory.Layout) { WeaveLazyGroupDemo() },
     CatalogEntry("WeaveDetailGroup", WeaveCategory.Layout) { WeaveDetailGroupDemo() },
     CatalogEntry("WeaveDetailRow", WeaveCategory.Layout) { WeaveDetailRowDemo() },
     CatalogEntry("WeaveSectionHeader", WeaveCategory.Layout) { WeaveSectionHeaderDemo() },
