@@ -15,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
@@ -110,7 +109,7 @@ public fun WeavePasswordField(
                     shown = !shown
                     if (wasFocused) requester.requestFocus()
                 },
-                modifier = Modifier.focusProperties { canFocus = false }.testTag(PASSWORD_EYE_TAG),
+                modifier = Modifier.testTag(PASSWORD_EYE_TAG),
                 enabled = enabled,
                 tint = if (enabled) c.textSecondary else c.textDisabled,
                 ground = false,
