@@ -123,3 +123,11 @@
   The app needs `android:enableOnBackInvokedCallback="true"` in its manifest below target SDK 36.
 - Shared bounds between screens: `LocalWeaveSharedTransitionScope` and `LocalWeaveAnimatedVisibilityScope`, both null outside `WeaveScreens`.
 - `emphasis = true` on `row` and `WeaveDetailRow` for a totals row. Remove a divider of your own above it.
+
+## Checkbox, radio and switch
+
+- Nothing breaks. `WeaveRadioList` now shows a radio at the end of each row instead of a check; `enabled = { option -> … }` greys single options.
+- `WeaveCheckbox(state: ToggleableState, onClick)` for "select all": you decide the next state in `onClick`. `error = true` colours the outline of an unticked box;
+  TalkBack doesn't say it, so put the error in words beside the box.
+- `WeaveRadio` for rows of your own. For a plain list use `WeaveRadioList`.
+- `label` on `WeaveSwitch` names a switch that stands alone for TalkBack. Leave it out inside a row that has its own text.

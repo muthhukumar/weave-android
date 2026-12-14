@@ -296,7 +296,7 @@ One meaning, one haptic. Core plays these by default through `Weave.haptics`, wh
 | Haptic | Means | Played by |
 |---|---|---|
 | `toggle(on)` → `ToggleOn` / `ToggleOff` | Something was switched on or off | `WeaveSwitch`, `WeaveCheckbox`, `WeaveDayPicker` |
-| `tick()` → `SegmentTick` | A choice moved to another option | `WeaveRadioList`, `WeaveOptionSheet`, `WeaveChip`, `WeaveSegmented`, `WeaveTabs`, `WeaveNavBar`, `WeaveStepper`, reorder |
+| `tick()` → `SegmentTick` | A choice moved to another option | `WeaveRadio`, `WeaveRadioList`, `WeaveOptionSheet`, `WeaveChip`, `WeaveSegmented`, `WeaveTabs`, `WeaveNavBar`, `WeaveStepper`, reorder |
 | `frequentTick()` → `SegmentFrequentTick` | One of many quick steps | `WeaveSlider(steps = …)`, once per stop |
 | `confirm()` → `Confirm` | Something completed | `WeaveCopyButton`, swipe actions; apps: created, sent |
 | `reject()` → `Reject` | Refused, or destroyed on purpose | `WeaveDialog(danger = true)` on confirm; apps: a form with errors |
@@ -340,7 +340,7 @@ One meaning, one haptic. Core plays these by default through `Weave.haptics`, wh
 ### Tier 1 — `:components` (Core, ~25 components — 100% Harmony Gate)
 - **Base:** `WeaveText`, `WeaveRollingNumber`, `WeaveIcon`, `WeaveDivider`, `WeaveImage`, `WeaveVisible`, `WeaveHighlightedText`, `WeaveLinkifiedText`
 - **Actions:** `WeaveButton`, `WeaveToggleButton`, `WeaveIconButton`, `WeaveIconToggleButton`, `WeaveIconButtonPair`, `WeaveFab`
-- **Inputs:** `WeaveTextField`, `WeaveSearchField`, `WeaveSwitch`, `WeaveCheckbox`, `WeaveRadioList`,
+- **Inputs:** `WeaveTextField`, `WeaveSearchField`, `WeaveSwitch`, `WeaveCheckbox`, `WeaveRadio`, `WeaveRadioList`,
   `WeaveChip`, `WeaveChipRow`, `WeaveSegmented`
 - **Lists & Layout:** `WeaveListRow`, `WeaveGroup`, `weaveGroup` and `weaveSection` (lazy lists), `WeaveSectionHeader`, `WeaveDateHeader`, `WeaveFootnote`, `WeaveCard`,
   `WeaveDetailGroup`, `WeaveDetailRow`, `WeaveHeroHeader`
