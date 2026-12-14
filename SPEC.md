@@ -125,7 +125,9 @@ Source of truth: `tokens/<theme>.tokens.json` (flat JSON). Generated into `build
 - **Spacing & Size:** 4dp scale `space0..space18`; semantic `screenGutter`, `sectionGap`, `rowGap`,
   `sheetInset`, `cardInset`; `touchMin` (≥ 48dp), `rowHeight`, `icon` (xs–xl), `avatar` (xs–xl), `control`
   (sm/md/lg) and the layout widths (rail, panes, dialog, sheet, drawer…).
-- **Icons:** 53 roles via `Weave.icons.<role>` (Lucide default; themes may override).
+- **Icons:** 140 roles via `Weave.icons.<role>` (Lucide default; themes may override): 135 outline roles and
+  5 filled variants (`heartFilled`, `starFilled`, `bookmarkFilled`, `thumbsUpFilled`, `thumbsDownFilled`) that fall back
+  to the outline drawing when a theme's own set omits them.
 
 ### Shared Token Groups
 The same in every theme, defined in Kotlin, not in the JSON. Component code never writes these values as literals.
@@ -135,6 +137,20 @@ The same in every theme, defined in Kotlin, not in the JSON. Component code neve
 - **`Weave.stroke`:** `hairline` (one pixel at any density), `emphasis`, `focus`, `chartLine`, `icon`
 - **`Weave.timing`:** reading pauses in milliseconds (snackbar, "Copied", tooltip, undo, search debounce…)
 - **`WeaveZ`:** drawing order inside one layout: `content`, `raised`, `sticky`, `inlineOverlay`, `dragging`
+
+### The Window (`Weave.window`)
+`WeaveTheme` provides one `WeaveWindow` for the whole screen, from `LocalWindowInfo.containerSize` and the input at the
+root, so components never read `LocalConfiguration` widths or listen for pointer events themselves:
+- `width: WeaveWidthClass`: `Compact` < 600dp, `Medium` 600–839dp, `Expanded` ≥ 840dp.
+- `height: WeaveHeightClass`: `Compact` < 480dp, `Medium` 480–899dp, `Expanded` ≥ 900dp.
+- `widthDp` / `heightDp`: the window in dp, never rounded up (599.6dp is `Compact`).
+- `pointer`: true after a mouse, a trackpad or a hovering stylus, false after a finger; a stylus that touches the
+  screen leaves it as it is.
+- `keyboard`: a hardware keyboard is attached (`Configuration.keyboard != KEYBOARD_NOKEYS` and not hidden).
+- A nested theme adds nothing, so content in a dialog or popup keeps the screen's window; `WeavePreview(window = …)`
+  forces one.
+- `Modifier.weaveContentWidth(max = Weave.size.contentMaxWidth)` fills the width it is given up to 640dp and centres
+  its content; it is `@Composable` because its default comes from the theme.
 
 ### Theme DNA (Visual Personality Flags)
 Allows themes (Northstar, Tide, Quill, future apps) to look genuinely distinct without component

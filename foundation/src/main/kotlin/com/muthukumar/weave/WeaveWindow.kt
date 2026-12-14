@@ -199,7 +199,8 @@ private fun Modifier.observePointer(pointer: MutableState<Boolean>): Modifier = 
         while (true) {
             val event = awaitPointerEvent(PointerEventPass.Initial)
             val change = event.changes.firstOrNull() ?: continue
-            val next = pointerPresence(change.type, change.pressed) ?: continue
+            // A lift reports `pressed = false` too; only the event before it tells a lifted stylus from a hovering one.
+            val next = pointerPresence(change.type, change.pressed || change.previousPressed) ?: continue
             if (pointer.value != next) pointer.value = next
         }
     }
@@ -216,4 +217,4 @@ private fun Modifier.observePointer(pointer: MutableState<Boolean>): Modifier = 
  */
 @Composable
 public fun Modifier.weaveContentWidth(max: Dp = Weave.size.contentMaxWidth): Modifier =
-    fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = max)
+    fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = max).fillMaxWidth()
