@@ -1,54 +1,472 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.LayoutDirection
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveGroupLayout
+import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Swiping a row, reordering and pulling to refresh. */
+/** Swiping a row: stages, haptics, TalkBack actions, RTL, scroll fights and catches mid-animation. */
 @RunWith(RobolectricTestRunner::class)
 class WeaveSwipeActionsTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test
-    fun gestures() = compose.weaveSnapshot("WeaveGestures", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
-        Column {
-            WeaveSwipeActions(endAction = WeaveSwipeAction(Weave.icons.delete, "Delete") {}) { WeaveListRow("Swipe to delete") }
-            WeaveReorderableList(listOf("First", "Second"), key = { it }, onMove = { _, _ -> }, modifier = Modifier.height(Weave.space.space18 * 2)) { item, _ -> WeaveListRow(item) }
-            WeavePullToRefresh(refreshing = false, onRefresh = {}) { WeaveText("Pull to refresh") }
+    private val played = mutableListOf<HapticFeedbackType>()
+    private val recorder = object : HapticFeedback {
+        override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+            played += hapticFeedbackType
         }
     }
+
+    /** Drags the tagged row left until the finger is at [endFraction] of its width, then lets go. */
+    private fun swipeLeft(tag: String, endFraction: Float) {
+        compose.onNodeWithTag(tag).performTouchInput {
+            down(Offset(width * 0.95f, height / 2f))
+            val steps = 8
+            repeat(steps) { i ->
+                moveTo(Offset(width * (0.95f - (0.95f - endFraction) * (i + 1) / steps), height / 2f), delayMillis = 8)
+            }
+            up()
+        }
+    }
+
+    /** Drags the tagged row right until the finger is at [endFraction] of its width, then lets go. */
+    private fun swipeRight(tag: String, endFraction: Float) {
+        compose.onNodeWithTag(tag).performTouchInput {
+            down(Offset(width * 0.05f, height / 2f))
+            val steps = 8
+            repeat(steps) { i ->
+                moveTo(Offset(width * (0.05f + (endFraction - 0.05f) * (i + 1) / steps), height / 2f), delayMillis = 8)
+            }
+            up()
+        }
+    }
+
+    private fun SemanticsNodeInteraction.customLabels(): List<String> =
+        fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty().map { it.label }
+
+    private fun invokeCustom(label: String) {
+        val action = compose.onNodeWithTag("swipe").fetchSemanticsNode()
+            .config.getOrNull(SemanticsActions.CustomActions).orEmpty().first { it.label == label }
+        assertTrue(action.action())
+    }
+
+    @Test
+    fun restsInEveryTheme() = compose.weaveSnapshot("WeaveSwipeActions", weaveVariants(TestThemes.all, fontScales = listOf(1f, 2f))) {
+        Column {
+            WeaveSwipeActions(endActions = listOf(WeaveSwipeAction(Weave.icons.delete, "Delete") {})) { WeaveListRow("Swipe to delete") }
+            WeaveSwipeActions(startActions = listOf(WeaveSwipeAction(Weave.icons.archive, "Archive", WeaveTone.Success) {})) { WeaveListRow("Swipe to archive") }
+            WeaveSwipeActions(
+                startActions = listOf(
+                    WeaveSwipeAction(Weave.icons.archive, "Archive", WeaveTone.Success) {},
+                    WeaveSwipeAction(Weave.icons.clock, "Schedule", WeaveTone.Warning) {},
+                ),
+                endActions = listOf(
+                    WeaveSwipeAction(Weave.icons.clock, "Schedule", WeaveTone.Warning) {},
+                    WeaveSwipeAction(Weave.icons.delete, "Delete") {},
+                ),
+            ) { WeaveListRow("Swipe further for the second action") }
+            WeaveGroupLayout {
+                item {
+                    WeaveSwipeActions(endActions = listOf(WeaveSwipeAction(Weave.icons.delete, "Delete") {})) { WeaveListRow("In a group, first") }
+                }
+                item { WeaveListRow("In a group, last") }
+            }
+            // Kept from the old gestures snapshot: the architecture check looks for a screenshot
+            // rendering of every public component in this module's tests until W1-24 gives
+            // WeaveReorderableList its own.
+            WeaveReorderableList(listOf("First", "Second"), key = { it }, onMove = { _, _ -> }, modifier = Modifier.height(Weave.space.space18 * 2)) { item, _ -> WeaveListRow(item) }
+        }
+    }
+
     /** Every swipe triggers once, and a row its action keeps glides back, ready for the next swipe. */
     @Test
     fun everySwipeTriggersAndAKeptRowComesBack() {
         var triggered = 0
         compose.setContent {
             NorthstarTheme(reduceMotion = false) {
-                WeaveSwipeActions(Modifier.testTag("swipe"), endAction = WeaveSwipeAction(Weave.icons.delete, "Delete") { triggered++ }) { WeaveListRow("Swipe me") }
+                WeaveSwipeActions(Modifier.testTag("swipe"), endActions = listOf(WeaveSwipeAction(Weave.icons.delete, "Delete") { triggered++ })) { WeaveListRow("Swipe me") }
             }
         }
         repeat(5) { turn ->
-            compose.onNodeWithTag("swipe").performTouchInput {
-                down(Offset(width * 0.9f, height / 2f))
-                repeat(8) { moveBy(Offset(-width * 0.1f, 0f), delayMillis = 8) }
-                up()
-            }
+            swipeLeft("swipe", 0.05f)
             compose.waitForIdle()
-            assertEquals("swipe ${turn + 1}", turn + 1, triggered)
+            assertEquals("swipe " + (turn + 1), turn + 1, triggered)
         }
+    }
+
+    /** The old single-action call still works, and the no-action forms compile and render a plain row. */
+    @Suppress("DEPRECATION")
+    @Test
+    fun deprecatedCallStillTriggersAndPlainRowCompiles() {
+        var started = 0
+        var ended = 0
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                Column {
+                    WeaveSwipeActions(
+                        Modifier.testTag("swipe"),
+                        startAction = WeaveSwipeAction(Weave.icons.archive, "Archive") { started++ },
+                        endAction = WeaveSwipeAction(Weave.icons.delete, "Delete") { ended++ },
+                    ) { WeaveListRow("Old call") }
+                    WeaveSwipeActions(Modifier.testTag("plain")) { WeaveListRow("Plain row") }
+                    WeaveSwipeActions { WeaveListRow("Bare row") }
+                }
+            }
+        }
+        swipeLeft("swipe", 0.05f)
+        compose.waitForIdle()
+        assertEquals(0, started)
+        assertEquals(1, ended)
+        swipeRight("swipe", 0.95f)
+        compose.waitForIdle()
+        assertEquals(1, started)
+        assertEquals(1, ended)
+        swipeLeft("plain", 0.05f)
+        compose.waitForIdle()
+        assertEquals(1, started)
+        assertEquals(1, ended)
+        assertTrue(compose.onNodeWithText("Plain row").fetchSemanticsNode().boundsInWindow.width > 0)
+    }
+
+    /** Two stages on one side: a short swipe triggers the first action, a long one the second. */
+    @Test
+    fun twoStagesShortTriggersFirstLongTriggersSecond() {
+        var scheduled = 0
+        var deleted = 0
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveSwipeActions(
+                    Modifier.testTag("swipe"),
+                    endActions = listOf(
+                        WeaveSwipeAction(Weave.icons.clock, "Schedule", WeaveTone.Warning) { scheduled++ },
+                        WeaveSwipeAction(Weave.icons.delete, "Delete") { deleted++ },
+                    ),
+                ) { WeaveListRow("Swipe me") }
+            }
+        }
+        swipeLeft("swipe", 0.45f)
+        compose.waitForIdle()
+        assertEquals(1, scheduled)
+        assertEquals(0, deleted)
+        swipeLeft("swipe", 0.05f)
+        compose.waitForIdle()
+        assertEquals(1, scheduled)
+        assertEquals(1, deleted)
+    }
+
+    /** Crossing each stage ticks once, going back a stage ticks again, and letting go confirms. */
+    @Test
+    fun hapticSequenceAcrossStages() {
+        var scheduled = 0
+        var deleted = 0
+        compose.setContent {
+            CompositionLocalProvider(LocalHapticFeedback provides recorder) {
+                NorthstarTheme(reduceMotion = false) {
+                    WeaveSwipeActions(
+                        Modifier.testTag("swipe"),
+                        endActions = listOf(
+                            WeaveSwipeAction(Weave.icons.clock, "Schedule", WeaveTone.Warning) { scheduled++ },
+                            WeaveSwipeAction(Weave.icons.delete, "Delete") { deleted++ },
+                        ),
+                    ) { WeaveListRow("Swipe me") }
+                }
+            }
+        }
+        val tick = HapticFeedbackType.GestureThresholdActivate
+        compose.onNodeWithTag("swipe").performTouchInput {
+            down(Offset(width * 0.95f, height / 2f))
+            moveTo(Offset(width * 0.45f, height / 2f), delayMillis = 16)
+            moveTo(Offset(width * 0.10f, height / 2f), delayMillis = 16)
+            moveTo(Offset(width * 0.45f, height / 2f), delayMillis = 16)
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(listOf(tick, tick, tick, HapticFeedbackType.Confirm), played.toList())
+        assertEquals(1, scheduled)
+        assertEquals(0, deleted)
+    }
+
+    /** A fast fling triggers the action under the finger at release, never the one the fling points at. */
+    @Test
+    fun flingTriggersActionUnderFingerAtRelease() {
+        var scheduled = 0
+        var deleted = 0
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveSwipeActions(
+                    Modifier.testTag("swipe"),
+                    endActions = listOf(
+                        WeaveSwipeAction(Weave.icons.clock, "Schedule", WeaveTone.Warning) { scheduled++ },
+                        WeaveSwipeAction(Weave.icons.delete, "Delete") { deleted++ },
+                    ),
+                ) { WeaveListRow("Swipe me") }
+            }
+        }
+        compose.onNodeWithTag("swipe").performTouchInput {
+            down(Offset(width * 0.95f, height / 2f))
+            moveTo(Offset(width * 0.45f, height / 2f), delayMillis = 1)
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(1, scheduled)
+        assertEquals(0, deleted)
+    }
+
+    /** In RTL "start" is on the right, so a leftward swipe reveals the start actions and mirrors. */
+    @Test
+    fun rtlMirrorsStartAndEnd() {
+        var started = 0
+        var ended = 0
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    WeaveSwipeActions(
+                        Modifier.testTag("swipe"),
+                        startActions = listOf(WeaveSwipeAction(Weave.icons.archive, "Archive") { started++ }),
+                        endActions = listOf(WeaveSwipeAction(Weave.icons.delete, "Delete") { ended++ }),
+                    ) { WeaveListRow("Swipe me") }
+                }
+            }
+        }
+        swipeLeft("swipe", 0.05f)
+        compose.waitForIdle()
+        assertEquals(1, started)
+        assertEquals(0, ended)
+        swipeRight("swipe", 0.95f)
+        compose.waitForIdle()
+        assertEquals(1, started)
+        assertEquals(1, ended)
+    }
+
+    /** A mostly vertical drag scrolls the list; the row never moves and nothing triggers. */
+    @Test
+    fun verticalDragScrollsListAndNeverTriggers() {
+        var triggered = 0
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                LazyColumn(Modifier.height(Weave.space.space18 * 3)) {
+                    items(listOf("Item 1", "Item 2", "Item 3", "Item 4", "Item 5", "Item 6"), key = { it }, contentType = { "row" }) { item ->
+                        WeaveSwipeActions(endActions = listOf(WeaveSwipeAction(Weave.icons.delete, "Delete") { triggered++ })) { WeaveListRow(item) }
+                    }
+                }
+            }
+        }
+        val before = compose.onNodeWithText("Item 1").fetchSemanticsNode().boundsInWindow.top
+        compose.onNodeWithText("Item 1").performTouchInput {
+            down(Offset(width / 2f, height / 2f))
+            repeat(10) { moveBy(Offset(width * 0.01f, -height * 0.15f), delayMillis = 8) }
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(0, triggered)
+        val after = compose.onNodeWithText("Item 1").fetchSemanticsNode().boundsInWindow.top
+        assertTrue("list scrolled up", after < before)
+    }
+
+    /** A horizontally scrolling child inside the row scrolls itself before the row swipes. */
+    @Test
+    fun horizontalChildScrollsBeforeRow() {
+        var triggered = 0
+        var childState: androidx.compose.foundation.ScrollState? = null
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                val state = rememberScrollState()
+                childState = state
+                WeaveSwipeActions(Modifier.testTag("swipe"), endActions = listOf(WeaveSwipeAction(Weave.icons.delete, "Delete") { triggered++ })) {
+                    Row(Modifier.horizontalScroll(state)) {
+                        repeat(10) { i -> WeaveText("Chip " + i, Modifier.padding(Weave.space.space4)) }
+                    }
+                }
+            }
+        }
+        swipeLeft("swipe", 0.2f)
+        compose.waitForIdle()
+        assertEquals(0, triggered)
+        assertTrue("child scrolled", (childState?.value ?: 0) > 0)
+    }
+
+    /** A swipe begun straight after a too-short swipe and its spring-back still ends in one clean trigger. */
+    @Test
+    fun regrabWhileSpringingBack() {
+        var triggered = 0
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveSwipeActions(Modifier.testTag("swipe"), endActions = listOf(WeaveSwipeAction(Weave.icons.delete, "Delete") { triggered++ })) { WeaveListRow("Swipe me") }
+            }
+        }
+        swipeLeft("swipe", 0.8f)
+        swipeLeft("swipe", 0.05f)
+        compose.waitForIdle()
+        assertEquals(1, triggered)
+        swipeLeft("swipe", 0.05f)
+        compose.waitForIdle()
+        assertEquals(2, triggered)
+    }
+
+    /** Grabbing the row while it returns after its action kept it: one trigger, then swipes work. */
+    @Test
+    fun regrabWhileReturningAfterTrigger() {
+        var triggered = 0
+        // Frozen clock: the settle runs frame by frame under manual stepping, so the catch below
+        // really lands while the row is still on its way back (with a live clock the touch
+        // dispatch pumps the settle to idle first and the catch would land on a settled row).
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveSwipeActions(Modifier.testTag("swipe"), endActions = listOf(WeaveSwipeAction(Weave.icons.delete, "Delete") { triggered++ })) { WeaveListRow("Swipe me") }
+            }
+        }
+        compose.mainClock.advanceTimeBy(100)
+        val restLeft = compose.onNodeWithText("Swipe me").fetchSemanticsNode().boundsInWindow.left
+        swipeLeft("swipe", 0.05f)
+        var frames = 0
+        while (triggered == 0 && frames < 300) {
+            compose.mainClock.advanceTimeByFrame()
+            frames++
+        }
+        assertEquals(1, triggered)
+        assertTrue(
+            "row still displaced mid-return",
+            compose.onNodeWithText("Swipe me").fetchSemanticsNode().boundsInWindow.left != restLeft,
+        )
+        compose.onNodeWithTag("swipe").performTouchInput {
+            down(Offset(width * 0.5f, height / 2f))
+            moveTo(Offset(width * 0.75f, height / 2f), delayMillis = 16)
+            up()
+        }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals(1, triggered)
+        swipeLeft("swipe", 0.05f)
+        compose.waitForIdle()
+        assertEquals(2, triggered)
+    }
+    /** Every action is a TalkBack custom action on the row that calls the same callback once. */
+    @Test
+    fun a11yActionsCallSameCallbacks() {
+        var archived = 0
+        var scheduled = 0
+        var deleted = 0
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveSwipeActions(
+                    Modifier.testTag("swipe"),
+                    startActions = listOf(WeaveSwipeAction(Weave.icons.archive, "Archive", WeaveTone.Success) { archived++ }),
+                    endActions = listOf(
+                        WeaveSwipeAction(Weave.icons.clock, "Schedule", WeaveTone.Warning) { scheduled++ },
+                        WeaveSwipeAction(Weave.icons.delete, "Delete") { deleted++ },
+                    ),
+                ) { WeaveListRow("Swipe me") }
+            }
+        }
+        assertEquals(listOf("Archive", "Schedule", "Delete"), compose.onNodeWithTag("swipe").customLabels())
+        invokeCustom("Delete")
+        assertEquals(0, archived)
+        assertEquals(0, scheduled)
+        assertEquals(1, deleted)
+        invokeCustom("Archive")
+        invokeCustom("Schedule")
+        assertEquals(1, archived)
+        assertEquals(1, scheduled)
+        assertEquals(1, deleted)
+        compose.assertWeaveA11y()
+    }
+
+    /** An inner clickable row keeps its own click node; the swipe actions stay on the row container. */
+    @Test
+    fun clickableInnerRowStaysClickable() {
+        var clicks = 0
+        var deleted = 0
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveSwipeActions(
+                    Modifier.testTag("swipe"),
+                    endActions = listOf(WeaveSwipeAction(Weave.icons.delete, "Delete") { deleted++ }),
+                ) { WeaveListRow("Open me", onClick = { clicks++ }) }
+            }
+        }
+        compose.onNodeWithText("Open me").performClick()
+        assertEquals(1, clicks)
+        assertEquals(0, deleted)
+        assertEquals(listOf("Delete"), compose.onNodeWithTag("swipe").customLabels())
+    }
+
+    /** More than two actions on a side: the first two count, the rest never appear. */
+    @Test
+    fun onlyFirstTwoActionsCount() {
+        var first = 0
+        var second = 0
+        var third = 0
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveSwipeActions(
+                    Modifier.testTag("swipe"),
+                    startActions = listOf(
+                        WeaveSwipeAction(Weave.icons.archive, "Archive", WeaveTone.Success) { first++ },
+                        WeaveSwipeAction(Weave.icons.clock, "Schedule", WeaveTone.Warning) { second++ },
+                        WeaveSwipeAction(Weave.icons.delete, "Delete") { third++ },
+                    ),
+                ) { WeaveListRow("Swipe me") }
+            }
+        }
+        assertEquals(listOf("Archive", "Schedule"), compose.onNodeWithTag("swipe").customLabels())
+        swipeRight("swipe", 0.95f)
+        compose.waitForIdle()
+        assertEquals(0, first)
+        assertEquals(1, second)
+        assertEquals(0, third)
+    }
+
+    /** With reduce motion the row still follows the finger and settles at once after release. */
+    @Test
+    fun reduceMotionFollowsFingerAndSettlesAtOnce() {
+        var triggered = 0
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                WeaveSwipeActions(Modifier.testTag("swipe"), endActions = listOf(WeaveSwipeAction(Weave.icons.delete, "Delete") { triggered++ })) { WeaveListRow("Swipe me") }
+            }
+        }
+        val before = compose.onNodeWithText("Swipe me").fetchSemanticsNode().boundsInWindow.left
+        swipeLeft("swipe", 0.05f)
+        compose.waitForIdle()
+        assertEquals(1, triggered)
+        val after = compose.onNodeWithText("Swipe me").fetchSemanticsNode().boundsInWindow.left
+        assertEquals(before, after)
+        swipeLeft("swipe", 0.05f)
+        compose.waitForIdle()
+        assertEquals(2, triggered)
     }
 }
