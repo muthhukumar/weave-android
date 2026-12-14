@@ -1517,6 +1517,11 @@ One label and value inside a [WeaveDetailGroup]. The label is a caption in the s
 is body text on a line of its own in [WeaveDetailLayout.Stacked], or beside the label in
 [WeaveDetailLayout.Inline]. Prefer declaring rows through the group's `row` so the layout is chosen once.
 
+A screen reader hears the label and value as one node ("Amount, ₹1,200"); a blank value leaves only the
+label, and an action in [trailing] stays its own button. With [emphasis] both are `bodyStrong`; a
+standalone row draws a hairline above itself, and inside a group the group's divider is that line (a
+totals row that comes first gets none).
+
 Since 0.1.1 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveDetailRow.kt`
 
 | Parameter | Type | Default | Description |
@@ -1525,6 +1530,7 @@ Since 0.1.1 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `value` | `String` | — | the value, already masked by the app when it is sensitive. |
 | `modifier` | `Modifier` | `Modifier` | applied to the row. |
 | `mono` | `Boolean` | `false` | true writes the value in the theme's monospace role (15sp in Tide): numbers, IDs and codes. |
+| `emphasis` | `Boolean` | `false` | true for a totals row: `bodyStrong` label and value, a stronger figure than the rows above. |
 | `trailing` | `(@Composable () -> Unit)?` | `null` | an optional action slot beside the label in Stacked, at the row's end in Inline. |
 
 ```kotlin
@@ -2546,6 +2552,15 @@ Every screen keeps its saved state while it is in the stack: its scroll position
 where the user left. A popped screen's state is dropped, so opening it again starts fresh. A screen for
 which [keepState] is false starts fresh every time it is shown again (a form that should reset).
 
+With [predictiveBack] the system back gesture previews the pop under the finger: the previous screen lies
+beneath with its own saved state, and the top screen follows the reverse of `screenPush`, ignoring taps.
+Releasing completes the pop from where the finger left it (one motion, no second run); cancelling springs
+back. On Android without the gesture (3-button navigation) Back behaves as it always did. On
+`predictiveBack = false` it does too.
+
+Screens can read [LocalWeaveSharedTransitionScope] and [LocalWeaveAnimatedVisibilityScope] for shared
+bounds; both are null outside, and a nested [WeaveScreens] gives its own screens the inner scopes.
+
 ```
 var stack by rememberSaveable { mutableStateOf(listOf<Screen>(Screen.List)) }
 WeaveScreens(stack, onBack = { stack = stack.dropLast(1) }) { screen ->
@@ -2561,6 +2576,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `modifier` | `Modifier` | `Modifier` | applied to the area the screens fill. |
 | `onBack` | `(() -> Unit)?` | `null` | called on system back while more than one screen is open (pop the stack there). |
 | `keepState` | `(T) -> Boolean` | `{ true }` | whether a screen keeps its state while it is covered; true for every screen by default. |
+| `predictiveBack` | `Boolean` | `true` | true previews the pop during the system back gesture; false is the plain Back. |
 | `screen` | `@Composable (T) -> Unit` | — | the content of one screen; give it an opaque ground (a [WeaveScaffold] does). |
 
 ```kotlin
@@ -2586,6 +2602,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `state` | `WeaveScreensState<T>` | — | the back stack. |
 | `modifier` | `Modifier` | `Modifier` | applied to the area the screens fill. |
 | `keepState` | `(T) -> Boolean` | `{ true }` | whether a screen keeps its state while it is covered; true for every screen by default. |
+| `predictiveBack` | `Boolean` | `true` | true previews the pop during the system back gesture; false is the plain Back. |
 | `screen` | `@Composable (T) -> Unit` | — | the content of one screen; give it an opaque ground (a [WeaveScaffold] does). |
 
 ```kotlin

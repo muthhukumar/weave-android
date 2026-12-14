@@ -90,12 +90,12 @@ public final class com/muthukumar/weave/components/WeaveDetailGroupKt {
 }
 
 public abstract interface class com/muthukumar/weave/components/WeaveDetailGroupScope {
-	public abstract fun row (Ljava/lang/String;Ljava/lang/String;ZLandroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;)V
-	public static synthetic fun row$default (Lcom/muthukumar/weave/components/WeaveDetailGroupScope;Ljava/lang/String;Ljava/lang/String;ZLandroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
+	public abstract fun row (Ljava/lang/String;Ljava/lang/String;ZLandroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function2;)V
+	public static synthetic fun row$default (Lcom/muthukumar/weave/components/WeaveDetailGroupScope;Ljava/lang/String;Ljava/lang/String;ZLandroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
 }
 
 public final class com/muthukumar/weave/components/WeaveDetailGroupScope$DefaultImpls {
-	public static synthetic fun row$default (Lcom/muthukumar/weave/components/WeaveDetailGroupScope;Ljava/lang/String;Ljava/lang/String;ZLandroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
+	public static synthetic fun row$default (Lcom/muthukumar/weave/components/WeaveDetailGroupScope;Ljava/lang/String;Ljava/lang/String;ZLandroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
 }
 
 public final class com/muthukumar/weave/components/WeaveDetailLayout : java/lang/Enum {
@@ -107,7 +107,7 @@ public final class com/muthukumar/weave/components/WeaveDetailLayout : java/lang
 }
 
 public final class com/muthukumar/weave/components/WeaveDetailRowKt {
-	public static final fun WeaveDetailRow (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveDetailRow (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/Modifier;ZZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveDialogKt {
@@ -296,8 +296,10 @@ public final class com/muthukumar/weave/components/WeaveScaffoldKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveScreensKt {
-	public static final fun WeaveScreens (Lcom/muthukumar/weave/components/WeaveScreensState;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-	public static final fun WeaveScreens (Ljava/util/List;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveScreens (Lcom/muthukumar/weave/components/WeaveScreensState;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveScreens (Ljava/util/List;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun getLocalWeaveAnimatedVisibilityScope ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalWeaveSharedTransitionScope ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class com/muthukumar/weave/components/WeaveScreensState {

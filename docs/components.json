@@ -1196,7 +1196,7 @@
         "category": "Layout",
         "kind": null,
         "since": "0.1.1",
-        "summary": "One label and value inside a [WeaveDetailGroup]. The label is a caption in the secondary colour; the value\nis body text on a line of its own in [WeaveDetailLayout.Stacked], or beside the label in\n[WeaveDetailLayout.Inline]. Prefer declaring rows through the group's `row` so the layout is chosen once.",
+        "summary": "One label and value inside a [WeaveDetailGroup]. The label is a caption in the secondary colour; the value\nis body text on a line of its own in [WeaveDetailLayout.Stacked], or beside the label in\n[WeaveDetailLayout.Inline]. Prefer declaring rows through the group's `row` so the layout is chosen once.\n\nA screen reader hears the label and value as one node (\"Amount, ₹1,200\"); a blank value leaves only the\nlabel, and an action in [trailing] stays its own button. With [emphasis] both are `bodyStrong`; a\nstandalone row draws a hairline above itself, and inside a group the group's divider is that line (a\ntotals row that comes first gets none).",
         "keywords": [],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDetailRow.kt",
         "parameters": [
@@ -1223,6 +1223,12 @@
                 "type": "Boolean",
                 "default": "false",
                 "description": "true writes the value in the theme's monospace role (15sp in Tide): numbers, IDs and codes."
+            },
+            {
+                "name": "emphasis",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true for a totals row: `bodyStrong` label and value, a stronger figure than the rows above."
             },
             {
                 "name": "trailing",
@@ -3492,7 +3498,7 @@
         "category": "Navigation",
         "kind": null,
         "since": "0.1.0",
-        "summary": "An app's screens as a stack: shows the last entry of [stack] and moves between screens with the motion\nthat fits what happened to it:\n- a screen was pushed, or popped: `Weave.motion.screenPush` (a few dp along the X axis with a fade; back is\nits exact reverse);\n- the root changed, or the top was replaced by a sibling: `Weave.motion.crossDissolve` (nothing moves).\n\nNothing zooms, and the page never empties between two screens.\n\nEvery screen keeps its saved state while it is in the stack: its scroll position (`rememberLazyListState`,\n`rememberScrollState`), text in fields, anything kept with `rememberSaveable`. Going back lands exactly\nwhere the user left. A popped screen's state is dropped, so opening it again starts fresh. A screen for\nwhich [keepState] is false starts fresh every time it is shown again (a form that should reset).\n\n```\nvar stack by rememberSaveable { mutableStateOf(listOf<Screen>(Screen.List)) }\nWeaveScreens(stack, onBack = { stack = stack.dropLast(1) }) { screen ->\nwhen (screen) { Screen.List -> ListScreen(open = { stack = stack + Screen.Detail(it) }) … }\n}\n```",
+        "summary": "An app's screens as a stack: shows the last entry of [stack] and moves between screens with the motion\nthat fits what happened to it:\n- a screen was pushed, or popped: `Weave.motion.screenPush` (a few dp along the X axis with a fade; back is\nits exact reverse);\n- the root changed, or the top was replaced by a sibling: `Weave.motion.crossDissolve` (nothing moves).\n\nNothing zooms, and the page never empties between two screens.\n\nEvery screen keeps its saved state while it is in the stack: its scroll position (`rememberLazyListState`,\n`rememberScrollState`), text in fields, anything kept with `rememberSaveable`. Going back lands exactly\nwhere the user left. A popped screen's state is dropped, so opening it again starts fresh. A screen for\nwhich [keepState] is false starts fresh every time it is shown again (a form that should reset).\n\nWith [predictiveBack] the system back gesture previews the pop under the finger: the previous screen lies\nbeneath with its own saved state, and the top screen follows the reverse of `screenPush`, ignoring taps.\nReleasing completes the pop from where the finger left it (one motion, no second run); cancelling springs\nback. On Android without the gesture (3-button navigation) Back behaves as it always did. On\n`predictiveBack = false` it does too.\n\nScreens can read [LocalWeaveSharedTransitionScope] and [LocalWeaveAnimatedVisibilityScope] for shared\nbounds; both are null outside, and a nested [WeaveScreens] gives its own screens the inner scopes.\n\n```\nvar stack by rememberSaveable { mutableStateOf(listOf<Screen>(Screen.List)) }\nWeaveScreens(stack, onBack = { stack = stack.dropLast(1) }) { screen ->\nwhen (screen) { Screen.List -> ListScreen(open = { stack = stack + Screen.Detail(it) }) … }\n}\n```",
         "keywords": [],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveScreens.kt",
         "parameters": [
@@ -3519,6 +3525,12 @@
                 "type": "(T) -> Boolean",
                 "default": "{ true }",
                 "description": "whether a screen keeps its state while it is covered; true for every screen by default."
+            },
+            {
+                "name": "predictiveBack",
+                "type": "Boolean",
+                "default": "true",
+                "description": "true previews the pop during the system back gesture; false is the plain Back."
             },
             {
                 "name": "screen",
@@ -3555,6 +3567,12 @@
                 "type": "(T) -> Boolean",
                 "default": "{ true }",
                 "description": "whether a screen keeps its state while it is covered; true for every screen by default."
+            },
+            {
+                "name": "predictiveBack",
+                "type": "Boolean",
+                "default": "true",
+                "description": "true previews the pop during the system back gesture; false is the plain Back."
             },
             {
                 "name": "screen",
