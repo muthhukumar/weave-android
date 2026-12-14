@@ -114,9 +114,11 @@ object WeaveGenerators {
         if (tokens.exists() || module.exists()) throw GeneratorException("Theme \"$name\" already exists (tokens/$name.tokens.json or themes/$name).")
         val settings = File(root, "settings.gradle.kts")
         val catalogBuild = File(root, "catalog/build.gradle.kts")
-        // Every component module, the templates included, screenshots every theme.
+        // Every component module, the templates included, screenshots every theme, and so do the catalog's demos.
         val componentBuilds = TIERS.values.map { File(root, "$it/build.gradle.kts") }.filter { it.exists() }
-        val testThemeFiles = TIERS.values.map { File(root, "$it/src/test/${packageDir(it)}/TestThemes.kt") }.filter { it.exists() }
+        val testThemeFiles = (TIERS.values.map { "$it/src/test/${packageDir(it)}/TestThemes.kt" } + "$CATALOG_TESTS/TestThemes.kt")
+            .map { File(root, it) }
+            .filter { it.exists() }
         val catalogApp = File(root, CATALOG_APP)
         val toml = File(root, "gradle/libs.versions.toml")
         requireMarker(settings, "weave:themes")

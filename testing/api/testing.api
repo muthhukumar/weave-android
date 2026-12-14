@@ -1,27 +1,55 @@
+public final class com/muthukumar/weave/testing/WeaveA11yKt {
+	public static final fun assertWeaveA11y (Landroidx/compose/ui/test/junit4/ComposeContentTestRule;)V
+}
+
+public final class com/muthukumar/weave/testing/WeaveTestWidth : java/lang/Enum {
+	public static final field Companion Lcom/muthukumar/weave/testing/WeaveTestWidth$Companion;
+	public static final field Foldable Lcom/muthukumar/weave/testing/WeaveTestWidth;
+	public static final field Phone Lcom/muthukumar/weave/testing/WeaveTestWidth;
+	public static final field PhoneLandscape Lcom/muthukumar/weave/testing/WeaveTestWidth;
+	public static final field Tablet Lcom/muthukumar/weave/testing/WeaveTestWidth;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getHeight-D9Ej5fM ()F
+	public final fun getWidth-D9Ej5fM ()F
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/testing/WeaveTestWidth;
+	public static fun values ()[Lcom/muthukumar/weave/testing/WeaveTestWidth;
+}
+
+public final class com/muthukumar/weave/testing/WeaveTestWidth$Companion {
+	public final fun getAll ()Ljava/util/List;
+}
+
 public final class com/muthukumar/weave/testing/WeaveTestingKt {
 	public static final fun WeaveVariantContent (Lcom/muthukumar/weave/testing/WeaveVariant;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static final fun getWeaveFontScales ()Ljava/util/List;
 	public static final fun getWeaveRoborazziOptions ()Lcom/github/takahirom/roborazzi/RoborazziOptions;
+	public static final fun setWeaveContent (Landroidx/compose/ui/test/junit4/ComposeContentTestRule;Lcom/muthukumar/weave/WeaveThemeDefinition;Lcom/muthukumar/weave/testing/WeaveTestWidth;ZLkotlin/jvm/functions/Function2;)V
+	public static synthetic fun setWeaveContent$default (Landroidx/compose/ui/test/junit4/ComposeContentTestRule;Lcom/muthukumar/weave/WeaveThemeDefinition;Lcom/muthukumar/weave/testing/WeaveTestWidth;ZLkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
+	public static final fun weaveKeyboardFocusSnapshot (Landroidx/compose/ui/test/junit4/ComposeContentTestRule;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function2;)V
+	public static final fun weaveRenderCheck (Landroidx/compose/ui/test/junit4/ComposeContentTestRule;Ljava/util/List;Lkotlin/jvm/functions/Function2;)V
 	public static final fun weaveSnapshot (Landroidx/compose/ui/test/junit4/ComposeContentTestRule;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function2;)V
-	public static final fun weaveVariants (Ljava/util/List;Ljava/util/List;)Ljava/util/List;
-	public static synthetic fun weaveVariants$default (Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun weaveVariants (Ljava/util/List;Ljava/util/List;Ljava/util/List;)Ljava/util/List;
+	public static synthetic fun weaveVariants$default (Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ljava/util/List;
 	public static final fun weaveWindowSnapshot (Landroidx/compose/ui/test/junit4/ComposeContentTestRule;Ljava/lang/String;Ljava/util/List;Landroidx/compose/ui/test/SemanticsMatcher;Lkotlin/jvm/functions/Function2;)V
 	public static synthetic fun weaveWindowSnapshot$default (Landroidx/compose/ui/test/junit4/ComposeContentTestRule;Ljava/lang/String;Ljava/util/List;Landroidx/compose/ui/test/SemanticsMatcher;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
 }
 
 public final class com/muthukumar/weave/testing/WeaveVariant {
 	public static final field $stable I
-	public fun <init> (Lcom/muthukumar/weave/WeaveThemeDefinition;Lcom/muthukumar/weave/WeaveMode;F)V
+	public fun <init> (Lcom/muthukumar/weave/WeaveThemeDefinition;Lcom/muthukumar/weave/WeaveMode;FLcom/muthukumar/weave/testing/WeaveTestWidth;)V
+	public synthetic fun <init> (Lcom/muthukumar/weave/WeaveThemeDefinition;Lcom/muthukumar/weave/WeaveMode;FLcom/muthukumar/weave/testing/WeaveTestWidth;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lcom/muthukumar/weave/WeaveThemeDefinition;
 	public final fun component2 ()Lcom/muthukumar/weave/WeaveMode;
 	public final fun component3 ()F
-	public final fun copy (Lcom/muthukumar/weave/WeaveThemeDefinition;Lcom/muthukumar/weave/WeaveMode;F)Lcom/muthukumar/weave/testing/WeaveVariant;
-	public static synthetic fun copy$default (Lcom/muthukumar/weave/testing/WeaveVariant;Lcom/muthukumar/weave/WeaveThemeDefinition;Lcom/muthukumar/weave/WeaveMode;FILjava/lang/Object;)Lcom/muthukumar/weave/testing/WeaveVariant;
+	public final fun component4 ()Lcom/muthukumar/weave/testing/WeaveTestWidth;
+	public final fun copy (Lcom/muthukumar/weave/WeaveThemeDefinition;Lcom/muthukumar/weave/WeaveMode;FLcom/muthukumar/weave/testing/WeaveTestWidth;)Lcom/muthukumar/weave/testing/WeaveVariant;
+	public static synthetic fun copy$default (Lcom/muthukumar/weave/testing/WeaveVariant;Lcom/muthukumar/weave/WeaveThemeDefinition;Lcom/muthukumar/weave/WeaveMode;FLcom/muthukumar/weave/testing/WeaveTestWidth;ILjava/lang/Object;)Lcom/muthukumar/weave/testing/WeaveVariant;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFontScale ()F
 	public final fun getId ()Ljava/lang/String;
 	public final fun getMode ()Lcom/muthukumar/weave/WeaveMode;
 	public final fun getTheme ()Lcom/muthukumar/weave/WeaveThemeDefinition;
+	public final fun getWidth ()Lcom/muthukumar/weave/testing/WeaveTestWidth;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
