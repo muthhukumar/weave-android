@@ -65,7 +65,8 @@ public data class WeaveSwipeAction(
  * A row that reveals actions when swiped: crossing the threshold blends the first action's colour in
  * with a haptic tick; letting go past it slides the row off and triggers the action (remove the item
  * in [WeaveSwipeAction.onTrigger] and the list closes the gap). Letting go before it springs the row
- * back. The row can be caught again at any moment while it springs back, slides off or returns.
+ * back. The row can be caught again at any moment while it springs back, slides off or returns;
+ * catching it on the way off stops that trigger, and the row then follows the finger.
  *
  * Up to two actions per side. The first in the list is the near one: it arms at the swipe threshold.
  * The second arms at the second-stage distance, and the ground and icon blend to it; going back to
@@ -97,7 +98,6 @@ public fun WeaveSwipeActions(
  * @param modifier applied to the row.
  * @param content the row.
  */
-@WeaveComponent(WeaveCategory.Layout, since = "0.1.0", keywords = ["swipe", "delete row", "archive row", "dismiss", "gesture action", "schedule"])
 @Composable
 public fun WeaveSwipeActions(
     modifier: Modifier = Modifier,
@@ -156,15 +156,11 @@ private fun SwipeActionsImpl(
     // 0 → 2 as the row crosses the stages: the colours and icons blend instead of switching.
     val blend = remember { Animatable(0f) }
     var prevBlendTarget by remember { mutableFloatStateOf(0f) }
-    var shownArmStart by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(armStart, stage) {
         val target = stage.toFloat()
-        val previousSide = shownArmStart
-        shownArmStart = armStart
-        // An armed jump straight to the other side (one big drag step past zero) restarts the blend
-        // for the new side; every other change continues from what is on the screen.
-        if (target > 0f && previousSide != null && previousSide != armStart) blend.snapTo(0f)
         // Arming like today (snappy); switching between the two armed actions blends with color().
+        // An interrupted blend always continues from what is on the screen: animateTo starts from
+        // the current value, even when the finger jumps straight to the other side.
         val spec: AnimationSpec<Float> = if (target == 2f || prevBlendTarget == 2f) motion.color() else motion.snappy()
         prevBlendTarget = target
         blend.animateTo(target, spec)

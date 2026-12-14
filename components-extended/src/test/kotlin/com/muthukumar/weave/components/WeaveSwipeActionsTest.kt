@@ -152,6 +152,8 @@ class WeaveSwipeActionsTest {
         assertEquals(1, ended)
         swipeLeft("plain", 0.05f)
         compose.waitForIdle()
+        assertEquals(1, started)
+        assertEquals(1, ended)
         assertTrue(compose.onNodeWithText("Plain row").fetchSemanticsNode().boundsInWindow.width > 0)
     }
 
@@ -312,7 +314,7 @@ class WeaveSwipeActionsTest {
         assertTrue("child scrolled", (childState?.value ?: 0) > 0)
     }
 
-    /** Grabbing the row while it springs back below the threshold still ends in one clean swipe. */
+    /** A swipe begun straight after a too-short swipe and its spring-back still ends in one clean trigger. */
     @Test
     fun regrabWhileSpringingBack() {
         var triggered = 0
@@ -334,25 +336,40 @@ class WeaveSwipeActionsTest {
     @Test
     fun regrabWhileReturningAfterTrigger() {
         var triggered = 0
+        // Frozen clock: the settle runs frame by frame under manual stepping, so the catch below
+        // really lands while the row is still on its way back (with a live clock the touch
+        // dispatch pumps the settle to idle first and the catch would land on a settled row).
+        compose.mainClock.autoAdvance = false
         compose.setContent {
             NorthstarTheme(reduceMotion = false) {
                 WeaveSwipeActions(Modifier.testTag("swipe"), endActions = listOf(WeaveSwipeAction(Weave.icons.delete, "Delete") { triggered++ })) { WeaveListRow("Swipe me") }
             }
         }
+        compose.mainClock.advanceTimeBy(100)
+        val restLeft = compose.onNodeWithText("Swipe me").fetchSemanticsNode().boundsInWindow.left
         swipeLeft("swipe", 0.05f)
-        compose.mainClock.advanceTimeBy(700)
+        var frames = 0
+        while (triggered == 0 && frames < 300) {
+            compose.mainClock.advanceTimeByFrame()
+            frames++
+        }
+        assertEquals(1, triggered)
+        assertTrue(
+            "row still displaced mid-return",
+            compose.onNodeWithText("Swipe me").fetchSemanticsNode().boundsInWindow.left != restLeft,
+        )
         compose.onNodeWithTag("swipe").performTouchInput {
             down(Offset(width * 0.5f, height / 2f))
             moveTo(Offset(width * 0.75f, height / 2f), delayMillis = 16)
             up()
         }
+        compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         assertEquals(1, triggered)
         swipeLeft("swipe", 0.05f)
         compose.waitForIdle()
         assertEquals(2, triggered)
     }
-
     /** Every action is a TalkBack custom action on the row that calls the same callback once. */
     @Test
     fun a11yActionsCallSameCallbacks() {
