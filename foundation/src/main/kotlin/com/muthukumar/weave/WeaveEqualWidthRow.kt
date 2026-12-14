@@ -19,7 +19,7 @@ public fun WeaveEqualWidthRow(modifier: Modifier = Modifier, content: @Composabl
         val placeables = measurables.map { it.measure(constraints.copy(minWidth = cell, maxWidth = cell, minHeight = 0)) }
         val height = (placeables.maxOfOrNull { it.height } ?: 0).coerceIn(constraints.minHeight, constraints.maxHeight)
         layout(constraints.maxWidth, height) {
-            placeables.forEachIndexed { i, p -> p.place(i * cell, (height - p.height) / 2) }
+            placeables.forEachIndexed { i, p -> p.placeRelative(i * cell, (height - p.height) / 2) }
         }
     }
 }
