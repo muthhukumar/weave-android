@@ -3,9 +3,9 @@ package com.muthukumar.weave.components
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,18 +13,23 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -32,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -69,12 +75,12 @@ import com.muthukumar.weave.WeaveOverlayWindow
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveScrimAndPanel
 import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.components.internal.ignoreInputWhen
+import com.muthukumar.weave.components.internal.keepTaps
 import com.muthukumar.weave.rememberWeaveOverlayTransition
 import com.muthukumar.weave.weaveHeading
 import com.muthukumar.weave.weaveInteractive
 import com.muthukumar.weave.weaveOverlayImePadding
-import com.muthukumar.weave.components.internal.ignoreInputWhen
-import com.muthukumar.weave.components.internal.keepTaps
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineStart
@@ -172,6 +178,9 @@ public fun WeaveSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val motion = Weave.motion
+    // The stop outlives a rotation, which rebuilds the screen around an open sheet; closing forgets it. Kept out here,
+    // because what is saved inside the overlay's own window is not restored.
+    val savedStop = rememberSaveable { mutableStateOf<WeaveSheetDetent?>(null) }
     if (modal) {
         val dismissAction = remember { arrayOfNulls<() -> Unit>(1) }
         WeaveOverlayWindow(
@@ -183,6 +192,7 @@ public fun WeaveSheet(
             SheetBody(
                 transition = transition,
                 onDismissReady = { dismissAction[0] = it },
+                savedStop = savedStop,
                 visible = visible,
                 onDismiss = onDismiss,
                 modifier = modifier,
@@ -199,6 +209,7 @@ public fun WeaveSheet(
         val transition = rememberWeaveOverlayTransition(visible)
         SheetBody(
             transition = transition,
+            savedStop = savedStop,
             visible = visible,
             onDismiss = onDismiss,
             modifier = modifier,
@@ -288,6 +299,7 @@ private const val HALF_PIXEL = 0.5f
 private fun SheetBody(
     transition: WeaveOverlayTransition,
     onDismissReady: ((() -> Unit) -> Unit)? = null,
+    savedStop: MutableState<WeaveSheetDetent?>,
     visible: Boolean,
     onDismiss: () -> Unit,
     modifier: Modifier,
@@ -301,7 +313,14 @@ private fun SheetBody(
 ) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    val state = remember { SheetState() }
+    val state = remember {
+        SheetState().apply {
+            activeDetent = savedStop.value
+            wasVisible = activeDetent != null
+        }
+    }
+    val stopToSave = state.activeDetent.takeIf { visible }
+    SideEffect { savedStop.value = stopToSave }
     val haptics = Weave.haptics
     val latestDismiss = rememberUpdatedState(onDismiss)
     val latestVisible = rememberUpdatedState(visible)
@@ -443,6 +462,11 @@ private fun SheetBody(
             }
             IntOffset(0, offset)
         }
+        // A bar or cutout at the side only counts for the part of it that reaches under the centred panel.
+        val margin = ((maxWidth - Weave.size.sheetMaxWidth) / 2).coerceAtLeast(Weave.space.space0)
+        val sides = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+            .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+            .exclude(WindowInsets(left = margin, right = margin))
         WeaveScrimAndPanel(
             transition = transition,
             onScrimClick = if (scrim) requestDismiss else null,
@@ -470,6 +494,7 @@ private fun SheetBody(
                 onBack = onBack,
                 action = action,
                 onClose = requestDismiss,
+                insets = sides,
                 content = content,
             )
         }
@@ -494,6 +519,7 @@ private fun SheetPanel(
     onBack: (() -> Unit)?,
     action: (@Composable () -> Unit)?,
     onClose: () -> Unit,
+    insets: WindowInsets,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -532,6 +558,12 @@ private fun SheetPanel(
             override suspend fun onPreFling(available: Velocity): Velocity {
                 if (!state.nestedMoved) return Velocity.Zero
                 state.nestedMoved = false
+                // Raised all the way and on into the list: the speed left over is the list's.
+                val top = state.stops.lastOrNull()?.heightPx ?: return Velocity.Zero
+                if (state.visibleHeight.value >= top - HALF_PIXEL) {
+                    state.settleNow(0f)
+                    return Velocity.Zero
+                }
                 state.settleNow(available.y)
                 return available
             }
@@ -572,7 +604,8 @@ private fun SheetPanel(
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
+                        // Not safeDrawing: that has the keyboard in it, also the one of a field underneath that is going away.
+                        .windowInsetsPadding(insets),
                 ) {
                     Box(Modifier.fillMaxWidth().height(Weave.space.space2 + Weave.space.space1))
                     WeaveVisible(title) { shownTitle ->

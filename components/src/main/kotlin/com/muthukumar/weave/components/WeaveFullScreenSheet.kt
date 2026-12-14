@@ -7,12 +7,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -30,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
@@ -46,6 +49,7 @@ import com.muthukumar.weave.components.internal.ignoreInputWhen
 import com.muthukumar.weave.components.internal.keepTaps
 import com.muthukumar.weave.weaveHeading
 import com.muthukumar.weave.weaveOverlayImePadding
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -112,6 +116,7 @@ public fun WeaveFullScreenSheet(
     val ground = Weave.colors.sheetGround
     val behindStatusBar = if (expanded) Weave.colors.scrim.compositeOver(Weave.colors.background) else ground
     val scope = rememberCoroutineScope()
+    val doubleTapTime = LocalViewConfiguration.current.doubleTapTimeoutMillis
     val latestVisible by rememberUpdatedState(visible)
     val latestDismiss by rememberUpdatedState(onDismiss)
     val latestAction by rememberUpdatedState(onAction)
@@ -133,7 +138,8 @@ public fun WeaveFullScreenSheet(
             actionLocked = true
             latestAction()
             scope.launch {
-                withFrameNanos { }
+                // As long as a second tap still belongs to the first; after that a save that failed can be tried again.
+                delay(doubleTapTime)
                 if (latestVisible) actionLocked = false
             }
         }
@@ -161,11 +167,15 @@ public fun WeaveFullScreenSheet(
             } else {
                 modifier.fillMaxSize()
             }
+            // Not safeDrawing: that has the keyboard in it, also the one of a field underneath that is going away.
+            val bars = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             WeaveScrimAndPanel(
                 transition = transition,
                 onScrimClick = null,
                 alignment = alignment,
                 spec = motion.modalSheet(),
+                // The wide panel floats clear of the bars; the phone's runs under them and keeps its content clear.
+                modifier = if (expanded) Modifier.windowInsetsPadding(bars) else Modifier,
             ) {
                 WeaveSurface(
                     panelModifier.keepTaps().ignoreInputWhen(visible) { !visible },
@@ -178,7 +188,7 @@ public fun WeaveFullScreenSheet(
                     Column(
                         Modifier
                             .fillMaxSize()
-                            .windowInsetsPadding(WindowInsets.safeDrawing),
+                            .windowInsetsPadding(bars),
                     ) {
                         BoxWithConstraints(
                             Modifier

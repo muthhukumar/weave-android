@@ -15,6 +15,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
@@ -63,16 +64,19 @@ public fun <T : Any> WeaveSheetPages(stack: List<T>, modifier: Modifier = Modifi
         if (pageKey.second == null) return@AnimatedContent
         val requester = remember { FocusRequester() }
         val isTarget = s == latestStack
+        var hasFocus by remember { mutableStateOf(false) }
         LaunchedEffect(isTarget, pageKey, s) {
             if (isTarget && pageKey != lastFocused.value) {
                 withFrameNanos { }
-                requester.requestFocus()
+                // A page that put the cursor in a field of its own keeps it, and the keyboard with it.
+                if (!hasFocus) requester.requestFocus()
                 lastFocused.value = pageKey
             }
         }
         Box(
             Modifier
                 .fillMaxWidth()
+                .onFocusChanged { hasFocus = it.hasFocus }
                 .focusRequester(requester)
                 .focusable()
                 .testTag(SHEET_PAGE_TAG),
