@@ -10,10 +10,10 @@ dependencies {
     testImplementation(libs.junit)
 }
 
-/** Regenerates docs/components.md and docs/components.json from the components' sources. */
+/** Regenerates docs/components.md, docs/components.json and docs/index.md from the components' sources. */
 tasks.register<JavaExec>("weaveDocs") {
     group = "documentation"
-    description = "Generates docs/components.md and docs/components.json."
+    description = "Generates docs/components.md, docs/components.json and docs/index.md."
     classpath = sourceSets["main"].runtimeClasspath
     mainClass.set("com.muthukumar.weave.architecture.DocsGeneratorKt")
     workingDir = rootDir
@@ -29,7 +29,10 @@ tasks.test {
     systemProperty("weave.root", root.absolutePath)
     inputs.files(
         fileTree(root) {
-            include("foundation/src/**", "components/src/**", "components-extended/src/**", "components-data/src/**", "catalog/src/**", "docs/components.*")
+            include(
+                "foundation/src/**", "components/src/**", "components-extended/src/**", "components-data/src/**",
+                "templates/src/**", "catalog/src/**", "docs/components.*", "docs/index.md",
+            )
         },
     ).withPathSensitivity(PathSensitivity.RELATIVE)
 }

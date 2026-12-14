@@ -68,8 +68,8 @@ abstract class WeaveStabilityTask : DefaultTask() {
     fun run() {
         val report = reportsDir.get().asFile.listFiles { f -> f.name.endsWith("-composables.txt") }.orEmpty()
             .sortedBy { it.name }.joinToString("\n") { it.readText() }
-        val violations = StabilityReport.missing(module.get(), report, sources.files.sortedBy { it.path }.map { it.readText() }) +
-            StabilityReport.violations(module.get(), report)
+        val texts = sources.files.sortedBy { it.path }.map { it.readText() }
+        val violations = StabilityReport.missing(module.get(), report, texts) + StabilityReport.violations(module.get(), report, texts)
         if (violations.isNotEmpty()) throw GradleException("Compose stability:\n" + violations.joinToString("\n") { "  - $it" })
         result.get().asFile.writeText("${StabilityReport.parse(report).size} composables, all skippable with stable parameters\n")
     }

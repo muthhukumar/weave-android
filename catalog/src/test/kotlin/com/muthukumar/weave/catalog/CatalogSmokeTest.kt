@@ -4,11 +4,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import com.muthukumar.weave.WeaveTemplateKind
 import com.muthukumar.weave.WeaveTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -35,11 +41,39 @@ class CatalogSmokeTest {
     @Test
     fun everyDemoAndRecipeRendersInEveryTheme() {
         var theme by mutableStateOf(catalogThemes.first())
-        var demo by mutableStateOf(demos.first())
-        compose.setContent { WeaveTheme(theme, reduceMotion = true) { key(theme.name, demo.name) { demo.content {} } } }
+        var demo by mutableStateOf<Demo?>(demos.first())
+        var template by mutableStateOf<TemplateEntry?>(null)
+        var flow by mutableStateOf<FlowEntry?>(null)
+        compose.setContent {
+            WeaveTheme(theme, reduceMotion = true) {
+                key(theme.name, demo?.name, template?.name, flow?.title) {
+                    // Exactly one page is composed at a time: a demo, a template recipe or a flow.
+                    demo?.content?.invoke {}
+                    template?.content?.invoke()
+                    flow?.content?.invoke()
+                }
+            }
+        }
         for (t in catalogThemes) for (d in demos) {
             theme = t
             demo = d
+            template = null
+            flow = null
+            compose.waitForIdle()
+        }
+        // Templates and flows are recipe-backed pages too: they render in every theme once they exist.
+        for (t in catalogThemes) for (e in templateEntries) {
+            theme = t
+            demo = null
+            template = e
+            flow = null
+            compose.waitForIdle()
+        }
+        for (t in catalogThemes) for (f in flowEntries) {
+            theme = t
+            demo = null
+            template = null
+            flow = f
             compose.waitForIdle()
         }
     }
@@ -60,5 +94,108 @@ class CatalogSmokeTest {
         compose.setContent { CatalogApp() }
         compose.waitForIdle()
         assertTrue(compose.onAllNodesWithText("Components").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    fun theTabsAreComponentsTemplatesFlowsPatternsMotion() {
+        assertEquals(
+            listOf("Components", "Templates", "Flows", "Patterns", "Motion"),
+            CatalogTab.entries.map { it.name },
+        )
+    }
+
+    @Test
+    fun templatesAndFlowsTabsOpen() {
+        compose.setContent { CatalogApp() }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Templates").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Find by screen or what it does").assertExists()
+        compose.onNodeWithContentDescription("Flows").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("${flowEntries.size} runnable journeys").assertExists()
+    }
+
+    @Test
+    fun anEmptyTemplateListShowsItsEmptyState() {
+        compose.setContent {
+            WeaveTheme(catalogThemes.first(), reduceMotion = true) {
+                TemplatesScreen(onOpen = {}, onSettings = {}, entries = emptyList())
+            }
+        }
+        compose.onNodeWithText("No templates yet").assertExists()
+    }
+
+    @Test
+    fun anEmptyFlowListShowsItsEmptyState() {
+        compose.setContent {
+            WeaveTheme(catalogThemes.first(), reduceMotion = true) {
+                FlowsScreen(onOpen = {}, onSettings = {}, entries = emptyList())
+            }
+        }
+        compose.onNodeWithText("No flows yet").assertExists()
+    }
+
+    @Test
+    fun aTemplateListShowsItsRowsAndNoEmptyState() {
+        val entries = listOf(TemplateEntry("WeaveListScreen", WeaveTemplateKind.Collection) {})
+        compose.setContent {
+            WeaveTheme(catalogThemes.first(), reduceMotion = true) {
+                TemplatesScreen(onOpen = {}, onSettings = {}, entries = entries)
+            }
+        }
+        compose.onNodeWithText("WeaveListScreen").assertExists()
+        assertTrue(compose.onAllNodesWithText("No templates yet").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun aFlowListShowsItsRowsAndNoEmptyState() {
+        val entries = listOf(FlowEntry("F1 Records CRUD") {})
+        compose.setContent {
+            WeaveTheme(catalogThemes.first(), reduceMotion = true) {
+                FlowsScreen(onOpen = {}, onSettings = {}, entries = entries)
+            }
+        }
+        compose.onNodeWithText("F1 Records CRUD").assertExists()
+        assertTrue(compose.onAllNodesWithText("No flows yet").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun theComponentSearchMatchesNamesAndKeywords() {
+        val button = catalogEntries.first { it.name == "WeaveButton" }
+        assertTrue(button.matchesSearch("button"))
+        assertTrue(button.matchesSearch("  BUTTON  "))
+        assertFalse(button.matchesSearch("zzz"))
+        assertTrue(button.matchesSearch(""))
+        // Keywords come from the generated index; a keyword finds its component and nothing else.
+        val keywords = mapOf("WeaveBadge" to listOf("unread", "notification dot"))
+        val badge = catalogEntries.first { it.name == "WeaveBadge" }
+        assertTrue(badge.matchesSearch("unread", keywords))
+        assertTrue(badge.matchesSearch("notification", keywords))
+        assertFalse(button.matchesSearch("unread", keywords))
+    }
+
+    @Test
+    fun theGeneratedIndexOnlyNamesComponentsThatExist() {
+        // A stale index (a renamed component) would make the search drop it silently.
+        val names = catalogEntries.map { it.name }.toSet() + templateEntries.map { it.name }
+        assertTrue(weaveComponentKeywords.keys.all { it in names })
+    }
+
+    @Test
+    fun aTemplateIsFoundByItsKindAndKeywords() {
+        val entry = TemplateEntry("WeaveListScreen", WeaveTemplateKind.Collection) {}
+        assertTrue(entry.matchesSearch("list"))
+        assertTrue(entry.matchesSearch("collection"))
+        assertTrue(entry.matchesSearch("inbox", mapOf("WeaveListScreen" to listOf("inbox", "task list"))))
+        assertFalse(entry.matchesSearch("calendar"))
+    }
+
+    @Test
+    fun aSearchWithNoMatchShowsTheEmptyState() {
+        compose.setContent { WeaveTheme(catalogThemes.first(), reduceMotion = true) { ComponentsScreen(onOpen = {}, onSettings = {}) } }
+        compose.onNode(hasSetTextAction()).performTextInput("zzzz")
+        compose.waitForIdle()
+        compose.onNodeWithText("No component matches “zzzz”").assertExists()
     }
 }

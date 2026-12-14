@@ -1,0 +1,6 @@
+public final class com/muthukumar/weave/templates/WeaveTemplatesInfo {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/muthukumar/weave/templates/WeaveTemplatesInfo;
+	public static final field SINCE Ljava/lang/String;
+}
+
