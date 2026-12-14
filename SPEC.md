@@ -198,7 +198,7 @@ easings, or millisecond literals outside `foundation`.
   | A pushed screen turning opaque, swapped content leaving | `enter` × 2.4 | ~75 ms |
   | Rare hero moment: the circular theme reveal, nothing else | `themeReveal` | ~300 ms |
 
-  `tween` exists only for reduce-motion fades and the endless loops.
+  `tween` exists only for reduce-motion fades, the endless loops and `countdown`.
 
 ### Which Transition (Context Matrix)
 
@@ -214,6 +214,8 @@ Motion says where the user is going. Pick by the relationship, never by taste:
 | In-place expand | `snappy` width + `enter` fade | One pill grows around its pinned icon | `WeaveSearchField(collapsible)` |
 | Interruption | `dialog` | Centred: 0.96 → 1 + fade in; 1 → 0.97 + fade out | `WeaveDialog`, pickers |
 | Root reset, context jump | `crossDissolve` | Pure dissolve, zero movement | `WeaveScreensState.reset` |
+| Card → its detail, same container | `sharedBounds` | The card itself grows into the detail; its content cross-fades | `SharedTransitionLayout` |
+| Face ↔ face of one card | `flip` | Turns over on its vertical axis | flashcards |
 | Side drawer | `gentle` | Slides from the start edge under a scrim | `WeaveDrawer` |
 
 To tune the screen push, change `SCREEN_TRAVEL_DP` (24–32) in `WeaveMotion.kt`; to swap it, change the one
@@ -243,6 +245,9 @@ function `screenPush`. Under reduce motion every row above is a short fade with 
 | Transition | `numberRoll` | Per-digit vertical roll for steppers and counters |
 | Transition | `sharedAxis(axis, forward)` | Paging between siblings **inside one container** (sheet pages, calendar months, steps). Never full-screen navigation (that is `screenPush`) |
 | Transition | `listItemPlacement` | Opt-in insert/remove/move for changing lists, via `Modifier.animateWeaveItem` |
+| Transition | `flip` | A card turning to its other face on a 0→1 progress. Reduce motion cross-fades the faces with no rotation; the second face is pre-rotated only while the card turns |
+| Transition | `sharedBounds` | A card growing into its detail: the container transform of a `SharedTransitionLayout`, on the gentle spring. Bounds snap under reduce motion; the fades are the caller's `enter`/`exit` (`crossDissolve`) |
+| Timing | `countdown(durationMillis)` | Linear 0→1 where the time is the information (undo, resend, timer). Keeps running under reduce motion, and runs in `WeaveRealTimeMotion` so a system animation scale of 0 cannot skip it |
 
 Not in the vocabulary: `inPlace` (the zoom settle; now `screenPush`) and `sheet` (now `modalSheet` and `dialog`).
 Removed in v2: `bouncy`, `drag` (gestures settle on `snappy`; a dragged thing
