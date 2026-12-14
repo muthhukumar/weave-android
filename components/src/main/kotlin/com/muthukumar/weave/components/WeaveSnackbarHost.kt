@@ -39,7 +39,7 @@ public class WeaveSnackbarHostState {
         current?.let { if (it.continuation.isActive) it.continuation.resume(WeaveSnackbarResult.Dismissed) }
         var mine: Shown? = null
         return try {
-            withTimeoutOrNull(if (actionLabel == null) SNACK_MS else SNACK_ACTION_MS) {
+            withTimeoutOrNull(if (actionLabel == null) Weave.timing.snackbarShort else Weave.timing.snackbarLong) {
                 suspendCancellableCoroutine { cont -> current = Shown(message, actionLabel, cont).also { mine = it } }
             } ?: WeaveSnackbarResult.Dismissed
         } finally {
@@ -52,10 +52,6 @@ public class WeaveSnackbarHostState {
         current?.let { if (it.continuation.isActive) it.continuation.resume(WeaveSnackbarResult.ActionPerformed) }
     }
 }
-
-/** How long snackbars stay (reading time, not motion). */
-private const val SNACK_MS = 4_000L
-private const val SNACK_ACTION_MS = 8_000L
 
 /**
  * Where snackbars appear, usually at the bottom of a [WeaveScaffold]. Each slides up and out.

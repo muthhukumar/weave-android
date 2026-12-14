@@ -34,7 +34,7 @@ public fun WeaveSnackbar(
     onAction: () -> Unit = {},
 ) {
     WeaveSurface(
-        modifier.widthIn(max = Weave.space.space18 * 7).heightIn(min = Weave.size.touchMin),
+        modifier.widthIn(max = Weave.size.snackbarMaxWidth).heightIn(min = Weave.size.touchMin),
         shape = Weave.shapes.control,
         ground = Weave.colors.text,
         contentColor = Weave.colors.background,

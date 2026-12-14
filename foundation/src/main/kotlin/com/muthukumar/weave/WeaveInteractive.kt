@@ -83,9 +83,6 @@ public fun Modifier.weaveInteractive(action: WeaveAction, source: MutableInterac
         is WeaveAction.Select -> selectable(action.selected, source, indication = null, enabled = enabled, role = action.role, onClick = action.onClick)
     }
 
-/** Opacity of the press ripple, in the surface's content colour. */
-internal const val RIPPLE_ALPHA = 0.14f
-
 /** The animated values one press draws: layer scale, ripple spread (0..1 of the reach) and opacity, and where the finger went down. */
 @Stable
 internal class PressVisuals {
@@ -104,6 +101,8 @@ internal fun rememberPressVisuals(interaction: WeaveInteraction?): PressVisuals 
     if (interaction == null || interaction.indication == WeaveIndication.NoRipple) return NoPress
     val visuals = remember { PressVisuals() }
     val motion = Weave.motion
+    // The press ripple, in the surface's content colour (0.14: one meaning, one alpha, every theme).
+    val rippleAlpha = Weave.opacity.pressed
     val source = interaction.source
     // Read when a press needs them, never a key of the effect: a tap that changes the theme gets a new `motion` while
     // its ripple is still fading, and restarting the effect there would leave the ripple on screen for good.
@@ -117,7 +116,7 @@ internal fun rememberPressVisuals(interaction: WeaveInteraction?): PressVisuals 
                         visuals.origin.value = i.pressPosition
                         launch { visuals.scale.animateTo(pressScale, spec.snappy()) }
                         launch { if (spec.reduced) visuals.spread.snapTo(1f) else { visuals.spread.snapTo(0f); visuals.spread.animateTo(1f, spec.enter()) } }
-                        launch { visuals.alpha.animateTo(RIPPLE_ALPHA, spec.color()) }
+                        launch { visuals.alpha.animateTo(rippleAlpha, spec.color()) }
                     }
                     is PressInteraction.Release, is PressInteraction.Cancel -> {
                         launch { visuals.scale.animateTo(1f, spec.snappy()) }

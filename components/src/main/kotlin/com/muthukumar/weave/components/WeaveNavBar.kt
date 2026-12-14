@@ -92,7 +92,7 @@ public fun WeaveNavBar(items: List<WeaveNavItem>, selected: Int, onSelect: (Int)
     val barHeight = if (labels) Weave.space.space14 + Weave.space.space2 else Weave.space.space14
     // The bar has a fixed height and shares its width: its labels stop growing where the content goes on.
     val density = LocalDensity.current
-    val labelDensity = if (density.fontScale > MAX_LABEL_SCALE) Density(density.density, MAX_LABEL_SCALE) else density
+    val labelDensity = if (density.fontScale > Weave.metrics.navLabelMaxScale) Density(density.density, Weave.metrics.navLabelMaxScale) else density
     val reveal = motion.expandCollapse()
     AnimatedVisibility(!WindowInsets.isImeVisible, modifier, enter = reveal.enter, exit = reveal.exit, label = "weave-navbar") {
         WeaveSurface(Modifier.fillMaxWidth(), ground = if (labels) c.surface else c.background, propagateMinConstraints = true) {
@@ -146,13 +146,16 @@ public fun WeaveNavBar(items: List<WeaveNavItem>, selected: Int, onSelect: (Int)
 }
 
 /** The badge's text: empty for a dot, null for no badge. */
-private fun WeaveNavBadge?.text(): String? = when (this) {
-    null -> null
-    WeaveNavBadge.Dot -> ""
-    is WeaveNavBadge.Count -> when {
-        value <= 0 -> null
-        value > MAX_BADGE -> "$MAX_BADGE+"
-        else -> "$value"
+private fun WeaveNavBadge?.text(): String? {
+    val max = Weave.metrics.badgeMaxCount
+    return when (this) {
+        null -> null
+        WeaveNavBadge.Dot -> ""
+        is WeaveNavBadge.Count -> when {
+            value <= 0 -> null
+            value > max -> "$max+"
+            else -> "$value"
+        }
     }
 }
 
@@ -179,12 +182,6 @@ private fun Modifier.hangOnCorner(overlap: Dp): Modifier = layout { measurable, 
     val placeable = measurable.measure(Constraints())
     layout(0, 0) { placeable.placeRelative(-overlap.roundToPx(), (overlap / 2).roundToPx() - placeable.height / 2) }
 }
-
-/** The highest count a badge spells out. */
-private const val MAX_BADGE = 99
-
-/** The largest font scale the labels of a [WeaveNavBar] follow. */
-private const val MAX_LABEL_SCALE = 1.3f
 
 @Preview
 @Composable

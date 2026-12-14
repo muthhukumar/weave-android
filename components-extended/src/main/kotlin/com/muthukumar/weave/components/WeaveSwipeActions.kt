@@ -74,7 +74,7 @@ public fun WeaveSwipeActions(
     // 0 → 1 as the row crosses the threshold: the colours and icon blend instead of switching.
     val armedness = remember { Animatable(0f) }
     LaunchedEffect(armed) { armedness.animateTo(if (armed) 1f else 0f, motion.snappy()) }
-    val threshold = width * 0.35f
+    val threshold = width * Weave.metrics.swipeThreshold
     val startColors = startAction?.tone?.colors()
     val endColors = endAction?.tone?.colors()
     val iconSize = with(LocalDensity.current) { Weave.size.iconMd.toPx() }
@@ -94,7 +94,7 @@ public fun WeaveSwipeActions(
                 val painter = (if (x > 0) startPainter else endPainter) ?: return@drawBehind
                 val a = armedness.value
                 drawRect(lerp(colors.ground, colors.content, a))
-                val s = iconSize * (1f + 0.2f * a)
+                val s = iconSize * (1f + Weave.metrics.swipeIconGrowth * a)
                 val left = if (x > 0) gutter else size.width - gutter - s
                 translate(left, (size.height - s) / 2) {
                     with(painter) { draw(androidx.compose.ui.geometry.Size(s, s), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(lerp(colors.content, colors.ground, a))) }
