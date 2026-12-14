@@ -1141,7 +1141,7 @@
                 "name": "icon",
                 "type": "ImageVector?",
                 "default": "null",
-                "description": "a decorative icon from `Weave.icons`, drawn above the title in the accent colour (red when [danger]);\nnull leaves it out, and it animates in and out."
+                "description": "a decorative icon from `Weave.icons`, drawn above the title in the accent colour (red when [danger]); the\ntitle and [text] are then centred under it;\nnull leaves it out, and it animates in and out."
             },
             {
                 "name": "content",

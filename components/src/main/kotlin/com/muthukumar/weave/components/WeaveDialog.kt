@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import com.muthukumar.weave.Weave
@@ -57,7 +58,8 @@ import com.muthukumar.weave.weaveHeading
  * @param confirmEnabled false greys the confirm button out until the dialog can be answered.
  * @param confirmLoading true shows the confirm button working and holds the dialog open: nothing dismisses it except
  *   the caller setting [visible] to false. The button keeps its width.
- * @param icon a decorative icon from `Weave.icons`, drawn above the title in the accent colour (red when [danger]);
+ * @param icon a decorative icon from `Weave.icons`, drawn above the title in the accent colour (red when [danger]); the
+ *   title and [text] are then centred under it;
  *   null leaves it out, and it animates in and out.
  * @param content optional custom content under the text.
  */
@@ -121,15 +123,18 @@ public fun WeaveDialog(
                             )
                         }
                     }
-                    WeaveText(shown.title, Modifier.weaveHeading(), style = Weave.type.titleSmall)
+                    // Under an icon the words are centred like it; without one they start at the edge.
+                    val align = if (shown.icon != null) TextAlign.Center else TextAlign.Start
+                    WeaveText(shown.title, Modifier.fillMaxWidth().weaveHeading(), style = Weave.type.titleSmall, textAlign = align)
                     // What may outgrow the window scrolls; the title above and the buttons below stay where they are.
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                         WeaveVisible(shown.text) { body ->
                             WeaveText(
                                 body,
-                                Modifier.padding(top = Weave.space.space3),
+                                Modifier.fillMaxWidth().padding(top = Weave.space.space3),
                                 style = Weave.type.callout,
                                 color = Weave.colors.textSecondary,
+                                textAlign = align,
                             )
                         }
                         WeaveVisible(shown.content) { extra ->

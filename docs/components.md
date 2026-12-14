@@ -1833,7 +1833,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `onCheckedChange` | `(Boolean) -> Unit` | `{}` | called when the checkbox changes. |
 | `confirmEnabled` | `Boolean` | `true` | false greys the confirm button out until the dialog can be answered. |
 | `confirmLoading` | `Boolean` | `false` | true shows the confirm button working and holds the dialog open: nothing dismisses it except the caller setting [visible] to false. The button keeps its width. |
-| `icon` | `ImageVector?` | `null` | a decorative icon from `Weave.icons`, drawn above the title in the accent colour (red when [danger]); null leaves it out, and it animates in and out. |
+| `icon` | `ImageVector?` | `null` | a decorative icon from `Weave.icons`, drawn above the title in the accent colour (red when [danger]); the title and [text] are then centred under it; null leaves it out, and it animates in and out. |
 | `content` | `(@Composable () -> Unit)?` | `null` | optional custom content under the text. |
 
 ```kotlin

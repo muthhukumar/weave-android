@@ -312,7 +312,7 @@ One meaning, one haptic. Core plays these by default through `Weave.haptics`, wh
 
 | Use | For | Never for |
 |---|---|---|
-| `WeaveDialog` | Short confirmations and destructive alerts: 1–2 actions, no keyboard | Forms, typing, lists |
+| `WeaveDialog` | Short confirmations and destructive alerts: 1–2 actions, no keyboard. With an icon the title and text are centred under it; without one they start at the edge | Forms, typing, lists |
 | `WeaveSheet` | Quick, light choices: options, toggles, filters | Heavy scrolling, keyboard forms |
 | `WeaveFullScreenSheet` | Any creation or editing flow, multi-field keyboard input, content that would overflow a sheet, flows that open their own pickers or dialogs | A single choice |
 
