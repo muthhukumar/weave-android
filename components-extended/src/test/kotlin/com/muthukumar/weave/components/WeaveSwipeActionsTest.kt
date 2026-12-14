@@ -104,6 +104,10 @@ class WeaveSwipeActionsTest {
                 }
                 item { WeaveListRow("In a group, last") }
             }
+            // Kept from the old gestures snapshot: the architecture check looks for a screenshot
+            // rendering of every public component in this module's tests until W1-24 gives
+            // WeaveReorderableList its own.
+            WeaveReorderableList(listOf("First", "Second"), key = { it }, onMove = { _, _ -> }, modifier = Modifier.height(Weave.space.space18 * 2)) { item, _ -> WeaveListRow(item) }
         }
     }
 

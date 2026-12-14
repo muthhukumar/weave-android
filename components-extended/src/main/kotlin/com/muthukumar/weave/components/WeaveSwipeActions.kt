@@ -98,6 +98,7 @@ public fun WeaveSwipeActions(
  * @param modifier applied to the row.
  * @param content the row.
  */
+@WeaveComponent(WeaveCategory.Layout, since = "0.1.0", keywords = ["swipe", "delete row", "archive row", "dismiss", "gesture action", "schedule"])
 @Composable
 public fun WeaveSwipeActions(
     modifier: Modifier = Modifier,
