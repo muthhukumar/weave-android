@@ -5,6 +5,7 @@ import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.catalog.demos.WeaveAccordionDemo
 import com.muthukumar.weave.catalog.demos.WeaveAmountTextDemo
 import com.muthukumar.weave.catalog.demos.WeaveAvatarDemo
+import com.muthukumar.weave.catalog.demos.WeaveAvatarStackDemo
 import com.muthukumar.weave.catalog.demos.WeaveBadgeDemo
 import com.muthukumar.weave.catalog.demos.WeaveBadgedBoxDemo
 import com.muthukumar.weave.catalog.demos.WeaveBannerDemo
@@ -35,6 +36,7 @@ import com.muthukumar.weave.catalog.demos.WeaveFootnoteDemo
 import com.muthukumar.weave.catalog.demos.WeaveFullScreenSheetDemo
 import com.muthukumar.weave.catalog.demos.WeaveGroupDemo
 import com.muthukumar.weave.catalog.demos.WeaveHeatmapDemo
+import com.muthukumar.weave.catalog.demos.WeaveHeroHeaderDemo
 import com.muthukumar.weave.catalog.demos.WeaveIconButtonDemo
 import com.muthukumar.weave.catalog.demos.WeaveIconButtonPairDemo
 import com.muthukumar.weave.catalog.demos.WeaveIconToggleButtonDemo
@@ -141,6 +143,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveSectionHeader", WeaveCategory.Layout) { WeaveSectionHeaderDemo() },
     CatalogEntry("WeaveFootnote", WeaveCategory.Layout) { WeaveFootnoteDemo() },
     CatalogEntry("WeaveCard", WeaveCategory.Layout) { WeaveCardDemo() },
+    CatalogEntry("WeaveHeroHeader", WeaveCategory.Layout) { WeaveHeroHeaderDemo() },
     CatalogEntry("WeaveThumbnailCard", WeaveCategory.Layout) { WeaveThumbnailCardDemo() },
     CatalogEntry("WeaveAccordion", WeaveCategory.Layout) { WeaveAccordionDemo() },
     CatalogEntry("WeaveDisclosureRow", WeaveCategory.Layout) { WeaveDisclosureRowDemo() },
@@ -154,6 +157,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveBadge", WeaveCategory.Display) { WeaveBadgeDemo() },
     CatalogEntry("WeaveBadgedBox", WeaveCategory.Display) { WeaveBadgedBoxDemo() },
     CatalogEntry("WeaveAvatar", WeaveCategory.Display) { WeaveAvatarDemo() },
+    CatalogEntry("WeaveAvatarStack", WeaveCategory.Display) { WeaveAvatarStackDemo() },
     CatalogEntry("WeaveIconTile", WeaveCategory.Display) { WeaveIconTileDemo() },
     CatalogEntry("WeaveInlineCode", WeaveCategory.Text) { WeaveInlineCodeDemo() },
     CatalogEntry("WeaveLink", WeaveCategory.Text) { WeaveLinkDemo() },
