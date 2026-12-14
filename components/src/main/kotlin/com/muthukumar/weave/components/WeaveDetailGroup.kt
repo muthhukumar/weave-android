@@ -27,14 +27,17 @@ public interface WeaveDetailGroupScope {
      * @param label the field name, e.g. "IFSC".
      * @param value the value, already masked by the app when it is sensitive.
      * @param mono true writes the value in the theme's monospace role (numbers, IDs, codes).
-     * @param trailing an optional action slot beside the label in Stacked, at the row's end in Inline.
      * @param modifier applied to this row.
+     * @param emphasis true for a totals row: `bodyStrong` label and value; its hairline replaces the
+     *   group's ordinary divider, and a totals row that comes first has none above it.
+     * @param trailing an optional action slot beside the label in Stacked, at the row's end in Inline.
      */
     public fun row(
         label: String,
         value: String,
         mono: Boolean = false,
         modifier: Modifier = Modifier,
+        emphasis: Boolean = false,
         trailing: (@Composable () -> Unit)? = null,
     )
 }
@@ -47,9 +50,10 @@ private class DetailRows : WeaveDetailGroupScope {
         value: String,
         mono: Boolean,
         modifier: Modifier,
+        emphasis: Boolean,
         trailing: (@Composable () -> Unit)?,
     ) {
-        rows += DetailRowSpec(label, value, mono, trailing, modifier)
+        rows += DetailRowSpec(label, value, mono, emphasis, trailing, modifier)
     }
 }
 
@@ -57,6 +61,7 @@ private class DetailRowSpec(
     val label: String,
     val value: String,
     val mono: Boolean,
+    val emphasis: Boolean,
     val trailing: (@Composable () -> Unit)?,
     val modifier: Modifier,
 )
@@ -94,6 +99,7 @@ public fun WeaveDetailGroup(
                         value = row.value,
                         modifier = row.modifier,
                         mono = row.mono,
+                        emphasis = row.emphasis,
                         trailing = row.trailing,
                     )
                 }
