@@ -174,6 +174,53 @@ class TestingHelpersSelfTest {
     }
 
     @Test
+    fun aRemoveButtonInsideAClickableChipIsNotAnOverlap() {
+        // A removable chip: the chip is clickable and so is its ×. Each may reach into the other's bounds; the
+        // containment is the point, not an ambiguous target.
+        passes {
+            Box(Modifier.size(Weave.space.space8).semantics { contentDescription = "Filter" }.clickable(role = Role.Button) {}) {
+                Box(Modifier.size(Weave.space.space5).semantics { contentDescription = "Remove Filter" }.clickable(role = Role.Button) {})
+            }
+        }
+    }
+
+    @Test
+    fun packedSiblingsInsideOneClickableParentStillFail() {
+        val message = failureOf {
+            Box(Modifier.size(Weave.space.space10).semantics { contentDescription = "Row" }.clickable(role = Role.Button) {}) {
+                Row {
+                    Box(Modifier.testTag("left").size(Weave.space.space5).semantics { contentDescription = "Left" }.clickable(role = Role.Button) {})
+                    Box(Modifier.testTag("right").size(Weave.space.space5).semantics { contentDescription = "Right" }.clickable(role = Role.Button) {})
+                }
+            }
+        }
+        assertTrue(message, message.contains(TOUCH_TARGET))
+        assertTrue(message, message.contains("reaches into"))
+    }
+
+    @Test
+    fun aDialogDoesNotOverlapTheScreenBehindIt() {
+        // The dialog is its own window: coordinates mean nothing across windows, so its Close button cannot
+        // "overlap" the screen's action at the same position.
+        passes {
+            Box(Modifier.size(Weave.space.space8).semantics { contentDescription = "Screen action" }.clickable(role = Role.Button) {})
+            Dialog(onDismissRequest = {}) {
+                Box(Modifier.testTag("close").size(Weave.space.space8).semantics { contentDescription = "Close" }.clickable(role = Role.Button) {})
+            }
+        }
+    }
+
+    @Test
+    fun aPopupDoesNotOverlapTheScreenBehindIt() {
+        passes {
+            Box(Modifier.size(Weave.space.space8).semantics { contentDescription = "Screen action" }.clickable(role = Role.Button) {})
+            Popup(onDismissRequest = {}) {
+                Box(Modifier.testTag("menu").size(Weave.space.space8).semantics { contentDescription = "Menu" }.clickable(role = Role.Button) {})
+            }
+        }
+    }
+
+    @Test
     fun anIconWhoseExtendedTargetReachesItsNeighbourFails() {
         val message = failureOf {
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space1)) {

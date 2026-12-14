@@ -138,7 +138,8 @@ private class A11yChecker {
             return
         }
         val neighbour = clickables.firstOrNull { other ->
-            other !== node &&
+            // Bounds belong to a window: the screen behind a dialog is not a neighbour of the dialog.
+            other !== node && other.root === node.root &&
                 other.boundsInRoot.width > 0 && other.boundsInRoot.height > 0 &&
                 !isAncestor(node, other) && !isAncestor(other, node) &&
                 touch.overlaps(other.boundsInRoot)
@@ -203,11 +204,15 @@ private class A11yChecker {
 private fun SemanticsConfiguration.hiddenFromA11y(): Boolean =
     getOrNull(SemanticsProperties.HideFromAccessibility) != null || getOrNull(SemanticsProperties.InvisibleToUser) != null
 
-/** True when [ancestor] is on [node]'s parent chain: an extended target may reach into its own container. */
+/**
+ * True when [ancestor] is on [node]'s parent chain: an extended target may reach into its own container. Compared by
+ * id because `parent` hands back a fresh `SemanticsNode` for the same node on every read.
+ */
 private fun isAncestor(ancestor: SemanticsNode, node: SemanticsNode): Boolean {
+    if (ancestor.root !== node.root) return false
     var parent = node.parent
     while (parent != null) {
-        if (parent === ancestor) return true
+        if (parent.id == ancestor.id) return true
         parent = parent.parent
     }
     return false

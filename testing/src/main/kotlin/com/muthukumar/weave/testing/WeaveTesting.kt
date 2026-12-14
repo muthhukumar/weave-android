@@ -220,7 +220,7 @@ internal fun ComposeContentTestRule.cellImages(
  * Renders [content] in a real window of [width] at mdpi, hands the activity and its content view to [block], and
  * always restores the test window's qualifiers (and destroys the window) afterwards.
  */
-private fun <T> inRealWindow(
+private fun <T> ComposeContentTestRule.inRealWindow(
     width: WeaveTestWidth,
     content: @Composable () -> Unit,
     block: (ComponentActivity, ComposeView) -> T,
@@ -235,6 +235,9 @@ private fun <T> inRealWindow(
         activity.setContentView(view)
         view.setContent(content)
         shadowOf(Looper.getMainLooper()).idle()
+        // The rule's clock drives every window of the test, so this settles this window's frames exactly as it
+        // settles a phone cell's: content that waits for frames is captured in its settled state.
+        waitForIdle()
         return block(activity, view)
     } finally {
         controller?.destroy()
