@@ -20,28 +20,46 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Velocity
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveA11yAction
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.weaveA11yActions
+import com.muthukumar.weave.weaveLiveRegion
 
 /**
  * Pull down at the top of [content] to refresh: a spinner follows the pull, and letting go past the
  * threshold calls [onRefresh] and keeps it spinning while [refreshing].
  *
+ * Letting go past the threshold calls [onRefresh]; the spinner then stays while [refreshing] is
+ * true, however the app got there. Pulling again while it refreshes does not call [onRefresh] again,
+ * and if the app never answers, the spinner goes away rather than staying up. Pushing back up
+ * before letting go cancels the pull.
+ *
+ * Accessibility: TalkBack offers a custom action named [refreshLabel] (it does nothing while a
+ * refresh runs), and "Refreshing" is announced once when a refresh starts. The spinner itself is
+ * hidden from accessibility so it is not announced a second time.
+ *
  * @param refreshing true while the refresh runs.
- * @param onRefresh called when the user pulls past the threshold.
+ * @param onRefresh called when the user pulls past the threshold and no refresh is running.
  * @param modifier applied to the container.
+ * @param refreshLabel name of the TalkBack custom action that refreshes without a pull.
  * @param content the scrolling content (a lazy list or a vertically scrolling column).
  */
-@WeaveComponent(WeaveCategory.Layout, since = "0.1.0")
+@WeaveComponent(WeaveCategory.Layout, since = "0.1.0", keywords = ["pull to refresh", "refresh list", "reload", "overscroll"])
 @Composable
 public fun WeavePullToRefresh(
     refreshing: Boolean,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    refreshLabel: String = "Refresh",
     content: @Composable () -> Unit,
 ) {
     val motion = Weave.motion
@@ -78,8 +96,20 @@ public fun WeavePullToRefresh(
             override suspend fun onPreFling(available: Velocity): Velocity {
                 if (pull <= 0f) return Velocity.Zero
                 if (pull >= threshold) {
-                    refresh()
-                    withFrameNanos { } // let the app start refreshing; if it does not, the spinner goes away
+                    if (!isRefreshing) {
+                        refresh()
+                        // Let the app start refreshing: it may answer after a round-trip rather than in this
+                        // frame, and the spinner holds at the threshold meanwhile instead of bouncing down
+                        // and back up. If it never answers within the pause, the spinner goes away.
+                        // Frame timestamps, not a timer: the wait ends on the same clock as the pull.
+                        var startNanos = 0L
+                        var waited = false
+                        while (!isRefreshing) {
+                            val now = withFrameNanos { it }
+                            if (!waited) { startNanos = now; waited = true }
+                            if (now - startNanos >= Weave.timing.searchDebounce * 1_000_000L) break
+                        }
+                    }
                     animate(pull, if (isRefreshing) threshold else 0f, animationSpec = motion.gentle()) { v, _ -> pull = v }
                 } else {
                     animate(pull, 0f, animationSpec = motion.gentle()) { v, _ -> pull = v }
@@ -88,9 +118,17 @@ public fun WeavePullToRefresh(
             }
         }
     }
-    Box(modifier.nestedScroll(connection).clipToBounds()) {
+    Box(
+        modifier
+            .nestedScroll(connection)
+            .clipToBounds()
+            .weaveA11yActions(listOf(WeaveA11yAction(refreshLabel) { if (!refreshing) onRefresh() })),
+    ) {
         Box(Modifier.graphicsLayer { translationY = pull }) { content() }
-        WeaveSpinner(
+        // Hidden from accessibility: the live region below says "Refreshing" once, so the spinner
+        // does not announce itself a second time. The wrapper merges the spinner's node into its
+        // own, so the hidden flag and the spinner's progress info land on the same node.
+        Box(
             Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = Weave.space.space4)
@@ -98,8 +136,19 @@ public fun WeavePullToRefresh(
                     translationY = pull - size.height * 2
                     alpha = (pull / threshold).coerceIn(0f, 1f)
                     rotationZ = pull
-                },
-        )
+                }
+                .semantics(mergeDescendants = true) { hideFromAccessibility() },
+        ) {
+            WeaveSpinner()
+        }
+        if (refreshing) {
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .weaveLiveRegion()
+                    .semantics { text = AnnotatedString("Refreshing") },
+            )
+        }
     }
 }
 
