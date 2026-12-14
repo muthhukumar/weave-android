@@ -112,7 +112,7 @@ public fun WeaveTextField(
                     shape = shape,
                     ground = c.surface,
                     border = borderTarget,
-                    borderWidth = if (focused || error != null) Weave.space.space05 else Dp.Hairline,
+                    borderWidth = if (focused || error != null) Weave.stroke.focus else Dp.Hairline,
                     contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
                 ) {
                     // The insets belong to the parts, not the row: a trailing button reaches the field's edges with its

@@ -87,8 +87,7 @@ The architecture tests flag a literal alpha in `Modifier.alpha(…)`, `graphicsL
   (≥ 1.10:1) from background and surface. Under elevation `borders` a strong enough border may do the separating.
 - touchMin ≥ 48dp and rows ≥ touchMin; durations grow instant → deliberate.
 - Tabular figures (`"tabular": true`) on `figure`, `numeral`, `mono` and `code`, so a number never jumps
-  sideways as it changes. The one exception is Northstar's `numeral`, which stays proportional until the package
-  that re-records `WeaveRollingNumber`'s screenshots; `TokenSpec.tabularExceptions` lists it.
+  sideways as it changes.
 
 ## Adding a token role (Weave contributors)
 

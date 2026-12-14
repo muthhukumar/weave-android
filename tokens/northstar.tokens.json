@@ -73,7 +73,7 @@
     "mono": {"font": "mono", "size": 14, "lineHeight": 20, "weight": 500, "tabular": true},
     "code": {"font": "mono", "size": 22, "lineHeight": 28, "weight": 500, "tabular": true},
     "figure": {"font": "sans", "size": 24, "lineHeight": 30, "weight": 600, "tracking": -0.4, "tabular": true},
-    "numeral": {"font": "sans", "size": 48, "lineHeight": 52, "weight": 600, "tracking": -1.2}
+    "numeral": {"font": "sans", "size": 48, "lineHeight": 52, "weight": 600, "tracking": -1.2, "tabular": true}
   },
   "shape": {"control": 10, "container": 14, "sheet": 28, "dialog": 18, "pill": "full", "indicator": 6},
   "space": {"screenGutter": 16, "sectionGap": 24, "rowGap": 8, "sheetInset": 20, "cardInset": 16},

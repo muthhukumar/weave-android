@@ -7,9 +7,9 @@ orchestrator (spec Part 6): dispatch, review, integrate; never write component, 
 **Done:** branch `weave-0.2` from b07ad0f (pushed to GitHub 2026-12-14), migration guide stub, and `../weave-program/`:
 `STATUS.md` (the board, all 133 `queued`), `owned/<ID>.txt` (all 133), `NOTES.md` (ownership judgement calls), `check_owned.sh`.
 
-P0-01 merged (files split, demos extracted), P0-02 (templates module, annotations, docs index, catalog tabs), P0-03 (testing helpers: widths, accessibility checks) and P0-04 (colour roles) merged; `weaveCheck` green.
+P0-01 merged (files split, demos extracted), P0-02 (templates module, annotations, docs index, catalog tabs), P0-03 (testing helpers: widths, accessibility checks), P0-04 (colour roles) and P0-05 (other tokens) merged; `weaveCheck` green.
 
-**In progress:** P0-05 (non-colour tokens) is next. Scope cut to 51 packages on 2026-12-14, chosen by the reference screens: `../weave-program/SCOPE.md`. Live state is in `../weave-program/STATUS.md`.
+**In progress:** P0-06 (window sizes) is next. Scope cut to 51 packages on 2026-12-14, chosen by the reference screens: `../weave-program/SCOPE.md`. Live state is in `../weave-program/STATUS.md`.
 
 **Next:**
 1. `cat ../weave-program/STATUS.md`, then review the package in flight with spec §6.5 (`../weave-program/check_owned.sh <ID>`).

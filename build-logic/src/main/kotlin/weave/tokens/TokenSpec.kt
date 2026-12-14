@@ -144,16 +144,6 @@ object TokenSpec {
      */
     val tabularTypeRoles = listOf("figure", "numeral", "mono", "code")
 
-    /**
-     * A role in one theme that still sets proportional figures, as "theme/role". Turning `tnum` on moves every
-     * digit, which changes that theme's recorded screenshots: the role is switched on with the package that
-     * records them again. Remove the entry in the same commit that sets `"tabular": true`.
-     *
-     * - `northstar/numeral`: Northstar's big numbers keep proportional digits until WeaveRollingNumber's
-     *   screenshots are re-recorded with tabular figures.
-     */
-    val tabularExceptions: Set<String> = setOf("northstar/numeral")
-
     /** Optional type roles and the role each copies when a theme leaves it out. */
     val derivedTypeRoles: List<Pair<String, String>> = listOf(
         "prose" to "body",

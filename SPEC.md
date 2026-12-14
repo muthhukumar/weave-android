@@ -120,11 +120,21 @@ Source of truth: `tokens/<theme>.tokens.json` (flat JSON). Generated into `build
 - **Loading:** `skeleton` (optional; derived as 17% `text` over `surface`; validated against `background` and
   `surface`; `WeaveSkeleton` fills with it)
 - **Typography:** `display`, `headline`, `title`, `titleSmall`, `body`, `bodyStrong`, `prose`,
-  `callout`, `label`, `caption`, `overline`, `mono`, `code`, `numeral`
-- **Shapes:** `control`, `button`, `container`, `sheet`, `dialog`, `pill`, `indicator`
+  `callout`, `label`, `caption`, `overline`, `mono`, `code`, `numeral`, `figure`
+- **Shapes:** `control`, `button`, `container`, `sheet`, `dialog`, `pill`, `indicator`, `round`
 - **Spacing & Size:** 4dp scale `space0..space18`; semantic `screenGutter`, `sectionGap`, `rowGap`,
-  `sheetInset`; `touchMin` (≥ 48dp), `rowHeight`, `icon` (sm/md/lg).
+  `sheetInset`, `cardInset`; `touchMin` (≥ 48dp), `rowHeight`, `icon` (xs–xl), `avatar` (xs–xl), `control`
+  (sm/md/lg) and the layout widths (rail, panes, dialog, sheet, drawer…).
 - **Icons:** 53 roles via `Weave.icons.<role>` (Lucide default; themes may override).
+
+### Shared Token Groups
+The same in every theme, defined in Kotlin, not in the JSON. Component code never writes these values as literals.
+- **`Weave.metrics`:** gesture thresholds, fractions and ratios (sheet height, swipe threshold, carousel scale…)
+- **`Weave.opacity`:** `hover`, `focus`, `pressed`, `dragged`, `dimmed`, `track`, `tileGround`,
+  `skeletonHighlightLight`/`Dark`, `thinkingMin`
+- **`Weave.stroke`:** `hairline` (one pixel at any density), `emphasis`, `focus`, `chartLine`, `icon`
+- **`Weave.timing`:** reading pauses in milliseconds (snackbar, "Copied", tooltip, undo, search debounce…)
+- **`WeaveZ`:** drawing order inside one layout: `content`, `raised`, `sticky`, `inlineOverlay`, `dragging`
 
 ### Theme DNA (Visual Personality Flags)
 Allows themes (Northstar, Tide, Quill, future apps) to look genuinely distinct without component
@@ -324,6 +334,7 @@ templates** (they are the top of the stack, so a shared piece moves down into a 
 over-animation and UI regressions.)*
 
 ### Library-Side Checks (Konsist + Validator + ABI + Roborazzi)
+- No literal alpha in component source, except `0f` and `1f` alone $\rightarrow$ `Weave.opacity.*`
 - **Layer 0 enforcement (Konsist):** Components in `:components*` may not call raw `.clickable()`,
   `.border()`, or `.background()`—they must use `WeaveSurface` / `WeaveInteractive`.
 - Public composables follow `Weave*` naming, `modifier: Modifier = Modifier`, KDoc, `@WeaveComponent`,
