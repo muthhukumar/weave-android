@@ -2,7 +2,6 @@ package com.muthukumar.weave.testing
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,14 +12,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import com.muthukumar.weave.theme.quill.QuillTheme
 import com.muthukumar.weave.theme.tide.TideTheme
@@ -32,7 +36,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The harness itself: the matrix is complete, the window helpers give the size they promise, and a swatch renders. */
+/** The harness itself: the matrix is complete, a width renders at its real pixel size, and a swatch renders. */
 @RunWith(RobolectricTestRunner::class)
 class SnapshotHarnessTest {
     @get:Rule val compose = createComposeRule()
@@ -59,23 +63,45 @@ class SnapshotHarnessTest {
     }
 
     @Test
-    fun aNonPhoneWidthVariantLaysOutAtThatWidth() {
-        val landscape = weaveVariants(
+    fun everyWidthVariantIsAnImageAtItsRealSize() {
+        for (width in listOf(WeaveTestWidth.PhoneLandscape, WeaveTestWidth.Foldable, WeaveTestWidth.Tablet)) {
+            val variant = weaveVariants(listOf(NorthstarTheme.definition), fontScales = listOf(1f), widths = listOf(width)).first()
+            val image = compose.cellImages(listOf(variant)) { Box(Modifier.fillMaxSize()) }.single().second
+            assertEquals(variant.id, width.width.value.toInt(), image.width)
+            assertEquals(variant.id, width.height.value.toInt(), image.height)
+        }
+    }
+
+    @Test
+    fun oneCallCapturesAPhoneCellAndATabletCell() {
+        val variants = weaveVariants(
             listOf(NorthstarTheme.definition),
             fontScales = listOf(1f),
-            widths = listOf(WeaveTestWidth.PhoneLandscape),
-        ).first()
-        var inset = 0f
-        compose.setContent {
-            WeaveVariantContent(landscape) {
-                inset = 2 * Weave.space.space4.value
-                Box(Modifier.fillMaxSize().testTag("probe"))
+            widths = listOf(WeaveTestWidth.Phone, WeaveTestWidth.Tablet),
+        )
+        val images = compose.cellImages(variants) {
+            Box(Modifier.size(Weave.size.touchMin).testTag("cell"))
+        }
+        assertEquals(variants, images.map { it.first })
+        val phone = images.first { it.first.width == WeaveTestWidth.Phone }.second
+        val tablet = images.first { it.first.width == WeaveTestWidth.Tablet }.second
+        assertTrue("phone ${phone.width} should be the test window, not a tablet", phone.width < tablet.width)
+        assertEquals(1280, tablet.width)
+        assertEquals(800, tablet.height)
+    }
+
+    @Test
+    fun aDialogInATabletCellSeesATabletWindow() {
+        val variant = weaveVariants(listOf(NorthstarTheme.definition), fontScales = listOf(1f), widths = listOf(WeaveTestWidth.Tablet)).first()
+        var screenWidthDp = 0
+        val image = compose.realWindowWindowImage(variant, isDialog()) {
+            Dialog(onDismissRequest = {}) {
+                screenWidthDp = LocalConfiguration.current.screenWidthDp
+                Box(Modifier.size(Weave.size.touchMin))
             }
         }
-        val node = compose.onNodeWithTag("probe", useUnmergedTree = true).fetchSemanticsNode()
-        val density = node.layoutInfo.density.density
-        assertEquals(891f - inset, node.size.width / density, 1f)
-        assertEquals(411f - inset, node.size.height / density, 1f)
+        assertEquals(1280, screenWidthDp)
+        assertTrue("the dialog image should not be empty", image.width > 0 && image.height > 0)
     }
 
     @Test
@@ -116,27 +142,28 @@ class SnapshotHarnessTest {
     }
 
     @Test
-    fun tokenSwatch() = compose.weaveSnapshot("TokenSwatch", weaveVariants(themes)) { Swatch() }
-
-    /**
-     * The part of [weaveKeyboardFocusSnapshot] that can fail: a node is found by its test tag and takes keyboard
-     * focus, so the capture that follows shows the focus-visible state. No image is recorded here on purpose.
-     */
-    @Test
-    fun keyboardFocusIsRequestedByTestTag() {
-        compose.setWeaveContent(NorthstarTheme.definition) {
-            WeaveSurface(
-                Modifier.testTag("probe").size(Weave.size.touchMin).focusable(),
-                shape = Weave.shapes.control,
-                ground = Weave.colors.surface,
-                border = Weave.colors.border,
-            ) {
-                BasicText("Focus me", Modifier.padding(Weave.space.space2), style = Weave.type.body)
-            }
+    fun focusCellsFocusesEveryModeInKeyboardInputMode() {
+        val focused = mutableListOf<String>()
+        compose.focusCells(
+            themes = listOf(NorthstarTheme.definition),
+            tag = "button",
+            content = {
+                Box(
+                    Modifier.testTag("button").size(Weave.size.touchMin)
+                        .semantics { contentDescription = "Save" }
+                        .clickable(role = Role.Button) {},
+                )
+            },
+        ) { _, mode, inputMode ->
+            compose.onNodeWithTag("button", useUnmergedTree = true).assertIsFocused()
+            assertEquals(InputMode.Keyboard, inputMode())
+            focused += mode.key
         }
-        compose.onNodeWithTag("probe", useUnmergedTree = true).requestFocus()
-        compose.onNodeWithTag("probe", useUnmergedTree = true).assertIsFocused()
+        assertEquals(NorthstarTheme.definition.modes.map { it.key }, focused)
     }
+
+    @Test
+    fun tokenSwatch() = compose.weaveSnapshot("TokenSwatch", weaveVariants(themes)) { Swatch() }
 }
 
 @Composable
