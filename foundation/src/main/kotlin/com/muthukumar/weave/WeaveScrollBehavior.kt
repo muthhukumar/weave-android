@@ -3,6 +3,7 @@ package com.muthukumar.weave
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animate
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -14,6 +15,8 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -21,6 +24,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
@@ -30,10 +34,11 @@ import kotlinx.coroutines.launch
  * Apps attach it once to the scrolling content and pass the same instance to the bars:
  *
  * ```kotlin
- * val scroll = rememberWeaveScrollBehavior(collapsible = true, hideOnScroll = true)
+ * val listState = rememberLazyListState()
+ * val scroll = rememberWeaveScrollBehavior(collapsible = true, atTop = { !listState.canScrollBackward })
  * Column(Modifier.nestedScroll(scroll.nestedScrollConnection)) {
  *     WeaveTopBar("Inbox", largeTitle = true, scrollBehavior = scroll)   // reads collapsedFraction
- *     LazyColumn(Modifier.weight(1f)) { … }
+ *     LazyColumn(state = listState, modifier = Modifier.weight(1f)) { … }
  * }
  * ```
  *
@@ -53,6 +58,10 @@ import kotlinx.coroutines.launch
  *   Content that cannot scroll never moves it.
  * - [scrolledUnder] is true while the content is away from its top, and false the moment a leftover upward scroll
  *   says it is back there, whatever the sum of the deltas was.
+ * - With [rememberWeaveScrollBehavior]'s `atTop` the content can also return to its top without a scroll (a tap on
+ *   the selected tab, a screen reader, `scrollToItem(0)`, a list that got shorter). When it turns from false to
+ *   true with no finger on the screen, the title expands on `Weave.motion.gentle()` and [scrolledUnder] turns false;
+ *   a scroll that starts at the top is a finger's and does not expand anything.
  * - A drag or a fling that stops with a fraction half way settles it to the nearer end on `Weave.motion.gentle()`
  *   (at once under reduce motion); a new drag stops the settling immediately. The spec is read when it settles, so
  *   a theme change, reduce motion or a new density while the screen is open is used.
@@ -96,6 +105,12 @@ public class WeaveScrollBehavior internal constructor(
     private var contentScrolls: Boolean = false
     private var settling: Job? = null
 
+    /** True while a finger owns the scroll: a return to the top during a drag is the finger's, not a jump's. */
+    private var touching: Boolean = false
+
+    /** Where the content asks whether it is at its top, when the app passed one; null without it. */
+    private var atTop: (() -> Boolean)? = null
+
     /** 0 while a large title is fully shown, 1 when the compact bar is all that is left. Read while drawing. */
     public val collapsedFraction: Float
         get() = if (collapsible) (taken / collapseDistance.coerceAtLeast(ONE_PIXEL)).coerceIn(0f, 1f) else 0f
@@ -114,6 +129,7 @@ public class WeaveScrollBehavior internal constructor(
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
             // Any new drag owns the fractions again: whatever was settling stops here.
             stopSettling()
+            if (source == NestedScrollSource.UserInput) touching = true
             // A title scrolls with the finger only on content already known to scroll; otherwise this delta goes
             // to the content and onPostScroll tells us whether it took it.
             if (!collapsible || !contentScrolls || available.y >= 0f) return Offset.Zero
@@ -126,6 +142,7 @@ public class WeaveScrollBehavior internal constructor(
 
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
             stopSettling()
+            if (source == NestedScrollSource.UserInput) touching = true
             // Compose's signs: a negative delta is the content moving forward (finger up, scrolling down).
             if (consumed.y != 0f) {
                 val firstScroll = !contentScrolls
@@ -158,15 +175,49 @@ public class WeaveScrollBehavior internal constructor(
         override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
             // Compose calls this when the finger leaves, with or without a fling. Never sooner: a finger that rests on
             // the screen still owns the bars. In this behaviour's own job, so a new drag can stop it.
+            touching = false
             requestSettle()
             return Velocity.Zero
         }
     }
 
     private fun requestSettle() {
+        // A gesture that ends with the content back at its top expands the title, wherever it stopped.
+        if (atTop?.invoke() == true) {
+            expandFromTop()
+            return
+        }
         if (!partWay()) return
         stopSettling()
         settling = scope.launch { settle() }
+    }
+
+    /**
+     * The content is back at its top without a scroll of its own (a jump from code, a list that got shorter, a
+     * gesture that ended there): expand the title and reveal a hiding bar on the theme's gentle spring, at once
+     * under reduce motion. Nothing moves when there is nothing to expand.
+     */
+    internal fun expandFromTop() {
+        under = false
+        scrolled = 0f
+        stopSettling()
+        val expandTitle = collapsible && taken > 0f
+        val revealBar = hideOnScroll && hidden > 0f
+        if (!expandTitle && !revealBar) return
+        settling = scope.launch {
+            coroutineScope {
+                if (expandTitle) launch { animate(taken, 0f, animationSpec = motion.gentle()) { value, _ -> taken = value } }
+                if (revealBar) launch { animate(hidden, 0f, animationSpec = motion.gentle()) { value, _ -> hidden = value } }
+            }
+        }
+    }
+
+    /** True while a finger owns the scroll; a return to the top then is the finger's own and expands nothing. */
+    internal val fingerDown: Boolean get() = touching
+
+    /** Where the app says the content is at its top, for the return-to-top that sends no scroll. */
+    internal fun observeAtTop(read: () -> Boolean) {
+        atTop = read
     }
 
     private fun stopSettling() {
@@ -225,11 +276,16 @@ public class WeaveScrollBehavior internal constructor(
  *
  * @param collapsible true when a large title follows the scroll (0 = large title shown, 1 = collapsed).
  * @param hideOnScroll true when a bar or FAB slides away as the content scrolls down (0 = shown, 1 = hidden).
+ * @param atTop where the content says whether it is at its top, read when it may have returned there without a
+ *   scroll: `{ !listState.canScrollBackward }` for a [androidx.compose.foundation.lazy.LazyListState]. When it turns
+ *   from false to true with no finger on the screen, the title expands and [WeaveScrollBehavior.scrolledUnder]
+ *   turns false. Null (the default) leaves only the scroll's own word.
  */
 @Composable
 public fun rememberWeaveScrollBehavior(
     collapsible: Boolean = true,
     hideOnScroll: Boolean = false,
+    atTop: (() -> Boolean)? = null,
 ): WeaveScrollBehavior {
     val motion = Weave.motion
     val distance = with(LocalDensity.current) { Weave.size.controlLg.toPx() }
@@ -242,6 +298,19 @@ public fun rememberWeaveScrollBehavior(
     }
     // A theme, reduce-motion or density change after this point must reach the next settle.
     SideEffect { behavior.useMotion(motion) }
+    // A return to the top from code sends no nested scroll: watch where the content says it is, and expand when it
+    // arrives without a finger (a finger's own return expands with its leftover scroll). The first value is only
+    // remembered: a bar that starts at the top has nothing to expand.
+    val latestAtTop by rememberUpdatedState(atTop)
+    LaunchedEffect(behavior) {
+        val read = latestAtTop ?: return@LaunchedEffect
+        behavior.observeAtTop(read)
+        var wasAtTop = read()
+        snapshotFlow { read() }.distinctUntilChanged().collect { atTopNow ->
+            if (atTopNow && !wasAtTop && !behavior.fingerDown) behavior.expandFromTop()
+            wasAtTop = atTopNow
+        }
+    }
     return behavior
 }
 

@@ -5,8 +5,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
@@ -21,6 +24,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Velocity
 import com.muthukumar.weave.preview.TemplateTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -379,6 +384,118 @@ class WeaveScrollBehaviorTest {
             behavior.nestedScrollConnection.onPostScroll(Offset(0f, -100f), Offset.Zero, NestedScrollSource.UserInput)
         }
         assertEquals("a zero distance is a pixel, not a crash or a division by zero", 1f, compose.runOnIdle { behavior.hiddenFraction }, 0f)
+    }
+
+    // endregion
+    // region returning to the top from code
+
+    private lateinit var listState: LazyListState
+    private lateinit var scope: CoroutineScope
+    private var rows by mutableStateOf(100)
+
+    /** A real list wired to a behaviour that is told where the list is: what a tab tap or a filter needs. */
+    private fun startWatchedList() {
+        rows = 100
+        compose.setContent {
+            WeaveTheme(TemplateTheme.definition, mode = TemplateTheme.definition.defaultLight) {
+                listState = rememberLazyListState()
+                scope = rememberCoroutineScope()
+                behavior = rememberWeaveScrollBehavior(collapsible = true, atTop = { !listState.canScrollBackward })
+                behavior.collapseDistance = collapsePx
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize().nestedScroll(behavior.nestedScrollConnection).testTag(LIST)) {
+                    items(rows) { Box(Modifier.fillMaxWidth().height(Weave.space.space6)) }
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    /** A drag longer than the title's travel, so the list itself really scrolls. */
+    private fun longDrag() = compose.onNodeWithTag(LIST).performTouchInput {
+        swipe(Offset(centerX, height * 0.9f), Offset(centerX, height * 0.1f), durationMillis = 1_000)
+    }
+
+    @Test
+    fun aRealListExpandsWhenCodeBringsItBackToTheTop() {
+        startWatchedList()
+        longDrag()
+        compose.waitForIdle()
+        assertTrue("the list really scrolled", compose.runOnIdle { listState.firstVisibleItemIndex > 0 })
+        assertEquals("the drags collapsed it", 1f, fractions().first, 0.001f)
+
+        // From code to the middle: the content is not at its top, so nothing expands.
+        compose.runOnIdle { scope.launch { listState.scrollToItem(60) } }
+        compose.waitForIdle()
+        assertEquals("a jump away from the top expands nothing", 1f, fractions().first, 0.001f)
+
+        // From code to the top: no nested scroll reports it, only atTop does.
+        compose.runOnIdle { scope.launch { listState.scrollToItem(0) } }
+        compose.waitForIdle()
+        assertEquals("a jump to the top expands it", 0f, fractions().first, 0f)
+        assertFalse("the content is at its top again", isUnder())
+    }
+
+    @Test
+    fun aListThatGetsShorterExpandsTheTitle() {
+        startWatchedList()
+        longDrag()
+        compose.waitForIdle()
+        assertEquals(1f, fractions().first, 0.001f)
+
+        compose.runOnIdle { rows = 0 }
+        compose.waitForIdle()
+        assertEquals("nothing is left, so the content is at its top", 0f, fractions().first, 0f)
+    }
+
+    private var atTop by mutableStateOf(false)
+
+    /** The fake behaviour with the app's at-top word. */
+    private fun startWatchedFake(atTopNow: Boolean = false) {
+        atTop = atTopNow
+        compose.setContent {
+            WeaveTheme(TemplateTheme.definition, mode = TemplateTheme.definition.defaultLight) {
+                behavior = rememberWeaveScrollBehavior(collapsible = true, atTop = { atTop })
+                behavior.collapseDistance = collapsePx
+                behavior.hideDistance = hidePx
+                Box(Modifier.fillMaxSize())
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun aJumpToTheTopExpandsTheTitle() {
+        startWatchedFake()
+        scroll(-120f)
+        fling()
+        compose.waitForIdle()
+        assertEquals("the gesture settled it", 1f, fractions().first, 0.001f)
+
+        compose.runOnIdle { atTop = true }
+        compose.waitForIdle()
+        assertEquals("the title came back without a scroll", 0f, fractions().first, 0f)
+        assertFalse("and it is not under the bar any more", isUnder())
+    }
+
+    @Test
+    fun theStartOfAScrollFromTheTopExpandsNothing() {
+        startWatchedFake(atTopNow = true)
+        scroll(-40f)
+        compose.waitForIdle()
+        assertEquals("the title took the first pixels; atTop is still true but nothing expanded", 0.2f, fractions().first, 0.001f)
+    }
+
+    @Test
+    fun aFingerAtTheTopKeepsTheTitleUntilItLeaves() {
+        startWatchedFake()
+        scroll(-120f)
+        compose.runOnIdle { atTop = true }
+        compose.waitForIdle()
+        assertEquals("the finger owns the title", 0.6f, fractions().first, 0.001f)
+
+        fling()
+        compose.waitForIdle()
+        assertEquals("released at the top, it expands", 0f, fractions().first, 0f)
     }
 
     // endregion
