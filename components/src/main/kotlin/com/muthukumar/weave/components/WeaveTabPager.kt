@@ -8,6 +8,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -19,9 +20,12 @@ import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.weaveHidden
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Tabs over a row of pages that can also be swiped: profile tabs, category tabs, a record's sections. The underline
@@ -30,7 +34,7 @@ import kotlinx.coroutines.launch
  *
  * The caller owns the page. A tap or a swipe calls [onSelect] once, when the page settles, never for the pages passed
  * on the way, and only by a touch: a change the caller makes itself is silent (no haptic, no callback). A caller that
- * refuses a change — it does not move [selected] — gets the old page back.
+ * refuses a change — it does not move [selected] within a moment — gets the old page back.
  *
  * A tap three pages away does not scroll through the pages between in full: like a native pager it jumps and travels
  * the last screen. Each page keeps its own scroll and its typed text while it is away, under its own value, so a
@@ -65,7 +69,7 @@ public fun <T : Any> WeaveTabPager(
     page: @Composable (T) -> Unit,
 ) {
     val haptics = Weave.haptics
-    val motion = Weave.motion
+    val motionNow = rememberUpdatedState(Weave.motion)
     val scope = rememberCoroutineScope()
     // The page the caller says is open; -1 while `selected` is not one of the tabs, which marks nothing.
     val index = tabs.indexOf(selected)
@@ -76,31 +80,55 @@ public fun <T : Any> WeaveTabPager(
     // How far along the pages the pager is, in page space: the finger leads, so this is the pager's own position.
     val position: () -> Float = { pager.currentPage + pager.currentPageOffsetFraction }
 
-    // A settled page the caller does not have is announced once — after the pages passed on the way, and only for a
-    // touch: a change the caller made itself settles on the page it asked for, so there is nothing to say.
+    // The tab whose tap was felt already, so its page arrives in silence.
+    val felt = remember { IntArray(1) { -1 } }
+
+    // One loop decides who moved, and only while the pages are at rest, so a finger is never fought and neither side
+    // can be left behind: a page the caller asked for is silent, any other page is the person's choice.
     LaunchedEffect(pager) {
-        snapshotFlow { pager.settledPage }
-            // The page it starts on is not a change.
-            .drop(1)
-            .collect { settled ->
-                if (settled == selectedNow.value || settled !in tabsNow.value.indices) return@collect
-                haptics.tick()
-                selectNow.value(tabsNow.value[settled])
-                // The caller owns the answer: give it the frames it composes in, then follow what it says.
-                withFrameNanos { }
-                withFrameNanos { }
-                val answer = selectedNow.value
-                if (answer != settled && answer in tabsNow.value.indices) {
-                    pager.animateScrollToPage(answer, animationSpec = motion.gentle())
-                }
+        // A finger may catch the pages on their way; then the next page they rest on is the person's.
+        suspend fun go(to: Int) {
+            try {
+                pager.animateScrollToPage(to, animationSpec = motionNow.value.gentle())
+            } catch (_: CancellationException) {
+                currentCoroutineContext().ensureActive()
             }
-    }
-    // The caller owns the page: when it changes `selected` from outside, the pages go there too.
-    LaunchedEffect(pager, index) {
-        if (index !in tabs.indices) return@LaunchedEffect
-        // A finger in charge is never fought: the pager moves when it lets go.
-        snapshotFlow { pager.isScrollInProgress }.first { !it }
-        if (pager.settledPage != index) pager.animateScrollToPage(index, animationSpec = motion.gentle())
+        }
+        var rest = pager.settledPage
+        var known = selectedNow.value
+        // The page the caller was told about and has not taken yet.
+        var told = -1
+        while (true) {
+            snapshotFlow {
+                val page = pager.settledPage
+                !pager.isScrollInProgress && (page != rest || selectedNow.value != known || (known in tabsNow.value.indices && page != known))
+            }.first { it }
+            if (selectedNow.value != known) {
+                // When the list changes too, the pager finds its page's new place in this frame.
+                withFrameNanos { }
+                known = selectedNow.value
+                val late = known == told
+                told = -1
+                if (!late && known in tabsNow.value.indices && known != pager.settledPage) go(known)
+                if (!late) rest = known.takeIf { it >= 0 } ?: pager.settledPage
+                continue
+            }
+            val page = pager.settledPage
+            rest = page
+            if (page == known || page !in tabsNow.value.indices) continue
+            if (felt[0] != page) haptics.tick()
+            felt[0] = -1
+            told = page
+            selectNow.value(tabsNow.value[page])
+            // The caller owns the answer, and may ask a database first. No answer is a no.
+            val answered = withTimeoutOrNull(ANSWER_MILLIS) {
+                snapshotFlow { selectedNow.value != known || pager.isScrollInProgress }.first { it }
+            }
+            if (answered == null && known in tabsNow.value.indices) {
+                told = -1
+                go(known)
+            }
+        }
     }
     Column(modifier) {
         TabStrip(
@@ -114,7 +142,13 @@ public fun <T : Any> WeaveTabPager(
             scrollable = scrollable,
             // Every page of a pager is reachable: see the KDoc.
             alwaysEnabled = true,
-            onSelectIndex = { i -> scope.launch { pager.animateScrollToPage(i, animationSpec = motion.gentle()) } },
+            onSelectIndex = { i ->
+                if (i != pager.targetPage) {
+                    haptics.tick()
+                    felt[0] = i
+                }
+                scope.launch { pager.animateScrollToPage(i, animationSpec = motionNow.value.gentle()) }
+            },
             modifier = Modifier.fillMaxWidth(),
         )
         HorizontalPager(
@@ -130,6 +164,9 @@ public fun <T : Any> WeaveTabPager(
         }
     }
 }
+
+/** How long a caller may take to move `selected` before its silence is a no. Longer than a database write, shorter than a doubt. */
+private const val ANSWER_MILLIS = 400L
 
 @Preview
 @Composable

@@ -181,6 +181,9 @@ class WeaveTabPagerTest {
         val rest = mark()
         compose.onNodeWithText("Tomorrow").performClick()
         compose.waitForIdle()
+        // The caller has a moment to answer; its silence is the no.
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
         assertEquals(listOf("Tomorrow"), calls)
         assertTrue("the mark came back to Today (${mark().left} against ${rest.left})", close(mark().left, rest.left))
         assertTrue("and the page is Today again", underMark("Today"))
@@ -303,7 +306,7 @@ class WeaveTabPagerTest {
                 PagePager(pages, "Today", {}, Modifier.testTag("pager"))
             }
         }
-        val today = boundsOfText("Today")
+        val today = compose.onNodeWithText("Today").getBoundsInRoot()
         val later = boundsOfText("Later")
         assertTrue("the first tab is at the right (${today.left}, ${later.left})", today.left > later.left)
         val markCentre = (mark().left + mark().right) / 2
@@ -320,7 +323,8 @@ class WeaveTabPagerTest {
         val config = compose.onNodeWithText("Tomorrow").fetchSemanticsNode().config
         assertEquals("a tab", androidx.compose.ui.semantics.Role.Tab, config.getOrNull(SemanticsProperties.Role))
         assertEquals("second of four", 1, config.getOrNull(SemanticsProperties.CollectionItemInfo)?.columnIndex)
-        assertEquals("four in the row", 4, config.getOrNull(SemanticsProperties.CollectionInfo)?.columnCount)
+        val row = compose.onNodeWithText("Tomorrow").fetchSemanticsNode().parent!!
+        assertEquals("four in the row", 4, row.config.getOrNull(SemanticsProperties.CollectionInfo)?.columnCount)
     }
 
     /** A tab tapped, a page swiped and a change from outside: one tick per landing, and silence for the caller's own. */
@@ -386,6 +390,93 @@ class WeaveTabPagerTest {
         assertTrue("the mark agrees", underMark("Later"))
     }
 
+    /** The caller opens a page and a finger pulls it back on the way: page, tab and [selected] agree again. */
+    @Test
+    fun aFingerPullingBackACallersChangeIsAnswered() {
+        var selected by mutableStateOf("Today")
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent { PagePager(pages, selected, { selected = it }, Modifier.testTag("pager")) }
+        compose.mainClock.advanceTimeBy(500)
+        selected = "Tomorrow"
+        compose.mainClock.advanceTimeBy(96)
+        compose.onNodeWithTag("pager").performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(visibleSize.width * 0.1f, 0f), 16) }
+            advanceEventTime(400)
+            up()
+        }
+        compose.mainClock.advanceTimeBy(3_000)
+        compose.waitForIdle()
+        assertTrue("$selected is open, the mark is elsewhere", underMark(selected))
+    }
+
+    /** A finger catching the page while a refused change goes back must not make the pager deaf. */
+    @Test
+    fun aFingerDuringARefusalDoesNotEndTheListening() {
+        val calls = mutableListOf<String>()
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent { PagePager(pages, "Today", { calls += it }, Modifier.testTag("pager")) }
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithText("Tomorrow").performClick()
+        var frames = 0
+        while (calls.isEmpty() && frames++ < 200) compose.mainClock.advanceTimeByFrame()
+        val there = mark().left
+        while (close(mark().left, there) && frames++ < 400) compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithTag("pager").performTouchInput { down(center); moveBy(Offset(-60f, 0f)); advanceEventTime(200); up() }
+        compose.mainClock.advanceTimeBy(3_000)
+        calls.clear()
+        compose.onNodeWithText("Later").performClick()
+        compose.mainClock.advanceTimeBy(3_000)
+        assertEquals(listOf("Later"), calls)
+    }
+
+    /** A view model answers a little later (a database, another thread): the page waits there instead of jumping back. */
+    @Test
+    fun aSlowAnswerDoesNotBounceThePage() {
+        var selected by mutableStateOf("Today")
+        val calls = mutableListOf<String>()
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent { PagePager(pages, selected, { calls += it }, Modifier.testTag("pager")) }
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithText("Tomorrow").performClick()
+        var frames = 0
+        while (calls.isEmpty() && frames++ < 200) compose.mainClock.advanceTimeByFrame()
+        val there = mark().left
+        repeat(8) {
+            compose.mainClock.advanceTimeByFrame()
+            assertTrue("it left again after $it frames", close(mark().left, there))
+        }
+        selected = "Tomorrow"
+        repeat(30) {
+            compose.mainClock.advanceTimeByFrame()
+            assertTrue("it moved after the answer", close(mark().left, there))
+        }
+    }
+
+    /** A tap is felt when it happens, not when the page has arrived. */
+    @Test
+    fun aTapTicksAtOnce() {
+        val played = mutableListOf<HapticFeedbackType>()
+        val recorder = object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                played += hapticFeedbackType
+            }
+        }
+        var selected by mutableStateOf("Today")
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            CompositionLocalProvider(LocalHapticFeedback provides recorder) {
+                NorthstarTheme { PagePager(pages, selected, { selected = it }) }
+            }
+        }
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithText("Tomorrow").performClick()
+        compose.mainClock.advanceTimeBy(48)
+        assertEquals("at once", 1, played.size)
+        compose.mainClock.advanceTimeBy(3_000)
+        assertEquals("and only once", 1, played.size)
+    }
+
     // A pager alone on the page, with a body per value that is easy to find.
     @Composable
     private fun PagePager(
@@ -423,7 +514,8 @@ class WeaveTabPagerTest {
     /** True when the mark is over [label]'s tab: their centres are within a pixel of each other. */
     private fun underMark(label: String): Boolean {
         val m = mark()
-        val cell = boundsOfText(label)
+        // The whole tab, not its word: a badge beside the word moves it off the middle.
+        val cell = compose.onNodeWithText(label).getBoundsInRoot()
         return close((m.left + m.right) / 2, (cell.left + cell.right) / 2, 2f)
     }
 

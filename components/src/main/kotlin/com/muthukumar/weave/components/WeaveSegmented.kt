@@ -1,7 +1,6 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -19,9 +18,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
@@ -40,8 +43,8 @@ import com.muthukumar.weave.weaveInteractive
  * tick. For more than four use a single-choice [WeaveChipRow] or [WeaveTabs]: the labels no longer fit.
  *
  * One progress drives the pill and the labels, so a label under half the pill is half lit: the colour can never lag or
- * lead the pill. An option may carry an icon, which sits before the label and is never cut: at a large font the label
- * ellipsizes first.
+ * lead the pill. An option may carry an icon before its label. Where one of the labels has no room beside its icon
+ * (large text, a narrow control) all icons go, and only then is a label cut.
  *
  * @param options the options, found by value; two equal values are a mistake the caller must not make.
  * @param selected the value that is chosen; a value that is not in [options] draws no pill.
@@ -74,7 +77,7 @@ public fun <T : Any> WeaveSegmented(
     SegmentedRow(
         options = options,
         selectedIndex = options.indexOf(selected),
-        onSelectIndex = { onSelect(options[it]) },
+        onSelectIndex = { if (options[it] != selected) onSelect(options[it]) },
         label = label,
         icon = icon,
         modifier = modifier,
@@ -130,6 +133,10 @@ private fun <T : Any> SegmentedRow(
     val c = Weave.colors
     val haptics = Weave.haptics
     val mark = rememberWeaveMark(selectedIndex)
+    // The widest label that has an icon decides for all of them: icons on some options only would look broken.
+    val measurer = rememberTextMeasurer()
+    val style = Weave.type.label
+    val widest = options.maxOfOrNull { if (icon(it) == null) 0 else measurer.measure(label(it), style, maxLines = 1).size.width } ?: 0
     val (pillGround, trackGround) = segmentedGrounds(c, Weave.mode.isDark)
     WeaveSurface(
         modifier
@@ -169,12 +176,10 @@ private fun <T : Any> SegmentedRow(
                         ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
-                        ) {
-                            // The icon is measured first, so a long label gives way to it and never to the other way round.
-                            if (glyph != null) WeaveIcon(glyph, contentDescription = null, tint = ink, size = Weave.size.iconSm)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (glyph != null) {
+                                WeaveIcon(glyph, contentDescription = null, modifier = Modifier.onlyWithRoomFor(widest, Weave.space.space1), tint = ink, size = Weave.size.iconSm)
+                            }
                             WeaveText(
                                 label(option),
                                 ink,
@@ -188,6 +193,17 @@ private fun <T : Any> SegmentedRow(
             }
         }
     }
+}
+
+/**
+ * An icon before a label: there with [gap] on both sides while a label [label] pixels wide (and its own [gap] on both
+ * sides) still fits beside it, and gone, without taking room, when it doesn't.
+ */
+private fun Modifier.onlyWithRoomFor(label: Int, gap: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(Constraints())
+    val space = gap.roundToPx()
+    val fits = placeable.width + label + space * 4 <= constraints.maxWidth
+    layout(if (fits) placeable.width + space else 0, placeable.height) { if (fits) placeable.placeRelative(space, 0) }
 }
 
 /**
