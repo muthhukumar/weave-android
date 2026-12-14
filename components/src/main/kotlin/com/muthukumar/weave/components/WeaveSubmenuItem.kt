@@ -57,8 +57,8 @@ import kotlinx.coroutines.delay
  *
  * With a finger, tapping swaps the menu's content for the submenu, with a "Back" row first that names where it goes
  * back to; system Back goes one level up. With a pointer, staying on the row opens the submenu beside it (on the end
- * side, staying inside the window), and moving diagonally into it keeps it open; the Right and Left arrow keys open
- * and close it too. On a device with both, the one used last decides. Choosing inside a submenu closes the whole menu,
+ * side, staying inside the window), and moving diagonally into it keeps it open. The Right and Left arrow keys go into
+ * it and out again. On a device with both, the one used last decides. Choosing inside a submenu closes the whole menu,
  * like any other row. Closing the menu and opening it again starts at the top level.
  *
  * It is announced as a row that expands and collapses, with those actions offered by a screen reader.
@@ -135,7 +135,14 @@ public fun WeaveSubmenuItem(
             }
         }
     }
-    val entry = rememberMenuEntry(enabled = enabled, label = text, selected = false, activate = { openSubmenu(!expanded) })
+    // Keys always go into the card itself: they can't reach the rows of a popup beside it.
+    val enter = {
+        if (open.value && !inPlace) {
+            popupOpen = false
+            submenu?.push(owner, text, content)
+        }
+    }
+    val entry = rememberMenuEntry(enabled = enabled, label = text, selected = false, activate = enter)
     val forward = if (direction == LayoutDirection.Ltr) Key.DirectionRight else Key.DirectionLeft
     val backward = if (direction == LayoutDirection.Ltr) Key.DirectionLeft else Key.DirectionRight
 
@@ -159,13 +166,11 @@ public fun WeaveSubmenuItem(
                 if (!enabled || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (event.key) {
                     forward -> {
-                        pointerMode = true
-                        popupOpen = true
+                        enter()
                         true
                     }
                     backward -> {
                         popupOpen = false
-                        submenu?.pop(owner)
                         true
                     }
                     else -> false

@@ -17,10 +17,12 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.layout.positionOnScreen
+import com.muthukumar.weave.WeaveOverlayWindow
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveA11yAction
 import com.muthukumar.weave.WeaveHaptics
@@ -57,15 +59,24 @@ public fun Modifier.weaveContextMenu(
     // A row that leaves the list takes its menu with it; the registry is told so a later menu does not close a gone one.
     DisposableEffect(state) { onDispose { state.release() } }
     val action = remember(label, state) { WeaveA11yAction(label) { state.openAtAnchor() } }
-    WeaveMenu(
-        expanded = state.visible,
-        onDismiss = { state.dismiss() },
-        position = WeavePopupPosition.AtOffset(state.point),
-    ) {
-        content { state.dismiss() }
+    // In a window of its own, which takes no place here: a menu beside the element would be one more child for its parent,
+    // and a spaced column would jump by a gap as it opens.
+    WeaveOverlayWindow(state.visible, { state.dismiss() }, behindStatusBar = Weave.colors.background) {
+        var origin by remember { mutableStateOf<Offset?>(null) }
+        Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionOnScreen() }) {
+            origin?.let { corner ->
+                WeaveMenu(
+                    expanded = state.visible,
+                    onDismiss = { state.dismiss() },
+                    position = WeavePopupPosition.AtOffset((state.point - corner).round()),
+                ) {
+                    content { state.dismiss() }
+                }
+            }
+        }
     }
     return this
-        .onGloballyPositioned { state.anchor = it.positionInParent().round() }
+        .onGloballyPositioned { state.anchor = it.positionOnScreen() }
         .then(if (enabled) Modifier.weaveA11yActions(listOf(action)) else Modifier)
         .contextMenuGestures(
             enabled = enabled,
@@ -76,15 +87,15 @@ public fun Modifier.weaveContextMenu(
         )
 }
 
-/** Where the context menu is: open at [point] (relative to the element's parent, the popup's anchor), over [anchor]. */
+/** Where the context menu is: open at [point], for an element at [anchor], both on the screen. */
 @Stable
 private class ContextMenuState {
     var visible by mutableStateOf(false)
-    var point by mutableStateOf(IntOffset.Zero)
-    var anchor by mutableStateOf(IntOffset.Zero)
+    var point by mutableStateOf(Offset.Zero)
+    var anchor = Offset.Zero
 
     fun open(at: Offset) {
-        point = anchor + IntOffset(at.x.roundToInt(), at.y.roundToInt())
+        point = anchor + at
         visible = true
         ContextMenuHost.request(this)
     }
@@ -125,7 +136,7 @@ private fun Modifier.contextMenuGestures(
     onLongPress: (Offset) -> Unit,
     onSecondary: (Offset) -> Unit,
     haptics: WeaveHaptics,
-    anchor: () -> IntOffset,
+    anchor: () -> Offset,
 ): Modifier = pointerInput(enabled) {
     if (!enabled) return@pointerInput
     awaitEachGesture {
@@ -153,10 +164,10 @@ private fun Modifier.contextMenuGestures(
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull false
                 if (!change.pressed) return@withTimeoutOrNull false
-                if (change.positionChange().getDistance() > viewConfiguration.touchSlop) return@withTimeoutOrNull false
-                val at = anchor()
-                val moved = Offset((at.x - start.x).toFloat(), (at.y - start.y).toFloat())
-                if (moved.getDistance() > viewConfiguration.touchSlop) return@withTimeoutOrNull false
+                // All the way since the press, not the last step: a slow drag has only short steps.
+                val element = anchor() - start
+                val finger = element + change.position - down.position
+                if (maxOf(element.getDistance(), finger.getDistance()) > viewConfiguration.touchSlop) return@withTimeoutOrNull false
             }
             false
         } == null

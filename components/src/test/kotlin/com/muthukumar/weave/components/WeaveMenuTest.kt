@@ -372,4 +372,22 @@ class WeaveMenuTest {
         val layout = textLayout(long)
         assertTrue("the label took " + layout.lineCount + " lines", layout.lineCount <= 2)
     }
+
+    /** A setting in a menu that stays open ("Show completed") can be changed again without opening the menu anew. */
+    @Test
+    fun aRowThatKeepsTheMenuOpenWorksAgain() {
+        var shown by mutableStateOf(false)
+        var changes = 0
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                WeaveMenu(true, {}) { WeaveMenuItem("Show completed", { shown = !shown; changes++ }, selected = shown) }
+            }
+        }
+        repeat(3) {
+            compose.onNodeWithText("Show completed").performClick()
+            compose.mainClock.advanceTimeBy(1_000)
+            compose.waitForIdle()
+        }
+        assertEquals(3, changes)
+    }
 }
