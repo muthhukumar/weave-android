@@ -25,8 +25,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveColors
-import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveTheme
 import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.weaveSnapshot

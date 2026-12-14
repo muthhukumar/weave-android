@@ -4,6 +4,8 @@ import android.os.Build
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -37,6 +39,7 @@ import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveRealTimeMotion
 import com.muthukumar.weave.weaveA11yActions
 import kotlin.math.abs
+import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -75,6 +78,8 @@ public enum class WeaveSnackbarDuration {
  */
 @Stable
 public class WeaveSnackbarHostState {
+    /** One snackbar's request. Its fields never change once it is shown; only the continuation it ends with does. */
+    @Stable
     internal class Shown(
         /** Distinguishes two snackbars with the same words, so each one is announced and animated as new. */
         val id: Long,
@@ -84,7 +89,7 @@ public class WeaveSnackbarHostState {
         val icon: ImageVector?,
         val duration: WeaveSnackbarDuration,
         val countdown: Boolean,
-        val continuation: kotlinx.coroutines.CancellableContinuation<WeaveSnackbarResult>,
+        val continuation: CancellableContinuation<WeaveSnackbarResult>,
     ) {
         /** How long this snackbar stays, or null when only the action or a swipe ends it. */
         fun totalMillis(accessibility: AccessibilityManager?): Long? {
@@ -186,9 +191,8 @@ private fun WeaveSnackbarSlot(state: WeaveSnackbarHostState, shown: WeaveSnackba
     val accessibility = remember(context) { context.getSystemService(AccessibilityManager::class.java) }
     val screenReader = accessibility?.isTouchExplorationEnabled == true
     val total = remember(shown, screenReader) { shown.totalMillis(accessibility) }
-    // The remaining time, in the same unit as the countdown line: the line is this value over the whole, read while
-    // drawing, so the two can never drift apart. It runs under WeaveRealTimeMotion: the system's animation scale is
-    // someone asking for no motion, but a snackbar's time is information, not decoration.
+    // The remaining time, and the countdown line is this value over the whole, read while drawing, so the two can
+    // never drift apart: pausing freezes both. The countdown runs in real time even with animations off.
     val remaining = remember(shown) { Animatable((total ?: 0L).toFloat()) }
     var held by remember(shown) { mutableStateOf(false) }
     var focused by remember(shown) { mutableStateOf(false) }
@@ -201,7 +205,7 @@ private fun WeaveSnackbarSlot(state: WeaveSnackbarHostState, shown: WeaveSnackba
             state.dismiss(shown)
             return@LaunchedEffect
         }
-        withContext(WeaveRealTimeMotion) { remaining.animateTo(0f, motion.countdown(left.toLong())) }
+        runSnackbarCountdown(remaining, motion.countdown(left.toLong()))
         state.dismiss(shown)
     }
     var width by remember(shown) { mutableIntStateOf(0) }
@@ -262,6 +266,19 @@ private fun WeaveSnackbarSlot(state: WeaveSnackbarHostState, shown: WeaveSnackba
             )
         }
     }
+}
+
+/**
+ * Plays a snackbar's countdown in real time, whatever the system's animation scale says. A snackbar's time is
+ * information, not decoration: with animations switched off the line must still show the time that is left and the
+ * snackbar must still stay its whole time, so the one countdown a message runs opts out through
+ * [WeaveRealTimeMotion] (the foundation's own rule for a countdown).
+ *
+ * @param remaining the time left in milliseconds, counted down to zero.
+ * @param spec the countdown's spec, from `Weave.motion.countdown`.
+ */
+internal suspend fun runSnackbarCountdown(remaining: Animatable<Float, AnimationVector1D>, spec: FiniteAnimationSpec<Float>) {
+    withContext(WeaveRealTimeMotion) { remaining.animateTo(0f, spec) }
 }
 
 @Preview
