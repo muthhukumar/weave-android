@@ -4,7 +4,7 @@
 **Goal:** the 0.2.0 expansion in `docs/program/weave-0.2-spec.md`: 133 work packages in 6 waves. This session's role is the
 orchestrator (spec Part 6): dispatch, review, integrate; never write component, template or test code.
 
-**Done:** branch `weave-0.2` from b07ad0f (local, not pushed), migration guide stub, and `../weave-program/`:
+**Done:** branch `weave-0.2` from b07ad0f (pushed to GitHub 2026-12-14), migration guide stub, and `../weave-program/`:
 `STATUS.md` (the board, all 133 `queued`), `owned/<ID>.txt` (all 133), `NOTES.md` (ownership judgement calls), `check_owned.sh`.
 
 P0-01 merged (files split, demos extracted) and P0-02 merged (templates module, annotations, docs index, catalog tabs); `weaveCheck` green.
