@@ -1,22 +1,19 @@
-# Progress — 2026-12-14 evening (Weave 0.2 program, PAUSED by the user)
+# Progress — 2026-12-15 night (Weave 0.2 program; nothing new starts until the user asks)
 
 ## Weave 0.2 program — read this first
 **Goal:** the 0.2.0 expansion in `docs/program/weave-0.2-spec.md`, cut to 54 packages by the user (`../weave-program/SCOPE.md`): reference screens decide which components get built, so that smaller models
 can build good apps with Weave. Claude orchestrates: briefs, dispatch, review, merge. Cheap workers write the code.
 
-**Done: 21 of 54, all on `weave-0.2` and pushed; `main` untouched.** Step 1 foundation 11 of 11. Step 2 "Browse and open" 10 of 22: W1-01, 02, 07, 08, 11, 14, 17, 19, 35, 36. Also WIN-1 (checks pass on Windows).
-
-**Waiting for review: all six workers are done, gates stamped, nothing is running (2026-12-14 21:30):**
-- On the Mac, committed in worktrees `../wt/<ID>` (branches not pushed): W1-12 groups and sections (DeepSeek), W1-10 top bar (Savant), W1-25 swipe actions and pull to refresh (Muse Ember, max), W1-16 menus (Savant, max).
-- From the PC, on GitHub as `origin/pkg/<ID>`: W1-18 progress and loading, W2-20 avatar stack and hero header (both Muse Ember, max). Read `../weave-program/reviews/<ID>-notes-from-pc.md` first; re-record their pictures on the Mac.
-- Worker sessions for fix rounds are at the end of `../weave-program/NOTES.md`. `docs/program/tools/gate.py` needs `encoding="utf-8"` in `git()` before the PC gets more work (crashes on Tamil or Hindi text on Windows).
+**Done: 32 of 54, all on `weave-0.2`; `main` untouched.** Step 1 foundation 11 of 11. Step 2 "Browse and open" 18 of 22 (left: W2-01, W2-02, W4-02, W4-03). Step 3 "Add, edit and settings" 3 of 8 (W1-04, W1-06, W1-15).
+No worker is running and nothing waits for review.
 
 **Next, when the user says go:**
-1. Review each of these (how: the last section of `../weave-program/NOTES.md` and the last reviews in `../weave-program/reviews/`): read the code, write a failing test for every suspicion, fix, `weaveCheck`, merge, push, log, score in `prompt-lab`, tick in Northstar.
-2. Then W1-34, W2-01, 02, 08, W4-02, 03 to finish step 2. Steps 3 to 5 follow in SCOPE.md.
-3. With W1-10, check `WeaveScrollBehavior.onPreScroll` with a hide distance of 0 (NaN, found by the cheap reviewer). `WeaveBadgedBoxDemo.kt:42` still wraps an icon button; use the button's own `badge`.
+1. Dispatch W2-01 and W2-02 (briefs and worktrees are ready; drop W2-02's old row in `prompt-lab/results.csv` first), then W4-02 and W4-03. The dsh and OpenCode comparison goes on with 2 to 2, packages of the same size.
+2. Fix `WeaveBanner` and `WeaveHighlightedText`: they crash in a parent that asks for their intrinsic size (both since 0.2), then take them off the list in `ComponentRules.SUBCOMPOSE_ALLOWED`.
+3. Smaller: `WeaveBadgedBoxDemo.kt:42` still wraps an icon button (use the button's own `badge`); `docs/program/tools/gate.py` needs `encoding="utf-8"` in `git()` before the PC gets more work; TalkBack check of swipe and refresh actions.
+4. Questions for the user are at the end of `../weave-program/NOTES.md`. How to review: the same file and the last reviews in `../weave-program/reviews/`.
 
-**Decisions by the user:** no DeepSeek until its upgrade is in OpenCode; Mac: 2 Savant and 1 Muse Ember (2:2 if fast, 1:1 if slow); PC: 2 Muse Ember; all at `#max` thinking. Compact rupees K/L/Cr. Dialog with an icon is centred.
+**Decisions by the user:** DeepSeek V4.1 Flash 1214 is in use again: 3 DeepSeek to 1 Savant on the Mac, all at max thinking, with a close record in `../weave-program/DEEPSEEK-1214.md`. Compact rupees K/L/Cr. Dialog with an icon is centred.
 Don't ask about routine steps (pushing `weave-0.2` and `pkg/*`, worker models). The Northstar app repo stays untouched.
 
 **For later (Northstar, project "Weave 0.2"):** a skill made of this way of working; a way to use several computers without Claude Code on each.
