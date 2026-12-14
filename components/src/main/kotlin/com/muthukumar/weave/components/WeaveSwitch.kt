@@ -6,12 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
@@ -22,6 +21,8 @@ import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
+import com.muthukumar.weave.WeaveIndication
+import com.muthukumar.weave.WeaveInteraction
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.animateWeaveColor
@@ -37,7 +38,7 @@ import kotlin.math.roundToInt
  * @param modifier applied to the switch (a full touch target).
  * @param enabled false mutes it and ignores taps.
  */
-@WeaveComponent(WeaveCategory.Inputs, since = "0.1.0")
+@WeaveComponent(WeaveCategory.Inputs, since = "0.1.0", keywords = ["switch", "toggle", "on off", "setting"])
 @Composable
 public fun WeaveSwitch(
     checked: Boolean,
@@ -55,7 +56,7 @@ public fun WeaveSwitch(
     val shape = Weave.shapes.pill
     // One progress drives the thumb and the track: the colour is as far across as the thumb is, never behind it.
     val position = animateFloatAsState(if (checked) 1f else 0f, motion.snappy(), label = "weave-switch")
-    val on by animateWeaveColor(if (enabled) c.accent else c.accentSubtle)
+    val on = animateWeaveColor(if (enabled) c.accent else c.accentSubtle)
     val off = c.borderStrong
     val source = remember { MutableInteractionSource() }
     Box(
@@ -67,11 +68,16 @@ public fun WeaveSwitch(
             .weaveInteractive(WeaveAction.Toggle(checked, { haptics.toggle(it); onCheckedChange(it) }, Role.Switch), source, enabled),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
+        // The track is the shape a person presses, so it draws the keyboard ring and the pointer's layer: the tap stays on
+        // the whole touch target above, and both draw in the track's own pill rather than in the air around it.
+        WeaveSurface(
             Modifier.size(trackW, trackH).drawWithCache {
                 val track = shape.createOutline(size, layoutDirection, this)
-                onDrawBehind { drawOutline(track, lerp(off, on, position.value.coerceIn(0f, 1f))) }
+                onDrawBehind { drawOutline(track, lerp(off, on.value, position.value.coerceIn(0f, 1f))) }
             },
+            shape = shape,
+            ground = Color.Transparent,
+            interaction = remember(source) { WeaveInteraction(source, WeaveIndication.NoRipple) },
         ) {
             WeaveSurface(
                 Modifier

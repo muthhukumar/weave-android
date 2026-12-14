@@ -27,9 +27,11 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.util.lerp
 import kotlin.math.hypot
 import kotlin.math.max
 
@@ -46,6 +48,13 @@ public enum class WeaveLift {
 
     /** A solid control floating over content (the FAB): the larger shadow under Shadows, no border in any theme. */
     Floating,
+
+    /**
+     * Something picked up and moved (a reordered row, a card being dragged): Borders gets a hairline `borderStrong`,
+     * Tonal a hairline `border` over `surfaceOverlay` (a transparent ground is raised to it), Shadows the larger
+     * shadow. Callers pair it with `metrics.reorderLiftScale` while the finger holds it.
+     */
+    Dragging,
 }
 
 /**
@@ -99,15 +108,25 @@ public fun WeaveSurface(
         WeaveLift.Raised -> if (elevation == WeaveElevation.Borders) colors.border else Color.Transparent
         WeaveLift.Overlay -> colors.border
         WeaveLift.Floating -> Color.Transparent
+        WeaveLift.Dragging -> when (elevation) {
+            WeaveElevation.Borders -> colors.borderStrong
+            WeaveElevation.Tonal -> colors.border
+            WeaveElevation.Shadows -> Color.Transparent
+        }
     }
     val shadow = when {
         elevation != WeaveElevation.Shadows -> Dp(0f)
         lift == WeaveLift.Raised -> space.space1
         lift == WeaveLift.Overlay || lift == WeaveLift.Floating -> space.space2
+        lift == WeaveLift.Dragging -> space.space3
         else -> Dp(0f)
     }
     val explicit = border != Color.Unspecified
-    val groundColor = animateWeaveColor(ground)
+    // Picked up on a tonal theme: a plain ground (or none) steps up a tier, so it reads above the rows it is moving over;
+    // a ground the caller chose for meaning (an accent, a status tint) keeps it.
+    val plain = ground == Color.Transparent || ground == colors.background || ground == colors.surface || ground == colors.surfaceRaised
+    val lifted = if (lift == WeaveLift.Dragging && elevation == WeaveElevation.Tonal && plain) colors.surfaceOverlay else ground
+    val groundColor = animateWeaveColor(lifted)
     val borderColor = animateWeaveColor(if (explicit) border else resting)
     val width = animateBorderWidth(if (explicit) borderWidth else Dp.Hairline)
     SurfaceLayout(
@@ -151,23 +170,42 @@ private fun SurfaceLayout(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val press = rememberPressVisuals(interaction)
+    // Focus and hover belong to the node that owns the gesture: a surface without one collects nothing.
+    val focus = rememberFocusVisuals(interaction?.source)
+    val focusRing = Weave.colors.focusRing
+    val focusWidth = Weave.stroke.focus
     val paint = Modifier.drawWithCache {
+        // The ring grows out of the resting border on `snappy`, so the one line widens rather than a second appearing.
+        val lit = focus.width.value
+        val resting = borderWidth.value.toPx().coerceAtLeast(1f)
+        val focusPx = focusWidth.toPx()
+        val stroke = if (lit > 0f) lerp(resting, focusPx, lit) else resting
         val outline = shape.createOutline(size, layoutDirection, this)
         val clipPath = Path().apply { addOutline(outline) }
-        val stroke = borderWidth.value.toPx().coerceAtLeast(1f)
         val line = Stroke(stroke)
         val inner = shape.createOutline(Size(size.width - stroke, size.height - stroke), layoutDirection, this)
         val reach = max(hypot(size.width, size.height), 1f)
         onDrawBehind {
             val fill = ground()
             if (fill.alpha > 0f) drawOutline(outline, fill)
+            // The pointer's layer, over the ground and under everything the surface holds.
+            val hover = focus.hover.value
+            if (hover > 0f) drawOutline(outline, contentColor.copy(alpha = hover * contentColor.alpha))
             val a = press.alpha.value
             if (a > 0f) {
                 val at = press.origin.value.takeIf { it != Offset.Unspecified } ?: center
                 clipPath(clipPath) { drawCircle(contentColor.copy(alpha = a * contentColor.alpha), reach * press.spread.value, at) }
             }
             val edge = border()
-            if (edge.alpha > 0f) translate(stroke / 2, stroke / 2) { drawOutline(inner, edge, style = line) }
+            val ring = focus.color.value
+            // The ring replaces the border: same line, same place, wider and in the focus colour while visible.
+            val drawn = when {
+                ring <= 0f -> edge
+                ring >= 1f -> focusRing
+                edge.alpha <= 0f -> focusRing.copy(alpha = focusRing.alpha * ring)
+                else -> lerpColor(edge, focusRing, ring)
+            }
+            if (drawn.alpha > 0f) translate(stroke / 2, stroke / 2) { drawOutline(inner, drawn, style = line) }
         }
     }
     // Only a press that scales needs the ground on a layer of its own (the content must stay full size).
