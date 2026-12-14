@@ -18,8 +18,8 @@ private const val RULE_TEXT_CLIPPED = "text clipped at the current font scale"
 private const val RULE_FOCUS_ORDER = "duplicate focus order"
 
 /**
- * `Weave.size.touchMin`. Tokens are only readable inside a theme, so the value is mirrored here; the testing
- * module's tests assert that the theme agrees `(TokenAgreementTest)`.
+ * Mirrors `Weave.size.touchMin`: tokens are only readable inside a theme, and this check runs on the semantics tree.
+ * `SnapshotHarnessTest.theTouchTargetRuleMatchesTheThemeToken` fails if the token ever stops being 48dp.
  */
 private val TOUCH_MIN = 48.dp
 
@@ -54,6 +54,12 @@ public fun ComposeContentTestRule.assertWeaveA11y() {
     waitForIdle()
     val problems = mutableListOf<String>()
     val roots = onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().filter { it.layoutInfo.isAttached }
+    if (roots.isEmpty()) {
+        throw AssertionError(
+            "assertWeaveA11y found no composed content to check, so it would pass silently. " +
+                "Fix: call setWeaveContent { … } (or setContent { … }) before it.",
+        )
+    }
     for (root in roots) checkNode(root, problems, hidden = false)
     for (root in roots) checkFocusOrder(root, problems)
     if (problems.isNotEmpty()) {
