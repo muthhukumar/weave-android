@@ -43,6 +43,12 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.toPixelMap
+import com.muthukumar.weave.WeaveStatus
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveBadgeValue
 import com.muthukumar.weave.WeaveIconAction
@@ -576,23 +582,149 @@ class WeaveTopBarTest {
     }
 
     /** One title is heard at every fraction: the large one is decorative, the compact one is the heading. */
+    // region what a person meets
+
+    /** The titles a reader can land on: Android leaves out a node that is drawn with no opacity. */
+    private fun titlesForAReader(view: android.view.View): List<String> {
+        val provider = requireNotNull(view.accessibilityNodeProvider)
+        return compose.onAllNodesWithText("Inbox", useUnmergedTree = true).fetchSemanticsNodes()
+            .mapNotNull { provider.createAccessibilityNodeInfo(it.id) }.filter { it.isVisibleToUser }.map { it.text.toString() }
+    }
+
     @Test
-    fun talkBackHearsOneTitleAtEveryFraction() {
+    fun aReaderLandsOnOneTitleAtEveryFraction() {
+        var view: android.view.View? = null
         compose.setWeaveContent(reduceMotion = true) {
+            view = androidx.compose.ui.platform.LocalView.current
             behavior = rememberWeaveScrollBehavior()
-            Column(Modifier.nestedScroll(behavior.nestedScrollConnection)) {
-                WeaveTopBar("Inbox", subtitle = "12 tasks", largeTitle = true, scrollBehavior = behavior)
-            }
+            WeaveTopBar("Inbox", subtitle = "12 tasks", largeTitle = true, scrollBehavior = behavior)
         }
         compose.waitForIdle()
         val distance = compose.runOnIdle { behavior.collapseDistance }
-        for (fraction in listOf(0f, 0.5f, 1f)) {
+        val heard = listOf(0f, 0.5f, 0.8f, 1f).associateWith { fraction ->
             scrollStep(-distance * 2f)
             leftover(distance * (1f - fraction))
             compose.waitForIdle()
-            compose.onAllNodesWithText("Inbox").assertCountEquals(1)
+            titlesForAReader(requireNotNull(view))
         }
+        assertEquals(heard.mapValues { listOf("Inbox") }, heard)
     }
+
+    /** How far a list under the bar moves when a finger pushes it up by 120dp, on its first scroll. */
+    private fun listMovesBy(bar: @Composable (WeaveScrollBehavior) -> Unit, before: () -> Unit = {}): Float {
+        compose.setWeaveContent(reduceMotion = true) {
+            behavior = rememberWeaveScrollBehavior()
+            Column(Modifier.nestedScroll(behavior.nestedScrollConnection)) {
+                bar(behavior)
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.testTag("list").weight(1f)) {
+                    items(60, key = { it }, contentType = { "row" }) { Box(Modifier.fillMaxWidth().height(40.dp).testTag("row$it")) }
+                }
+            }
+        }
+        before()
+        compose.waitForIdle()
+        val top = compose.onNodeWithTag("row5").getBoundsInRoot().top
+        compose.onNodeWithTag("list").performTouchInput {
+            down(Offset(width / 2f, height * 0.8f))
+            repeat(12) { moveBy(Offset(0f, -10.dp.toPx())) }
+        }
+        return (top - compose.onNodeWithTag("row5").getBoundsInRoot().top).value
+    }
+
+    @Test
+    fun aListScrollsAtOnceUnderABarWithNothingToCollapse() {
+        val moved = listMovesBy({ WeaveTopBar("Inbox", scrollBehavior = it) })
+        assertTrue("the finger moved 120dp less the touch slop, the list $moved", moved > 90f)
+    }
+
+    @Test
+    fun aListScrollsAtOnceWhileSelecting() {
+        var selection by mutableStateOf<WeaveTopBarSelection?>(null)
+        val moved = listMovesBy({ WeaveTopBar("Inbox", subtitle = "12 tasks", largeTitle = true, scrollBehavior = it, selection = selection) }) {
+            compose.waitForIdle()
+            selection = WeaveTopBarSelection(1, {})
+        }
+        assertTrue("the finger moved 120dp less the touch slop, the list $moved", moved > 90f)
+        // Leaving the mode down in the list must not push the list away under the reader's eyes.
+        compose.onNodeWithTag("list").performTouchInput { advanceEventTime(300); up() }
+        compose.waitForIdle()
+        val row = compose.onNodeWithTag("row5").getBoundsInRoot().top
+        selection = null
+        compose.waitForIdle()
+        assertEquals(row.value, compose.onNodeWithTag("row5").getBoundsInRoot().top.value, 1f)
+    }
+
+    @Test
+    fun enteringASelectionFadesInABarWithoutAScrollBehavior() {
+        var selection by mutableStateOf<WeaveTopBarSelection?>(null)
+        compose.setWeaveContent { WeaveTopBar("Inbox", Modifier.testTag(BAR), selection = selection) }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        selection = WeaveTopBarSelection(1, {})
+        androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+        val grounds = List(30) {
+            compose.mainClock.advanceTimeByFrame()
+            compose.onNodeWithTag(BAR).captureToImage().toPixelMap().let { it[it.width / 2, 2] }
+        }
+        compose.mainClock.autoAdvance = true
+        assertTrue("the ground took ${grounds.distinct().size} colours", grounds.distinct().size > 4)
+    }
+
+    /** With everything a selection can offer, on a phone, the count is whole and no button is squeezed. */
+    @Test
+    fun theCountIsWholeBesideEveryAction() {
+        for (scale in listOf(1f, 2f)) assertSelectionFits(scale)
+    }
+
+    private var fitScale by mutableStateOf(1f)
+    private var fitShown = false
+
+    private fun assertSelectionFits(scale: Float) {
+        fitScale = scale
+        if (!fitShown) compose.setWeaveContent {
+            val here = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(here.density, fitScale)) {
+                Column(Modifier.width(360.dp)) {
+                    WeaveText("128 selected", Modifier.testTag("natural"), style = Weave.type.titleSmall)
+                    WeaveTopBar("Inbox", selection = WeaveTopBarSelection(128, {}, actions = listOf(archive, delete, share), onSelectAll = {}))
+                }
+            }
+        }
+        fitShown = true
+        compose.waitForIdle()
+        val room = compose.onNodeWithContentDescription("128 selected").getBoundsInRoot().let { it.right - it.left }
+        val needed = compose.onNodeWithTag("natural").getBoundsInRoot().let { it.right - it.left }
+        assertTrue("at text size $scale the count needs $needed and has $room", room >= needed)
+        listOf("Clear selection", "Archive").forEach {
+            val box = compose.onNodeWithContentDescription(it).getBoundsInRoot()
+            assertTrue("$it is squeezed at text size $scale", box.right - box.left >= 44.dp && box.right <= 360.dp)
+        }
+        compose.onNodeWithContentDescription("More actions").performClick()
+        compose.onNodeWithText("Select all").assertExists()
+    }
+
+    /** The colour dot and the avatar belong to the title: they are beside the large one at rest, as without a scroll. */
+    @Test
+    fun theTitlesSlotsSitByTheLargeTitleAtRest() {
+        compose.setWeaveContent(reduceMotion = true) {
+            behavior = rememberWeaveScrollBehavior()
+            Column {
+                WeaveTopBar("Still", Modifier.testTag("still"), largeTitle = true, leading = { WeaveAvatar("Ada") }, titleLeading = { WeaveStatusDot(WeaveStatus.Success) })
+                WeaveTopBar(
+                    "Still", Modifier.testTag("moving"), largeTitle = true, leading = { WeaveAvatar("Ada") }, titleLeading = { WeaveStatusDot(WeaveStatus.Success) },
+                    scrollBehavior = behavior,
+                )
+            }
+        }
+        val still = compose.onNodeWithTag("still").captureToImage().toPixelMap()
+        val moving = compose.onNodeWithTag("moving").captureToImage().toPixelMap()
+        assertEquals(still.width to still.height, moving.width to moving.height)
+        var changed = 0
+        for (x in 0 until still.width) for (y in 0 until still.height) if (still[x, y] != moving[x, y]) changed++
+        assertEquals("pixels that differ from the bar that stands still", 0, changed)
+    }
+
+    // endregion
 
     @Test
     fun theSearchStaysOpenWhileItIsFocused() {
