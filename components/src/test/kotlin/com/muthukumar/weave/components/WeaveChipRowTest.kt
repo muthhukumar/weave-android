@@ -11,10 +11,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -23,7 +22,9 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -35,6 +36,7 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.LayoutDirection
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.weaveSnapshot
@@ -355,6 +357,38 @@ class WeaveChipRowTest {
         compose.waitForIdle()
         assertEquals("Ship went, and Design is left", listOf("Design"), chips)
         compose.onNodeWithTag("Design").assertIsFocused()
+    }
+
+    /** The next chip is the next one a person sees, also when it joined the row later. */
+    @Test
+    fun theFocusFollowsTheOrderOnScreen() {
+        var chips by mutableStateOf(listOf("Design", "Ship"))
+        compose.setWeaveContent {
+            AsKeyboard {
+                WeaveChipRow {
+                    chips.forEach { label -> key(label) { WeaveChip(label, false, {}, Modifier.testTag(label), onRemove = { chips = chips - label }) } }
+                }
+            }
+        }
+        chips = listOf("New", "Design", "Ship")
+        compose.waitForIdle()
+        compose.onNodeWithTag("New").requestFocus()
+        compose.waitForIdle()
+        compose.onNodeWithTag("New").performKeyInput { pressKey(Key.Backspace) }
+        compose.waitForIdle()
+        assertEquals(listOf("Design", "Ship"), chips)
+        compose.onNodeWithTag("Design").assertIsFocused()
+    }
+
+    /** With [WeaveForEach], as the KDoc says, the row ends where it belongs: no hole, the normal gap. */
+    @Test
+    fun aChipRemovedThroughWeaveForEachLeavesNoHole() {
+        var chips by mutableStateOf(listOf("Design", "Home", "Ship"))
+        compose.setWeaveContent { WeaveChipRow { WeaveForEach(chips, key = { it }) { WeaveChip(it, false, {}, Modifier.testTag(it), onRemove = {}) } } }
+        val start = compose.onNodeWithTag("Design").getBoundsInRoot().left
+        chips = listOf("Home", "Ship")
+        compose.waitForIdle()
+        assertEquals(start.value, compose.onNodeWithTag("Home").getBoundsInRoot().left.value, 1f)
     }
 
     /** The first chip of the row reads first, and right to left the last one does: the row is laid out in reading order. */

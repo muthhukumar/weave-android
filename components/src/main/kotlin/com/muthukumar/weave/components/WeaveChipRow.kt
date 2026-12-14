@@ -86,6 +86,7 @@ public fun WeaveChipRow(modifier: Modifier = Modifier, singleChoice: Boolean = f
                 cursor += placeable.width + gapPx
             }
             val glideTo = (cursor - gapPx).coerceAtLeast(0)
+            row.order = cells
             val where = glide.positions(cells, targets, glideTo, scope, motion)
             val height = placeables.maxOfOrNull { it.height } ?: 0
             // Like a Row, the row is at least as wide as it was asked to be and never wider than the window.
@@ -182,6 +183,9 @@ private class ChipRowGlide {
 internal class ChipRowFocus {
     private val members = mutableListOf<ChipFocusMember>()
 
+    /** The row's children as last laid out; a chip that joined later may stand before the others. */
+    var order: List<Any> = emptyList()
+
     fun join(member: ChipFocusMember) {
         members += member
     }
@@ -192,9 +196,10 @@ internal class ChipRowFocus {
 
     /** The chip after [member], or the one before it when it was the last of the row. */
     fun nextAfter(member: ChipFocusMember): ChipFocusMember? {
-        val at = members.indexOf(member)
+        val inOrder = members.sortedBy { order.indexOf(it) }
+        val at = inOrder.indexOf(member)
         if (at < 0) return null
-        return members.getOrNull(at + 1) ?: members.getOrNull(at - 1)
+        return inOrder.getOrNull(at + 1) ?: inOrder.getOrNull(at - 1)
     }
 }
 
