@@ -22,6 +22,7 @@ import androidx.compose.ui.util.lerp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeaveInteraction
@@ -44,6 +45,7 @@ import kotlin.math.roundToInt
  *   null inside a row whose own text already names the setting.
  */
 @WeaveComponent(WeaveCategory.Inputs, since = "0.1.0", keywords = ["switch", "toggle", "on off", "setting"])
+@WeaveChanged("0.2.0", "Adds `label`, a name for TalkBack when the switch stands alone")
 @Composable
 public fun WeaveSwitch(
     checked: Boolean,

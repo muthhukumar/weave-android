@@ -337,6 +337,32 @@ class WeaveRadioTest {
         assertFalse("and the screen changed", before.contentEquals(after.buffer))
     }
 
+    /** The ring goes around the radio, so the circle keeps saying whether it is chosen. */
+    @Test
+    fun theFocusRingIsAroundTheCircleAndLeavesItAlone() {
+        val device = Device(InputMode.Keyboard)
+        compose.setContent {
+            CompositionLocalProvider(LocalInputModeManager provides device) {
+                NorthstarTheme(reduceMotion = true) {
+                    Box(Modifier.background(Weave.colors.background).padding(Weave.space.space4)) {
+                        WeaveRadio(true, {}, Modifier.testTag("radio").semantics { contentDescription = "Choice" })
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val before = pixels("radio")
+        compose.onNodeWithTag("radio").requestFocus()
+        compose.waitForIdle()
+        val after = pixels("radio")
+        val ring = NorthstarTheme.definition.defaultLight.colors.focusRing
+        assertTrue("no ring at the edge of the touch target", (0..2).any { after[it, after.height / 2].near(ring, 0.05f) })
+        // The middle 24 of 48dp holds the circle and the dot.
+        for (y in after.height / 4 until after.height * 3 / 4) for (x in after.width / 4 until after.width * 3 / 4) {
+            assertTrue("the circle changed at $x,$y", after[x, y].near(before[x, y]))
+        }
+    }
+
     @Test
     fun everyStatePassesTheAccessibilityAuditAndReportsRadioState() {
         var view: View? = null
