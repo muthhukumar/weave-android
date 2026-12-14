@@ -5,14 +5,18 @@ public final class com/muthukumar/weave/Weave {
 	public final fun getContentColor (Landroidx/compose/runtime/Composer;I)J
 	public final fun getHaptics (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/WeaveHaptics;
 	public final fun getIcons (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/WeaveIcons;
+	public final fun getMetrics ()Lcom/muthukumar/weave/WeaveMetrics;
 	public final fun getMode (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/WeaveMode;
 	public final fun getMotion (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/WeaveMotion;
+	public final fun getOpacity ()Lcom/muthukumar/weave/WeaveOpacity;
 	public final fun getShapes (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/WeaveShapes;
 	public final fun getSize (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/WeaveSize;
 	public final fun getSpace (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/WeaveSpace;
+	public final fun getStroke (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/WeaveStroke;
 	public final fun getStyle (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/WeaveStyle;
 	public final fun getTextStyle (Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/text/TextStyle;
 	public final fun getTheme (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/WeaveThemeDefinition;
+	public final fun getTiming ()Lcom/muthukumar/weave/WeaveTiming;
 	public final fun getType (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/WeaveType;
 }
 
@@ -460,6 +464,58 @@ public final class com/muthukumar/weave/WeaveListItemMotion {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/muthukumar/weave/WeaveMetrics {
+	public static final field $stable I
+	public static final field Companion Lcom/muthukumar/weave/WeaveMetrics$Companion;
+	public fun <init> ()V
+	public fun <init> (FFFFFFFFFFFFFFFFFI)V
+	public synthetic fun <init> (FFFFFFFFFFFFFFFFFIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component10 ()F
+	public final fun component11 ()F
+	public final fun component12 ()F
+	public final fun component13 ()F
+	public final fun component14 ()F
+	public final fun component15 ()F
+	public final fun component16 ()F
+	public final fun component17 ()F
+	public final fun component18 ()I
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun component5 ()F
+	public final fun component6 ()F
+	public final fun component7 ()F
+	public final fun component8 ()F
+	public final fun component9 ()F
+	public final fun copy (FFFFFFFFFFFFFFFFFI)Lcom/muthukumar/weave/WeaveMetrics;
+	public static synthetic fun copy$default (Lcom/muthukumar/weave/WeaveMetrics;FFFFFFFFFFFFFFFFFIILjava/lang/Object;)Lcom/muthukumar/weave/WeaveMetrics;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBadgeMaxCount ()I
+	public final fun getCarouselScale ()F
+	public final fun getChartBarCorner ()F
+	public final fun getChartBarWidth ()F
+	public final fun getDrawerWidth ()F
+	public final fun getHeatmapGap ()F
+	public final fun getMediaRatio ()F
+	public final fun getNavLabelMaxScale ()F
+	public final fun getPullMaxOvershoot ()F
+	public final fun getPullResistance ()F
+	public final fun getReorderLiftScale ()F
+	public final fun getSheetDismissDistance ()F
+	public final fun getSheetMaxHeight ()F
+	public final fun getSliderThumbRatio ()F
+	public final fun getSwipeIconGrowth ()F
+	public final fun getSwipeSecondStage ()F
+	public final fun getSwipeThreshold ()F
+	public final fun getThumbnailRatio ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/muthukumar/weave/WeaveMetrics$Companion {
+}
+
 public final class com/muthukumar/weave/WeaveMode {
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;ZLcom/muthukumar/weave/WeaveColors;)V
@@ -542,6 +598,42 @@ public final class com/muthukumar/weave/WeaveMotionTokens {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/muthukumar/weave/WeaveOpacity {
+	public static final field $stable I
+	public static final field Companion Lcom/muthukumar/weave/WeaveOpacity$Companion;
+	public fun <init> ()V
+	public fun <init> (FFFFFFFFFF)V
+	public synthetic fun <init> (FFFFFFFFFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component10 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun component5 ()F
+	public final fun component6 ()F
+	public final fun component7 ()F
+	public final fun component8 ()F
+	public final fun component9 ()F
+	public final fun copy (FFFFFFFFFF)Lcom/muthukumar/weave/WeaveOpacity;
+	public static synthetic fun copy$default (Lcom/muthukumar/weave/WeaveOpacity;FFFFFFFFFFILjava/lang/Object;)Lcom/muthukumar/weave/WeaveOpacity;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDimmed ()F
+	public final fun getDragged ()F
+	public final fun getFocus ()F
+	public final fun getHover ()F
+	public final fun getPressed ()F
+	public final fun getSkeletonHighlightDark ()F
+	public final fun getSkeletonHighlightLight ()F
+	public final fun getThinkingMin ()F
+	public final fun getTileGround ()F
+	public final fun getTrack ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/muthukumar/weave/WeaveOpacity$Companion {
+}
+
 public final class com/muthukumar/weave/WeaveOverlayMotion {
 	public static final field $stable I
 	public fun <init> (Landroidx/compose/animation/EnterTransition;Landroidx/compose/animation/ExitTransition;Landroidx/compose/animation/EnterTransition;Landroidx/compose/animation/ExitTransition;)V
@@ -577,8 +669,8 @@ public final class com/muthukumar/weave/WeaveSelectionKt {
 
 public final class com/muthukumar/weave/WeaveShapes {
 	public static final field $stable I
-	public fun <init> (Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;)V
-	public synthetic fun <init> (Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/ui/graphics/Shape;)V
+	public synthetic fun <init> (Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/ui/graphics/Shape;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Landroidx/compose/foundation/shape/CornerBasedShape;
 	public final fun component2 ()Landroidx/compose/foundation/shape/CornerBasedShape;
 	public final fun component3 ()Landroidx/compose/foundation/shape/CornerBasedShape;
@@ -586,8 +678,9 @@ public final class com/muthukumar/weave/WeaveShapes {
 	public final fun component5 ()Landroidx/compose/foundation/shape/CornerBasedShape;
 	public final fun component6 ()Landroidx/compose/foundation/shape/CornerBasedShape;
 	public final fun component7 ()Landroidx/compose/foundation/shape/CornerBasedShape;
-	public final fun copy (Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;)Lcom/muthukumar/weave/WeaveShapes;
-	public static synthetic fun copy$default (Lcom/muthukumar/weave/WeaveShapes;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;ILjava/lang/Object;)Lcom/muthukumar/weave/WeaveShapes;
+	public final fun component8 ()Landroidx/compose/ui/graphics/Shape;
+	public final fun copy (Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/ui/graphics/Shape;)Lcom/muthukumar/weave/WeaveShapes;
+	public static synthetic fun copy$default (Lcom/muthukumar/weave/WeaveShapes;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/ui/graphics/Shape;ILjava/lang/Object;)Lcom/muthukumar/weave/WeaveShapes;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getButton ()Landroidx/compose/foundation/shape/CornerBasedShape;
 	public final fun getContainer ()Landroidx/compose/foundation/shape/CornerBasedShape;
@@ -595,6 +688,7 @@ public final class com/muthukumar/weave/WeaveShapes {
 	public final fun getDialog ()Landroidx/compose/foundation/shape/CornerBasedShape;
 	public final fun getIndicator ()Landroidx/compose/foundation/shape/CornerBasedShape;
 	public final fun getPill ()Landroidx/compose/foundation/shape/CornerBasedShape;
+	public final fun getRound ()Landroidx/compose/ui/graphics/Shape;
 	public final fun getSheet ()Landroidx/compose/foundation/shape/CornerBasedShape;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -602,25 +696,61 @@ public final class com/muthukumar/weave/WeaveShapes {
 
 public final class com/muthukumar/weave/WeaveSize {
 	public static final field $stable I
-	public synthetic fun <init> (FFFFFFZILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (FFFFFFZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (FFFFFFZFFFFFFFFFFFFFFFFFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (FFFFFFZFFFFFFFFFFFFFFFFFFLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-D9Ej5fM ()F
+	public final fun component10-D9Ej5fM ()F
+	public final fun component11-D9Ej5fM ()F
+	public final fun component12-D9Ej5fM ()F
+	public final fun component13-D9Ej5fM ()F
+	public final fun component14-D9Ej5fM ()F
+	public final fun component15-D9Ej5fM ()F
+	public final fun component16-D9Ej5fM ()F
+	public final fun component17-D9Ej5fM ()F
+	public final fun component18-D9Ej5fM ()F
+	public final fun component19-D9Ej5fM ()F
 	public final fun component2-D9Ej5fM ()F
+	public final fun component20-D9Ej5fM ()F
+	public final fun component21-D9Ej5fM ()F
+	public final fun component22-D9Ej5fM ()F
+	public final fun component23-D9Ej5fM ()F
+	public final fun component24-D9Ej5fM ()F
+	public final fun component25-D9Ej5fM ()F
 	public final fun component3-D9Ej5fM ()F
 	public final fun component4-D9Ej5fM ()F
 	public final fun component5-D9Ej5fM ()F
 	public final fun component6-D9Ej5fM ()F
 	public final fun component7 ()Z
-	public final fun copy-mEIuVVE (FFFFFFZ)Lcom/muthukumar/weave/WeaveSize;
-	public static synthetic fun copy-mEIuVVE$default (Lcom/muthukumar/weave/WeaveSize;FFFFFFZILjava/lang/Object;)Lcom/muthukumar/weave/WeaveSize;
+	public final fun component8-D9Ej5fM ()F
+	public final fun component9-D9Ej5fM ()F
+	public final fun copy-jxPaKj8 (FFFFFFZFFFFFFFFFFFFFFFFFF)Lcom/muthukumar/weave/WeaveSize;
+	public static synthetic fun copy-jxPaKj8$default (Lcom/muthukumar/weave/WeaveSize;FFFFFFZFFFFFFFFFFFFFFFFFFILjava/lang/Object;)Lcom/muthukumar/weave/WeaveSize;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAvatarLg-D9Ej5fM ()F
+	public final fun getAvatarMd-D9Ej5fM ()F
+	public final fun getAvatarSm-D9Ej5fM ()F
+	public final fun getAvatarXl-D9Ej5fM ()F
+	public final fun getAvatarXs-D9Ej5fM ()F
 	public final fun getCompact ()Z
+	public final fun getContentMaxWidth-D9Ej5fM ()F
+	public final fun getControlLg-D9Ej5fM ()F
+	public final fun getControlMd-D9Ej5fM ()F
+	public final fun getControlSm-D9Ej5fM ()F
+	public final fun getDialogMaxWidth-D9Ej5fM ()F
+	public final fun getDrawerMaxWidth-D9Ej5fM ()F
 	public final fun getIconLg-D9Ej5fM ()F
 	public final fun getIconMd-D9Ej5fM ()F
 	public final fun getIconSm-D9Ej5fM ()F
+	public final fun getIconXl-D9Ej5fM ()F
+	public final fun getIconXs-D9Ej5fM ()F
+	public final fun getListPaneWidth-D9Ej5fM ()F
+	public final fun getRailWidth-D9Ej5fM ()F
+	public final fun getReadingMaxWidth-D9Ej5fM ()F
 	public final fun getRowComfortable-D9Ej5fM ()F
 	public final fun getRowCompact-D9Ej5fM ()F
 	public final fun getRowHeight-D9Ej5fM ()F
+	public final fun getSheetMaxWidth-D9Ej5fM ()F
+	public final fun getSnackbarMaxWidth-D9Ej5fM ()F
 	public final fun getTouchMin-D9Ej5fM ()F
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -629,14 +759,16 @@ public final class com/muthukumar/weave/WeaveSize {
 public final class com/muthukumar/weave/WeaveSpace {
 	public static final field $stable I
 	public static final field Companion Lcom/muthukumar/weave/WeaveSpace$Companion;
-	public synthetic fun <init> (FFFFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (FFFFFLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-D9Ej5fM ()F
 	public final fun component2-D9Ej5fM ()F
 	public final fun component3-D9Ej5fM ()F
 	public final fun component4-D9Ej5fM ()F
-	public final fun copy-a9UjIt4 (FFFF)Lcom/muthukumar/weave/WeaveSpace;
-	public static synthetic fun copy-a9UjIt4$default (Lcom/muthukumar/weave/WeaveSpace;FFFFILjava/lang/Object;)Lcom/muthukumar/weave/WeaveSpace;
+	public final fun component5-D9Ej5fM ()F
+	public final fun copy-RyVG9vg (FFFFF)Lcom/muthukumar/weave/WeaveSpace;
+	public static synthetic fun copy-RyVG9vg$default (Lcom/muthukumar/weave/WeaveSpace;FFFFFILjava/lang/Object;)Lcom/muthukumar/weave/WeaveSpace;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCardInset-D9Ej5fM ()F
 	public final fun getRowGap-D9Ej5fM ()F
 	public final fun getScreenGutter-D9Ej5fM ()F
 	public final fun getSectionGap-D9Ej5fM ()F
@@ -673,6 +805,15 @@ public final class com/muthukumar/weave/WeaveSpringTokens {
 	public final fun getStiffness ()F
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/muthukumar/weave/WeaveStroke {
+	public static final field $stable I
+	public final fun getChartLine-D9Ej5fM ()F
+	public final fun getEmphasis-D9Ej5fM ()F
+	public final fun getFocus-D9Ej5fM ()F
+	public final fun getHairline-D9Ej5fM ()F
+	public final fun getIcon ()F
 }
 
 public final class com/muthukumar/weave/WeaveStyle {
@@ -764,19 +905,52 @@ public final class com/muthukumar/weave/WeaveThemeKt {
 	public static final fun WeaveTheme (Lcom/muthukumar/weave/WeaveThemeDefinition;Lcom/muthukumar/weave/WeaveMode;Ljava/lang/Boolean;ZZZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/muthukumar/weave/WeaveTiming {
+	public static final field $stable I
+	public static final field Companion Lcom/muthukumar/weave/WeaveTiming$Companion;
+	public fun <init> ()V
+	public fun <init> (JJJJJJJJ)V
+	public synthetic fun <init> (JJJJJJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()J
+	public final fun component3 ()J
+	public final fun component4 ()J
+	public final fun component5 ()J
+	public final fun component6 ()J
+	public final fun component7 ()J
+	public final fun component8 ()J
+	public final fun copy (JJJJJJJJ)Lcom/muthukumar/weave/WeaveTiming;
+	public static synthetic fun copy$default (Lcom/muthukumar/weave/WeaveTiming;JJJJJJJJILjava/lang/Object;)Lcom/muthukumar/weave/WeaveTiming;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConfirmHold ()J
+	public final fun getResendCooldown ()J
+	public final fun getSearchDebounce ()J
+	public final fun getSecretAutoHide ()J
+	public final fun getSnackbarLong ()J
+	public final fun getSnackbarShort ()J
+	public final fun getTooltipHold ()J
+	public final fun getUndoWindow ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/muthukumar/weave/WeaveTiming$Companion {
+}
+
 public final class com/muthukumar/weave/WeaveTrackKt {
 	public static final fun weaveTrackColor (Landroidx/compose/runtime/Composer;I)J
 }
 
 public final class com/muthukumar/weave/WeaveType {
 	public static final field $stable I
-	public fun <init> (Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;)V
+	public fun <init> (Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;)V
 	public final fun component1 ()Landroidx/compose/ui/text/TextStyle;
 	public final fun component10 ()Landroidx/compose/ui/text/TextStyle;
 	public final fun component11 ()Landroidx/compose/ui/text/TextStyle;
 	public final fun component12 ()Landroidx/compose/ui/text/TextStyle;
 	public final fun component13 ()Landroidx/compose/ui/text/TextStyle;
 	public final fun component14 ()Landroidx/compose/ui/text/TextStyle;
+	public final fun component15 ()Landroidx/compose/ui/text/TextStyle;
 	public final fun component2 ()Landroidx/compose/ui/text/TextStyle;
 	public final fun component3 ()Landroidx/compose/ui/text/TextStyle;
 	public final fun component4 ()Landroidx/compose/ui/text/TextStyle;
@@ -785,8 +959,8 @@ public final class com/muthukumar/weave/WeaveType {
 	public final fun component7 ()Landroidx/compose/ui/text/TextStyle;
 	public final fun component8 ()Landroidx/compose/ui/text/TextStyle;
 	public final fun component9 ()Landroidx/compose/ui/text/TextStyle;
-	public final fun copy (Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;)Lcom/muthukumar/weave/WeaveType;
-	public static synthetic fun copy$default (Lcom/muthukumar/weave/WeaveType;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;ILjava/lang/Object;)Lcom/muthukumar/weave/WeaveType;
+	public final fun copy (Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;)Lcom/muthukumar/weave/WeaveType;
+	public static synthetic fun copy$default (Lcom/muthukumar/weave/WeaveType;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;ILjava/lang/Object;)Lcom/muthukumar/weave/WeaveType;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBody ()Landroidx/compose/ui/text/TextStyle;
 	public final fun getBodyStrong ()Landroidx/compose/ui/text/TextStyle;
@@ -794,6 +968,7 @@ public final class com/muthukumar/weave/WeaveType {
 	public final fun getCaption ()Landroidx/compose/ui/text/TextStyle;
 	public final fun getCode ()Landroidx/compose/ui/text/TextStyle;
 	public final fun getDisplay ()Landroidx/compose/ui/text/TextStyle;
+	public final fun getFigure ()Landroidx/compose/ui/text/TextStyle;
 	public final fun getHeadline ()Landroidx/compose/ui/text/TextStyle;
 	public final fun getLabel ()Landroidx/compose/ui/text/TextStyle;
 	public final fun getMono ()Landroidx/compose/ui/text/TextStyle;
@@ -818,6 +993,16 @@ public final class com/muthukumar/weave/WeaveVisibilityMotion {
 	public final fun getExit ()Landroidx/compose/animation/ExitTransition;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/muthukumar/weave/WeaveZ {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/muthukumar/weave/WeaveZ;
+	public static final field content F
+	public static final field dragging F
+	public static final field inlineOverlay F
+	public static final field raised F
+	public static final field sticky F
 }
 
 public final class com/muthukumar/weave/preview/TemplateMode : java/lang/Enum {
