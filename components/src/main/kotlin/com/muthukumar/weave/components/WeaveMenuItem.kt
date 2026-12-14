@@ -27,6 +27,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.platform.LocalViewConfiguration
+import kotlinx.coroutines.delay
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
@@ -48,7 +50,7 @@ import com.muthukumar.weave.components.internal.LocalMenuSelection
  * still reachable by a screen reader (which says "disabled"), and takes no tap or ripple.
  *
  * @param text the label.
- * @param onClick called on tap; the app closes the menu here.
+ * @param onClick called on tap; the app closes the menu here, or leaves it open for a setting that can be changed again.
  * @param modifier applied to the row.
  * @param icon an optional leading icon.
  * @param subtitle an optional second line.
@@ -75,11 +77,16 @@ public fun WeaveMenuItem(
     // Outside a menu an item owns its selection alone.
     val group = LocalMenuSelection.current ?: rememberSelectionGroup()
     val key = group.member(selected)
-    // A choice acts once per opening: the app closes the menu, and a second tap (or Enter) while it closes is not a
-    // second choice. The flag also holds before the caller's state has recomposed.
+    // A double tap is one choice, and nothing is chosen while the menu closes. The flag also holds before the caller's
+    // state has recomposed. A row that leaves the menu open, a setting, is ready again after it.
     val open = LocalMenuOpen.current
     var acted by remember { mutableStateOf(false) }
-    LaunchedEffect(open.value) { if (open.value) acted = false }
+    val doubleTap = LocalViewConfiguration.current.doubleTapTimeoutMillis
+    LaunchedEffect(open.value, acted) {
+        if (!open.value || !acted) return@LaunchedEffect
+        delay(doubleTap)
+        acted = false
+    }
     val choice: () -> Unit = {
         if (open.value && !acted) {
             acted = true

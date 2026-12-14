@@ -46,6 +46,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveAxis
@@ -75,7 +77,7 @@ import kotlinx.coroutines.launch
  * menu scrolls inside the card, and it opens with the selected row in view.
  *
  * A choice acts once: the app closes the menu from `onClick` (as it always has), and a second tap, or Enter, while
- * it closes does nothing.
+ * it closes does nothing. Right goes into a submenu and Left comes out, back on the row that opened it.
  *
  * @param expanded whether it shows.
  * @param onDismiss called on outside tap or back from the top level (Back in a submenu goes one level up first).
@@ -115,17 +117,32 @@ public fun WeaveMenu(
         val scope = rememberCoroutineScope()
         var typed by remember { mutableStateOf("") }
         var typedJob by remember { mutableStateOf<Job?>(null) }
+        // The row to come back to: the rows of a level are made anew when it returns.
+        var returnTo by remember { mutableStateOf<Int?>(null) }
+        fun up() {
+            returnTo = levels.last().openedBy
+            levels = levels.dropLast(1)
+        }
+        LaunchedEffect(levels, returnTo) {
+            val row = returnTo ?: return@LaunchedEffect
+            withFrameNanos { }
+            navigator.level = levels.size
+            navigator.focusRow(row)
+            returnTo = null
+        }
         val submenu = remember {
             WeaveSubmenuController(
                 push = { owner, label, sub ->
-                    levels = levels + SubmenuLevel(owner, label, sub)
+                    navigator.level = levels.size
+                    levels = levels + SubmenuLevel(owner, label, sub, navigator.focusedIndex())
                     backFocus++
                 },
-                pop = { owner -> if (levels.lastOrNull()?.owner === owner) levels = levels.dropLast(1) },
+                pop = { owner -> if (levels.lastOrNull()?.owner === owner) up() },
                 contains = { owner -> levels.any { it.owner === owner } },
             )
         }
-        val dismiss: () -> Unit = { if (levels.isNotEmpty()) levels = levels.dropLast(1) else onDismiss() }
+        val dismiss: () -> Unit = { if (levels.isNotEmpty()) up() else onDismiss() }
+        val backKey = if (LocalLayoutDirection.current == LayoutDirection.Ltr) Key.DirectionLeft else Key.DirectionRight
         val maxWidth = (Weave.window.widthDp - Weave.space.screenGutter * 2).coerceAtLeast(Weave.space.space0)
         val maxHeight = (Weave.window.heightDp - Weave.space.screenGutter * 2).coerceAtLeast(Weave.space.space0)
         val scroll = rememberScrollState()
@@ -134,6 +151,7 @@ public fun WeaveMenu(
         LaunchedEffect(expanded) {
             if (!expanded) return@LaunchedEffect
             levels = emptyList()
+            returnTo = null
             typed = ""
             navigator.focused = null
             navigator.level = 0
@@ -168,6 +186,8 @@ public fun WeaveMenu(
                             Key.MoveEnd -> navigator.end()
                             Key.Enter, Key.Spacebar -> navigator.activate()
                             Key.Escape -> dismiss()
+                            // At the top level the arrow belongs to the row it is pressed on.
+                            backKey -> if (levels.isNotEmpty()) up() else return@onPreviewKeyEvent false
                             else -> {
                                 if (event.isCtrlPressed || event.isAltPressed || event.isMetaPressed) return@onPreviewKeyEvent false
                                 val code = event.utf16CodePoint
@@ -210,7 +230,7 @@ public fun WeaveMenu(
                                 if (shown.isNotEmpty()) {
                                     SubmenuBackRow(
                                         label = shown.last().label,
-                                        onClick = { levels = levels.dropLast(1) },
+                                        onClick = { if (shown.size == levels.size) up() },
                                         focusAfterPush = backFocus,
                                         active = shown.size == levels.size,
                                     )
@@ -233,6 +253,8 @@ private class SubmenuLevel(
     val owner: Any,
     val label: String,
     val content: @Composable ColumnScope.() -> Unit,
+    /** The place of the row that opened it among the rows of its own level. */
+    val openedBy: Int,
 )
 
 /** How a [WeaveSubmenuItem] moves the menu between levels. */
@@ -286,6 +308,10 @@ internal class WeaveMenuNavigator {
     fun selected(): WeaveMenuEntry? = entries.firstOrNull { it.level == level && it.selected }
 
     private fun active(): List<WeaveMenuEntry> = entries.filter { it.level == level && it.enabled }
+
+    fun focusedIndex(): Int = active().indexOf(focused).coerceAtLeast(0)
+
+    fun focusRow(index: Int) { active().getOrNull(index)?.focus?.requestFocus() }
 
     fun move(forward: Boolean) {
         val list = active()

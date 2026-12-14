@@ -19,6 +19,8 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.onFirst
+import org.junit.Assert.assertEquals
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
@@ -217,17 +219,25 @@ class WeaveSubmenuItemTest {
         compose.onAllNodes(isPopup()).assertCountEquals(0)
     }
 
-    /** The Right arrow opens the submenu and Left closes it. */
+    /** With keys alone: Right goes in, the rows inside can be chosen, Left comes out, and the menu still listens. */
     @Test
-    fun rightOpensTheSubmenuAndLeftClosesIt() {
-        openMenu { WeaveSubmenuItem("Sort by") { WeaveMenuItem("Newest first", {}) } }
+    fun theKeyboardGoesInWithRightChoosesAndComesOutWithLeft() {
+        var chosen = 0
+        openMenu {
+            WeaveSubmenuItem("Sort by") { WeaveMenuItem("Newest first", { chosen++ }) }
+            WeaveMenuItem("Rename", {})
+        }
+        val keys = { key: Key -> compose.onAllNodes(isPopup()).onFirst().performKeyInput { pressKey(key) }; compose.waitForIdle() }
         compose.onNodeWithText("Sort by").requestFocus()
         compose.waitForIdle()
-        compose.onNodeWithText("Sort by").performKeyInput { pressKey(Key.DirectionRight) }
-        compose.waitForIdle()
-        compose.onAllNodes(isPopup()).assertCountEquals(2)
-        compose.onNodeWithText("Sort by").performKeyInput { pressKey(Key.DirectionLeft) }
-        compose.waitForIdle()
-        compose.onAllNodes(isPopup()).assertCountEquals(1)
+        keys(Key.DirectionRight)
+        keys(Key.DirectionDown)
+        keys(Key.Enter)
+        assertEquals("the row inside was chosen", 1, chosen)
+        keys(Key.DirectionLeft)
+        compose.onNodeWithText("Newest first").assertDoesNotExist()
+        compose.onNodeWithText("Sort by").assertIsFocused()
+        keys(Key.DirectionDown)
+        compose.onNodeWithText("Rename").assertIsFocused()
     }
 }

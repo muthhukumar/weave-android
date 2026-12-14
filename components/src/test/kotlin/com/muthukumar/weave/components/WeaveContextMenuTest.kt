@@ -30,6 +30,9 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.platform.LocalDensity
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import org.junit.Assert.assertEquals
@@ -270,4 +273,43 @@ class WeaveContextMenuTest {
         assertTrue("the card ends at " + (at.x + size.width) + " of " + window.width, at.x + size.width <= window.width)
         assertTrue("the card ends at " + (at.y + size.height) + " of " + window.height, at.y + size.height <= window.height)
     }
+
+    /** A slow swipe is a swipe: no single step of it is long, all of them together are. */
+    @Test
+    fun aSlowDragNeverOpensTheMenu() {
+        frame()
+        compose.onNodeWithTag("row").performTouchInput {
+            down(center)
+            repeat(50) { moveBy(Offset(3f, 0f), delayMillis = 16) }
+        }
+        compose.mainClock.advanceTimeBy(600)
+        compose.waitForIdle()
+        assertTrue("a slow drag opened the menu", !hasPopup())
+        compose.onNodeWithTag("row").performTouchInput { up() }
+    }
+
+    /** The menu takes no place in the layout it is written in, closed or open. */
+    @Test
+    fun theMenuMovesNothingInASpacedColumn() {
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space6)) {
+                    WeaveText("First", Modifier.testTag("first"))
+                    WeaveCard(Modifier.testTag("row").weaveContextMenu { d -> WeaveMenuItem("Copy", { d() }) }) { WeaveText("A row") }
+                    WeaveText("Last", Modifier.testTag("last"))
+                }
+                gap = with(LocalDensity.current) { Weave.space.space6.toPx() }
+            }
+        }
+        fun gaps(): List<Float> {
+            val (a, b, c) = listOf("first", "row", "last").map { compose.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
+            return listOf(b.top - a.bottom, c.top - b.bottom)
+        }
+        assertEquals("closed", listOf(gap, gap), gaps())
+        longPress("row", Offset(4f, 4f))
+        assertTrue(hasPopup())
+        assertEquals("open", listOf(gap, gap), gaps())
+    }
+
+    private var gap = 0f
 }
