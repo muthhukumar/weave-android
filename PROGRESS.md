@@ -1,27 +1,27 @@
-# Progress — 2026-12-14 (Weave 0.2 program: Phase 0 running)
+# Progress — 2026-12-14 evening (Weave 0.2 program, PAUSED by the user)
 
 ## Weave 0.2 program — read this first
-**Goal:** the 0.2.0 expansion in `docs/program/weave-0.2-spec.md`: 133 work packages in 6 waves. This session's role is the
-orchestrator (spec Part 6): dispatch, review, integrate; never write component, template or test code.
+**Goal:** the 0.2.0 expansion in `docs/program/weave-0.2-spec.md`, cut to 54 packages by the user (`../weave-program/SCOPE.md`): reference screens decide which components get built, so that smaller models
+can build good apps with Weave. Claude orchestrates: briefs, dispatch, review, merge. Cheap workers write the code.
 
-**Done:** branch `weave-0.2` from b07ad0f (pushed to GitHub 2026-12-14), migration guide stub, and `../weave-program/`:
-`STATUS.md` (the board, all 133 `queued`), `owned/<ID>.txt` (all 133), `NOTES.md` (ownership judgement calls), `check_owned.sh`.
+**Done: 21 of 54, all on `weave-0.2` and pushed; `main` untouched.** Step 1 foundation 11 of 11. Step 2 "Browse and open" 10 of 22: W1-01, 02, 07, 08, 11, 14, 17, 19, 35, 36. Also WIN-1 (checks pass on Windows).
 
-P0-01 merged (files split, demos extracted), P0-02 (templates module, annotations, docs index, catalog tabs), P0-03 (testing helpers: widths, accessibility checks), P0-04 (colour roles), P0-05 (other tokens), P0-06 (window sizes), P0-07 (motion) P0-08 (icons) P0-09 (touch, focus, accessibility) and P0-11 (state, formatting, badges) merged; `weaveCheck` green.
+**Waiting for review (workers were finishing these when the program paused; start nothing else first):**
+- On the Mac, worktrees `../wt/<ID>`: W1-10 top bar (Savant), W1-12 groups and sections (DeepSeek), W1-16 menus (Savant, max), W1-25 swipe actions and pull to refresh (Muse Ember, max).
+- On the PC, pushed as `pkg/<ID>` when ready: W1-18 progress and loading, W2-20 avatar stack and hero header (both Muse Ember, max). Re-record their pictures on the Mac after merging.
+- Is one done? Its `reports/<ID>.md` says `Status: DONE` and `python3 docs/program/tools/gate.py <ID> --verify` in its worktree passes. If not, its work is uncommitted in the worktree: continue with `../weave-program/resend.sh`.
 
-**Done:** P0-10 (fields, overlays), the last foundation package. **Next:** step 2, the browse and open components. Scope cut to 51 packages on 2026-12-14, chosen by the reference screens: `../weave-program/SCOPE.md`. Live state is in `../weave-program/STATUS.md`.
+**Next, when the user says go:**
+1. Review each of these (how: the last section of `../weave-program/NOTES.md` and the last reviews in `../weave-program/reviews/`): read the code, write a failing test for every suspicion, fix, `weaveCheck`, merge, push, log, score in `prompt-lab`, tick in Northstar.
+2. Then W1-34, W2-01, 02, 08, W4-02, 03 to finish step 2. Steps 3 to 5 follow in SCOPE.md.
+3. With W1-10, check `WeaveScrollBehavior.onPreScroll` with a hide distance of 0 (NaN, found by the cheap reviewer). `WeaveBadgedBoxDemo.kt:42` still wraps an icon button; use the button's own `badge`.
 
-**Next:**
-1. `cat ../weave-program/STATUS.md`, then review the package in flight with spec §6.5 (`../weave-program/check_owned.sh <ID>`).
-2. Merge, apply shared-file requests, regenerate (§6.7), verify (§6.9), then brief the next package:
-   `python3 ../weave-program/make_brief.py <ID>`. Phase 0 is strictly one at a time.
+**Decisions by the user:** no DeepSeek until its upgrade is in OpenCode; Mac: 2 Savant and 1 Muse Ember (2:2 if fast, 1:1 if slow); PC: 2 Muse Ember; all at `#max` thinking. Compact rupees K/L/Cr. Dialog with an icon is centred.
+Don't ask about routine steps (pushing `weave-0.2` and `pkg/*`, worker models). The Northstar app repo stays untouched.
 
-**Decisions:** the orchestrator picks DeepSeek, Haiku or Sonnet per task, never writes big changes itself, and logs results in `~/.claude/worker-log.md` (user, 2026-12-14; replaces the 4:1 ratio).
-Spec §0.2 defaults A1–A15 all confirmed by the user (2026-12-14). Spec and audit committed to `weave-0.2` at their request.
-P0-01: `.api` dumps may change only in `…Kt` file-class names (splitting files renames them); `../weave-program/abi_same.py` checks it.
+**For later (Northstar, project "Weave 0.2"):** a skill made of this way of working; a way to use several computers without Claude Code on each.
 
-**Known issues:**
-- 16 GB RAM, 14 GB free disk, 4 GB Gradle heap per build: the spec's 6 parallel workers will probably not fit. Start Wave 1 with 2–3.
+**Run:** `buildq ./gradlew weaveCheck` (3 to 6 min); dispatch `../weave-program/dispatch.sh <ID> "<title>"`, other models through `DS_WORKER_MODEL`.
 
 ---
 
