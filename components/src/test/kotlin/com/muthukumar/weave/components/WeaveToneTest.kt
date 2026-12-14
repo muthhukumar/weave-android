@@ -10,6 +10,7 @@ import com.muthukumar.weave.WeaveColors
 import com.muthukumar.weave.WeaveMode
 import com.muthukumar.weave.WeaveTheme
 import com.muthukumar.weave.contentOn
+import com.muthukumar.weave.preview.TemplateTheme
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -30,6 +31,9 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class WeaveToneTest {
     @get:Rule val compose = createComposeRule()
+
+    /** Every theme Weave ships: the three app themes a component screenshot covers, plus the template. */
+    private val themes = TestThemes.all + TemplateTheme.definition
 
     /** WCAG 2.2 contrast of [ink] on [ground], both composited over the page as the token validator does. */
     private fun ratio(ink: Color, ground: Color, page: Color): Double {
@@ -66,7 +70,7 @@ class WeaveToneTest {
         val measured = mutableMapOf<String, Triple<Color, Color, Color>>()
         compose.setContent {
             Column {
-                for (theme in TestThemes.all) {
+                for (theme in themes) {
                     for (mode in theme.modes) {
                         WeaveTheme(theme, mode) {
                             val page = Weave.colors.background
@@ -83,7 +87,7 @@ class WeaveToneTest {
         compose.waitForIdle()
         assertEquals(
             "every theme and mode is measured for every tone",
-            TestThemes.all.sumOf { it.modes.size } * WeaveTone.entries.size,
+            themes.sumOf { it.modes.size } * WeaveTone.entries.size,
             measured.size,
         )
         for ((where, triple) in measured) {
@@ -95,7 +99,7 @@ class WeaveToneTest {
 
     @Test
     fun everyStatusTextReaches45OnItsOwnSubtleGroundAndOnEverySurfaceInEveryThemeAndMode() {
-        for (theme in TestThemes.all) {
+        for (theme in themes) {
             for (mode in theme.modes) {
                 val c = mode.colors
                 val where = "${theme.name} ${mode.key}"
@@ -120,7 +124,7 @@ class WeaveToneTest {
     fun borderStrongReaches3OnSurfaceAndSurfaceRaisedInEveryThemeAndMode() {
         // It outlines unchecked boxes, so it is a control edge, not text: the audit found Quill dark at 2.51
         // on surfaceRaised and Northstar light at 2.91.
-        for (theme in TestThemes.all) {
+        for (theme in themes) {
             for (mode in theme.modes) {
                 val c = mode.colors
                 for ((name, surface) in listOf("surface" to c.surface, "surfaceRaised" to c.surfaceRaised)) {
@@ -133,7 +137,7 @@ class WeaveToneTest {
 
     @Test
     fun focusRingReaches3OnBackgroundAndSurfaceInEveryThemeAndMode() {
-        for (theme in TestThemes.all) {
+        for (theme in themes) {
             for (mode in theme.modes) {
                 val c = mode.colors
                 for ((name, ground) in listOf("background" to c.background, "surface" to c.surface)) {
@@ -146,7 +150,7 @@ class WeaveToneTest {
 
     @Test
     fun textReaches45OnHighlightInEveryThemeAndMode() {
-        for (theme in TestThemes.all) {
+        for (theme in themes) {
             for (mode in theme.modes) {
                 val c = mode.colors
                 val r = ratio(c.text, c.highlight, c.background)
@@ -157,7 +161,7 @@ class WeaveToneTest {
 
     @Test
     fun everySyntaxColourReaches45OnSurfaceRaisedInEveryThemeAndMode() {
-        for (theme in TestThemes.all) {
+        for (theme in themes) {
             for (mode in theme.modes) {
                 val c = mode.colors
                 val syntax = mapOf(
