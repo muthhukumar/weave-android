@@ -74,7 +74,11 @@ public fun WeaveSegmented(options: List<String>, selected: Int, onSelect: (Int) 
                     val source = remember { MutableInteractionSource() }
                     // NoRipple: the pill gliding is the feedback.
                     Box(
-                        Modifier.fillMaxHeight().weaveInteractive(WeaveAction.Select(i == selected, { if (i != selected) haptics.tick(); onSelect(i) }, Role.Tab), source),
+                        Modifier.fillMaxHeight().weaveInteractive(
+                            WeaveAction.Select(i == selected, { if (i != selected) haptics.tick(); onSelect(i) }, Role.Tab), source,
+                            // The pill is what a person sees; the ring is drawn in its shape, by the cell, over it.
+                            focusShape = Weave.shapes.pill,
+                        ),
                         contentAlignment = Alignment.Center,
                     ) {
                         WeaveText(
