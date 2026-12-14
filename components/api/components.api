@@ -6,6 +6,10 @@ public final class com/muthukumar/weave/components/WeaveBadgeKt {
 	public static final fun WeaveBadge (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/components/WeaveTone;ZLandroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/muthukumar/weave/components/WeaveBadgedBoxKt {
+	public static final fun WeaveBadgedBox (Lcom/muthukumar/weave/WeaveBadgeValue;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class com/muthukumar/weave/components/WeaveBannerKt {
 	public static final fun WeaveBanner (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/components/WeaveTone;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 }
@@ -103,28 +107,12 @@ public final class com/muthukumar/weave/components/WeaveGroupKt {
 	public static final fun WeaveGroup-942rkJo (Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/WeaveGroupSeparator;FLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
-public final class com/muthukumar/weave/components/WeaveIconAction {
-	public static final field $stable I
-	public fun <init> (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
-	public final fun component1 ()Landroidx/compose/ui/graphics/vector/ImageVector;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Lkotlin/jvm/functions/Function0;
-	public final fun copy (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Lcom/muthukumar/weave/components/WeaveIconAction;
-	public static synthetic fun copy$default (Lcom/muthukumar/weave/components/WeaveIconAction;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lcom/muthukumar/weave/components/WeaveIconAction;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getContentDescription ()Ljava/lang/String;
-	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
-	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public final class com/muthukumar/weave/components/WeaveIconButtonKt {
 	public static final fun WeaveIconButton-cd68TDI (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZJZLandroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveIconButtonPairKt {
-	public static final fun WeaveIconButtonPair (Lcom/muthukumar/weave/components/WeaveIconAction;Lcom/muthukumar/weave/components/WeaveIconAction;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveIconButtonPair (Lcom/muthukumar/weave/WeaveIconAction;Lcom/muthukumar/weave/WeaveIconAction;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveIconKt {
@@ -153,44 +141,21 @@ public final class com/muthukumar/weave/components/WeaveMenuKt {
 	public static final fun WeaveMenu (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
-public abstract interface class com/muthukumar/weave/components/WeaveNavBadge {
-}
-
-public final class com/muthukumar/weave/components/WeaveNavBadge$Count : com/muthukumar/weave/components/WeaveNavBadge {
-	public static final field $stable I
-	public fun <init> (I)V
-	public final fun component1 ()I
-	public final fun copy (I)Lcom/muthukumar/weave/components/WeaveNavBadge$Count;
-	public static synthetic fun copy$default (Lcom/muthukumar/weave/components/WeaveNavBadge$Count;IILjava/lang/Object;)Lcom/muthukumar/weave/components/WeaveNavBadge$Count;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getValue ()I
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/muthukumar/weave/components/WeaveNavBadge$Dot : com/muthukumar/weave/components/WeaveNavBadge {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/muthukumar/weave/components/WeaveNavBadge$Dot;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public final class com/muthukumar/weave/components/WeaveNavBarKt {
 	public static final fun WeaveNavBar (Ljava/util/List;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveNavItem {
 	public static final field $stable I
-	public fun <init> (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Lcom/muthukumar/weave/components/WeaveNavBadge;)V
-	public synthetic fun <init> (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Lcom/muthukumar/weave/components/WeaveNavBadge;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Lcom/muthukumar/weave/WeaveBadgeValue;)V
+	public synthetic fun <init> (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Lcom/muthukumar/weave/WeaveBadgeValue;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Lcom/muthukumar/weave/components/WeaveNavBadge;
-	public final fun copy (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Lcom/muthukumar/weave/components/WeaveNavBadge;)Lcom/muthukumar/weave/components/WeaveNavItem;
-	public static synthetic fun copy$default (Lcom/muthukumar/weave/components/WeaveNavItem;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Lcom/muthukumar/weave/components/WeaveNavBadge;ILjava/lang/Object;)Lcom/muthukumar/weave/components/WeaveNavItem;
+	public final fun component3 ()Lcom/muthukumar/weave/WeaveBadgeValue;
+	public final fun copy (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Lcom/muthukumar/weave/WeaveBadgeValue;)Lcom/muthukumar/weave/components/WeaveNavItem;
+	public static synthetic fun copy$default (Lcom/muthukumar/weave/components/WeaveNavItem;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Lcom/muthukumar/weave/WeaveBadgeValue;ILjava/lang/Object;)Lcom/muthukumar/weave/components/WeaveNavItem;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getBadge ()Lcom/muthukumar/weave/components/WeaveNavBadge;
+	public final fun getBadge ()Lcom/muthukumar/weave/WeaveBadgeValue;
 	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public final fun getLabel ()Ljava/lang/String;
 	public fun hashCode ()I
@@ -333,6 +298,7 @@ public final class com/muthukumar/weave/components/WeaveToneColors {
 
 public final class com/muthukumar/weave/components/WeaveToneKt {
 	public static final fun colors (Lcom/muthukumar/weave/components/WeaveTone;Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/components/WeaveToneColors;
+	public static final fun getTone (Lcom/muthukumar/weave/WeaveStatus;)Lcom/muthukumar/weave/components/WeaveTone;
 }
 
 public final class com/muthukumar/weave/components/WeaveTopBarKt {

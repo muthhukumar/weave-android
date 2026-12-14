@@ -246,7 +246,8 @@ WeavePreview { WeaveIconButton(Weave.icons.close, "Close", onClick = {}) }
 ### WeaveIconButtonPair
 
 Two icon actions joined on one pill ground with a thin divider between them (e.g. undo / redo,
-thumbs up / down). Each half is a full touch target.
+thumbs up / down). Each half is a full touch target, and a disabled half stays in place, greyed, so the pair
+never changes width.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveIconButtonPair.kt`
 
@@ -259,8 +260,8 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 ```kotlin
 WeavePreview {
     WeaveIconButtonPair(
-        WeaveIconAction(Weave.icons.thumbsUp, "Good response") {},
-        WeaveIconAction(Weave.icons.thumbsDown, "Bad response") {},
+        WeaveIconAction(Weave.icons.thumbsUp, "Good response", onClick = {}),
+        WeaveIconAction(Weave.icons.thumbsDown, "Bad response", onClick = {}),
     )
 }
 ```
@@ -717,6 +718,34 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 
 ```kotlin
 WeavePreview { WeaveBadge("Beta", tone = WeaveTone.Accent) }
+```
+
+### WeaveBadgedBox
+
+Marks its content with a badge: a dot for "something is there", or a count of what is waiting. Use it on a
+bell, an inbox tab, an avatar or an icon button.
+
+The badge hangs on the content's top-end corner and takes no room, so nothing beside it moves when the count
+changes or the badge comes and goes; a screen reader hears the content and then the badge ("3 new", and only
+the content once the badge is on its way out). A count of zero or less shows nothing. Larger content such as an
+avatar or an icon button hangs it on the 45° point of its inscribed circle, so a dot touches the rim of a
+round picture instead of floating in the empty corner of its box.
+
+Don't use it for a label that sits in the flow — that is [WeaveBadge]. Don't use it for a number a person
+needs to read exactly on a crowded row: a count above 99 reads "99+".
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveBadgedBox.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `badge` | `WeaveBadgeValue?` | — | what to show: a dot, a count, or null for none (the badge animates out, keeping its last count while it leaves). |
+| `modifier` | `Modifier` | `Modifier` | applied to the box; the content decides its size. |
+| `content` | `@Composable () -> Unit` | — | the icon, avatar or button being marked. |
+
+```kotlin
+WeavePreview {
+    WeaveBadgedBox(WeaveBadgeValue.Count(3)) { WeaveIcon(Weave.icons.bell, "Alerts") }
+}
 ```
 
 ### WeaveBarChart
@@ -1749,7 +1778,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `items` | `List<WeaveNavItem>` | — | the destinations, three to five, each with an optional [WeaveNavBadge]. |
+| `items` | `List<WeaveNavItem>` | — | the destinations, three to five, each with an optional [WeaveBadgeValue]. |
 | `selected` | `Int` | — | the selected index. |
 | `onSelect` | `(Int) -> Unit` | — | called with the tapped index. |
 | `modifier` | `Modifier` | `Modifier` | applied to the bar. |

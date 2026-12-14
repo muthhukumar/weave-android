@@ -60,6 +60,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 |---|---|
 | A round avatar: the picture when given, otherwise the person's initials on the theme's brand colour | [`WeaveAvatar`](components.md#weaveavatar) |
 | A small pill label: "Pro", "Beta", "Recommended", a count | [`WeaveBadge`](components.md#weavebadge) |
+| badge, count, unread, notification dot | [`WeaveBadgedBox`](components.md#weavebadgedbox) |
 | A bar chart: one bar per value with a label under it | [`WeaveBarChart`](components.md#weavebarchart) |
 | A month calendar: weekday header and a grid of days; tap a day to select it, and marked days show a dot | [`WeaveCalendarMonth`](components.md#weavecalendarmonth) |
 | Swipeable cards that snap one at a time; the cards beside the current one shrink and dim | [`WeaveCarousel`](components.md#weavecarousel) |
