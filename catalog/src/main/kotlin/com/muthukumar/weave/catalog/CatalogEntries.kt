@@ -88,6 +88,9 @@ import com.muthukumar.weave.catalog.demos.WeaveTimePickerDemo
 import com.muthukumar.weave.catalog.demos.WeaveTooltipDemo
 import com.muthukumar.weave.catalog.demos.WeaveTopBarDemo
 import com.muthukumar.weave.catalog.demos.WeaveVisibleDemo
+import com.muthukumar.weave.catalog.demos.WeaveDateHeaderDemo
+import com.muthukumar.weave.catalog.demos.WeaveHighlightedTextDemo
+import com.muthukumar.weave.catalog.demos.WeaveLinkifiedTextDemo
 // weave:catalog-imports (newComponent adds imports above this line)
 
 /** One component in the catalog app. */
@@ -190,5 +193,8 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     // Patterns
     CatalogEntry("WeaveOnboardingPage", WeaveCategory.Layout) { WeaveOnboardingPageDemo() },
     CatalogEntry("WeaveThemeReveal", WeaveCategory.Layout) { WeaveThemeRevealDemo() },
+    CatalogEntry("WeaveDateHeader", WeaveCategory.Layout) { WeaveDateHeaderDemo() },
+    CatalogEntry("WeaveHighlightedText", WeaveCategory.Text) { WeaveHighlightedTextDemo() },
+    CatalogEntry("WeaveLinkifiedText", WeaveCategory.Text) { WeaveLinkifiedTextDemo() },
     // weave:catalog-entries (newComponent adds entries above this line)
 )
