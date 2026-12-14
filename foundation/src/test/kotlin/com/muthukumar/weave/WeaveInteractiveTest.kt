@@ -351,4 +351,42 @@ class WeaveInteractiveTest {
         compose.setContent { Themed { Tappable(WeaveAction.Toggle(checked, { checked = it }, Role.Switch), Modifier.testTag("t")) } }
         compose.onNodeWithTag("t").assertIsOff().performClick().assertIsOn()
     }
+
+    /** The caller's own padding is not part of the target: a right click there opens nothing. */
+    @Test
+    fun aSecondaryClickInTheCallersPaddingDoesNothing() {
+        var longs = 0
+        compose.setContent {
+            Themed {
+                val source = remember { MutableInteractionSource() }
+                Box(Modifier.testTag("outer")) {
+                    Box(Modifier.padding(20.dp).weaveInteractive(WeaveAction.Click({}, onLongClick = { longs++ }), source).size(60.dp)) {}
+                }
+            }
+        }
+        compose.onNodeWithTag("outer").performMouseInput { rightClick(Offset(5f, 5f)) }
+        compose.waitForIdle()
+        assertEquals(0, longs)
+    }
+
+    /** A row that grows after its first right click answers on the part it gained. */
+    @Test
+    fun aSecondaryClickFollowsTheSizeOfTheControl() {
+        var longs = 0
+        var height by mutableStateOf(60.dp)
+        compose.setContent {
+            Themed {
+                val source = remember { MutableInteractionSource() }
+                Box(Modifier.weaveInteractive(WeaveAction.Click({}, onLongClick = { longs++ }), source).size(60.dp, height).testTag("t")) {}
+            }
+        }
+        compose.onNodeWithTag("t").performMouseInput { rightClick(center) }
+        compose.waitForIdle()
+        assertEquals(1, longs)
+        height = 200.dp
+        compose.waitForIdle()
+        compose.onNodeWithTag("t").performMouseInput { rightClick(bottomCenter - Offset(0f, 10f)) }
+        compose.waitForIdle()
+        assertEquals("the part the row gained ignores the right click", 2, longs)
+    }
 }

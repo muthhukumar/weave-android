@@ -22,7 +22,7 @@ twice.
 ## 2. `WeaveSurface` — `WeaveSurface.kt`
 
 ```kotlin
-public enum class WeaveLift { None, Raised, Overlay, Floating }
+public enum class WeaveLift { None, Raised, Overlay, Floating, Dragging }
 
 @Composable public fun WeaveSurface(
     modifier: Modifier = Modifier, shape: Shape = RectangleShape, ground: Color = Color.Transparent,
@@ -59,12 +59,14 @@ public enum class WeaveLift { None, Raised, Overlay, Floating }
 ```kotlin
 public enum class WeaveIndication { PressScale, TonalRipple, NoRipple }
 public sealed interface WeaveAction {
-    class Click(onClick, role = Role.Button, label = null, onLongClick = null)
+    class Click(onClick, role = Role.Button, label = null, onLongClick = null, onDoubleClick = null)
     class Toggle(value, onValueChange, role)
-    class Select(selected, onClick, role)
+    class TriState(state, onClick)
+    class Select(selected, onClick, role: Role)   // or role: WeaveSelectRole = Radio (Radio, Tab, Option)
+    class Expand(expanded, onExpandedChange)
 }
 public class WeaveInteraction(source: InteractionSource, indication: WeaveIndication)
-public fun Modifier.weaveInteractive(action: WeaveAction, source: MutableInteractionSource, enabled: Boolean = true): Modifier
+@Composable public fun Modifier.weaveInteractive(action: WeaveAction, source: MutableInteractionSource, enabled: Boolean = true, focusShape: Shape? = null): Modifier
 @Composable public fun animateWeaveColor(target: Color): State<Color>
 ```
 
