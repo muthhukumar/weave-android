@@ -186,7 +186,6 @@ private fun Modifier.click(action: WeaveAction.Click, source: MutableInteraction
 private fun Modifier.secondaryClick(enabled: Boolean, onLongClick: () -> Unit): Modifier = pointerInput(enabled) {
     if (!enabled) return@pointerInput
     awaitPointerEventScope {
-        val inside = Rect(Offset.Zero, Size(size.width.toFloat(), size.height.toFloat()))
         while (true) {
             val press = awaitPointerEvent(PointerEventPass.Main)
             if (press.type != PointerEventType.Press || !press.buttons.isSecondaryPressed) continue
@@ -201,7 +200,8 @@ private fun Modifier.secondaryClick(enabled: Boolean, onLongClick: () -> Unit): 
                 next.changes.firstOrNull()?.let { at = it.position }
                 if (next.changes.none { it.pressed }) break
             }
-            if (taken && at in inside) onLongClick()
+            // The size as it is now: this gesture outlives a control that grows or shrinks.
+            if (taken && Rect(Offset.Zero, Size(size.width.toFloat(), size.height.toFloat())).contains(at)) onLongClick()
         }
     }
 }

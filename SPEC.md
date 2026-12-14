@@ -62,6 +62,10 @@ No component in `components*` may call raw `.clickable()`, `.selectable()`, `.to
    - Owns ground color, shape, clipping, elevation model (per Theme DNA: hairline borders, tonal
      layers, or shadows), and a **single animated border layer** (resting vs. focused/selected
      smoothly interpolate—never stack two borders).
+   - While a keyboard focuses the source of the surface's action, that one border becomes a `stroke.focus`
+     ring in `colors.focusRing` (it grows, it never adds a second line and takes no layout space); while a
+     pointer hovers it, the content colour tints the ground at `opacity.hover`. Both are read while drawing, so
+     neither recomposes the content, and a surface with no action collects nothing.
    - Provides `LocalContentColor` and `ProvideTextStyle` automatically so child text/icons inherit
      the right ink color.
 2. **`WeaveInteractive`** (press & indication contract):
@@ -71,6 +75,12 @@ No component in `components*` may call raw `.clickable()`, `.selectable()`, `.to
    - **`TonalRipple`**: shape-clipped ripple with no scale (list rows, icon buttons, menu items).
    - **`NoRipple`**: no ripple and no scale, for controls with dedicated state motion (switches,
      checkboxes, segmented controls, chips, tabs, nav items, calendar cells).
+   - Actions: `Click(onClick, role, label, onLongClick, onDoubleClick)` (a secondary click is the long press, never
+     also a click), `Toggle`, `TriState`, `Select(selected, onClick, role)` with a `Role` or a `WeaveSelectRole`
+     (`Radio`, `Tab`, `Option`), and `Expand` (button semantics plus expand/collapse).
+   - `weaveInteractive(action, source, enabled, focusShape)` is the only place taps are made. A node that is not a
+     `WeaveSurface` (a segment, a tab) passes `focusShape` and draws the ring and the hover layer itself; where a
+     `WeaveSurface` shares the source, that surface draws them. Nothing ever shows two rings or two hover layers.
    - `PressScale` is for padded controls (buttons, icon buttons, FABs); cards and thumbnails use
      `TonalRipple`. The shadow lives on the same layer as the ground, so it shrinks with it.
    - Single-owner selection transitions (`WeaveSelection`): on one `Weave.motion.color()` progress the
@@ -92,11 +102,17 @@ No component in `components*` may call raw `.clickable()`, `.selectable()`, `.to
      across rotation when routes are Bundle-safe or a `saver` is given; otherwise it never crashes, the
      stack resets to the root and a warning is logged.
 
+5. **Accessibility modifiers** (`WeaveA11y.kt`): `Modifier.weaveHeading()`, `weaveLiveRegion(assertive)`,
+   `weaveStateDescription(text)`, `weaveHidden(hidden)` and `weaveA11yActions(list)` (which adds to the
+   actions the node already has). Every gesture-only action gets one; headings and live regions are never
+   written as raw `semantics { }` in a component.
+
 Exact signatures and the rationale: `docs/layer0-blueprint.md`. `WeaveText`/`WeaveIcon` default to
 `Weave.contentColor` / `Weave.textStyle` (`LocalWeaveContentColor`, `LocalWeaveTextStyle`) and animate to them
 once; colours a parent already drives frame by frame (`WeaveSelection`, the theme cross-fade) are marked with
 `LocalWeaveColorDriven` and followed exactly. Lifts: `None`, `Raised` (cards), `Overlay` (menus, dialogs,
-sheets), `Floating` (FAB: shadow only). `WeaveRadioList` is its own group; don't wrap it in `WeaveGroup`.
+sheets), `Floating` (FAB: shadow only), `Dragging` (something picked up: Borders a hairline `borderStrong`, Tonal a
+hairline `border` over `surfaceOverlay`, Shadows the larger shadow). `WeaveRadioList` is its own group; don't wrap it in `WeaveGroup`.
 
 ## Tokens & Theme DNA
 

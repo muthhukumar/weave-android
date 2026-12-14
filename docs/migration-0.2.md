@@ -13,3 +13,16 @@
 - `QuillTheme.extras.diffAdded` → `Weave.colors.successText` (its ground is `Weave.colors.diffAddedGround`).
   Those four were Quill's only extras, so `QuillExtraColors`, `QuillTheme.extras` and `QuillTheme.extrasOf`
   are gone.
+
+## Interaction and accessibility
+
+- `Modifier.weaveInteractive(…)` is now `@Composable`: call it from a composable. A Modifier chain built
+  inside `remember { }` or a plain function no longer compiles.
+- `WeaveAction.Select(selected, onClick, Role.Tab)` → `WeaveAction.Select(selected, onClick, WeaveSelectRole.Tab)`
+  (the `Role` overload stays; the new one names the three cases: `Radio`, `Tab`, `Option`).
+- `WeaveAction.Click` gained `onDoubleClick` after `onLongClick`, so calls that pass a long press still
+  compile. A secondary (right) click now fires `onLongClick` once and never `onClick`; a click with no
+  `onDoubleClick` is never held back waiting for a second tap.
+- `WeaveLift.Dragging` is new, for a row picked up by a drag.
+- `weaveHeading()`, `weaveLiveRegion()`, `weaveStateDescription()`, `weaveHidden()` and `weaveA11yActions()`
+  replace hand-written `semantics { }` for those five jobs.
