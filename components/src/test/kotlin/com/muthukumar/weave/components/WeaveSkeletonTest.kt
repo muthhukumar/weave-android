@@ -1,7 +1,9 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -15,15 +17,34 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import com.muthukumar.weave.WeaveColors
 import com.muthukumar.weave.WeaveMode
 import com.muthukumar.weave.WeaveTheme
 import com.muthukumar.weave.WeaveThemeDefinition
+import com.muthukumar.weave.testing.assertWeaveA11y
+import com.muthukumar.weave.testing.setWeaveContent
+import com.muthukumar.weave.testing.weaveSnapshot
+import com.muthukumar.weave.testing.weaveVariants
 import kotlin.math.abs
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -106,6 +127,109 @@ class WeaveSkeletonTest {
             assertTrue("$name: between two sweeps the contrast drops to $weakestFrame", weakestFrame >= SHIMMER_MIN)
         }
     }
+    /** The placeholder at rest, and the loaded content it gives way to. */
+    @Test
+    fun skeleton() = compose.weaveSnapshot("WeaveSkeleton", weaveVariants(TestThemes.all)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
+            WeaveSkeleton(loading = true) { WeaveText("A title that is still loading") }
+            WeaveSkeleton(loading = false) { WeaveText("Loaded title") }
+            WeaveSkeleton(loading = true) { Box(Modifier.size(Weave.size.touchMin)) }
+        }
+    }
+
+    /**
+     * While covered, the content is out of the accessibility tree a reader or keyboard travels, a tap on it does
+     * nothing, and it comes back in the first frame the cover starts to fade.
+     */
+    @Test
+    fun coveredContentIsHiddenUntappableAndReturnsAsTheCoverFades() {
+        var loading by mutableStateOf(true)
+        var clicks = 0
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent(reduceMotion = true) {
+            WeaveSkeleton(loading, Modifier.testTag("skeleton")) {
+                WeaveButton("HiddenButton", { clicks++ }, Modifier.testTag("button"))
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        assertTrue("covered content is hidden from accessibility", isHidden("button"))
+        assertEquals("the cover says it is loading", 1, compose.onAllNodesWithContentDescription("Loading").fetchSemanticsNodes().size)
+        compose.onNodeWithTag("button", useUnmergedTree = true).performTouchInput { click(center) }
+        assertEquals("a tap while covered does nothing", 0, clicks)
+        compose.assertWeaveA11y()
+        loading = false
+        Snapshot.sendApplyNotifications()
+        // The first frame starts the fade (the target changes); within the next few the cover is
+        // below opaque, the content is back and the announcement is gone, while it is still fading.
+        repeat(4) { compose.mainClock.advanceTimeByFrame() }
+        assertTrue("back as the cover starts to fade", !isHidden("button"))
+        assertEquals(0, compose.onAllNodesWithContentDescription("Loading").fetchSemanticsNodes().size)
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithTag("button").performTouchInput { click(center) }
+        assertEquals("uncovered, the tap lands", 1, clicks)
+    }
+
+    /** Nested skeletons: the outermost loading skeleton alone announces its label. */
+    @Test
+    fun onlyTheOutermostSkeletonAnnounces() {
+        compose.setWeaveContent(reduceMotion = true) {
+            WeaveSkeleton(loading = true, modifier = Modifier.testTag("outer"), loadingLabel = "Loading photos") {
+                Column {
+                    WeaveText("Behind the cover")
+                    WeaveSkeleton(loading = true, modifier = Modifier.testTag("inner")) { WeaveText("Inner content") }
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(1, compose.onAllNodesWithContentDescription("Loading photos").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithContentDescription("Loading").fetchSemanticsNodes().size)
+        val inner = compose.onNodeWithTag("inner", useUnmergedTree = true).fetchSemanticsNode().config
+        assertNull("the inner skeleton is silent", inner.getOrNull(SemanticsProperties.ContentDescription))
+        val outer = compose.onNodeWithTag("outer").fetchSemanticsNode().config
+        assertEquals(listOf("Loading photos"), outer[SemanticsProperties.ContentDescription])
+    }
+
+    /** Ten sibling skeletons each say "Loading" — the behaviour the KDoc tells callers to group around. */
+    @Test
+    fun tenSiblingSkeletonsSayLoadingTenTimes() {
+        compose.setWeaveContent(reduceMotion = true) {
+            Column {
+                repeat(10) {
+                    WeaveSkeleton(loading = true) { Box(Modifier.size(Weave.space.space8)) }
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(10, compose.onAllNodesWithContentDescription("Loading").fetchSemanticsNodes().size)
+    }
+
+    /** The grouped form the KDoc recommends: one outer skeleton over the rows says "Loading" once. */
+    @Test
+    fun oneSkeletonAroundTenRowsSaysLoadingOnce() {
+        compose.setWeaveContent(reduceMotion = true) {
+            WeaveSkeleton(loading = true) {
+                Column {
+                    repeat(10) {
+                        WeaveSkeleton(loading = true) { Box(Modifier.size(Weave.space.space8)) }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(1, compose.onAllNodesWithContentDescription("Loading").fetchSemanticsNodes().size)
+    }
+
+    /** True when the tagged node or a semantics ancestor of it is hidden from accessibility. */
+    private fun isHidden(tag: String): Boolean {
+        var node: androidx.compose.ui.semantics.SemanticsNode? =
+            compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
+        while (node != null) {
+            if (node.config.contains(SemanticsProperties.HideFromAccessibility)) return true
+            node = node.parent
+        }
+        return false
+    }
+
     /** [pixel] is the placeholder (anywhere in its sweep), the page, or an anti-aliased mix of the two. */
     private fun assertSkeletonOver(colors: WeaveColors, pixel: Color, where: String) {
         val closest = (0..10).minOf { sweep ->
@@ -130,5 +254,41 @@ class WeaveSkeletonTest {
         const val SHIMMER_SAMPLES = 24
         const val SHIMMER_STEP_MS = 96L
         const val CORNER = 12
+    }
+
+    /** Tab and a focus request both pass over what the cover hides, and focus that was inside leaves it. */
+    @Test
+    fun theKeyboardCannotReachCoveredContent() {
+        var loading by mutableStateOf(false)
+        val requester = FocusRequester()
+        var focused = false
+        compose.setContent {
+            CompositionLocalProvider(LocalInputModeManager provides KeyboardMode) {
+                NorthstarTheme(reduceMotion = true) {
+                    WeaveSkeleton(loading) {
+                        WeaveButton("Open", {}, Modifier.focusRequester(requester).onFocusChanged { focused = it.hasFocus })
+                    }
+                }
+            }
+        }
+        compose.runOnIdle { requester.requestFocus() }
+        compose.waitForIdle()
+        assertTrue("reachable while it shows", focused)
+        loading = true
+        compose.waitForIdle()
+        assertTrue("focus leaves as it is covered", !focused)
+        compose.runOnIdle { requester.requestFocus() }
+        compose.waitForIdle()
+        assertTrue("not reachable while covered", !focused)
+        loading = false
+        compose.waitForIdle()
+        compose.runOnIdle { requester.requestFocus() }
+        compose.waitForIdle()
+        assertTrue("reachable again", focused)
+    }
+
+    private object KeyboardMode : InputModeManager {
+        override val inputMode: InputMode = InputMode.Keyboard
+        override fun requestInputMode(inputMode: InputMode): Boolean = true
     }
 }
