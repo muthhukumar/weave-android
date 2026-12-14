@@ -5,6 +5,11 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.layout
+import androidx.compose.runtime.SideEffect
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -81,8 +86,8 @@ import kotlin.math.roundToInt
  *
  * @param count how many items are selected; it rolls as it changes and is announced as "3 selected".
  * @param onClear leaves the selection: the close button, a Back press and Escape call it.
- * @param actions what the bar offers for the selection as icon buttons; more than three go behind a "More" menu.
- * @param onSelectAll adds every item of the list to the selection; null hides the "Select all" button.
+ * @param actions what the bar offers for the selection as icon buttons; more than three, or what doesn't fit beside the count, go behind a "More" menu.
+ * @param onSelectAll adds every item of the list to the selection, as a "Select all" button or in the "More" menu; null leaves it out.
  */
 @Immutable
 public data class WeaveTopBarSelection(
@@ -138,16 +143,8 @@ public fun WeaveTopBar(
 ) {
     // The selection stays composed while it fades out, so leaving it animates instead of cutting.
     val keptSelection = rememberWhileOpen(selection != null, selection)
-    if (scrollBehavior == null && keptSelection == null) {
-        StaticTopBar(title, modifier, subtitle, onBack, largeTitle, actions, search, leading, titleLeading)
-        return
-    }
     if (scrollBehavior == null) {
-        SelectionTopBar(
-            title, modifier, subtitle, onBack, largeTitle, actions, search, leading, titleLeading,
-            selection = selection,
-            keptSelection = keptSelection ?: return,
-        )
+        StillTopBar(title, modifier, subtitle, onBack, largeTitle, actions, search, leading, titleLeading, selection, keptSelection)
         return
     }
     CollapsingTopBar(
@@ -159,68 +156,11 @@ public fun WeaveTopBar(
 }
 
 /**
- * The bar as it has always been, for a caller that asks for neither a collapsing title nor a selection:
- * exactly the same composition, so every existing screen keeps its pixels.
+ * The bar without a scroll behaviour. It is the same composition with and without a selection, so entering the mode
+ * fades too and a search field in the bar keeps what it holds.
  */
 @Composable
-private fun StaticTopBar(
-    title: String,
-    modifier: Modifier,
-    subtitle: String?,
-    onBack: (() -> Unit)?,
-    largeTitle: Boolean,
-    actions: @Composable RowScope.() -> Unit,
-    search: (@Composable () -> Unit)?,
-    leading: (@Composable () -> Unit)?,
-    titleLeading: (@Composable () -> Unit)?,
-) {
-    WeaveSurface(modifier.fillMaxWidth(), ground = Weave.colors.background, propagateMinConstraints = true) {
-    Column(Modifier.statusBarsPadding()) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin + Weave.space.space2).padding(horizontal = Weave.space.space2),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            WeaveVisible(onBack) { WeaveIconButton(Weave.icons.back, "Back", it) }
-            WeaveVisible(leading.takeIf { !largeTitle }, Modifier.padding(start = Weave.space.space2)) { it() }
-            Column(Modifier.weight(1f).padding(horizontal = Weave.space.space2)) {
-                WeaveVisible(title.takeIf { !largeTitle }) { text ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        WeaveVisible(titleLeading, Modifier.padding(end = Weave.space.space2)) { it() }
-                        WeaveText(text, Modifier.semantics { heading() }, style = Weave.type.titleSmall, maxLines = 1)
-                    }
-                }
-                WeaveVisible(subtitle.takeIf { !largeTitle }) {
-                    WeaveText(it, style = Weave.type.caption, color = Weave.colors.textSecondary, maxLines = 1)
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, content = actions)
-        }
-        WeaveVisible(title.takeIf { largeTitle }) { text ->
-            Row(
-                Modifier.fillMaxWidth().padding(start = Weave.space.space4, end = Weave.space.space4, bottom = Weave.space.space2),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                WeaveVisible(leading, Modifier.padding(end = Weave.space.space3)) { it() }
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        WeaveVisible(titleLeading, Modifier.padding(end = Weave.space.space2)) { it() }
-                        WeaveText(text, Modifier.semantics { heading() }, style = Weave.type.headline, maxLines = 2)
-                    }
-                    WeaveVisible(subtitle) { sub -> WeaveText(sub, style = Weave.type.callout, color = Weave.colors.textSecondary, maxLines = 1) }
-                }
-            }
-        }
-        WeaveVisible(search, Modifier.padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space2)) { it() }
-    }
-    }
-}
-
-/**
- * The bar with a selection and no scroll behaviour: the compact row swaps for the selection, and a large title
- * closes while it is on and opens again after it.
- */
-@Composable
-private fun SelectionTopBar(
+private fun StillTopBar(
     title: String,
     modifier: Modifier,
     subtitle: String?,
@@ -231,7 +171,7 @@ private fun SelectionTopBar(
     leading: (@Composable () -> Unit)?,
     titleLeading: (@Composable () -> Unit)?,
     selection: WeaveTopBarSelection?,
-    keptSelection: WeaveTopBarSelection,
+    keptSelection: WeaveTopBarSelection?,
 ) {
     val c = Weave.colors
     val selecting = selection != null
@@ -244,7 +184,7 @@ private fun SelectionTopBar(
         propagateMinConstraints = true,
     ) {
         Column(Modifier.statusBarsPadding()) {
-            ModeSwap(selecting, keptSelection, active = selecting, onClear = { latestClear?.invoke() }) {
+            ModeSwap(selecting, keptSelection ?: WeaveTopBarSelection(0, {}), active = selecting, onClear = { latestClear?.invoke() }) {
                 CompactRow(
                     title, subtitle, onBack, actions,
                     leading = leading.takeIf { !largeTitle },
@@ -288,7 +228,14 @@ private fun CollapsingTopBar(
 
     // How much the selection has closed the large part: a state of its own, animated, so leaving reopens it.
     val close = remember { Animatable(0f) }
-    LaunchedEffect(selecting) { close.animateTo(if (selecting) 1f else 0f, motion.gentle()) }
+    // Left down in the list, it stays closed until the content is back at its top: reopening would push the rows away
+    // under the reader's eyes.
+    val awayFromTop = scrollBehavior.scrolledUnder
+    LaunchedEffect(selecting, awayFromTop) {
+        if (selecting) close.animateTo(1f, motion.gentle()) else if (!awayFromTop) close.animateTo(0f, motion.gentle())
+    }
+    // Nothing to collapse: the content takes the finger's whole scroll. A large title measures its own distance.
+    if (!largeTitle) SideEffect { scrollBehavior.collapseDistance = 0f }
 
     // The search stays open while someone is using it: focused, or with text in it.
     val view = LocalView.current
@@ -340,14 +287,14 @@ private fun CollapsingTopBar(
                 CollapsingSection(
                     fraction = { maxOf(scrollBehavior.collapsedFraction, close.value) },
                     pin = { pin.value },
-                    onDistance = { scrollBehavior.collapseDistance = it },
+                    // What the selection has closed can't take a part of the scroll any more.
+                    onDistance = { scrollBehavior.collapseDistance = it * (1f - close.value.coerceIn(0f, 1f)) },
                     searchInUse = searchInUse.takeIf { search != null },
                     title = {
                         LargeTitleRow(
                             title, subtitle,
-                            leading = null,
-                            titleLeading = null,
-                            decorativeTitle = true,
+                            leading = leading,
+                            titleLeading = titleLeading,
                             alpha = { 1f - maxOf(scrollBehavior.collapsedFraction, close.value) },
                         )
                     },
@@ -356,7 +303,10 @@ private fun CollapsingTopBar(
                             Box(
                                 Modifier
                                     .padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space2)
-                                    .onFocusChanged { searchInUse.focused = it.hasFocus }
+                                    .onFocusChanged {
+                                        if (searchInUse.focused && !it.hasFocus) searchInUse.refresh()
+                                        searchInUse.focused = it.hasFocus
+                                    }
                                     .testTag(SEARCH_TAG),
                             ) { slot() }
                         }
@@ -390,17 +340,11 @@ private fun CompactRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         WeaveVisible(onBack) { WeaveIconButton(Weave.icons.back, "Back", it) }
-        WeaveVisible(leading, Modifier.padding(start = Weave.space.space2)) { it() }
+        WeaveVisible(leading, Modifier.padding(start = Weave.space.space2).then(if (titleAlpha == null) Modifier else Modifier.shownWith(titleAlpha))) { it() }
         Column(Modifier.weight(1f).padding(horizontal = Weave.space.space2)) {
             WeaveVisible(title.takeIf { compactTitle }) { text ->
                 Row(
-                    Modifier.then(
-                        if (titleAlpha == null) {
-                            Modifier
-                        } else {
-                            Modifier.graphicsLayer { alpha = titleAlpha().coerceIn(0f, 1f) }
-                        },
-                    ),
+                    if (titleAlpha == null) Modifier else Modifier.shownWith(titleAlpha),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     WeaveVisible(titleLeading, Modifier.padding(end = Weave.space.space2)) { it() }
@@ -416,16 +360,24 @@ private fun CompactRow(
 }
 
 /**
- * The large title block: a leading slot, the title (a heading, or decorative when the compact row carries the one
- * accessible title) and a subtitle. [alpha] is read while drawing.
+ * Fades with [alpha], read while placing. At 0 the content keeps its room but isn't there: it can't be tapped, focused
+ * or heard.
  */
+private fun Modifier.shownWith(alpha: () -> Float): Modifier = layout { measurable, constraints ->
+    val content = measurable.measure(constraints)
+    layout(content.width, content.height) {
+        val shown = alpha().coerceIn(0f, 1f)
+        if (shown > 0f) content.placeWithLayer(0, 0) { this.alpha = shown }
+    }
+}
+
+/** The large title block: a leading slot, the title and a subtitle. [alpha] is read while drawing. */
 @Composable
 private fun LargeTitleRow(
     title: String,
     subtitle: String?,
     leading: (@Composable () -> Unit)?,
     titleLeading: (@Composable () -> Unit)?,
-    decorativeTitle: Boolean = false,
     alpha: (() -> Float)? = null,
 ) {
     Row(
@@ -439,8 +391,7 @@ private fun LargeTitleRow(
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 WeaveVisible(titleLeading, Modifier.padding(end = Weave.space.space2)) { it() }
-                val titleModifier = if (decorativeTitle) Modifier.clearAndSetSemantics {} else Modifier.semantics { heading() }
-                WeaveText(title, titleModifier, style = Weave.type.headline, maxLines = 2)
+                WeaveText(title, Modifier.semantics { heading() }, style = Weave.type.headline, maxLines = 2)
             }
             WeaveVisible(subtitle) { sub -> WeaveText(sub, style = Weave.type.callout, color = Weave.colors.textSecondary, maxLines = 1) }
         }
@@ -477,7 +428,7 @@ private fun ModeSwap(
 
 /**
  * The selection row: close at the start, the rolling count, "Select all" and the actions. Its height never depends
- * on the count, and more than three actions go behind a "More" menu so the count keeps its line.
+ * on the count. The count is always whole: what doesn't fit beside it, and more than three actions, goes behind "More".
  */
 @Composable
 private fun SelectionRow(
@@ -487,8 +438,25 @@ private fun SelectionRow(
     modifier: Modifier = Modifier,
 ) {
     val c = Weave.colors
+    val target = Weave.size.touchMin
+    val edge = Weave.space.space2
+    // Room for three digits at least, so counting from 9 to 10 moves no button.
+    val countStyle = Weave.type.titleSmall
+    val allStyle = Weave.type.label
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val countWidth = with(density) { measurer.measure(selectionLabel(maxOf(selection.count, WIDEST_USUAL_COUNT)), countStyle).size.width.toDp() } + edge * 2
+    val allWidth = with(density) { measurer.measure(SELECT_ALL, allStyle).size.width.toDp() } + Weave.space.space8
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+    val room = maxWidth - edge * 2 - target - countWidth
+    val all = selection.onSelectAll
+    // "Select all" goes behind "More" first, then the actions from the end: the count is never what gives way.
+    val allInline = all != null && selection.actions.size <= MAX_INLINE_ACTIONS && allWidth + target * selection.actions.size <= room
+    val fits = (room / target).toInt()
+    val more = !allInline && all != null || selection.actions.size > minOf(MAX_INLINE_ACTIONS, fits)
+    val inline = if (more) selection.actions.take(minOf(INLINE_WITH_OVERFLOW, fits - 1).coerceAtLeast(0)) else selection.actions
     Row(
-        modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin + Weave.space.space2).padding(horizontal = Weave.space.space2),
+        Modifier.fillMaxWidth().heightIn(min = target + edge).padding(horizontal = edge),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         WeaveIconButton(
@@ -522,10 +490,7 @@ private fun SelectionRow(
                 maxLines = 1,
             )
         }
-        selection.onSelectAll?.let { selectAll ->
-            WeaveButton("Select all", selectAll, kind = WeaveButtonKind.Text, enabled = active)
-        }
-        val inline = if (selection.actions.size > MAX_INLINE_ACTIONS) selection.actions.take(INLINE_WITH_OVERFLOW) else selection.actions
+        if (all != null && allInline) WeaveButton(SELECT_ALL, all, kind = WeaveButtonKind.Text, enabled = active)
         inline.forEach { action ->
             WeaveIconButton(
                 action.icon,
@@ -535,12 +500,21 @@ private fun SelectionRow(
                 tint = c.accentText,
             )
         }
-        if (selection.actions.size > MAX_INLINE_ACTIONS) {
+        if (more) {
             var open by remember { mutableStateOf(false) }
             Box {
                 WeaveIconButton(Weave.icons.more, "More actions", { open = true }, enabled = active, tint = c.accentText)
                 WeaveMenu(open, { open = false }) {
-                    selection.actions.drop(INLINE_WITH_OVERFLOW).forEach { action ->
+                    if (all != null && !allInline) {
+                        WeaveMenuItem(
+                            SELECT_ALL,
+                            onClick = {
+                                open = false
+                                if (active) all()
+                            },
+                        )
+                    }
+                    selection.actions.drop(inline.size).forEach { action ->
                         WeaveMenuItem(
                             action.contentDescription,
                             onClick = {
@@ -553,6 +527,7 @@ private fun SelectionRow(
                 }
             }
         }
+    }
     }
 }
 
@@ -621,12 +596,13 @@ private fun CollapsingSection(
     title: @Composable () -> Unit,
     search: (@Composable () -> Unit)?,
 ) {
-    // The same word to both parts: when the whole section is collapsed they leave the a11y tree together.
-    val gate = remember { CollapseGate() }
+    // The large title leaves the a11y tree as the compact one appears, so a reader always meets exactly one of them.
+    val titleGate = remember { CollapseGate() }
+    val searchGate = remember { CollapseGate() }
     Layout(
         contents = listOf(
-            { Box(Modifier.collapseGate(gate)) { title() } },
-            { Box(Modifier.collapseGate(gate)) { search?.invoke() } },
+            { Box(Modifier.collapseGate(titleGate)) { title() } },
+            { Box(Modifier.collapseGate(searchGate)) { search?.invoke() } },
         ),
         modifier = Modifier.fillMaxWidth().clipToBounds(),
         measurePolicy = MultiContentMeasurePolicy { measurables, constraints ->
@@ -634,8 +610,7 @@ private fun CollapsingSection(
             // An empty slot composes no node at all: no measurables is no search row.
             val searchPlaceable = measurables[1].firstOrNull()?.measure(constraints.copy(minHeight = 0))
             val f = fraction().coerceIn(0f, 1f)
-            // Read the search's semantics in layout, where the fraction already changes every frame: never in composition.
-            if (f > 0f) searchInUse?.refresh()
+            searchInUse?.collapsing(f > 0f)
             val p = pin().coerceIn(0f, 1f)
             val titleFull = titlePlaceable.height
             val searchFull = searchPlaceable?.height ?: 0
@@ -644,7 +619,8 @@ private fun CollapsingSection(
             val titleShown = (titleFull * (1f - f)).roundToInt().coerceIn(0, titleFull)
             val searchShown = (searchFull * (1f - f * (1f - p))).roundToInt().coerceIn(0, searchFull)
             // Fully collapsed: out of the a11y tree (and so out of TalkBack) without a recomposition.
-            gate.set(titleShown + searchShown == 0)
+            titleGate.set(titleShown == 0 || f > COMPACT_TITLE_FROM)
+            searchGate.set(searchShown == 0)
             layout(titlePlaceable.width, titleShown + searchShown) {
                 if (titleShown > 0) titlePlaceable.placeRelative(0, -(titleFull - titleShown))
                 if (searchShown > 0) searchPlaceable?.placeRelative(0, titleShown)
@@ -655,13 +631,21 @@ private fun CollapsingSection(
 
 /**
  * Whether the search slot is in use. Focus comes from Compose's focus events; text is read from the semantics
- * tree during layout (the bar re-lays out on every scroll pixel, so it is fresh exactly when it matters), and
- * both are snapshot state so the pin follows them without recomposing the bar.
+ * tree as a collapse begins and as the focus leaves, not on every frame: that walks the whole screen. Both are
+ * snapshot state, so the pin follows them without recomposing the bar.
  */
 @Stable
 private class SearchInUse(private val view: android.view.View) {
     var focused by mutableStateOf(false)
     var hasText by mutableStateOf(false)
+
+    private var collapsing = false
+
+    /** Told by the layout on every frame. */
+    fun collapsing(now: Boolean) {
+        if (now && !collapsing) refresh()
+        collapsing = now
+    }
 
     fun refresh() {
         val root = (view as? RootForTest)?.semanticsOwner?.rootSemanticsNode ?: return
@@ -735,6 +719,11 @@ private class CollapseGateNode(var gate: CollapseGate) : Modifier.Node(), Semant
 
 /** Above this many actions the rest go behind "More", so the count keeps its line. */
 private const val MAX_INLINE_ACTIONS = 3
+
+private const val SELECT_ALL = "Select all"
+
+/** The count the row keeps room for, so the buttons stand still while it grows. */
+private const val WIDEST_USUAL_COUNT = 888
 
 /** How many actions stay in the row when there is a "More" menu. */
 private const val INLINE_WITH_OVERFLOW = 2
