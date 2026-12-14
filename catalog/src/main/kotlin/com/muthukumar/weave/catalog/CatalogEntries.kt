@@ -3,6 +3,7 @@ package com.muthukumar.weave.catalog
 import androidx.compose.runtime.Composable
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.catalog.demos.WeaveAccordionDemo
+import com.muthukumar.weave.catalog.demos.WeaveAmountTextDemo
 import com.muthukumar.weave.catalog.demos.WeaveAvatarDemo
 import com.muthukumar.weave.catalog.demos.WeaveBadgeDemo
 import com.muthukumar.weave.catalog.demos.WeaveBadgedBoxDemo
@@ -73,6 +74,7 @@ import com.muthukumar.weave.catalog.demos.WeaveSparklineDemo
 import com.muthukumar.weave.catalog.demos.WeaveSpinnerDemo
 import com.muthukumar.weave.catalog.demos.WeaveStackedBarDemo
 import com.muthukumar.weave.catalog.demos.WeaveStatRowDemo
+import com.muthukumar.weave.catalog.demos.WeaveStatusDotDemo
 import com.muthukumar.weave.catalog.demos.WeaveStepperDemo
 import com.muthukumar.weave.catalog.demos.WeaveSwatchPickerDemo
 import com.muthukumar.weave.catalog.demos.WeaveSwipeActionsDemo
@@ -87,6 +89,7 @@ import com.muthukumar.weave.catalog.demos.WeaveThumbnailCardDemo
 import com.muthukumar.weave.catalog.demos.WeaveTimePickerDemo
 import com.muthukumar.weave.catalog.demos.WeaveTooltipDemo
 import com.muthukumar.weave.catalog.demos.WeaveTopBarDemo
+import com.muthukumar.weave.catalog.demos.WeaveTrendDemo
 import com.muthukumar.weave.catalog.demos.WeaveVisibleDemo
 // weave:catalog-imports (newComponent adds imports above this line)
 
@@ -148,6 +151,9 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveMarkdown", WeaveCategory.Text) { WeaveMarkdownDemo() },
     CatalogEntry("WeaveCarousel", WeaveCategory.Display) { WeaveCarouselDemo() },
     CatalogEntry("WeavePageDots", WeaveCategory.Display) { WeavePageDotsDemo() },
+    CatalogEntry("WeaveStatusDot", WeaveCategory.Display) { WeaveStatusDotDemo() },
+    CatalogEntry("WeaveAmountText", WeaveCategory.Display) { WeaveAmountTextDemo() },
+    CatalogEntry("WeaveTrend", WeaveCategory.Display) { WeaveTrendDemo() },
     // Inputs
     CatalogEntry("WeaveTextField", WeaveCategory.Inputs) { WeaveTextFieldDemo() },
     CatalogEntry("WeaveInlineTextField", WeaveCategory.Inputs) { WeaveInlineTextFieldDemo() },
