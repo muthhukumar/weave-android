@@ -43,7 +43,10 @@ class WeaveArchitectureTest {
             listOf("themes/northstar", "themes/tide", "themes/quill")).flatMap { m -> listOf("$m/src/main", "$m/src/test") }
             .filter { File(root, it).exists() }
         val scope = Konsist.scopeFromDirectories(dirs)
-            .slice { "/src/test/resources/" !in it.path && "/build/" !in it.path }
+            .slice {
+                val path = it.path.invariantSeparatorsPath
+                "/src/test/resources/" !in path && "/build/" !in path
+            }
         assertNone(ComponentRules.unusedImports(scope))
     }
 
@@ -106,6 +109,17 @@ class RuleFixturesTest {
         // Drawing and continuous gestures are allowed; comments are skipped.
         assertTrue(v.joinToString("\n"), v.none { "drawBehind" in it || "pointerInput" in it || ":17:" in it })
         assertTrue(v.all { "Fix:" in it })
+    }
+
+    @Test fun `violation paths start after src with forward slashes, even for a Windows path`() {
+        assertEquals(
+            "main/kotlin/com/muthukumar/weave/components/Bad.kt",
+            ComponentRules.srcRelative("""C:\work\weave\components\src\main\kotlin\com\muthukumar\weave\components\Bad.kt"""),
+        )
+        assertEquals(
+            "main/kotlin/com/muthukumar/weave/components/Bad.kt",
+            ComponentRules.srcRelative("/work/weave/components/src/main/kotlin/com/muthukumar/weave/components/Bad.kt"),
+        )
     }
 
 }
@@ -213,6 +227,30 @@ class DocsTest {
         assertTrue(md, !md.contains("## Text"))
         assertTrue(DocsGenerator.json(comps).contains("\"name\": \"WeaveThing\""))
         assertTrue(DocsGenerator.json(comps).contains("\"keywords\": []"))
+    }
+
+    @Test fun `a Windows module path is shown from the module down, with forward slashes`() {
+        assertEquals(
+            "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSlider.kt",
+            DocsGenerator.modulePath("""C:\work\weave\components-extended\src\main\kotlin\com\muthukumar\weave\components\WeaveSlider.kt"""),
+        )
+        assertEquals(
+            "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveChart.kt",
+            DocsGenerator.modulePath("""C:\work\weave\components-data\src\main\kotlin\com\muthukumar\weave\components\WeaveChart.kt"""),
+        )
+        assertEquals(
+            "components/src/main/kotlin/com/muthukumar/weave/components/WeaveText.kt",
+            DocsGenerator.modulePath("""C:\work\weave\components\src\main\kotlin\com\muthukumar\weave\components\WeaveText.kt"""),
+        )
+        assertEquals(
+            "templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveListScreen.kt",
+            DocsGenerator.modulePath("""C:\work\weave\templates\src\main\kotlin\com\muthukumar\weave\templates\WeaveListScreen.kt"""),
+        )
+        // A Unix path is shown exactly as before.
+        assertEquals(
+            "components/src/main/kotlin/com/muthukumar/weave/components/WeaveText.kt",
+            DocsGenerator.modulePath("/work/weave/components/src/main/kotlin/com/muthukumar/weave/components/WeaveText.kt"),
+        )
     }
 }
 

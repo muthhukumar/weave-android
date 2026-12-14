@@ -3,21 +3,27 @@ package weave.tokens
 import groovy.json.JsonSlurper
 import java.io.File
 
+/** A path as text with `/` separators on every OS: a [File] path uses `\` on Windows. */
+internal val String.invariantSeparatorsPath: String get() = replace('\\', '/')
+
 /**
  * Reads and validates `tokens/<theme>.tokens.json`. Collects every problem instead of stopping at the
  * first, and phrases each one as "where: what is wrong. Fix: what to do".
  */
-class TokenParser(private val source: String) {
+class TokenParser(source: String) {
+    /** [source] with `/` separators, so messages and the file-name check read the same on Windows. */
+    private val sourcePath: String = source.invariantSeparatorsPath
+
     private val errors = mutableListOf<String>()
 
     private fun err(path: String, message: String, fix: String) {
-        errors += "$source › $path: $message\n    Fix: $fix"
+        errors += "$sourcePath › $path: $message\n    Fix: $fix"
     }
 
     fun parse(text: String): ThemeModel {
         val root = runCatching { JsonSlurper().parseText(text) }.getOrElse {
-            throw TokenException(listOf("$source: not valid JSON (${it.message}).\n    Fix: correct the JSON syntax."))
-        } as? Map<*, *> ?: throw TokenException(listOf("$source: the top level must be a JSON object."))
+            throw TokenException(listOf("$sourcePath: not valid JSON (${it.message}).\n    Fix: correct the JSON syntax."))
+        } as? Map<*, *> ?: throw TokenException(listOf("$sourcePath: the top level must be a JSON object."))
 
         unknownKeys("(top level)", root, TokenSpec.topLevelKeys)
 
@@ -25,7 +31,7 @@ class TokenParser(private val source: String) {
         if (!Regex("^[a-z][a-z0-9]*$").matches(name)) {
             err("name", "\"$name\" must be lower-case letters and digits, starting with a letter", "use the app name, e.g. \"northstar\"")
         }
-        if (source.substringAfterLast('/').removeSuffix(".tokens.json") != name && source.endsWith(".tokens.json")) {
+        if (sourcePath.substringAfterLast('/').removeSuffix(".tokens.json") != name && sourcePath.endsWith(".tokens.json")) {
             err("name", "\"$name\" does not match the file name", "name the file tokens/$name.tokens.json")
         }
         val displayName = str(root, "displayName", "(top level)") ?: name
@@ -496,6 +502,6 @@ class TokenParser(private val source: String) {
     }
 
     companion object {
-        fun parseFile(file: File): ThemeModel = TokenParser(file.path).parse(file.readText())
+        fun parseFile(file: File): ThemeModel = TokenParser(file.invariantSeparatorsPath).parse(file.readText())
     }
 }

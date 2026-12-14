@@ -102,9 +102,10 @@ object DocsGenerator {
     }
 
     /** `components-extended/src/main/…/X.kt`: the path from the component's module down. */
-    private fun modulePath(path: String): String {
-        val module = ComponentRules.ALL_MODULES.sortedByDescending { it.length }.firstOrNull { "/$it/src/" in path }
-        return if (module != null) "$module/src/" + path.substringAfter("/$module/src/") else "components/" + path.substringAfter("/components/")
+    internal fun modulePath(path: String): String {
+        val normalized = path.invariantSeparatorsPath
+        val module = ComponentRules.ALL_MODULES.sortedByDescending { it.length }.firstOrNull { "/$it/src/" in normalized }
+        return if (module != null) "$module/src/" + normalized.substringAfter("/$module/src/") else "components/" + normalized.substringAfter("/components/")
     }
 
     /** The body of the component's @Preview function, which shows typical use. */

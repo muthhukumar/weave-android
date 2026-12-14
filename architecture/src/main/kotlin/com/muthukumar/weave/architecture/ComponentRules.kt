@@ -3,6 +3,9 @@ package com.muthukumar.weave.architecture
 import com.lemonappdev.konsist.api.container.KoScope
 import com.lemonappdev.konsist.api.declaration.KoFunctionDeclaration
 
+/** A path as text with `/` separators on every OS: Konsist paths use `\` on Windows. */
+internal val String.invariantSeparatorsPath: String get() = replace('\\', '/')
+
 /**
  * The shape every public Weave component must have (SPEC "Architecture tests"). Each violation is one
  * line: where, what is wrong, and `Fix:` what to do.
@@ -16,6 +19,9 @@ object ComponentRules {
 
     /** Every module that holds public UI, templates included. */
     val ALL_MODULES: List<String> = MODULES + TEMPLATES
+
+    /** [path] from its `/src/` down, with `/` separators: how a violation names its file, on every OS. */
+    internal fun srcRelative(path: String): String = path.invariantSeparatorsPath.substringAfter("/src/")
 
     /**
      * Which modules each tier may use, one way only (F-MODULE / A8): Core uses nothing, an opt-in tier uses Core,
@@ -80,7 +86,7 @@ object ComponentRules {
         val out = mutableListOf<String>()
         for (f in publicComposables(scope)) {
             val name = f.name
-            val at = "${f.containingFile.path.substringAfter("/src/")}: $name"
+            val at = "${srcRelative(f.containingFile.path)}: $name"
             fun add(what: String, fix: String) { out += "$at: $what. Fix: $fix" }
 
             if (!name.startsWith("Weave")) add("public component is not named Weave*", "rename it to Weave$name")
@@ -118,7 +124,7 @@ object ComponentRules {
         }
         out += alphaLiteralViolations(scope)
         for (file in scope.files) {
-            val rel = file.path.substringAfter("/src/")
+            val rel = srcRelative(file.path)
             file.text.lines().forEachIndexed { i, line ->
                 if (line.trimStart().startsWith("//") || line.trimStart().startsWith("*")) return@forEachIndexed
                 DP_LITERAL.findAll(line).filter { it.groupValues[1].trimEnd('f').toDouble() != 0.0 }.forEach {
@@ -156,7 +162,7 @@ object ComponentRules {
     fun layerZeroViolations(scope: KoScope): List<String> {
         val out = mutableListOf<String>()
         for (file in scope.files) {
-            val rel = file.path.substringAfter("/src/")
+            val rel = srcRelative(file.path)
             file.text.lines().forEachIndexed { i, raw ->
                 val line = raw.trim()
                 if (line.startsWith("//") || line.startsWith("*") || line.startsWith("/*")) return@forEachIndexed
@@ -187,7 +193,7 @@ object ComponentRules {
     fun drawAllocationViolations(scope: KoScope): List<String> {
         val out = mutableListOf<String>()
         for (file in scope.files) {
-            val rel = file.path.substringAfter("/src/")
+            val rel = srcRelative(file.path)
             val code = blankCommentsAndStrings(file.text)
             val reported = mutableSetOf<Int>()
             for (block in DRAW_BLOCK.findAll(code)) {
@@ -222,7 +228,7 @@ object ComponentRules {
     fun alphaLiteralViolations(scope: KoScope): List<String> {
         val out = mutableListOf<String>()
         for (file in scope.files) {
-            val rel = file.path.substringAfter("/src/")
+            val rel = srcRelative(file.path)
             val code = blankCommentsAndStrings(file.text)
             for (hit in ALPHA.findAll(code)) {
                 val text = code.substring(hit.range.first, alphaExpressionEnd(code, hit.range.last + 1))
@@ -271,7 +277,7 @@ object ComponentRules {
     fun dragRaceViolations(scope: KoScope): List<String> {
         val out = mutableListOf<String>()
         for (file in scope.files) {
-            val rel = file.path.substringAfter("/src/")
+            val rel = srcRelative(file.path)
             val code = blankCommentsAndStrings(file.text)
             val reported = mutableSetOf<Int>()
             for (drag in DRAG_HANDLER.findAll(code)) {
@@ -343,7 +349,7 @@ object ComponentRules {
     fun unusedImports(scope: KoScope): List<String> {
         val out = mutableListOf<String>()
         for (file in scope.files) {
-            val rel = file.path.substringAfter("/src/")
+            val rel = srcRelative(file.path)
             val lines = file.text.lines()
             val body = lines.filterNot { it.trimStart().startsWith("import ") || it.trimStart().startsWith("package ") }
                 .joinToString("\n")
