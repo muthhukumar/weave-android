@@ -151,12 +151,19 @@ private fun <T : Any> ScreenStack(
                 val scope = rememberCoroutineScope()
                 val stackNow by rememberUpdatedState(stack)
                 val onBackNow by rememberUpdatedState(onBack)
-                // The stack a gesture is previewing; kept after a cancel so the covered screen stays composed (its
-                // effects do not run twice when the gesture is tried again).
+                // The stack a gesture is previewing, until it is popped or the top screen is back.
                 var preview by remember { mutableStateOf<List<T>?>(null) }
                 var gestureActive by remember { mutableStateOf(false) }
                 // A gesture whose stack was changed from outside stops listening at once.
                 var gestureToken by remember { mutableIntStateOf(0) }
+
+                // Back to the top screen; then the covered one leaves, so that nothing of it runs on or takes the next Back.
+                // A new gesture or a new stack stops this half way and goes on from there.
+                suspend fun settleBack() {
+                    progress.animateTo(0f, motion.snappy())
+                    preview = null
+                    seekable.snapTo(stackNow)
+                }
 
                 // The one place the preview is drawn: every change of finger progress seeks the same transition.
                 LaunchedEffect(seekable) {
@@ -165,24 +172,28 @@ private fun <T : Any> ScreenStack(
                     }
                 }
 
+                var rest by remember { mutableStateOf(stack) }
                 LaunchedEffect(stack) {
                     val target = preview
+                    val before = rest
+                    rest = stack
                     when {
-                        target == null -> seekable.animateTo(stack, motion.gentle())
+                        target == null -> seekable.animateTo(stack)
                         stack == target -> {
                             // The pop arrived, now or late: finish the picture the finger left...
                             progress.animateTo(1f, motion.snappy())
                             // ...and snap the transition there, which lets the popped screen leave.
-                            seekable.snapTo(stack)
                             preview = null
+                            seekable.snapTo(stack)
                         }
                         else -> {
-                            // A push or a new root while a gesture was previewing: drop the preview and show the new stack.
+                            // A push or a new root while a gesture was previewing: drop the preview and move to the new stack from rest.
                             gestureToken++
                             gestureActive = false
                             preview = null
                             progress.snapTo(0f)
-                            seekable.snapTo(stack)
+                            seekable.snapTo(before)
+                            seekable.animateTo(stack)
                         }
                     }
                 }
@@ -205,6 +216,7 @@ private fun <T : Any> ScreenStack(
                             if (!sawProgress) {
                                 sawProgress = true
                                 // The preview is the stack below the top, exactly the picture screenPush(forward = false) draws.
+                                progress.snapTo(event.progress)
                                 preview = next
                             }
                             progress.snapTo(event.progress)
@@ -220,12 +232,12 @@ private fun <T : Any> ScreenStack(
                                 }
                                 // Refused or never answered: the top screen comes back. An accepted pop is finished by
                                 // the stack change itself, so the picture never jumps back to the start.
-                                if (changed == null && preview != null) progress.animateTo(0f, motion.snappy())
+                                if (changed == null && preview != null) settleBack()
                             }
                         }
                     } catch (e: CancellationException) {
                         gestureActive = false
-                        if (sawProgress) scope.launch { progress.animateTo(0f, motion.snappy()) }
+                        if (sawProgress && token == gestureToken) scope.launch { settleBack() }
                         throw e
                     }
                 }

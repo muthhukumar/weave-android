@@ -47,23 +47,36 @@ public fun WeaveDetailRow(
     emphasis: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    // Only a row outside a group has no divider above it already; the first row of a group gets none.
+    if (emphasis && LocalGroupPosition.current == null) {
+        Column(modifier) {
+            WeaveDivider(Modifier.padding(horizontal = Weave.space.space4))
+            DetailRowContent(label, value, Modifier, mono, emphasis = true, trailing)
+        }
+    } else {
+        DetailRowContent(label, value, modifier, mono, emphasis, trailing)
+    }
+}
+
+@Composable
+private fun DetailRowContent(
+    label: String,
+    value: String,
+    modifier: Modifier,
+    mono: Boolean,
+    emphasis: Boolean,
+    trailing: (@Composable () -> Unit)?,
+) {
     val layout = LocalWeaveDetailLayout.current
     val valueStyle = detailValueStyle(mono, emphasis)
     val labelStyle = if (emphasis) Weave.type.bodyStrong else Weave.type.caption
     val labelColor = if (emphasis) Weave.colors.text else Weave.colors.textSecondary
     // One node for the label and value; a button in trailing is a merging node of its own and stays separate.
     val merge = Modifier.semantics(mergeDescendants = true) {}
-    // Only a row outside a group has no divider above it already; the first row of a group gets none.
-    val line: (@Composable () -> Unit)? = if (emphasis && LocalGroupPosition.current == null) {
-        { WeaveDivider() }
-    } else {
-        null
-    }
     when (layout) {
         WeaveDetailLayout.Stacked -> Column(
             modifier.fillMaxWidth().then(merge).padding(horizontal = Weave.space.space4, vertical = Weave.space.space3),
         ) {
-            line?.invoke()
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
