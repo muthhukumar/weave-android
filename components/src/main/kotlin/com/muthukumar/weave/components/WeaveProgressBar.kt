@@ -188,9 +188,9 @@ public fun WeaveProgressBar(
                         val left = minOf(x(0f), x(end))
                         drawRect(fill.value, topLeft = Offset(left, 0f), size = Size(size.width * end, size.height))
                     } else if (reduced) {
-                        // Still, at the start: a capsule of the segment's width, rounded at both
+                        // Still, in the middle (the owner's choice): a capsule of the segment's width, rounded at both
                         // ends where a fill's far end is square, so it never reads as a share done.
-                        val left = minOf(x(0f), x(INDETERMINATE_SEGMENT))
+                        val left = size.width * (1f - INDETERMINATE_SEGMENT) / 2f
                         val width = size.width * INDETERMINATE_SEGMENT
                         val radius = minOf(size.height, width) / 2
                         drawRoundRect(
