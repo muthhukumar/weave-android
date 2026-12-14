@@ -3251,6 +3251,85 @@
         "example": "WeavePreview { WeavePageDots(count = 4, current = 1) }"
     },
     {
+        "name": "WeavePasswordField",
+        "category": "Inputs",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "A password field: a [WeaveTextField] whose text is masked, with an eye button that shows or hides it.\n\nThe dots and the plain text are the same field, so switching keeps the text, cursor, selection and focus; the\nkeyboard stays the password type either way and never learns the word. While the password is hidden it is never\nexposed to accessibility (the field is a password node with masked text), and cannot be copied. The plain text\nlasts only while the eye is open: it masks again when the field leaves the screen, when the app goes to the\nbackground, and after a configuration change such as rotation. With [newPassword] it is an autofill\n\"new password\" field; nothing else is drawn (password strength is a separate component).\n\nUse the caller's validation (a form's touched state) to pass [error]; the field shows it but does not decide when.",
+        "keywords": [
+            "password",
+            "show password",
+            "hide password",
+            "sign in",
+            "new password",
+            "passcode"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeavePasswordField.kt",
+        "parameters": [
+            {
+                "name": "value",
+                "type": "String",
+                "default": null,
+                "description": "the password text."
+            },
+            {
+                "name": "onValueChange",
+                "type": "(String) -> Unit",
+                "default": null,
+                "description": "called with the new password text."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the column."
+            },
+            {
+                "name": "label",
+                "type": "String?",
+                "default": "\"Password\"",
+                "description": "a label above the field; also the field's screen-reader name. Null for no visible label."
+            },
+            {
+                "name": "placeholder",
+                "type": "String?",
+                "default": "null",
+                "description": "shown while the field is empty."
+            },
+            {
+                "name": "helper",
+                "type": "String?",
+                "default": "null",
+                "description": "a hint under the field."
+            },
+            {
+                "name": "error",
+                "type": "String?",
+                "default": "null",
+                "description": "an error under the field; replaces [helper] visually and turns the field danger."
+            },
+            {
+                "name": "enabled",
+                "type": "Boolean",
+                "default": "true",
+                "description": "false greys the field and its eye button out and blocks input."
+            },
+            {
+                "name": "newPassword",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true marks the field as a new password for autofill (ContentType.NewPassword)."
+            },
+            {
+                "name": "keyboardActions",
+                "type": "KeyboardActions",
+                "default": "KeyboardActions.Default",
+                "description": "what the IME action does."
+            }
+        ],
+        "example": "WeavePreview { WeavePasswordField(\"hunter2\", {}, helper = \"At least 8 characters\") }"
+    },
+    {
         "name": "WeaveProgressBar",
         "category": "Feedback",
         "kind": null,
@@ -4986,8 +5065,17 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A text field: optional label above, the field on a control ground, and a helper or error line below.\nOne border: at rest a hairline in the border colour; on focus it grows and turns the focus colour (the\ncursor matches it); an error turns it and the line below to danger. Helper and\nerror lines expand in and out. Focus given by code puts the cursor after the text.\n\nThis is the boxed field of a form. Text edited where it is read (a title, notes, a checklist line) is a\n[WeaveInlineTextField].",
-        "keywords": [],
+        "summary": "A text field: optional label above, the field on a control ground, and a helper or error line with an optional\ncharacter counter below. Use it for the boxed fields of a form; text edited where it is read (a title, notes, a\nchecklist line) is a [WeaveInlineTextField].\n\nOne border: at rest a hairline in the border colour; on focus or error it grows to two dp and turns the focus or\ndanger colour; success grows it to the success colour and shows a check. Disabled uses the control ground and\ndisabled ink; read-only keeps the raised ground, no resting border, and lets the text be selected and copied but\nnever edited. When states overlap the border shows disabled, then error, then focus, then success, then rest. [maxLength] counts grapheme clusters (a Tamil or Hindi syllable and an emoji with a skin tone are one\nletter each), blocks input past the limit, and shows \"12/80\". A trailing control, suffix, clear button, success\ncheck and leading icon open and close sideways with motion. The placeholder leaves in the frame the first character\nlands, and focus given by code puts the cursor after the text.\n\nShow an error only after the field was touched; validation policy is the form's, not the field's.",
+        "keywords": [
+            "text field",
+            "input",
+            "form",
+            "character limit",
+            "clear",
+            "prefix",
+            "suffix",
+            "read only"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveTextField.kt",
         "parameters": [
             {
@@ -5012,31 +5100,31 @@
                 "name": "label",
                 "type": "String?",
                 "default": "null",
-                "description": "a label above the field."
+                "description": "a label above the field; also the field's screen-reader name."
             },
             {
                 "name": "placeholder",
                 "type": "String?",
                 "default": "null",
-                "description": "shown while the field is empty."
+                "description": "shown while the field is empty, after any [prefix]."
             },
             {
                 "name": "helper",
                 "type": "String?",
                 "default": "null",
-                "description": "a hint under the field."
+                "description": "a hint under the field; stays in the screen-reader hint beside an error."
             },
             {
                 "name": "error",
                 "type": "String?",
                 "default": "null",
-                "description": "an error under the field; replaces [helper] and turns the field red."
+                "description": "an error under the field; replaces [helper] visually and turns the field danger."
             },
             {
                 "name": "singleLine",
                 "type": "Boolean",
                 "default": "true",
-                "description": "false for multi-line notes; the field grows with its lines."
+                "description": "false for multi-line notes; the field grows with its lines up to [maxLines], then scrolls."
             },
             {
                 "name": "minLines",
@@ -5078,13 +5166,61 @@
                 "name": "visualTransformation",
                 "type": "VisualTransformation",
                 "default": "VisualTransformation.None",
-                "description": "e.g. `PasswordVisualTransformation()`."
+                "description": "e.g. `PasswordVisualTransformation()`; use [WeavePasswordField] for a password."
             },
             {
                 "name": "trailing",
                 "type": "(@Composable () -> Unit)?",
                 "default": "null",
-                "description": "an optional slot at the end of the field: a `WeaveIconButton(ground = false)` (show password, clear)\nor a short unit (\"kg\"). It gets a square touch target and does not make the field taller."
+                "description": "an optional slot at the end of the field, after the suffix, clear button and success check: a\n`WeaveIconButton(ground = false)` or a short unit (\"kg\"). It gets a square touch target and does not make the\nfield taller."
+            },
+            {
+                "name": "readOnly",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true lets the text be focused, selected and copied, never edited, and never opens the keyboard."
+            },
+            {
+                "name": "maxLines",
+                "type": "Int",
+                "default": "if (singleLine) 1 else Int.MAX_VALUE",
+                "description": "the largest number of lines a multi-line field grows to before it scrolls inside itself."
+            },
+            {
+                "name": "maxLength",
+                "type": "Int?",
+                "default": "null",
+                "description": "the most grapheme clusters the field accepts; null for no limit. A longer value from the app is\nshown whole, can be shortened, and cannot grow."
+            },
+            {
+                "name": "prefix",
+                "type": "String?",
+                "default": "null",
+                "description": "a fixed prefix inside the field before the text (\"₹\"); stays visible in an empty field."
+            },
+            {
+                "name": "suffix",
+                "type": "String?",
+                "default": "null",
+                "description": "a fixed suffix inside the field after the text (\"kg\"); stays visible in an empty field."
+            },
+            {
+                "name": "clearable",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true shows a clear button when the field has text; it keeps focus and the keyboard."
+            },
+            {
+                "name": "success",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true shows the success border and check icon (unless an error or disabled state wins)."
+            },
+            {
+                "name": "contentType",
+                "type": "ContentType?",
+                "default": "null",
+                "description": "what autofill may offer here, e.g. `ContentType.EmailAddress`; ignored when [readOnly]."
             }
         ],
         "example": "WeavePreview { WeaveTextField(\"\", {}, label = \"Title\", placeholder = \"What needs doing?\", helper = \"Keep it short\") }"

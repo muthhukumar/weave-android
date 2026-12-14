@@ -269,6 +269,10 @@ public final class com/muthukumar/weave/components/WeaveNavItem {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/muthukumar/weave/components/WeavePasswordFieldKt {
+	public static final fun WeavePasswordField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLandroidx/compose/foundation/text/KeyboardActions;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class com/muthukumar/weave/components/WeavePresence : java/lang/Enum {
 	public static final field Away Lcom/muthukumar/weave/components/WeavePresence;
 	public static final field Busy Lcom/muthukumar/weave/components/WeavePresence;
@@ -438,7 +442,7 @@ public final class com/muthukumar/weave/components/WeaveTabsKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveTextFieldKt {
-	public static final fun WeaveTextField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZIZZLandroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;Landroidx/compose/ui/text/input/VisualTransformation;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+	public static final fun WeaveTextField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZIZZLandroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;Landroidx/compose/ui/text/input/VisualTransformation;Lkotlin/jvm/functions/Function2;ZILjava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ZZLandroidx/compose/ui/autofill/ContentType;Landroidx/compose/runtime/Composer;IIII)V
 }
 
 public final class com/muthukumar/weave/components/WeaveTextKt {

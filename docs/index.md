@@ -48,6 +48,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | A field-shaped button showing the current choice and a chevron; tapping it opens a WeaveMenu (with `matchAnchorWidth = true`, in the same `Box`) or… | [`WeaveDropdownField`](components.md#weavedropdownfield) |
 | Text that is edited where it is read: a task's title, its notes, a line of a checklist | [`WeaveInlineTextField`](components.md#weaveinlinetextfield) |
 | WeaveInlineTextField with the cursor in the caller's hands: select a word, jump to the end, restore a selection | [`WeaveInlineTextField`](components.md#weaveinlinetextfield) |
+| password, show password, hide password, sign in, new password, passcode | [`WeavePasswordField`](components.md#weavepasswordfield) |
 | radio, single choice, option, choose one, radio button | [`WeaveRadio`](components.md#weaveradio) |
 | radio list, single choice, options, choose one, settings | [`WeaveRadioList`](components.md#weaveradiolist) |
 | A search field with a search icon and a clear button that appears once there is text: a pill with the text fields' one border, a hairline at rest and the focus… | [`WeaveSearchField`](components.md#weavesearchfield) |
@@ -57,7 +58,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | A number with minus and plus buttons; as it changes each digit rolls on its own (up when it grows, down when it shrinks), clipped to the number's line | [`WeaveStepper`](components.md#weavestepper) |
 | Cards that preview colour choices (themes, modes, accents): each shows its colours and name; the chosen one gets an accent ring | [`WeaveSwatchPicker`](components.md#weaveswatchpicker) |
 | switch, toggle, on off, setting | [`WeaveSwitch`](components.md#weaveswitch) |
-| A text field: optional label above, the field on a control ground, and a helper or error line below | [`WeaveTextField`](components.md#weavetextfield) |
+| text field, input, form, character limit, clear, prefix, suffix, read only | [`WeaveTextField`](components.md#weavetextfield) |
 | A time picker in a WeaveDialog (Material 3's clock, themed by Weave) | [`WeaveTimePicker`](components.md#weavetimepicker) |
 
 ## Display

@@ -652,6 +652,38 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 WeavePreview { WeaveInlineTextField("Water the plants", {}, style = Weave.type.headline, singleLine = false) }
 ```
 
+### WeavePasswordField
+
+A password field: a [WeaveTextField] whose text is masked, with an eye button that shows or hides it.
+
+The dots and the plain text are the same field, so switching keeps the text, cursor, selection and focus; the
+keyboard stays the password type either way and never learns the word. While the password is hidden it is never
+exposed to accessibility (the field is a password node with masked text), and cannot be copied. The plain text
+lasts only while the eye is open: it masks again when the field leaves the screen, when the app goes to the
+background, and after a configuration change such as rotation. With [newPassword] it is an autofill
+"new password" field; nothing else is drawn (password strength is a separate component).
+
+Use the caller's validation (a form's touched state) to pass [error]; the field shows it but does not decide when.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeavePasswordField.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `value` | `String` | — | the password text. |
+| `onValueChange` | `(String) -> Unit` | — | called with the new password text. |
+| `modifier` | `Modifier` | `Modifier` | applied to the column. |
+| `label` | `String?` | `"Password"` | a label above the field; also the field's screen-reader name. Null for no visible label. |
+| `placeholder` | `String?` | `null` | shown while the field is empty. |
+| `helper` | `String?` | `null` | a hint under the field. |
+| `error` | `String?` | `null` | an error under the field; replaces [helper] visually and turns the field danger. |
+| `enabled` | `Boolean` | `true` | false greys the field and its eye button out and blocks input. |
+| `newPassword` | `Boolean` | `false` | true marks the field as a new password for autofill (ContentType.NewPassword). |
+| `keyboardActions` | `KeyboardActions` | `KeyboardActions.Default` | what the IME action does. |
+
+```kotlin
+WeavePreview { WeavePasswordField("hunter2", {}, helper = "At least 8 characters") }
+```
+
 ### WeaveRadio
 
 A single-choice radio button: a 20dp circle in a 48dp touch target. The outline is 2dp; when selected the
@@ -857,13 +889,19 @@ WeavePreview { WeaveSwitch(checked = true, onCheckedChange = {}) }
 
 ### WeaveTextField
 
-A text field: optional label above, the field on a control ground, and a helper or error line below.
-One border: at rest a hairline in the border colour; on focus it grows and turns the focus colour (the
-cursor matches it); an error turns it and the line below to danger. Helper and
-error lines expand in and out. Focus given by code puts the cursor after the text.
+A text field: optional label above, the field on a control ground, and a helper or error line with an optional
+character counter below. Use it for the boxed fields of a form; text edited where it is read (a title, notes, a
+checklist line) is a [WeaveInlineTextField].
 
-This is the boxed field of a form. Text edited where it is read (a title, notes, a checklist line) is a
-[WeaveInlineTextField].
+One border: at rest a hairline in the border colour; on focus or error it grows to two dp and turns the focus or
+danger colour; success grows it to the success colour and shows a check. Disabled uses the control ground and
+disabled ink; read-only keeps the raised ground, no resting border, and lets the text be selected and copied but
+never edited. When states overlap the border shows disabled, then error, then focus, then success, then rest. [maxLength] counts grapheme clusters (a Tamil or Hindi syllable and an emoji with a skin tone are one
+letter each), blocks input past the limit, and shows "12/80". A trailing control, suffix, clear button, success
+check and leading icon open and close sideways with motion. The placeholder leaves in the frame the first character
+lands, and focus given by code puts the cursor after the text.
+
+Show an error only after the field was touched; validation policy is the form's, not the field's.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveTextField.kt`
 
@@ -872,19 +910,27 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `value` | `String` | — | the text. |
 | `onValueChange` | `(String) -> Unit` | — | called with the new text. |
 | `modifier` | `Modifier` | `Modifier` | applied to the column. |
-| `label` | `String?` | `null` | a label above the field. |
-| `placeholder` | `String?` | `null` | shown while the field is empty. |
-| `helper` | `String?` | `null` | a hint under the field. |
-| `error` | `String?` | `null` | an error under the field; replaces [helper] and turns the field red. |
-| `singleLine` | `Boolean` | `true` | false for multi-line notes; the field grows with its lines. |
+| `label` | `String?` | `null` | a label above the field; also the field's screen-reader name. |
+| `placeholder` | `String?` | `null` | shown while the field is empty, after any [prefix]. |
+| `helper` | `String?` | `null` | a hint under the field; stays in the screen-reader hint beside an error. |
+| `error` | `String?` | `null` | an error under the field; replaces [helper] visually and turns the field danger. |
+| `singleLine` | `Boolean` | `true` | false for multi-line notes; the field grows with its lines up to [maxLines], then scrolls. |
 | `minLines` | `Int` | `1` | minimum visible lines when not single-line. |
 | `mono` | `Boolean` | `false` | true for code, keys and numbers (mono type). |
 | `enabled` | `Boolean` | `true` | false greys the field and blocks input. |
 | `leadingIcon` | `ImageVector?` | `null` | an optional icon at the start of the field. |
 | `keyboardOptions` | `KeyboardOptions` | `KeyboardOptions.Default` | keyboard type and IME action. |
 | `keyboardActions` | `KeyboardActions` | `KeyboardActions.Default` | what the IME action does. |
-| `visualTransformation` | `VisualTransformation` | `VisualTransformation.None` | e.g. `PasswordVisualTransformation()`. |
-| `trailing` | `(@Composable () -> Unit)?` | `null` | an optional slot at the end of the field: a `WeaveIconButton(ground = false)` (show password, clear) or a short unit ("kg"). It gets a square touch target and does not make the field taller. |
+| `visualTransformation` | `VisualTransformation` | `VisualTransformation.None` | e.g. `PasswordVisualTransformation()`; use [WeavePasswordField] for a password. |
+| `trailing` | `(@Composable () -> Unit)?` | `null` | an optional slot at the end of the field, after the suffix, clear button and success check: a `WeaveIconButton(ground = false)` or a short unit ("kg"). It gets a square touch target and does not make the field taller. |
+| `readOnly` | `Boolean` | `false` | true lets the text be focused, selected and copied, never edited, and never opens the keyboard. |
+| `maxLines` | `Int` | `if (singleLine) 1 else Int.MAX_VALUE` | the largest number of lines a multi-line field grows to before it scrolls inside itself. |
+| `maxLength` | `Int?` | `null` | the most grapheme clusters the field accepts; null for no limit. A longer value from the app is shown whole, can be shortened, and cannot grow. |
+| `prefix` | `String?` | `null` | a fixed prefix inside the field before the text ("₹"); stays visible in an empty field. |
+| `suffix` | `String?` | `null` | a fixed suffix inside the field after the text ("kg"); stays visible in an empty field. |
+| `clearable` | `Boolean` | `false` | true shows a clear button when the field has text; it keeps focus and the keyboard. |
+| `success` | `Boolean` | `false` | true shows the success border and check icon (unless an error or disabled state wins). |
+| `contentType` | `ContentType?` | `null` | what autofill may offer here, e.g. `ContentType.EmailAddress`; ignored when [readOnly]. |
 
 ```kotlin
 WeavePreview { WeaveTextField("", {}, label = "Title", placeholder = "What needs doing?", helper = "Keep it short") }
