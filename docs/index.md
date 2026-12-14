@@ -12,8 +12,10 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | I need… | Use |
 |---|---|
 | A block of code: mono type on a raised ground, scrolling sideways for long lines, with the language and a copy button in a header | [`WeaveCodeBlock`](components.md#weavecodeblock) |
+| search, match, highlight, results, query, find | [`WeaveHighlightedText`](components.md#weavehighlightedtext) |
 | A short piece of code inside running text: mono type on a quiet ground | [`WeaveInlineCode`](components.md#weaveinlinecode) |
 | Tappable text in the accent text colour, underlined: "Learn more", a web address, an external link | [`WeaveLink`](components.md#weavelink) |
+| link, url, email, phone, mention, hashtag, post, message | [`WeaveLinkifiedText`](components.md#weavelinkifiedtext) |
 | Light Markdown rendered in the theme's prose style: `#`/`##` headings, paragraphs, `-` and `1.` lists, `**bold**`, `*italic*`, `` `code` ``, `[links](url)` and… | [`WeaveMarkdown`](components.md#weavemarkdown) |
 | A number (or any short text) whose characters roll one by one when it changes: each digit that changed rolls on its own (up when the number grew, down when it… | [`WeaveRollingNumber`](components.md#weaverollingnumber) |
 | Text in one of the theme's type roles | [`WeaveText`](components.md#weavetext) |
@@ -90,6 +92,8 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | An expandable card: the header shows a title, optional subtitle and progress, and a chevron that rotates as the body expands | [`WeaveAccordion`](components.md#weaveaccordion) |
 | The rounded-top content panel that sits inside an app's shell (under a top bar, over the background), as in Quill | [`WeaveCanvas`](components.md#weavecanvas) |
 | A card: content on the surface colour with the theme's container corners, lifted by a border, a shadow or nothing, as the theme's elevation style says | [`WeaveCard`](components.md#weavecard) |
+| date, day, separator, grouping, total, timeline | [`WeaveDateHeader`](components.md#weavedateheader) |
+| date, day, separator, grouping, total, timeline | [`WeaveDateHeader`](components.md#weavedateheader) |
 | A grouped card of label/value details for one record: bank, card, address, ID | [`WeaveDetailGroup`](components.md#weavedetailgroup) |
 | One label and value inside a WeaveDetailGroup | [`WeaveDetailRow`](components.md#weavedetailrow) |
 | A quiet one-line toggle that reveals detail underneath ("Ran 4 commands ›"), as in an assistant's transcript | [`WeaveDisclosureRow`](components.md#weavedisclosurerow) |
