@@ -18,42 +18,40 @@ class WeaveArchitectureTest {
         assertTrue("\n" + violations.joinToString("\n"), violations.isEmpty())
 
     @Test fun `every public component has the Weave shape`() {
-        val scope = Konsist.scopeFromDirectories(ComponentRules.MODULES.map { "$it/src/main" })
-        val tests = ComponentRules.MODULES.joinToString("\n") { text("$it/src/test") }
+        val scope = Konsist.scopeFromDirectories(ComponentRules.ALL_MODULES.map { "$it/src/main" })
+        val tests = ComponentRules.ALL_MODULES.joinToString("\n") { text("$it/src/test") }
         assertNone(ComponentRules.violations(scope, tests, text("catalog/src/main")))
     }
 
     @Test fun `components draw grounds, borders and taps only through Layer 0`() {
-        val scope = Konsist.scopeFromDirectories(ComponentRules.MODULES.map { "$it/src/main" })
+        val scope = Konsist.scopeFromDirectories(ComponentRules.ALL_MODULES.map { "$it/src/main" })
         assertNone(ComponentRules.layerZeroViolations(scope))
     }
 
     @Test fun `drawing allocates nothing per frame`() {
-        val scope = Konsist.scopeFromDirectories((listOf("foundation") + ComponentRules.MODULES).map { "$it/src/main" })
+        val scope = Konsist.scopeFromDirectories((listOf("foundation") + ComponentRules.ALL_MODULES).map { "$it/src/main" })
         assertNone(ComponentRules.drawAllocationViolations(scope))
     }
 
     @Test fun `a drag never queues its position behind the animation that ends it`() {
-        val scope = Konsist.scopeFromDirectories((listOf("foundation") + ComponentRules.MODULES).map { "$it/src/main" })
+        val scope = Konsist.scopeFromDirectories((listOf("foundation") + ComponentRules.ALL_MODULES).map { "$it/src/main" })
         assertNone(ComponentRules.dragRaceViolations(scope))
     }
 
     @Test fun `no source file has an unused import`() {
-        val dirs = listOf(
-            "foundation", "components", "components-extended", "components-data", "testing", "lint", "catalog",
-            "architecture", "themes/northstar", "themes/tide", "themes/quill",
-        ).flatMap { m -> listOf("$m/src/main", "$m/src/test") }.filter { File(root, it).exists() }
+        val dirs = (listOf("foundation", "testing", "lint", "catalog", "architecture") + ComponentRules.ALL_MODULES +
+            listOf("themes/northstar", "themes/tide", "themes/quill")).flatMap { m -> listOf("$m/src/main", "$m/src/test") }
+            .filter { File(root, it).exists() }
         val scope = Konsist.scopeFromDirectories(dirs)
             .slice { "/src/test/resources/" !in it.path && "/build/" !in it.path }
         assertNone(ComponentRules.unusedImports(scope))
     }
 
-    @Test fun `component tiers depend only on Core`() {
-        val core = ComponentRules.publicComposables(Konsist.scopeFromDirectory("components/src/main")).map { it.name }.toSet()
-        val tiers = ComponentRules.MODULES.drop(1).associateWith { m ->
+    @Test fun `component tiers depend only in one direction and nothing uses templates`() {
+        val names = ComponentRules.ALL_MODULES.associateWith { m ->
             ComponentRules.publicComposables(Konsist.scopeFromDirectory("$m/src/main")).map { it.name }.toSet()
         }
-        assertNone(ComponentRules.tierViolations(core, tiers) { m -> text("$m/src/main") })
+        assertNone(ComponentRules.tierViolations(names) { m -> text("$m/src/main") })
     }
 
 }
@@ -112,6 +110,34 @@ class RuleFixturesTest {
 
 }
 
+/** Fixture test of the tier direction rules: one forbidden direction per module, and the allowed ones. */
+class TierDirectionRuleTest {
+    private val fixtures = "architecture/src/test/resources/fixtures/tiers"
+    private val root = File(System.getProperty("weave.root") ?: "..")
+
+    private fun text(module: String): String =
+        File(root, "$fixtures/$module").walkTopDown().filter { it.isFile && it.extension == "kt" }.joinToString("\n") { it.readText() }
+
+    @Test fun `each forbidden tier direction is reported with its fix, and allowed ones are not`() {
+        val names = ComponentRules.ALL_MODULES.associateWith { m ->
+            ComponentRules.publicComposables(Konsist.scopeFromDirectory("$fixtures/$m")).map { it.name }.toSet()
+        }
+        val v = ComponentRules.tierViolations(names) { text(it) }
+        fun has(s: String) = assertTrue("missing \"$s\" in\n${v.joinToString("\n")}", v.any { s in it })
+        // components ↛ components-extended
+        has("components calls WeaveExtSlider from components-extended. Fix: Core must not use an opt-in tier")
+        // components-extended ↛ components-data
+        has("components-extended calls WeaveDataChart from components-data. Fix: components-extended must not use components-data")
+        // nothing ↛ templates
+        has("components-extended calls WeaveListScreen from templates. Fix: nothing may depend on templates")
+        // components-data may use components-extended, and templates may use every tier.
+        assertTrue(v.joinToString("\n"), v.none { "components-data calls" in it })
+        assertTrue(v.joinToString("\n"), v.none { "templates calls" in it })
+        assertEquals(v.joinToString("\n"), 3, v.size)
+        assertTrue(v.all { "Fix:" in it })
+    }
+}
+
 /** Fixture test of the draw-phase rule. */
 class DrawAllocationRuleTest {
     @Test fun `draw allocation rule reports each object made per frame and accepts cached ones`() {
@@ -142,15 +168,16 @@ class DragRaceRuleTest {
     }
 }
 
-/** docs/components.md and .json are generated; stale docs fail weaveCheck. */
+/** docs/components.md, docs/components.json and docs/index.md are generated; stale docs fail weaveCheck. */
 class DocsTest {
     private val root = File(System.getProperty("weave.root") ?: "..")
 
-    @Test fun `component docs are up to date`() {
-        val (md, json) = DocsGenerator.generate(root)
-        val fix = "Fix: run `./gradlew weaveDocs` and commit docs/components.md and docs/components.json."
-        assertEquals("docs/components.md is stale. $fix", md, File(root, "docs/components.md").takeIf { it.exists() }?.readText())
-        assertEquals("docs/components.json is stale. $fix", json, File(root, "docs/components.json").takeIf { it.exists() }?.readText())
+    @Test fun `docs are up to date`() {
+        val docs = DocsGenerator.generate(root)
+        val fix = "Fix: run `./gradlew weaveDocs` and commit docs/components.md, docs/components.json and docs/index.md."
+        assertEquals("docs/components.md is stale. $fix", docs.markdown, File(root, "docs/components.md").takeIf { it.exists() }?.readText())
+        assertEquals("docs/components.json is stale. $fix", docs.json, File(root, "docs/components.json").takeIf { it.exists() }?.readText())
+        assertEquals("docs/index.md is stale. $fix", docs.index, File(root, "docs/index.md").takeIf { it.exists() }?.readText())
     }
 
     @Test fun `docs list each component with its parameters and preview example`() {
@@ -164,5 +191,55 @@ class DocsTest {
         assertTrue(md, md.contains("```kotlin\nWeaveThing(\"x\")\n```"))
         assertTrue(md, !md.contains("## Text"))
         assertTrue(DocsGenerator.json(comps).contains("\"name\": \"WeaveThing\""))
+        assertTrue(DocsGenerator.json(comps).contains("\"keywords\": []"))
+    }
+}
+
+/** docs/index.md is "I need … → use …", from keywords, with the KDoc's first sentence until Wave 1 adds them. */
+class DocsIndexTest {
+    private val fixtures = "architecture/src/test/resources/fixtures/docs"
+
+    @Test fun `the index finds items by keyword, template kind and flow`() {
+        val comps = DocsGenerator.components(Konsist.scopeFromDirectory(fixtures))
+        val index = DocsGenerator.index(
+            comps,
+            listOf("Actions", "Text"),
+            listOf("Collection"),
+            listOf(DocsGenerator.Flow("F1 Records CRUD")),
+        )
+        assertTrue(index, index.startsWith("# Weave index"))
+        assertTrue(index, index.contains("| save, primary action | [`WeaveFancyButton`](components.md#weavefancybutton) |"))
+        assertTrue(index, index.contains("## Templates"))
+        assertTrue(index, index.contains("### Collection"))
+        assertTrue(index, index.contains("| inbox, task list | [`WeaveListScreen`](patterns/templates/WeaveListScreen.md) |"))
+        assertTrue(index, index.contains("**F1 Records CRUD**"))
+    }
+
+    @Test fun `a component without keywords is found by the first sentence of its KDoc`() {
+        val comps = DocsGenerator.components(Konsist.scopeFromDirectory(fixtures)).filter { it.name == "WeavePlain" }
+        val index = DocsGenerator.index(comps, listOf("Text"), emptyList(), emptyList())
+        assertTrue(index, index.contains("| A plain label for tests | [`WeavePlain`](components.md#weaveplain) |"))
+    }
+
+    @Test fun `keywords are read from the annotation, and templates are documented under their kind`() {
+        val comps = DocsGenerator.components(Konsist.scopeFromDirectory(fixtures))
+        val button = comps.first { it.name == "WeaveFancyButton" }
+        assertEquals(listOf("save", "primary action"), button.keywords)
+        assertEquals("Actions", button.category)
+        assertEquals(null, button.kind)
+        val screen = comps.first { it.name == "WeaveListScreen" }
+        assertEquals("Collection", screen.kind)
+        assertEquals("Templates", screen.category)
+        val md = DocsGenerator.markdown(comps, listOf("Actions", "Text"), listOf("Collection"))
+        assertTrue(md, md.contains("## Templates · Collection"))
+        assertTrue(md, md.contains("### WeaveListScreen"))
+        assertTrue(DocsGenerator.json(comps).contains("\"kind\": \"Collection\""))
+    }
+
+    @Test fun `the real registry's flows are read in order`() {
+        val root = File(System.getProperty("weave.root") ?: "..")
+        val flows = DocsGenerator.flows(root)
+        // No flows ship yet; the index grows with CAT/FlowEntries.kt and stays deterministic.
+        assertEquals(emptyList<DocsGenerator.Flow>(), flows)
     }
 }

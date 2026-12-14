@@ -28,6 +28,7 @@ weave-foundation = { group = "com.muthukumar.weave", name = "weave-foundation", 
 weave-components = { group = "com.muthukumar.weave", name = "weave-components", version.ref = "weave" }
 weave-components-extended = { group = "com.muthukumar.weave", name = "weave-components-extended", version.ref = "weave" }
 weave-components-data = { group = "com.muthukumar.weave", name = "weave-components-data", version.ref = "weave" }
+weave-templates = { group = "com.muthukumar.weave", name = "weave-templates", version.ref = "weave" }
 weave-testing = { group = "com.muthukumar.weave", name = "weave-testing", version.ref = "weave" }
 weave-theme-northstar = { group = "com.muthukumar.weave", name = "weave-theme-northstar", version.ref = "weave" }
 weave-theme-tide = { group = "com.muthukumar.weave", name = "weave-theme-tide", version.ref = "weave" }

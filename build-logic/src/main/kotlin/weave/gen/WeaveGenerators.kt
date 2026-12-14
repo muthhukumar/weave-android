@@ -7,20 +7,42 @@ class GeneratorException(message: String) : Exception(message)
 /**
  * `./gradlew newComponent` and `./gradlew newTheme`: create every file a component or theme needs, so
  * the architecture tests' requirements (KDoc, @WeaveComponent, modifier, @Preview, screenshot test,
- * catalog entry; theme module, settings, catalog and test matrix) are met from the start.
+ * catalog demo and entry; theme module, settings, catalog and test matrix) are met from the start.
  * Files that list things carry `// weave:<marker>` lines (`# weave:<marker>` in TOML); generated lines go
  * just above the marker.
  */
 object WeaveGenerators {
-    /** `--tier` → module: Core, or one of the opt-in tiers (SPEC "Component Tiers"). */
-    val TIERS: Map<String, String> = linkedMapOf("core" to "components", "extended" to "components-extended", "data" to "components-data")
+    /** `--tier` → module: Core, one of the opt-in tiers, or the templates tier (SPEC "Component Tiers"). */
+    val TIERS: Map<String, String> = linkedMapOf(
+        "core" to "components",
+        "extended" to "components-extended",
+        "data" to "components-data",
+        "templates" to "templates",
+    )
+
+    /** `core`, `extended` and `data` make a component; `templates` makes a screen template instead. */
+    const val TEMPLATES = "templates"
+
     private const val PACKAGE_DIR = "kotlin/com/muthukumar/weave/components"
-    private const val CATALOG_ENTRIES = "catalog/src/main/kotlin/com/muthukumar/weave/catalog/CatalogEntries.kt"
-    private const val CATALOG_APP = "catalog/src/main/kotlin/com/muthukumar/weave/catalog/CatalogApp.kt"
+    private const val TEMPLATE_PACKAGE_DIR = "kotlin/com/muthukumar/weave/templates"
+    private const val CATALOG = "catalog/src/main/kotlin/com/muthukumar/weave/catalog"
+    private const val CATALOG_ENTRIES = "$CATALOG/CatalogEntries.kt"
+    private const val TEMPLATE_ENTRIES = "$CATALOG/TemplateEntries.kt"
+    private const val CATALOG_DEMOS = "$CATALOG/demos"
+    private const val CATALOG_RECIPES = "$CATALOG/recipes"
+    private const val CATALOG_TESTS = "catalog/src/test/kotlin/com/muthukumar/weave/catalog"
+    private const val CATALOG_APP = "$CATALOG/CatalogApp.kt"
 
     fun categories(root: File): List<String> {
         val text = File(root, "foundation/src/main/kotlin/com/muthukumar/weave/WeaveComponent.kt").readText()
         return Regex("""enum class WeaveCategory\s*\{([^}]*)\}""").find(text)?.groupValues?.get(1)
+            ?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
+    }
+
+    /** The shapes a screen template can have; `--category` names one for `--tier=templates`. */
+    fun templateKinds(root: File): List<String> {
+        val text = File(root, "foundation/src/main/kotlin/com/muthukumar/weave/WeaveComponent.kt").readText()
+        return Regex("""enum class WeaveTemplateKind\s*\{([^}]*)\}""").find(text)?.groupValues?.get(1)
             ?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
     }
 
@@ -30,29 +52,47 @@ object WeaveGenerators {
         if (base.isNullOrEmpty() || !Regex("^[A-Z][A-Za-z0-9]*$").matches(base)) {
             throw GeneratorException("--name must be PascalCase, e.g. --name=Button (\"Weave\" is added). Got: ${rawName ?: "nothing"}.")
         }
-        val cats = categories(root)
-        val category = cats.firstOrNull { it.equals(rawCategory?.trim(), ignoreCase = true) }
-            ?: throw GeneratorException("--category must be one of ${cats.joinToString()}. Got: ${rawCategory ?: "nothing"}.")
-        val module = TIERS[rawTier?.trim()?.lowercase() ?: "core"]
+        val tier = rawTier?.trim()?.lowercase() ?: "core"
+        val module = TIERS[tier]
             ?: throw GeneratorException("--tier must be one of ${TIERS.keys.joinToString()} (default core). Got: $rawTier.")
+        val templates = tier == TEMPLATES
+        val cats = if (templates) templateKinds(root) else categories(root)
+        val what = if (templates) "--category for --tier=templates must be a WeaveTemplateKind" else "--category must be one of WeaveCategory"
+        val category = cats.firstOrNull { it.equals(rawCategory?.trim(), ignoreCase = true) }
+            ?: throw GeneratorException("$what: ${cats.joinToString()}. Got: ${rawCategory ?: "nothing"}.")
         val name = "Weave$base"
-        val main = File(root, "$module/src/main/$PACKAGE_DIR/$name.kt")
-        val test = File(root, "$module/src/test/$PACKAGE_DIR/${name}Test.kt")
-        for (f in listOf(main, test)) {
-            if (f.exists()) throw GeneratorException("${f.relativeTo(root)} already exists. Pick another name or edit that file.")
+        val packageDir = if (templates) TEMPLATE_PACKAGE_DIR else PACKAGE_DIR
+        val main = File(root, "$module/src/main/$packageDir/$name.kt")
+        val test = File(root, "$module/src/test/$packageDir/${name}Test.kt")
+        val recipe = File(root, if (templates) "$CATALOG_RECIPES/${name}Recipe.kt" else "$CATALOG_DEMOS/${name}Demo.kt")
+        val recipeTest = File(
+            root,
+            if (templates) "$CATALOG_TESTS/recipes/${name}RecipeTest.kt" else "$CATALOG_TESTS/demos/${name}DemoTest.kt",
+        )
+        for (f in listOf(main, test, recipe, recipeTest)) {
+            if (f.exists()) throw GeneratorException("${f.relativeTo(root).path} already exists. Pick another name or edit that file.")
         }
-        val catalog = File(root, CATALOG_ENTRIES)
         // Check every marker before writing anything, so a failure leaves no half-made component.
-        requireMarker(catalog, "weave:catalog-imports")
-        requireMarker(catalog, "weave:catalog-entries")
+        val registry = File(root, if (templates) TEMPLATE_ENTRIES else CATALOG_ENTRIES)
+        requireMarker(registry, if (templates) "weave:template-imports" else "weave:catalog-imports")
+        requireMarker(registry, if (templates) "weave:template-entries" else "weave:catalog-entries")
 
         main.parentFile.mkdirs()
-        main.writeText(componentTemplate(name, category, version))
+        main.writeText(if (templates) templateSource(name, category, version) else componentSource(name, category, version))
         test.parentFile.mkdirs()
-        test.writeText(componentTestTemplate(name))
-        insertAbove(catalog, "weave:catalog-imports", "import com.muthukumar.weave.components.$name")
-        insertAbove(catalog, "weave:catalog-entries", "CatalogEntry(\"$name\", WeaveCategory.$category) { $name(\"$name\") },")
-        return listOf(main, test, catalog).map { it.relativeTo(root).path }
+        test.writeText(if (templates) templateTest(name) else componentTest(name))
+        recipe.parentFile.mkdirs()
+        recipe.writeText(if (templates) recipeSource(name) else demoSource(name))
+        recipeTest.parentFile.mkdirs()
+        recipeTest.writeText(if (templates) recipeTest(name) else demoTest(name))
+        if (templates) {
+            insertAbove(registry, "weave:template-imports", "import com.muthukumar.weave.catalog.recipes.${name}Recipe")
+            insertAbove(registry, "weave:template-entries", "TemplateEntry(\"$name\", WeaveTemplateKind.$category) { ${name}Recipe() },")
+        } else {
+            insertAbove(registry, "weave:catalog-imports", "import com.muthukumar.weave.catalog.demos.${name}Demo")
+            insertAbove(registry, "weave:catalog-entries", "CatalogEntry(\"$name\", WeaveCategory.$category) { ${name}Demo() },")
+        }
+        return listOf(main, test, recipe, recipeTest, registry).map { it.relativeTo(root).path }
     }
 
     /** @return the paths created or changed, relative to [root]. */
@@ -67,9 +107,9 @@ object WeaveGenerators {
         if (tokens.exists() || module.exists()) throw GeneratorException("Theme \"$name\" already exists (tokens/$name.tokens.json or themes/$name).")
         val settings = File(root, "settings.gradle.kts")
         val catalogBuild = File(root, "catalog/build.gradle.kts")
-        // Every component module screenshots every theme.
+        // Every component module, the templates included, screenshots every theme.
         val componentBuilds = TIERS.values.map { File(root, "$it/build.gradle.kts") }.filter { it.exists() }
-        val testThemeFiles = TIERS.values.map { File(root, "$it/src/test/$PACKAGE_DIR/TestThemes.kt") }.filter { it.exists() }
+        val testThemeFiles = TIERS.values.map { File(root, "$it/src/test/${packageDir(it)}/TestThemes.kt") }.filter { it.exists() }
         val catalogApp = File(root, CATALOG_APP)
         val toml = File(root, "gradle/libs.versions.toml")
         requireMarker(settings, "weave:themes")
@@ -124,6 +164,9 @@ object WeaveGenerators {
             .map { it.relativeTo(root).path }
     }
 
+    /** Where a module's test sources live in its own package: `components` is shared by the three component tiers. */
+    private fun packageDir(module: String): String = if (module == TEMPLATES) TEMPLATE_PACKAGE_DIR else PACKAGE_DIR
+
     private fun requireMarker(file: File, marker: String) {
         if (!file.exists() || file.readLines().none { isMarker(it, marker) }) {
             throw GeneratorException("${file.path} has no `// $marker` line. Fix: restore that marker line (generated lines go above it).")
@@ -141,7 +184,7 @@ object WeaveGenerators {
         file.writeText((lines.subList(0, i) + (indent + line) + lines.subList(i, lines.size)).joinToString("\n") + "\n")
     }
 
-    private fun componentTemplate(name: String, category: String, version: String) = """
+    private fun componentSource(name: String, category: String, version: String) = """
         |package com.muthukumar.weave.components
         |
         |import androidx.compose.foundation.layout.Box
@@ -176,7 +219,42 @@ object WeaveGenerators {
         |}
         |""".trimMargin()
 
-    private fun componentTestTemplate(name: String) = """
+    private fun templateSource(name: String, kind: String, version: String) = """
+        |package com.muthukumar.weave.templates
+        |
+        |import androidx.compose.foundation.layout.Box
+        |import androidx.compose.foundation.text.BasicText
+        |import androidx.compose.runtime.Composable
+        |import androidx.compose.ui.Modifier
+        |import androidx.compose.ui.tooling.preview.Preview
+        |import com.muthukumar.weave.Weave
+        |import com.muthukumar.weave.WeavePreview
+        |import com.muthukumar.weave.WeaveTemplate
+        |import com.muthukumar.weave.WeaveTemplateKind
+        |
+        |/**
+        | * TODO: which screen $name is and which slots an app fills, in one or two sentences.
+        | *
+        | * @param text TODO: describe each slot and callback.
+        | * @param modifier applied to the outer layout.
+        | */
+        |@WeaveTemplate(WeaveTemplateKind.$kind, since = "$version")
+        |@Composable
+        |public fun $name(text: String, modifier: Modifier = Modifier) {
+        |    // Build only from Weave.* components and tokens; lint and the architecture tests enforce it.
+        |    Box(modifier) {
+        |        BasicText(text, style = Weave.type.body.copy(color = Weave.colors.text))
+        |    }
+        |}
+        |
+        |@Preview
+        |@Composable
+        |private fun ${name}Preview() {
+        |    WeavePreview { $name("$name") }
+        |}
+        |""".trimMargin()
+
+    private fun componentTest(name: String) = """
         |package com.muthukumar.weave.components
         |
         |import androidx.compose.ui.test.junit4.createComposeRule
@@ -194,6 +272,105 @@ object WeaveGenerators {
         |
         |    @Test
         |    fun default() = compose.weaveSnapshot("$name", weaveVariants(TestThemes.all)) { $name("$name") }
+        |}
+        |""".trimMargin()
+
+    private fun templateTest(name: String) = """
+        |package com.muthukumar.weave.templates
+        |
+        |import androidx.compose.ui.test.junit4.createComposeRule
+        |import com.muthukumar.weave.testing.weaveSnapshot
+        |import com.muthukumar.weave.testing.weaveVariants
+        |import org.junit.Rule
+        |import org.junit.Test
+        |import org.junit.runner.RunWith
+        |import org.robolectric.RobolectricTestRunner
+        |
+        |/** Screenshots of $name in every theme, mode and font scale, plus its loading, empty and error states. */
+        |@RunWith(RobolectricTestRunner::class)
+        |class ${name}Test {
+        |    @get:Rule val compose = createComposeRule()
+        |
+        |    @Test
+        |    fun default() = compose.weaveSnapshot("$name", weaveVariants(TestThemes.all)) { $name("$name") }
+        |}
+        |""".trimMargin()
+
+    private fun demoSource(name: String) = """
+        |package com.muthukumar.weave.catalog.demos
+        |
+        |import androidx.compose.runtime.Composable
+        |import com.muthukumar.weave.catalog.DemoColumn
+        |import com.muthukumar.weave.catalog.DemoSection
+        |import com.muthukumar.weave.components.$name
+        |
+        |/**
+        | * $name in every variant, size and state: one `DemoSection` per axis, short sentence-case copy.
+        | */
+        |@Composable
+        |internal fun ${name}Demo() {
+        |    DemoColumn {
+        |        DemoSection("Variants") {
+        |            $name("$name")
+        |        }
+        |    }
+        |}
+        |""".trimMargin()
+
+    private fun recipeSource(name: String) = """
+        |package com.muthukumar.weave.catalog.recipes
+        |
+        |import androidx.compose.runtime.Composable
+        |import com.muthukumar.weave.templates.$name
+        |
+        |/**
+        | * $name with fake data, as an app fills it in: copy this file and replace the sample data.
+        | */
+        |@Composable
+        |internal fun ${name}Recipe() {
+        |    $name("$name")
+        |}
+        |""".trimMargin()
+
+    private fun demoTest(name: String) = """
+        |package com.muthukumar.weave.catalog.demos
+        |
+        |import androidx.compose.ui.test.junit4.createComposeRule
+        |import com.muthukumar.weave.catalog.TestThemes
+        |import com.muthukumar.weave.testing.weaveRenderCheck
+        |import org.junit.Rule
+        |import org.junit.Test
+        |import org.junit.runner.RunWith
+        |import org.robolectric.RobolectricTestRunner
+        |
+        |/** ${name}Demo renders in every theme and mode with no accessibility errors. */
+        |@RunWith(RobolectricTestRunner::class)
+        |class ${name}DemoTest {
+        |    @get:Rule val compose = createComposeRule()
+        |
+        |    @Test
+        |    fun renders() = compose.weaveRenderCheck(TestThemes.all) { ${name}Demo() }
+        |}
+        |""".trimMargin()
+
+    private fun recipeTest(name: String) = """
+        |package com.muthukumar.weave.catalog.recipes
+        |
+        |import androidx.compose.ui.test.junit4.createComposeRule
+        |import com.muthukumar.weave.catalog.TestThemes
+        |import com.muthukumar.weave.testing.weaveRenderCheck
+        |import org.junit.Rule
+        |import org.junit.Test
+        |import org.junit.runner.RunWith
+        |import org.robolectric.RobolectricTestRunner
+        |
+        |/** ${name}Recipe renders in every theme and mode with no accessibility errors. */
+        |@RunWith(RobolectricTestRunner::class)
+        |class ${name}RecipeTest {
+        |    @get:Rule val compose = createComposeRule()
+        |
+        |    @Test
+        |    fun renders() = compose.weaveRenderCheck(TestThemes.all) { ${name}Recipe() }
         |}
         |""".trimMargin()
 }
