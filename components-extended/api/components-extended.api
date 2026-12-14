@@ -81,7 +81,7 @@ public final class com/muthukumar/weave/components/WeaveProgressRingKt {
 }
 
 public final class com/muthukumar/weave/components/WeavePullToRefreshKt {
-	public static final fun WeavePullToRefresh (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeavePullToRefresh (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveReorderableListKt {
@@ -156,6 +156,8 @@ public final class com/muthukumar/weave/components/WeaveSwipeAction {
 
 public final class com/muthukumar/weave/components/WeaveSwipeActionsKt {
 	public static final fun WeaveSwipeActions (Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/components/WeaveSwipeAction;Lcom/muthukumar/weave/components/WeaveSwipeAction;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveSwipeActions (Landroidx/compose/ui/Modifier;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveSwipeActions (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveThemeRevealKt {

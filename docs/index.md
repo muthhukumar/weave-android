@@ -102,10 +102,11 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | A grouped stack of rows on the theme's surface: only the outer corners are rounded, and the rows are separated by a hairline gap (each row its own card,… | [`WeaveGroup`](components.md#weavegroup) |
 | list row, settings row, menu row, selection mode, unread, metadata, long press | [`WeaveListRow`](components.md#weavelistrow) |
 | A full-screen onboarding or "what's new" page: an illustration, a large title, a few icon bullets and a full-width call to action at the bottom | [`WeaveOnboardingPage`](components.md#weaveonboardingpage) |
-| Pull down at the top of content to refresh: a spinner follows the pull, and letting go past the threshold calls onRefresh and keeps it spinning while refreshing | [`WeavePullToRefresh`](components.md#weavepulltorefresh) |
+| pull to refresh, refresh list, reload, overscroll | [`WeavePullToRefresh`](components.md#weavepulltorefresh) |
 | A lazy list whose rows can be dragged into a new order after a long press | [`WeaveReorderableList`](components.md#weavereorderablelist) |
-| The heading above a group or section, with an optional action on the right: capitals in the overline style, or as written in the label style when the theme says… | [`WeaveSectionHeader`](components.md#weavesectionheader) |
-| A row that reveals an action when swiped: crossing the threshold blends the action's colour in with a haptic tick; letting go past it slides the row off and… | [`WeaveSwipeActions`](components.md#weaveswipeactions) |
+| section, header, heading, group heading, collapsible section, count | [`WeaveSectionHeader`](components.md#weavesectionheader) |
+| swipe, delete row, archive row, dismiss, gesture action, schedule | [`WeaveSwipeActions`](components.md#weaveswipeactions) |
+| swipe, delete row, archive row, dismiss, gesture action, schedule | [`WeaveSwipeActions`](components.md#weaveswipeactions) |
 | Switching theme or mode as a circle growing from the tapped control: wrap the app's content (inside its theme) and call `state.reveal(origin) { … }` instead of… | [`WeaveThemeReveal`](components.md#weavethemereveal) |
 | A card with a preview on top and a title and meta line underneath (documents, projects, artifacts) | [`WeaveThumbnailCard`](components.md#weavethumbnailcard) |
 | Shows content for a value that may be missing, with motion: it expands in when value becomes non-null and collapses out when it becomes null, still showing the… | [`WeaveVisible`](components.md#weavevisible) |
