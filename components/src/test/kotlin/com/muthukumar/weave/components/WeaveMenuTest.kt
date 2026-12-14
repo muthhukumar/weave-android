@@ -1,31 +1,56 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.testing.WeaveTestWidth
+import com.muthukumar.weave.testing.assertWeaveA11y
+import com.muthukumar.weave.testing.setWeaveContent
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.testing.weaveWindowSnapshot
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The menu: its window, its width and its items. */
+/** The menu: its window, its width, its items, and what the keyboard does to them. */
 @RunWith(RobolectricTestRunner::class)
 class WeaveMenuTest {
     @get:Rule val compose = createComposeRule()
@@ -78,5 +103,215 @@ class WeaveMenuTest {
             }
         }
         compose.onNodeWithText("Rename").assertExists()
+    }
+
+    // ---- keyboard -----------------------------------------------------------------------------------
+
+    /** The input mode, so a test can be in keyboard mode as a real keyboard would put it. */
+    private class Device(start: InputMode) : InputModeManager {
+        var mode by mutableStateOf(start)
+            private set
+        override val inputMode: InputMode get() = mode
+        override fun requestInputMode(inputMode: InputMode): Boolean {
+            mode = inputMode
+            return true
+        }
+    }
+
+    private fun openMenu(
+        device: Device = Device(InputMode.Keyboard),
+        content: @Composable ColumnScope.() -> Unit,
+    ): SemanticsNodeInteraction {
+        compose.setContent {
+            CompositionLocalProvider(LocalInputModeManager provides device) {
+                NorthstarTheme(reduceMotion = true) { WeaveMenu(expanded = true, onDismiss = {}, content = content) }
+            }
+        }
+        compose.waitForIdle()
+        return compose.onNode(isPopup())
+    }
+
+    private fun textLayout(text: String): androidx.compose.ui.text.TextLayoutResult {
+        val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        val action = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult] ?: error("no layout for " + text)
+        action.action?.invoke(layouts)
+        return layouts.last()
+    }
+
+    /** Arrows reach the enabled rows only (not the disabled one, the divider or the section title) and stop at the ends. */
+    @Test
+    fun arrowsMoveThroughEnabledRowsAndStopAtTheEnds() {
+        val menu = openMenu {
+            WeaveMenuItem("First", {})
+            WeaveMenuItem("Disabled", {}, enabled = false)
+            WeaveMenuDivider()
+            WeaveMenuSection("More") { WeaveMenuItem("Second", {}) }
+        }
+        fun key(key: Key) = menu.performKeyInput { pressKey(key) }
+        key(Key.DirectionDown)
+        compose.onNodeWithText("First").assertIsFocused()
+        key(Key.DirectionDown)
+        compose.onNodeWithText("Second").assertIsFocused()
+        key(Key.DirectionDown)
+        compose.onNodeWithText("Second").assertIsFocused()
+        key(Key.DirectionUp)
+        compose.onNodeWithText("First").assertIsFocused()
+        key(Key.DirectionUp)
+        compose.onNodeWithText("First").assertIsFocused()
+        key(Key.MoveEnd)
+        compose.onNodeWithText("Second").assertIsFocused()
+        key(Key.MoveHome)
+        compose.onNodeWithText("First").assertIsFocused()
+    }
+
+    /** Escape closes the menu and the focus goes back to the trigger that opened it. */
+    @Test
+    fun escapeClosesAndGivesFocusBackToTheTrigger() {
+        var open by mutableStateOf(false)
+        var dismissed = 0
+        compose.setContent {
+            CompositionLocalProvider(LocalInputModeManager provides Device(InputMode.Keyboard)) {
+                NorthstarTheme(reduceMotion = true) {
+                    Box {
+                        WeaveButton("Open", { open = true }, Modifier.testTag("trigger"))
+                        WeaveMenu(open, { dismissed++; open = false }) { WeaveMenuItem("Rename", {}) }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("trigger").requestFocus()
+        compose.runOnIdle { open = true }
+        compose.waitForIdle()
+        compose.onNode(isPopup()).performKeyInput { pressKey(Key.Escape) }
+        compose.waitForIdle()
+        assertEquals(1, dismissed)
+        compose.onNodeWithTag("trigger").assertIsFocused()
+    }
+
+    /** Several letters typed quickly search the whole beginning; the same letter again goes to the next match. */
+    @Test
+    fun typeAheadSearchesTheWholeBeginningAndCyclesTheSameLetter() {
+        val menu = openMenu {
+            WeaveMenuItem("Open", {})
+            WeaveMenuItem("Notes", {})
+            WeaveMenuItem("New file", {})
+        }
+        fun key(key: Key) = menu.performKeyInput { pressKey(key) }
+        key(Key.N)
+        compose.onNodeWithText("Notes").assertIsFocused()
+        // "no" keeps the whole beginning: Notes, not Open.
+        key(Key.O)
+        compose.onNodeWithText("Notes").assertIsFocused()
+        // The same letter again is not "non": it goes to the next row starting with n.
+        key(Key.N)
+        compose.onNodeWithText("New file").assertIsFocused()
+    }
+
+    /** Tamil and Hindi words match a prefix the same way, with no case to fold. */
+    @Test
+    fun typeAheadMatchesTamilAndHindi() {
+        val labels = listOf("Open", "நாட்குறிப்பு", "நண்பர்", "नमस्ते", "नक्शा")
+        assertEquals(1, nextTypeAheadMatch(labels, "நா", start = 0, includeCurrent = false))
+        assertEquals(2, nextTypeAheadMatch(labels, "ந", start = 1, includeCurrent = false))
+        assertEquals(3, nextTypeAheadMatch(labels, "न", start = 0, includeCurrent = false))
+        assertEquals(4, nextTypeAheadMatch(labels, "नक", start = 3, includeCurrent = false))
+        assertNull(nextTypeAheadMatch(labels, "ழ", start = 0, includeCurrent = true))
+    }
+
+    /** Two quick taps (or two Enters) on a choice act once: the app closes the menu, and the second lands on it closing. */
+    /** A second tap before the caller has closed the menu is not a second choice either. */
+    @Test
+    fun aChoiceActsOnce() {
+        var acted = 0
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                WeaveMenu(true, {}) { WeaveMenuItem("Rename", { acted++ }) }
+            }
+        }
+        compose.onNodeWithText("Rename").performClick()
+        compose.onNodeWithText("Rename").performClick()
+        assertEquals(1, acted)
+    }
+
+    @Test
+    fun enterActsOnce() {
+        var acted = 0
+        compose.setContent {
+            CompositionLocalProvider(LocalInputModeManager provides Device(InputMode.Keyboard)) {
+                NorthstarTheme(reduceMotion = true) {
+                    WeaveMenu(true, {}) { WeaveMenuItem("Rename", { acted++ }) }
+                }
+            }
+        }
+        compose.onNodeWithText("Rename").requestFocus()
+        compose.waitForIdle()
+        compose.onNodeWithText("Rename").performKeyInput { pressKey(Key.Enter) }
+        compose.onNodeWithText("Rename").performKeyInput { pressKey(Key.Enter) }
+        assertEquals(1, acted)
+    }
+
+    /** A tap on a disabled row does nothing at all: it neither acts nor closes the menu. */
+    @Test
+    fun aDisabledRowTakesNoTapAndClosesNothing() {
+        var dismissed = 0
+        var acted = 0
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                WeaveMenu(true, { dismissed++ }) { WeaveMenuItem("Archive", { acted++ }, enabled = false) }
+            }
+        }
+        compose.onNodeWithText("Archive").assertIsNotEnabled()
+        compose.onNodeWithText("Archive").performTouchInput { click() }
+        compose.waitForIdle()
+        assertEquals(0, acted)
+        assertEquals(0, dismissed)
+        compose.onNodeWithText("Archive").assertExists()
+    }
+
+    /** Thirty rows in a short landscape window at 200 % text scroll inside the card, with the selected row in view. */
+    @Test
+    fun aLongMenuScrollsInsideTheCardWithTheSelectedRowInView() {
+        compose.setWeaveContent(window = WeaveTestWidth.PhoneLandscape) {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                WeaveMenu(expanded = true, onDismiss = {}) {
+                    repeat(30) { i -> WeaveMenuItem("Item " + i, {}, selected = i == 20) }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNode(hasScrollAction()).assertExists()
+        compose.onNodeWithText("Item 20").assertIsDisplayed()
+        val window = WeaveTestWidth.PhoneLandscape
+        val height = with(compose.density) { window.height.toPx() }.toInt()
+        assertTrue("the card is taller than the window", compose.onNode(isPopup()).fetchSemanticsNode().size.height <= height)
+    }
+
+    /** An open menu with every kind of row, a divider and a section is read correctly by a screen reader. */
+    @Test
+    fun anOpenMenuPassesTheAccessibilityCheck() {
+        compose.setWeaveContent {
+            WeaveMenu(true, {}) {
+                WeaveMenuItem("Rename", {}, icon = Weave.icons.edit, shortcut = "Ctrl+R")
+                WeaveMenuItem("Sort by date", {}, selected = true, subtitle = "Newest first")
+                WeaveMenuItem("Archive", {}, enabled = false)
+                WeaveMenuDivider()
+                WeaveMenuSection("More") { WeaveMenuItem("Share", {}) }
+            }
+        }
+        compose.assertWeaveA11y()
+    }
+
+    /** A 60-letter label never makes the card wider than the window, and takes two lines at most. */
+    @Test
+    fun aLongLabelStaysInsideTheWindowOnTwoLines() {
+        val long = "M".repeat(60)
+        compose.setContent { NorthstarTheme(reduceMotion = true) { WeaveMenu(true, {}) { WeaveMenuItem(long, {}) } } }
+        compose.waitForIdle()
+        val popup = compose.onNode(isPopup()).fetchSemanticsNode()
+        val screen = with(compose.density) { 360.dp.toPx() }.toInt()
+        assertTrue("the popup is wider than the window", popup.size.width <= screen)
+        val layout = textLayout(long)
+        assertTrue("the label took " + layout.lineCount + " lines", layout.lineCount <= 2)
     }
 }
