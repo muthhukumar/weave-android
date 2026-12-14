@@ -35,7 +35,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * opening it. A second long press elsewhere moves the open menu there.
  *
  * A screen reader gets the same menu as a custom action named [label], opened at the element (never at the corner
- * of the window). If the element already has a long press of its own, both run: give it one or the other.
+ * of the window). If the element already has a long press of its own, a finger's long press runs both: give it one or
+ * the other. A right click belongs to the menu.
  *
  * The menu is part of this call site, so near a window edge it stays inside, and in a right-to-left layout it opens
  * from the same physical point (a pointer position never mirrors). When the element leaves its list while the menu
@@ -71,6 +72,7 @@ public fun Modifier.weaveContextMenu(
             onLongPress = { state.open(it) },
             onSecondary = { state.open(it) },
             haptics = haptics,
+            anchor = { state.anchor },
         )
 }
 
@@ -123,6 +125,7 @@ private fun Modifier.contextMenuGestures(
     onLongPress: (Offset) -> Unit,
     onSecondary: (Offset) -> Unit,
     haptics: WeaveHaptics,
+    anchor: () -> IntOffset,
 ): Modifier = pointerInput(enabled) {
     if (!enabled) return@pointerInput
     awaitEachGesture {
@@ -142,13 +145,18 @@ private fun Modifier.contextMenuGestures(
             return@awaitEachGesture
         }
         if (!touch && !buttons.isPrimaryPressed) return@awaitEachGesture
-        // A hold that does not move is a long press; a finger that moves is a scroll and keeps its gesture.
+        // A hold that does not move is a long press; a finger that moves is a scroll and keeps its gesture. A list
+        // scrolls the row under the finger too, so the element's own place is watched as well as the finger's.
+        val start = anchor()
         val longPressed = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull false
                 if (!change.pressed) return@withTimeoutOrNull false
                 if (change.positionChange().getDistance() > viewConfiguration.touchSlop) return@withTimeoutOrNull false
+                val at = anchor()
+                val moved = Offset((at.x - start.x).toFloat(), (at.y - start.y).toFloat())
+                if (moved.getDistance() > viewConfiguration.touchSlop) return@withTimeoutOrNull false
             }
             false
         } == null

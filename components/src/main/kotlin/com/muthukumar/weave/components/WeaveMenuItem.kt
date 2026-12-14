@@ -171,22 +171,48 @@ private class MenuItemMeasurePolicy(
     private val gap: Int,
 ) : MeasurePolicy {
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
-        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.maxWidth
         var index = 0
-        val icon = if (hasIcon) measurables[index++].measure(Constraints()) else null
+        val iconMeasurable = if (hasIcon) measurables[index++] else null
         val label = measurables[index++]
-        val shortcut = if (hasShortcut) measurables[index++].measure(Constraints(maxWidth = width)) else null
+        val shortcut = if (hasShortcut) measurables[index++] else null
         val check = measurables[index].measure(Constraints())
+        if (!constraints.hasBoundedWidth) {
+            // In a row that scrolls sideways there is no width to share: everything keeps its natural size.
+            val icon = iconMeasurable?.measure(Constraints())
+            val iconWidth = icon?.width ?: 0
+            val labelPlaceable = label.measure(Constraints())
+            val shortcutPlaceable = shortcut?.measure(Constraints())
+            val gaps = (if (iconWidth > 0) 1 else 0) + 1 + (if (shortcutPlaceable != null) 1 else 0)
+            val width = iconWidth + labelPlaceable.width + check.width + (shortcutPlaceable?.width ?: 0) + gaps * gap
+            val height = maxOf(icon?.height ?: 0, labelPlaceable.height, shortcutPlaceable?.height ?: 0, check.height)
+            return layout(width, height) {
+                var x = 0
+                icon?.let {
+                    it.placeRelative(x, (height - it.height) / 2)
+                    x += it.width + gap
+                }
+                labelPlaceable.placeRelative(x, (height - labelPlaceable.height) / 2)
+                x += labelPlaceable.width + gap
+                shortcutPlaceable?.let {
+                    it.placeRelative(x, (height - it.height) / 2)
+                    x += it.width + gap
+                }
+                check.placeRelative(x, (height - check.height) / 2)
+            }
+        }
+        val width = constraints.maxWidth
+        val icon = iconMeasurable?.measure(Constraints())
         val iconWidth = icon?.width ?: 0
-        val shortcutWidth = shortcut?.width ?: 0
+        val shortcutPlaceable = shortcut?.measure(Constraints(maxWidth = width))
+        val shortcutWidth = shortcutPlaceable?.width ?: 0
         val baseGaps = (if (iconWidth > 0) 1 else 0) + 1
         // The shortcut keeps its whole width or goes: never cut, never over the label, and the label keeps half the row.
-        val showShortcut = shortcut != null &&
+        val showShortcut = shortcutPlaceable != null &&
             width - iconWidth - shortcutWidth - check.width - (baseGaps + 1) * gap >= width / 2
         val gaps = baseGaps + if (showShortcut) 1 else 0
         val fixed = iconWidth + check.width + (if (showShortcut) shortcutWidth else 0)
         val labelPlaceable = label.measure(Constraints(maxWidth = (width - fixed - gaps * gap).coerceAtLeast(0)))
-        val height = maxOf(icon?.height ?: 0, labelPlaceable.height, shortcut?.height ?: 0, check.height)
+        val height = maxOf(icon?.height ?: 0, labelPlaceable.height, shortcutPlaceable?.height ?: 0, check.height)
         return layout(width, height) {
             var x = 0
             icon?.let {
@@ -195,7 +221,7 @@ private class MenuItemMeasurePolicy(
             }
             labelPlaceable.placeRelative(x, (height - labelPlaceable.height) / 2)
             x += labelPlaceable.width + gap
-            val shownShortcut = if (showShortcut) shortcut else null
+            val shownShortcut = if (showShortcut) shortcutPlaceable else null
             shownShortcut?.placeRelative(width - check.width - gap - shownShortcut.width, (height - shownShortcut.height) / 2)
             check.placeRelative(width - check.width, (height - check.height) / 2)
         }
