@@ -69,7 +69,7 @@ public final class com/muthukumar/weave/components/WeaveOnboardingPageKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveOptionSheetKt {
-	public static final fun WeaveOptionSheet (ZLkotlin/jvm/functions/Function0;Ljava/lang/String;Ljava/util/List;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveOptionSheet (ZLkotlin/jvm/functions/Function0;Ljava/lang/String;Ljava/util/List;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeavePageDotsKt {

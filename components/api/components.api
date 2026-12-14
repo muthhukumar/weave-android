@@ -334,8 +334,17 @@ public final class com/muthukumar/weave/components/WeaveSegmentedKt {
 	public static final fun WeaveSegmented (Ljava/util/List;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;ZLandroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/muthukumar/weave/components/WeaveSheetDetent : java/lang/Enum {
+	public static final field Content Lcom/muthukumar/weave/components/WeaveSheetDetent;
+	public static final field Full Lcom/muthukumar/weave/components/WeaveSheetDetent;
+	public static final field Half Lcom/muthukumar/weave/components/WeaveSheetDetent;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/components/WeaveSheetDetent;
+	public static fun values ()[Lcom/muthukumar/weave/components/WeaveSheetDetent;
+}
+
 public final class com/muthukumar/weave/components/WeaveSheetKt {
-	public static final fun WeaveSheet (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveSheet (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Ljava/util/Set;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveSheetPagesKt {
