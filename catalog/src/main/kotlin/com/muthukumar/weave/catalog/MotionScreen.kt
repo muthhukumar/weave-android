@@ -3,13 +3,14 @@ package com.muthukumar.weave.catalog
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,21 +27,28 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAxis
+import com.muthukumar.weave.WeaveLift
 import com.muthukumar.weave.WeaveMotion
+import com.muthukumar.weave.WeaveRealTimeMotion
+import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.animateWeaveItem
 import com.muthukumar.weave.components.WeaveBadge
 import com.muthukumar.weave.components.WeaveButton
@@ -60,6 +68,8 @@ import com.muthukumar.weave.components.WeaveTabScreens
 import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.components.WeaveThinking
 import com.muthukumar.weave.components.WeaveTopBar
+import com.muthukumar.weave.weaveTrackColor
+import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -78,6 +88,7 @@ internal val motionVocabulary: List<MotionEntry> = listOf(
     MotionEntry("shimmer", "Loop", "A broad highlight sweeping across skeleton placeholders."),
     MotionEntry("ambientLoop", "Loop", "Slow loop for an app's custom drawing (Tide's wave, Northstar's star)."),
     MotionEntry("screenPush", "Parent → child", "Opening a screen: it comes in a few dp from the end while it fades in. Back is the exact reverse."),
+    MotionEntry("sharedBounds", "Parent → child", "A card growing into its detail: one container travelling between the two while its content fades."),
     MotionEntry("tabSwitch", "Peer tabs", "Bottom-nav tabs: the new tab dissolves in over the old one. No slide, no flash."),
     MotionEntry("modalSheet", "Modal task", "Sheets and full-screen sheets rising from the bottom edge, and dropping back down."),
     MotionEntry("dialog", "Interruption", "A dialog settling up from 0.96 as it fades in; leaving to 0.97 the same way."),
@@ -86,8 +97,10 @@ internal val motionVocabulary: List<MotionEntry> = listOf(
     MotionEntry("crossDissolve", "Root reset", "Signing in, switching account: a pure dissolve, nothing moves."),
     MotionEntry("fadeThrough", "Content swap", "Loading → content and other small swaps in place, without overlap."),
     MotionEntry("expandCollapse", "In-place expand", "Accordions and revealed sections growing open and shut."),
+    MotionEntry("flip", "In-place swap", "A card turning to its other face; with reduce motion the faces cross-fade instead."),
     MotionEntry("numberRoll", "Content swap", "Digits rolling up or down when a number changes."),
     MotionEntry("listItemPlacement", "List change", "Opt-in insert, remove and move for lists that change on screen."),
+    MotionEntry("countdown", "Timing", "A ring running down in real time; it keeps its length with reduce motion on."),
 )
 
 /**
@@ -117,7 +130,13 @@ internal fun MotionScreen(settings: CatalogSettings, onSettings: () -> Unit) {
                         WeaveListRow(
                             "Reduce motion",
                             subtitle = "Movement snaps, fades get short, loops hold still",
-                            trailing = { WeaveSwitch(settings.reduceMotion, { settings.reduceMotion = it }) },
+                            trailing = {
+                                WeaveSwitch(
+                                    settings.reduceMotion,
+                                    { settings.reduceMotion = it },
+                                    Modifier.semantics(mergeDescendants = true) { contentDescription = "Reduce motion" },
+                                )
+                            },
                         )
                     }
                 }
@@ -137,8 +156,11 @@ private fun MotionCard(entry: MotionEntry, modifier: Modifier = Modifier) {
                 WeaveBadge(entry.kind)
             }
             WeaveText(entry.purpose, style = Weave.type.caption, color = Weave.colors.textSecondary)
-            Box(
-                Modifier.fillMaxWidth().height(Weave.space.space18 + Weave.space.space8).clip(Weave.shapes.control).background(Weave.colors.background),
+            WeaveSurface(
+                // Tagged so a test can look at what a demo drew before and after Play.
+                Modifier.fillMaxWidth().height(Weave.space.space18 + Weave.space.space8).testTag(entry.name),
+                shape = Weave.shapes.control,
+                ground = Weave.colors.background,
                 contentAlignment = Alignment.Center,
             ) { MotionDemo(entry.name, played) }
             WeaveButton("Play", { played = !played }, kind = WeaveButtonKind.Tonal, icon = Weave.icons.refresh)
@@ -153,6 +175,7 @@ private val motionDemos: Map<String, @Composable (played: Boolean) -> Unit> = ma
     "enter" to { EnterDemo(it) },
     "color" to { ColorDemo(it) },
     "screenPush" to { ScreenDemo(it) { motion, forward -> motion.screenPush(forward) } },
+    "sharedBounds" to { SharedBoundsDemo(it) },
     "tabSwitch" to { TabDemo(it) },
     "modalSheet" to { SheetDemo(it) },
     "dialog" to { DialogDemo(it) },
@@ -160,9 +183,11 @@ private val motionDemos: Map<String, @Composable (played: Boolean) -> Unit> = ma
     "popover" to { PopoverDemo(it) },
     "fadeThrough" to { SwapDemo(it, shared = false) },
     "expandCollapse" to { ExpandDemo(it) },
+    "flip" to { FlipDemo(it) },
     "numberRoll" to { NumberDemo(it) },
     "sharedAxis" to { SwapDemo(it, shared = true) },
     "listItemPlacement" to { ListDemo(it) },
+    "countdown" to { CountdownDemo(it) },
     "ambientLoop" to { WaveDemo() },
     "pulse" to { PulseDemo() },
     "spin" to {
@@ -190,7 +215,7 @@ private fun NumberDemo(played: Boolean) {
 
 @Composable
 private fun Dot(modifier: Modifier = Modifier) {
-    Box(modifier.size(Weave.space.space8).clip(Weave.shapes.pill).background(Weave.colors.accent))
+    WeaveSurface(modifier.size(Weave.space.space8), shape = Weave.shapes.pill, ground = Weave.colors.accent) {}
 }
 
 /** Play fades the card in on `enter`, and out again on the same spring: leaving uses it too. */
@@ -218,7 +243,7 @@ private fun SpecDemo(name: String, played: Boolean) {
 private fun ColorDemo(played: Boolean) {
     val c = Weave.colors
     val color by animateColorAsState(if (played) c.success else c.accent, Weave.motion.color(), label = "demo-color")
-    Box(Modifier.size(Weave.space.space18).clip(Weave.shapes.control).background(color))
+    WeaveSurface(Modifier.size(Weave.space.space18), shape = Weave.shapes.control, ground = color) {}
 }
 
 @Composable
@@ -256,16 +281,20 @@ private fun ScreenDemo(
 
 @Composable
 private fun MiniScreen(title: String, hint: String, raised: Boolean) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(if (raised) Weave.colors.surfaceRaised else Weave.colors.background)
-            .padding(Weave.space.space4),
-        verticalArrangement = Arrangement.spacedBy(Weave.space.space2),
+    WeaveSurface(
+        Modifier.fillMaxSize(),
+        shape = Weave.shapes.control,
+        ground = if (raised) Weave.colors.surfaceRaised else Weave.colors.background,
     ) {
-        WeaveText(title, style = Weave.type.title)
-        WeaveText(hint, color = Weave.colors.textSecondary)
-        Box(Modifier.fillMaxWidth().height(Weave.space.space3).clip(Weave.shapes.pill).background(Weave.colors.accent.copy(alpha = if (raised) 0.6f else 0.3f)))
+        Column(Modifier.padding(Weave.space.space4), verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
+            WeaveText(title, style = Weave.type.title)
+            WeaveText(hint, color = Weave.colors.textSecondary)
+            WeaveSurface(
+                Modifier.fillMaxWidth().height(Weave.space.space3),
+                shape = Weave.shapes.pill,
+                ground = if (raised) Weave.colors.accent else Weave.colors.accentSubtle,
+            ) {}
+        }
     }
 }
 
@@ -339,10 +368,122 @@ private fun PopoverDemo(played: Boolean) {
     val (enter, exit) = Weave.motion.popover(TransformOrigin(1f, 0f))
     Box(Modifier.fillMaxSize().padding(Weave.space.space2), contentAlignment = Alignment.TopEnd) {
         AnimatedVisibility(played, enter = enter, exit = exit, label = "demo-popover") {
-            Column(Modifier.clip(Weave.shapes.container).background(Weave.colors.surfaceOverlay)) {
-                WeaveListRow("Rename")
-                WeaveListRow("Delete")
+            WeaveSurface(shape = Weave.shapes.container, ground = Weave.colors.surfaceOverlay, lift = WeaveLift.Overlay) {
+                Column {
+                    WeaveListRow("Rename")
+                    WeaveListRow("Delete")
+                }
             }
         }
+    }
+}
+
+/**
+ * Play flips the card to its other face ([WeaveMotion.flip]); with reduce motion on the two faces cross-fade in
+ * place instead of turning, because the spec drives a 0→1 progress rather than an angle. The second face is only
+ * pre-rotated while the card turns: with the card still, that 180 would draw its words backwards.
+ */
+@Composable
+private fun FlipDemo(played: Boolean) {
+    val turn = remember { Animatable(0f) }
+    val reduced = Weave.motion.reduced
+    val spec = Weave.motion.flip()
+    LaunchedEffect(played) { turn.animateTo(if (played) 1f else 0f, spec) }
+    Box(
+        Modifier
+            .size(width = Weave.space.space18 * 2, height = Weave.space.space18)
+            .testTag("flip-card")
+            .graphicsLayer {
+                rotationY = if (reduced) 0f else turn.value * 180f
+                cameraDistance = FLIP_CAMERA_DISTANCE * density
+            },
+    ) {
+        FlipFace(
+            "Question",
+            Modifier.graphicsLayer {
+                alpha = if (reduced) 1f - turn.value else if (turn.value < 0.5f) 1f else 0f
+            },
+        )
+        FlipFace(
+            "Answer",
+            Modifier.graphicsLayer {
+                if (!reduced) rotationY = 180f
+                alpha = if (reduced) turn.value else if (turn.value < 0.5f) 0f else 1f
+            },
+        )
+    }
+}
+
+/**
+ * How far the camera sits from the flipping card, as a multiple of the screen density (Compose's default is 8):
+ * further away, so the near edge is not stretched as it turns on a phone.
+ */
+private const val FLIP_CAMERA_DISTANCE = 12f
+
+/** One face of the flip card: opaque, so the other face is hidden behind it while the card turns. */
+@Composable
+private fun FlipFace(text: String, modifier: Modifier = Modifier) {
+    WeaveSurface(
+        modifier.fillMaxSize(),
+        shape = Weave.shapes.container,
+        ground = Weave.colors.surfaceRaised,
+        lift = WeaveLift.Raised,
+        contentAlignment = Alignment.Center,
+    ) { WeaveText(text, style = Weave.type.title) }
+}
+
+/**
+ * Play grows the small card into its detail and back: one container travelling between the two layouts
+ * ([WeaveMotion.sharedBounds]) while the content it holds fades. Reduce motion snaps the bounds, so the change is
+ * the cross-dissolve the two screens already share.
+ */
+@Composable
+private fun SharedBoundsDemo(played: Boolean) {
+    val motion = Weave.motion
+    SharedTransitionLayout {
+        val card = rememberSharedContentState("motion-demo-card")
+        AnimatedContent(played, Modifier.fillMaxSize(), transitionSpec = { motion.crossDissolve() }, label = "demo-shared-bounds") { detail ->
+            WeaveSurface(
+                Modifier
+                    .sharedBounds(card, this@AnimatedContent, boundsTransform = motion.sharedBounds())
+                    .then(if (detail) Modifier.fillMaxSize() else Modifier.size(width = Weave.space.space18 * 2, height = Weave.space.space18)),
+                shape = Weave.shapes.container,
+                ground = Weave.colors.surface,
+                lift = WeaveLift.Raised,
+            ) {
+                Column(Modifier.padding(Weave.space.space3), verticalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
+                    WeaveText("Weekly review", style = Weave.type.title, maxLines = 1)
+                    if (detail) {
+                        WeaveText("Every Sunday, 6 pm", style = Weave.type.caption, color = Weave.colors.textSecondary)
+                        WeaveText("14 tasks done · 2 carried over", style = Weave.type.caption, color = Weave.colors.textSecondary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Play drains the ring over the theme's undo window ([WeaveMotion.countdown]). A countdown says how long is left, so
+ * it keeps its real length with reduce motion on and with the system's animations off: [WeaveRealTimeMotion] is the
+ * override every countdown screen needs, because Compose otherwise plays the whole thing in one frame.
+ */
+@Composable
+private fun CountdownDemo(played: Boolean) {
+    val remaining = remember { Animatable(1f) }
+    val spec = Weave.motion.countdown(Weave.timing.undoWindow)
+    LaunchedEffect(played) {
+        remaining.snapTo(1f)
+        if (played) withContext(WeaveRealTimeMotion) { remaining.animateTo(0f, spec) }
+    }
+    val ring = Weave.colors.accent
+    val track = weaveTrackColor()
+    val line = Weave.stroke.chartLine
+    Canvas(Modifier.size(Weave.space.space18)) {
+        val stroke = line.toPx()
+        val inset = stroke / 2
+        val arc = size.copy(width = size.width - stroke, height = size.height - stroke)
+        drawArc(track, 0f, 360f, false, androidx.compose.ui.geometry.Offset(inset, inset), arc, style = Stroke(stroke))
+        drawArc(ring, -90f, 360f * remaining.value, false, androidx.compose.ui.geometry.Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
     }
 }
