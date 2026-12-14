@@ -2417,8 +2417,16 @@
         "category": "Layout",
         "kind": null,
         "since": "0.1.0",
-        "summary": "One row of a list or settings screen: optional leading icon or avatar, a title and subtitle, and a\ntrailing value, chevron or control. A tap ripples across the row (no scale) in its own shape: square inside\na [WeaveGroup], whose outer corners clip it; rounded on its own. Inside a group rows sit on the group's\nsurface.",
-        "keywords": [],
+        "summary": "One row of a list or settings screen: optional leading icon or avatar, a title and subtitle, and a\ntrailing value, chevron or control. A tap ripples across the row (no scale) in its own shape: square inside\na [WeaveGroup], whose outer corners clip it; rounded on its own. Inside a group rows sit on the group's\nsurface.\n\nThe row is one of three kinds, and has one gesture of its own. A plain row clicks ([onClick], [onLongClick]); a\nchoice row takes it from [selected] (\"Must\"/\"Should\") and reads as a radio button; a selection-mode row takes it\nfrom a non-null [checked], which wins over the other two: the whole row becomes one checkbox and a tap anywhere on\nit toggles, through [onClick] — there is no second callback, the caller flips its own state:\n\n```\nval selection = rememberWeaveSelectionState<Long>()\nWeaveListRow(\ntitle = \"Invoice 204\",\nchecked = if (selection.active) selection.isSelected(204L) else null,\nonClick = { if (selection.active) selection.toggle(204L) },\nonLongClick = { selection.enter(); selection.select(204L) },\n)\n```\n\nUse it for every line of a list. Don't use it for a card the person reads — use [WeaveCard] for that.",
+        "keywords": [
+            "list row",
+            "settings row",
+            "menu row",
+            "selection mode",
+            "unread",
+            "metadata",
+            "long press"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveListRow.kt",
         "parameters": [
             {
@@ -2437,13 +2445,13 @@
                 "name": "subtitle",
                 "type": "String?",
                 "default": "null",
-                "description": "a second line in the secondary colour."
+                "description": "a second line in the caption style."
             },
             {
                 "name": "value",
                 "type": "String?",
                 "default": "null",
-                "description": "a trailing value (\"On\", \"3 items\") in the secondary colour."
+                "description": "a trailing value (\"On\", \"3 items\", an amount) in the secondary colour. It gets the\nroom the title doesn't need, and at least half: only beside a long title does a long value end in an ellipsis."
             },
             {
                 "name": "chevron",
@@ -2455,25 +2463,25 @@
                 "name": "leading",
                 "type": "(@Composable () -> Unit)?",
                 "default": "null",
-                "description": "an optional leading slot (a [WeaveIcon], [WeaveIconTile] or [WeaveAvatar])."
+                "description": "an optional leading slot (a [WeaveIcon], [WeaveIconTile] or [WeaveAvatar]); in selection mode it\nsits after the checkbox."
             },
             {
                 "name": "trailing",
                 "type": "(@Composable () -> Unit)?",
                 "default": "null",
-                "description": "an optional trailing slot (a [WeaveSwitch], [WeaveBadge], [WeaveProgressRing])."
+                "description": "an optional trailing slot (a [WeaveSwitch], [WeaveBadge], [WeaveProgressRing]). A control with a\ntap of its own keeps it; a long press on it never reaches the row."
             },
             {
                 "name": "onClick",
                 "type": "(() -> Unit)?",
                 "default": "null",
-                "description": "makes the row tappable."
+                "description": "makes the row tappable; in selection mode it is the toggle."
             },
             {
                 "name": "enabled",
                 "type": "Boolean",
                 "default": "true",
-                "description": "false greys the text and ignores taps."
+                "description": "false greys the text and the checkbox and ignores taps."
             },
             {
                 "name": "control",
@@ -2492,6 +2500,42 @@
                 "type": "Boolean?",
                 "default": "null",
                 "description": "makes the row one choice of several: true shows a check at the end, false is a choice not taken,\nnull (the default) is an ordinary row."
+            },
+            {
+                "name": "onLongClick",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "adds a long press (and a secondary, right click on a pointer) that opens something for this row:\na menu, a dragged copy. It plays the long-press haptic once and never also clicks. A row with only this and no\n[onClick] still works by long press, and a screen reader offers the gesture from its actions menu."
+            },
+            {
+                "name": "checked",
+                "type": "Boolean?",
+                "default": "null",
+                "description": "selection mode: null (the default) is a row outside it. True or false slides the checkbox in at the\nstart and makes the whole row one checkbox — tapping anywhere toggles through [onClick], the checkbox itself\ntakes no tap and is not a second thing for a screen reader to stop on — and a long press does nothing more."
+            },
+            {
+                "name": "emphasis",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true marks the row unread: a dot in the accent colour before the title and the title in\n`bodyStrong`, announced as \"Unread\". Reading it clears the dot with a fade and keeps the row's height."
+            },
+            {
+                "name": "subtitleMaxLines",
+                "type": "Int",
+                "default": "2",
+                "description": "how many lines the subtitle may take, 1 or 2 (the default: two lines, as rows have today)."
+            },
+            {
+                "name": "meta",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "an optional third line under the subtitle in the caption style: emit meta chips directly and they wrap\nonto as many lines as they need. It arrives and leaves with the theme's motion."
+            },
+            {
+                "name": "a11yActions",
+                "type": "List<WeaveA11yAction>",
+                "default": "emptyList()",
+                "description": "extra actions for the screen reader's menu, for something only a gesture can do here (a swipe,\na drag); they are added to the row's own node."
             }
         ],
         "example": "WeavePreview { WeaveListRow(\"Notifications\", subtitle = \"Daily summary at 9:00\", chevron = true, onClick = {}) }"

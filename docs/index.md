@@ -100,7 +100,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | A one-pixel horizontal line between rows or sections, full width | [`WeaveDivider`](components.md#weavedivider) |
 | Small explanatory text under a group ("Notifications are delivered at most once an hour.") | [`WeaveFootnote`](components.md#weavefootnote) |
 | A grouped stack of rows on the theme's surface: only the outer corners are rounded, and the rows are separated by a hairline gap (each row its own card,… | [`WeaveGroup`](components.md#weavegroup) |
-| One row of a list or settings screen: optional leading icon or avatar, a title and subtitle, and a trailing value, chevron or control | [`WeaveListRow`](components.md#weavelistrow) |
+| list row, settings row, menu row, selection mode, unread, metadata, long press | [`WeaveListRow`](components.md#weavelistrow) |
 | A full-screen onboarding or "what's new" page: an illustration, a large title, a few icon bullets and a full-width call to action at the bottom | [`WeaveOnboardingPage`](components.md#weaveonboardingpage) |
 | Pull down at the top of content to refresh: a spinner follows the pull, and letting go past the threshold calls onRefresh and keeps it spinning while refreshing | [`WeavePullToRefresh`](components.md#weavepulltorefresh) |
 | A lazy list whose rows can be dragged into a new order after a long press | [`WeaveReorderableList`](components.md#weavereorderablelist) |
