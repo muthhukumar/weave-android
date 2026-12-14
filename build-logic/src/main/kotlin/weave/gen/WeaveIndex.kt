@@ -41,7 +41,7 @@ object WeaveIndex {
         for (module in MODULES) {
             val main = File(root, "$module/src/main")
             if (!main.exists()) continue
-            for (file in main.walkTopDown().filter { it.isFile && it.extension == "kt" }.sortedBy { it.path }) {
+            for (file in main.walkTopDown().filter { it.isFile && it.extension == "kt" }.sortedBy { it.invariantSeparatorsPath }) {
                 val text = file.readText()
                 for (annotation in ANNOTATION.findAll(text)) {
                     val name = FUNCTION.find(text.substring(annotation.range.last + 1))?.groupValues?.get(1) ?: continue

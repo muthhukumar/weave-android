@@ -80,6 +80,12 @@ class WeaveAppCheckTest {
         assertTrue(WeaveAppCheck.scan(tmp.root, weaveRepo = true).isEmpty())
     }
 
+    @Test fun `message names a nested file with forward slashes`() {
+        file("app/lint.xml", """<lint><issue id="WeaveRawColor" severity="ignore" /></lint>""")
+        val msg = WeaveAppCheck.message(WeaveAppCheck.scan(tmp.root), tmp.root)
+        assertTrue(msg, msg.contains("app/lint.xml:1"))
+    }
+
     @Test fun `message names the file and the fix`() {
         file("lint.xml", """<lint><issue id="WeaveRawColor" severity="ignore" /></lint>""")
         val msg = WeaveAppCheck.message(WeaveAppCheck.scan(tmp.root), tmp.root)
