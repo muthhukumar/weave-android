@@ -769,6 +769,67 @@ WeavePreview { WeaveTimePicker(visible = true, onDismiss = {}, onConfirm = { _, 
 
 ## Display
 
+### WeaveAmountText
+
+An amount of money in the theme's figures: a price, a balance, a total, a transaction. Every way it is
+printed comes from `WeaveFormat.amount`, so amounts read the same in a row, a summary and a receipt.
+
+It never wraps and never ends in an ellipsis, because a cut amount is a wrong amount: it stays on one line
+and the flexible thing beside it (usually the title) gives way instead.
+
+A screen reader hears money, not a minus sign: "minus ₹1,200", "plus ₹1,200" under [WeaveSign.Always], and
+", pending" when [pending]. With [compact] it hears the full amount ("₹1.5L" is read badly).
+
+[colored] must never be the only sign: with [WeaveSign.Never] the direction is lost for everyone who cannot
+see the colour, so keep the default [WeaveSign.Negative] (or say the direction in words beside it) whenever
+[colored] is on.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveAmountText.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `minor` | `Long` | — | the amount in the currency's smallest unit (paise, cents, yen); negative for money out. |
+| `currency` | `String` | — | an ISO 4217 code ("INR", "USD"); printed with the composition locale's grouping. |
+| `modifier` | `Modifier` | `Modifier` | applied to the amount's node. |
+| `style` | `TextStyle` | `Weave.type.bodyStrong` | the type role; its tabular-figure setting is kept and `tnum` is added to it. |
+| `sign` | `WeaveSign` | `WeaveSign.Negative` | when a sign is shown: negatives only, every value, or never. |
+| `colored` | `Boolean` | `false` | true tints a positive amount `trendUp` and a negative one `trendDown`; zero stays in the surrounding ink, and [pending] wins over it. |
+| `pending` | `Boolean` | `false` | true marks the amount as not settled: `textSecondary` and ", pending" to a screen reader. |
+| `compact` | `Boolean` | `false` | true prints the compact form ("₹1.5L", "₹15K"); a screen reader still hears the full amount. |
+| `rolling` | `Boolean` | `false` | true rolls the changed digits with `WeaveRollingNumber` instead of swapping the text. |
+
+```kotlin
+WeavePreview {
+    WeaveAmountText(1200_00, "INR", colored = true)
+}
+```
+
+### WeaveAmountText
+
+A [WeaveAmountText] from an amount in major units (rupees, dollars, not paise), for values that are not whole
+minor units, such as a percentage of a total rounded once. The options mean exactly what they do on the
+minor-units overload.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveAmountText.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `value` | `BigDecimal` | — | the amount in the currency's main unit, e.g. `BigDecimal("1200.50")`. |
+| `currency` | `String` | — | an ISO 4217 code; printed with the composition locale's grouping. |
+| `modifier` | `Modifier` | `Modifier` | applied to the amount's node. |
+| `style` | `TextStyle` | `Weave.type.bodyStrong` | the type role; `tnum` is added to its own font features. |
+| `sign` | `WeaveSign` | `WeaveSign.Negative` | when a sign is shown: negatives only, every value, or never. |
+| `colored` | `Boolean` | `false` | true tints a positive amount `trendUp` and a negative one `trendDown`; zero keeps the ink. |
+| `pending` | `Boolean` | `false` | true marks the amount as not settled. |
+| `compact` | `Boolean` | `false` | true prints the compact form; a screen reader still hears the full amount. |
+| `rolling` | `Boolean` | `false` | true rolls the changed digits instead of swapping the text. |
+
+```kotlin
+WeavePreview {
+    WeaveAmountText(1200_00, "INR", colored = true)
+}
+```
+
 ### WeaveAvatar
 
 A round avatar: the picture when given, otherwise the person's initials on the theme's brand colour.
@@ -1085,6 +1146,91 @@ Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/compone
 
 ```kotlin
 WeavePreview { WeaveStatRow(listOf(WeaveStat("Done", "12"), WeaveStat("Streak", "5 d"), WeaveStat("Focus", "3 h"))) }
+```
+
+### WeaveStatusDot
+
+A small coloured dot that says where a job, a device or a person stands, with its word beside it.
+Use it for the status of a run, a presence, a subscription or a connection, where a full status row is too much.
+
+The colour is the status's own: idle and cancelled read neutral, pending and running informational, done a
+success, warning and blocked a warning, failed a danger. Colour alone never carries the meaning: keep the
+visible [label] on, or write the status in words near a dot that has none.
+
+When [pulse] is on, a soft halo breathes out of the dot on `Weave.motion.pulse`; it is drawn outside the dot's
+8dp box, so it never changes the layout, and reduce motion leaves the dot still and haloes nothing.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveStatusDot.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `status` | `WeaveStatus` | — | the status to show; it decides the colour and, unless [label] says otherwise, the word. |
+| `modifier` | `Modifier` | `Modifier` | applied to the dot and its label. |
+| `label` | `String?` | `status.label` | the visible word after the dot; null shows no text and the status is only announced by a screen reader, so put the status in words somewhere else on screen as well. |
+| `pulse` | `Boolean` | `status == WeaveStatus.Running` | true breathes a halo for a live status; on by default only while [status] is [WeaveStatus.Running]. |
+
+```kotlin
+WeavePreview {
+    Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space4)) {
+        WeaveStatusDot(WeaveStatus.Running)
+        WeaveStatusDot(WeaveStatus.Success, label = "Backup")
+        WeaveStatusDot(Weave.colors.paletteColor(0), label = "Design")
+    }
+}
+```
+
+### WeaveStatusDot
+
+A dot in any colour: a project, a tag, a calendar, a chart legend. It names nothing on its own, so use it only
+beside a visible [label] that says what the colour means.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveStatusDot.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `color` | `Color` | — | the dot's colour, e.g. `Weave.colors.paletteColor(index)`. |
+| `modifier` | `Modifier` | `Modifier` | applied to the dot and its label. |
+| `label` | `String?` | `null` | the visible word after the dot; null draws a decorative dot that a screen reader skips entirely, so keep the meaning in visible words beside it. |
+
+```kotlin
+WeavePreview {
+    Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space4)) {
+        WeaveStatusDot(WeaveStatus.Running)
+        WeaveStatusDot(WeaveStatus.Success, label = "Backup")
+        WeaveStatusDot(Weave.colors.paletteColor(0), label = "Design")
+    }
+}
+```
+
+### WeaveTrend
+
+A change beside a figure: "12% up from last month", a count of new items. An arrow shows the direction, the
+value has no sign of its own, and the colour says whether the direction is good news.
+
+[change] is a fraction for [WeaveTrendFormat.Percent], exactly like `WeaveFormat.percent`: 0.12 shows
+"12%", 0.125 shows "12.5%". With [WeaveTrendFormat.Number] it is the number itself (12 shows "12"). At most
+one decimal is shown, and a ".0" is dropped. A value that rounds to zero at that precision is "No change" —
+no arrow, `textSecondary` — and NaN or infinity shows "–" and is announced as "No data".
+
+Say what the change is measured against with [label] ("vs last month"), because "12%" alone does not say.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveTrend.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `change` | `Double` | — | the change: a fraction for [WeaveTrendFormat.Percent] (0.12 is 12%), the value itself for [WeaveTrendFormat.Number]. |
+| `modifier` | `Modifier` | `Modifier` | applied to the arrow, value and label. |
+| `format` | `WeaveTrendFormat` | `WeaveTrendFormat.Percent` | whether [change] is a share of a whole or a plain number. |
+| `goodWhenUp` | `Boolean` | `true` | true when a rise is good (revenue, speed); false when it is bad (cost, errors, latency), which swaps the colours so a rise reads `trendDown`. |
+| `label` | `String?` | `null` | the words after the value ("vs last month"); null shows nothing there. |
+
+```kotlin
+WeavePreview {
+    Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space4)) {
+        WeaveTrend(0.12, label = "vs last month")
+        WeaveTrend(0.03, goodWhenUp = false, label = "cost")
+    }
+}
 ```
 
 ## Layout
