@@ -31,13 +31,15 @@ object DocsGenerator {
     ) {
         /**
          * What the index lists in its "I need …" column: the annotation's keywords, or the KDoc's first sentence
-         * while a component has none yet (Wave 1 adds keywords).
+         * while a component has none yet (Wave 1 adds keywords). KDoc links show as plain names, and a sentence
+         * never ends inside "e.g." or "i.e.".
          */
         val findAs: String
             get() = when {
                 keywords.isNotEmpty() -> keywords.joinToString(", ")
                 else -> summary.replace(Regex("""\s+"""), " ").trim()
-                    .let { it.substring(0, (it.indexOf(". ").takeIf { i -> i >= 0 } ?: it.length)) }
+                    .let { plainLinks(it) }
+                    .let { it.substring(0, (DocsGenerator.firstSentenceEnd(it).takeIf { i -> i >= 0 } ?: it.length)) }
                     .removeSuffix(".")
                     .let { if (it.length <= 160) it else it.take(it.lastIndexOf(' ', 160)).trimEnd() + "…" }
                     .ifEmpty { name }
@@ -261,12 +263,33 @@ object DocsGenerator {
         appendLine()
     }
 
-    /** Flows listed in the catalog's registry, in registry order. */
+    /** Flow titles in the catalog's registry text, in registry order (empty when nothing is registered). */
+    fun flows(registry: String): List<Flow> =
+        Regex("""FlowEntry\("([^"]+)\"""").findAll(registry).map { Flow(it.groupValues[1]) }.toList()
+
+    /** Flows from the catalog's registry file, if there is one. */
     fun flows(root: File): List<Flow> {
         val registry = File(root, "catalog/src/main/kotlin/com/muthukumar/weave/catalog/FlowEntries.kt")
-        if (!registry.exists()) return emptyList()
-        return Regex("""FlowEntry\("([^"]+)\"""").findAll(registry.readText()).map { Flow(it.groupValues[1]) }.toList()
+        return if (registry.exists()) flows(registry.readText()) else emptyList()
     }
+
+    /**
+     * Where a KDoc's first sentence ends, or -1 when it is one sentence. "e.g." and "i.e." do not end one:
+     * "… joined on one pill ground (e.g. copy and share)" stays whole.
+     */
+    fun firstSentenceEnd(text: String): Int =
+        Regex("""(?<!e\.g)(?<!i\.e)\.\s""").find(text)?.range?.first ?: -1
+
+    /**
+     * KDoc links as plain names: `[WeaveText]` → `WeaveText`, and a fully qualified target keeps its last segment.
+     * Markdown links (`[text](url)`) and text in backticks stay as they are.
+     */
+    fun plainLinks(text: String): String = text.split('`').mapIndexed { i, part ->
+        if (i % 2 == 1) part else part.replace(KDOC_LINK) { m -> m.groupValues[1].substringAfterLast('.') }
+    }.joinToString("`")
+
+    /** A bracketed target not followed by `(`: a KDoc link, not a Markdown link. */
+    private val KDOC_LINK = Regex("""\[([^\[\]]+)](?!\()""")
 
     /** (markdown, json, index) for the real sources; paths are relative to the project root. */
     fun generate(root: File): Docs {

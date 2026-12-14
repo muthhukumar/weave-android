@@ -39,7 +39,7 @@ class WeaveIndexTest {
         root = tmp.root
         component(
             "components", "com/muthukumar/weave/components", "WeaveCodeField",
-            "@WeaveComponent(WeaveCategory.Inputs, since = \"0.2.0\", keywords = [\"otp\", \"verification code\", \"pin\"])",
+            "@WeaveComponent(WeaveCategory.Inputs, since = \"0.2.0\", keywords = [\"otp\", \"code (otp)\", \"pin\"])",
         )
         component(
             "components-extended", "com/muthukumar/weave/components", "WeaveSlider",
@@ -56,7 +56,7 @@ class WeaveIndexTest {
         )
         val keywords = WeaveIndex.keywords(root)
         assertEquals(setOf("WeaveCodeField", "WeaveSlider", "WeaveListScreen"), keywords.keys)
-        assertEquals(listOf("otp", "verification code", "pin"), keywords["WeaveCodeField"])
+        assertEquals(listOf("otp", "code (otp)", "pin"), keywords["WeaveCodeField"])
         assertEquals(emptyList<String>(), keywords["WeaveSlider"])
         assertEquals(listOf("inbox", "task list"), keywords["WeaveListScreen"])
     }

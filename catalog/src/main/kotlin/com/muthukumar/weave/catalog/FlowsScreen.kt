@@ -24,27 +24,33 @@ import com.muthukumar.weave.components.WeaveSectionHeader
 import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.components.WeaveTopBar
 
-/** The journeys in the catalog's Flows tab, one row each; a flow is a whole task, screen by screen. */
+/**
+ * The journeys in the catalog's Flows tab, one row each; a flow is a whole task, screen by screen.
+ *
+ * @param onOpen opens the flow's page.
+ * @param onSettings opens the theme and settings sheet.
+ * @param entries the flows to list; the catalog's registry by default.
+ */
 @Composable
-internal fun FlowsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) {
+internal fun FlowsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit, entries: List<FlowEntry> = flowEntries) {
     val motion = Weave.motion
     WeaveScaffold(
         topBar = {
             WeaveTopBar(
                 "Flows",
                 largeTitle = true,
-                subtitle = "${flowEntries.size} runnable journeys",
+                subtitle = "${entries.size} runnable journeys",
                 actions = { WeaveIconButton(Weave.icons.settings, "Theme and settings", onSettings) },
             )
         },
     ) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4)) {
-            items(flowEntries, key = { it.title }, contentType = { "row" }) { flow ->
-                GroupedRow(flow == flowEntries.first(), flow == flowEntries.last(), Modifier.animateWeaveItem(this, motion)) {
+            items(entries, key = { it.title }, contentType = { "row" }) { flow ->
+                GroupedRow(flow == entries.first(), flow == entries.last(), Modifier.animateWeaveItem(this, motion)) {
                     WeaveListRow(flow.title, subtitle = "Runs with fake, in-memory data", chevron = true, onClick = { onOpen(flow.title) })
                 }
             }
-            if (flowEntries.isEmpty()) item(key = "empty", contentType = "empty") {
+            if (entries.isEmpty()) item(key = "empty", contentType = "empty") {
                 WeaveEmptyState(
                     "No flows yet",
                     message = "A flow wires several templates into one journey, so a whole task can be walked through.",

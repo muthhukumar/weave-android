@@ -78,7 +78,7 @@ internal fun ComponentsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) 
                 WeaveVisible(query.takeIf { lines.isEmpty() }, Modifier.animateWeaveItem(this, motion)) {
                     WeaveEmptyState(
                         "No component matches “$it”",
-                        message = "Search by name (buttons start with Weave) or by what it is for, like unread.",
+                        message = "Names start with Weave, e.g. WeaveButton. You can also search by what it is for.",
                         icon = Weave.icons.search,
                     )
                 }

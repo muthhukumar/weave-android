@@ -89,6 +89,15 @@ class WeaveGeneratorsTest {
         assertTrue(registry.contains("import com.muthukumar.weave.catalog.recipes.WeaveListScreenRecipe\n// weave:template-imports"))
         assertTrue(registry.contains("    TemplateEntry(\"WeaveListScreen\", WeaveTemplateKind.Collection) { WeaveListScreenRecipe() },\n    // weave:template-entries"))
         assertFalse(File(root, "catalog/src/main/kotlin/com/muthukumar/weave/catalog/demos/WeaveListScreenDemo.kt").exists())
+        // C2's ST file set includes the template's docs page, and docs/index.md links to it.
+        assertTrue(changed.contains("docs/patterns/templates/WeaveListScreen.md"))
+        val page = read("docs/patterns/templates/WeaveListScreen.md")
+        assertTrue(page, page.startsWith("# WeaveListScreen"))
+        assertTrue(page, page.contains("TODO"))
+        assertTrue(page, page.contains("Kind: Collection"))
+        assertTrue(page, page.contains("## Slots"))
+        assertTrue(page, page.contains("[`WeaveListScreenRecipe`](../../../catalog/src/main/kotlin/com/muthukumar/weave/catalog/recipes/WeaveListScreenRecipe.kt)"))
+        assertThrows(GeneratorException::class.java) { WeaveGenerators.newComponent(root, "ListScreen", "Collection", "0.2.0", "templates") }
     }
 
     @Test fun `a templates component accepts only a template kind`() {
