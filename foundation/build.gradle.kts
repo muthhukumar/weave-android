@@ -15,6 +15,7 @@ dependencies {
     api(libs.androidx.compose.foundation)
     api(libs.androidx.compose.animation)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.core.ktx) // the status-bar icons of an overlay window
     api(libs.androidx.compose.ui.tooling.preview)
     testImplementation(libs.junit)
     // Layer 0 behaviour tests (press, borders, selection, groups) run on Robolectric.

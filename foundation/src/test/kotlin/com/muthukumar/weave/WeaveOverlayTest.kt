@@ -184,8 +184,9 @@ class WeaveOverlayTest {
      * button under it still works. (Inside a window this would not be true: the window takes every touch.)
      */
     @Test
-    fun aPanelWithoutAScrimLetsTheControlBehindItTakeTheTap() {
+    fun aPanelWithoutAScrimLeavesThePageAroundItTouchableButKeepsItsOwnTaps() {
         var clicks = 0
+        var shown by mutableStateOf(true)
         compose.setContent {
             Themed {
                 Box(Modifier.size(120.dp)) {
@@ -194,17 +195,22 @@ class WeaveOverlayTest {
                         WeaveIndication.TonalRipple,
                         Modifier.fillMaxSize().testTag("behind"),
                     ) {}
-                    val state = remember { androidx.compose.animation.core.MutableTransitionState(true) }
-                    val transition = remember { WeaveOverlayTransition(state) }
-                    WeaveScrimAndPanel(transition, null, Alignment.Center, Weave.motion.dialog(), scrim = false) {
-                        WeaveSurface(Modifier.size(120.dp).testTag("panel"), ground = Weave.colors.surface) {}
+                    WeaveScrimAndPanel(rememberWeaveOverlayTransition(shown), null, Alignment.BottomCenter, Weave.motion.dialog(), scrim = false) {
+                        WeaveSurface(Modifier.size(120.dp, 40.dp).testTag("panel"), ground = Weave.colors.surface) {}
                     }
                 }
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithTag("behind").performClick()
-        assertEquals("the panel covers it but takes nothing", 1, clicks)
+        compose.onNodeWithTag("behind").performTouchInput { click(Offset(centerX, 10f)) }
+        assertEquals("the page beside the panel", 1, clicks)
+        compose.onNodeWithTag("behind").performTouchInput { click(Offset(centerX, height - 10f)) }
+        assertEquals("the panel keeps its own taps", 1, clicks)
+        compose.runOnIdle { shown = false }
+        compose.waitForIdle()
+        compose.onNodeWithTag("panel").assertDoesNotExist()
+        compose.onNodeWithTag("behind").performTouchInput { click(Offset(centerX, height - 10f)) }
+        assertEquals("nothing is left in the way", 2, clicks)
     }
 
     @Test

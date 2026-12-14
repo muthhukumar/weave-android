@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
+import com.github.takahirom.roborazzi.captureRoboImage
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
@@ -27,6 +28,19 @@ class WeaveTooltipTest {
     @Test
     fun tooltip() = compose.weaveSnapshot("WeaveTooltip", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
         WeaveTooltip("Pin to top") { WeaveIcon(Weave.icons.pin, "Pin") }
+    }
+
+    /** Open, which the sheet above never shows: plain ink on its ground, no border and no shadow. */
+    @Test
+    fun openTooltip() {
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                WeaveTooltip("Pin to top", Modifier.testTag("anchor")) { WeaveIcon(Weave.icons.pin, "Pin") }
+            }
+        }
+        compose.onNodeWithTag("anchor").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNode(isPopup()).captureRoboImage("src/test/snapshots/WeaveTooltip/open.png")
     }
 
     /**

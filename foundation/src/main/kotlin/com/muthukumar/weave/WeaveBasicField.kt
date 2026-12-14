@@ -14,9 +14,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
@@ -30,16 +32,12 @@ import androidx.compose.ui.tooling.preview.Preview
  * label or padding. It has none of a field's look — the caller brings that in [decoration], so a boxed form field and
  * a line edited where it is read share one set of text, cursor, selection and accessibility behaviour.
  *
- * What a screen reader hears, in order: [semanticLabel], the typed text, then [semanticHelper]; [semanticError] is
- * reported as the field's error. The label is the node's hint, not its description: a description would replace the
- * typed text, and the field would be read as its label with no value.
+ * A screen reader gets the typed text as the field's text, [semanticLabel] and [semanticHelper] together as its hint
+ * ("Email, Optional"), and [semanticError] as its error. Not as a description, which would replace the typed text; and
+ * the helper not as a state description, which Compose throws away on a text field.
  *
  * The selection handles and highlight are the theme's `selection` and `focusRing` colours, for this field only:
  * content the caller draws in [decoration] keeps the app's own `LocalTextSelectionColors`.
- *
- * The autofill hint is set on the field's own node by the caller, `Modifier.contentType(ContentType.EmailAddress)`.
- * It is not a parameter because Compose's `ContentType` is not a stable type, and an unstable parameter would recompose
- * the field when nothing changed; the modifier reaches the same node and merges with the label and helper set here.
  *
  * @param value the text with its selection and composition.
  * @param onValueChange called with the new text and selection.
@@ -54,9 +52,10 @@ import androidx.compose.ui.tooling.preview.Preview
  * @param keyboardOptions keyboard type and IME action.
  * @param keyboardActions what the IME action does.
  * @param visualTransformation restyles what is typed, e.g. `PasswordVisualTransformation()`.
- * @param semanticLabel the field's name, read before the text ("Email"). Never the placeholder.
- * @param semanticHelper a hint read after the text ("Optional"). An error does not replace it.
+ * @param semanticLabel the field's name, read with the text ("Email"). Never the placeholder.
+ * @param semanticHelper a hint read after the label ("Optional"). An error does not replace it.
  * @param semanticError the field's error, reported to a screen reader as the field's error.
+ * @param contentType what autofill may offer here, e.g. `ContentType.EmailAddress`, `Password` or `SmsOtpCode`.
  * @param interactionSource the field's interactions, for a caller that draws its focus, hover and press.
  * @param decoration wraps the text to draw everything around it: the ground, the border, the label, the placeholder,
  *   the leading and trailing controls. The text is the `innerField` it is given.
@@ -79,6 +78,7 @@ public fun WeaveBasicField(
     semanticLabel: String? = null,
     semanticHelper: String? = null,
     semanticError: String? = null,
+    contentType: ContentType? = null,
     interactionSource: MutableInteractionSource? = null,
     decoration: @Composable (innerField: @Composable () -> Unit) -> Unit = { it() },
 ) {
@@ -87,14 +87,13 @@ public fun WeaveBasicField(
     val selection = remember(colors.selection, colors.focusRing) {
         TextSelectionColors(handleColor = colors.focusRing, backgroundColor = colors.selection)
     }
-    val hint = semanticLabel
-    val helper = semanticHelper
+    val hint = listOfNotNull(semanticLabel, semanticHelper).joinToString(", ")
     val problem = semanticError
     val spoken = Modifier.semantics {
-        // The hint is read before the text and never replaces it, which a contentDescription would do.
-        if (hint != null) this[SemanticsProperties.HintText] = hint
-        if (helper != null) this[SemanticsProperties.StateDescription] = helper
+        // A hint never replaces the typed text, which a contentDescription would do.
+        if (hint.isNotEmpty()) this[SemanticsProperties.HintText] = hint
         if (problem != null) error(problem)
+        if (contentType != null) this.contentType = contentType
     }
     CompositionLocalProvider(LocalTextSelectionColors provides selection) {
         BasicTextField(
@@ -143,9 +142,10 @@ public fun WeaveBasicField(
  * @param keyboardOptions keyboard type and IME action.
  * @param keyboardActions what the IME action does.
  * @param visualTransformation restyles what is typed, e.g. `PasswordVisualTransformation()`.
- * @param semanticLabel the field's name, read before the text. Never the placeholder.
- * @param semanticHelper a hint read after the text. An error does not replace it.
+ * @param semanticLabel the field's name, read with the text. Never the placeholder.
+ * @param semanticHelper a hint read after the label. An error does not replace it.
  * @param semanticError the field's error, reported to a screen reader as the field's error.
+ * @param contentType what autofill may offer here, e.g. `ContentType.EmailAddress`, `Password` or `SmsOtpCode`.
  * @param interactionSource the field's interactions, for a caller that draws its focus, hover and press.
  * @param decoration wraps the text to draw everything around it; the text is the `innerField` it is given.
  */
@@ -167,6 +167,7 @@ public fun WeaveBasicField(
     semanticLabel: String? = null,
     semanticHelper: String? = null,
     semanticError: String? = null,
+    contentType: ContentType? = null,
     interactionSource: MutableInteractionSource? = null,
     decoration: @Composable (innerField: @Composable () -> Unit) -> Unit = { it() },
 ) {
@@ -188,6 +189,7 @@ public fun WeaveBasicField(
         semanticLabel = semanticLabel,
         semanticHelper = semanticHelper,
         semanticError = semanticError,
+        contentType = contentType,
         interactionSource = interactionSource,
         decoration = decoration,
     )

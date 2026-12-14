@@ -56,7 +56,7 @@ public fun WeaveMenu(
             margin = if (matchAnchorWidth) PaddingValues(vertical = Weave.space.space1) else PaddingValues(Weave.space.space1),
         ) {
             CompositionLocalProvider(LocalMenuSelection provides group) {
-                Column { content() }
+                content()
             }
         }
     }

@@ -43,10 +43,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
-import android.os.Build
-import android.view.View
-import android.view.Window
-import android.view.WindowInsetsController
+import androidx.core.view.WindowCompat
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 
@@ -87,6 +84,19 @@ public class WeaveOverlayTransition internal constructor(internal val state: Mut
     internal suspend fun settle(visible: Boolean, spec: FiniteAnimationSpec<Float>) {
         prog.animateTo(if (visible) 1f else 0f, spec)
     }
+}
+
+/**
+ * The transition of a panel that has no window of its own: a [WeaveScrimAndPanel] with `scrim = false` in the app's
+ * layout. [WeaveOverlayWindow] and [WeavePopup] make theirs and hand it to their content.
+ *
+ * @param visible whether the panel shows; it animates in and out as this changes.
+ */
+@Composable
+public fun rememberWeaveOverlayTransition(visible: Boolean): WeaveOverlayTransition {
+    val state = remember { MutableTransitionState(false) }
+    state.targetState = visible
+    return rememberWeaveOverlayTransition(state)
 }
 
 /** The transition of one window, kept in step with [state]'s target. */
@@ -157,7 +167,7 @@ public fun WeaveOverlayWindow(
                 window?.setDimAmount(0f)
                 window?.setWindowAnimations(0)
                 // Black beats white on anything lighter than this luminance.
-                window?.lightStatusBarIcons(behindStatusBar.luminance() > 0.18f)
+                if (window != null) WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = behindStatusBar.luminance() > 0.18f
             }
             val focus = LocalFocusManager.current
             DisposableEffect(focus) {
@@ -175,21 +185,6 @@ public fun WeaveOverlayWindow(
                     content(transition)
                 }
             }
-        }
-    }
-}
-
-/** Dark or light status-bar icons on [this] window: what `WindowCompat` does, through the platform, on every API Weave has. */
-@Suppress("DEPRECATION")
-private fun Window.lightStatusBarIcons(light: Boolean) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        val bars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-        insetsController?.setSystemBarsAppearance(if (light) bars else 0, bars)
-    } else {
-        decorView.systemUiVisibility = if (light) {
-            decorView.systemUiVisibility or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-        } else {
-            decorView.systemUiVisibility and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
         }
     }
 }
@@ -240,8 +235,8 @@ private class SharedIme(private val ime: WindowInsets, private val share: () -> 
  *
  * Use it inside [WeaveOverlayWindow] for anything modal: the scrim dims the page and takes the taps that miss the
  * panel, so nothing behind an open overlay can be touched. A panel that is **not** modal (a small surface that sits
- * beside the page's own content, with [scrim] false) goes in the app's own layout — a `Box` — and never inside a
- * window: a window takes every touch it covers, whatever it draws, so a scrim-less panel in a window would still hide
+ * beside the page's own content, with [scrim] false) goes in the app's own layout — a `Box` the size of the page, with
+ * [rememberWeaveOverlayTransition] — and never inside a window: a window takes every touch it covers, whatever it draws, so a scrim-less panel in a window would still hide
  * the page behind it from taps.
  *
  * @param transition the window's transition, which keeps the panel mounted until its exit has finished.
@@ -267,7 +262,8 @@ public fun WeaveScrimAndPanel(
     val scrimColor = Weave.colors.scrim
     val dismiss by rememberUpdatedState(onScrimClick)
     AnimatedVisibility(transition.state, enter = EnterTransition.None, exit = ExitTransition.None, label = "weave-overlay") {
-        Box(if (scrim) Modifier.fillMaxSize() else Modifier, contentAlignment = alignment) {
+        // It fills its parent either way, so [alignment] works; without the scrim nothing here takes the touches.
+        Box(Modifier.fillMaxSize(), contentAlignment = alignment) {
             if (scrim) {
                 WeaveSurface(
                     Modifier
@@ -277,7 +273,9 @@ public fun WeaveScrimAndPanel(
                     ground = scrimColor,
                 ) {}
             }
-            Box(modifier.animateEnterExit(enter = spec.enter, exit = spec.exit)) { panel() }
+            // Without a scrim underneath, a tap on the panel's empty areas would reach the page behind it.
+            val own = if (scrim) Modifier else Modifier.pointerInput(Unit) { detectTapGestures { } }
+            Box(modifier.animateEnterExit(enter = spec.enter, exit = spec.exit).then(own)) { panel() }
         }
     }
 }

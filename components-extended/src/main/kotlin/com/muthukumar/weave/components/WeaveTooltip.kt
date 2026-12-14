@@ -16,6 +16,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
+import com.muthukumar.weave.WeaveLift
 import com.muthukumar.weave.WeavePopup
 import com.muthukumar.weave.WeavePopupPanel
 import com.muthukumar.weave.WeavePopupPosition
@@ -82,6 +83,7 @@ public fun WeaveTooltip(text: String, modifier: Modifier = Modifier, content: @C
                 shape = Weave.shapes.indicator,
                 ground = Weave.colors.text,
                 contentColor = Weave.colors.background,
+                lift = WeaveLift.None,
                 margin = PaddingValues(bottom = Weave.space.space1),
                 contentPadding = PaddingValues(horizontal = Weave.space.space2, vertical = Weave.space.space1),
             ) {
