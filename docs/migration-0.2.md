@@ -131,3 +131,11 @@
   TalkBack doesn't say it, so put the error in words beside the box.
 - `WeaveRadio` for rows of your own. For a plain list use `WeaveRadioList`.
 - `label` on `WeaveSwitch` names a switch that stands alone for TalkBack. Leave it out inside a row that has its own text.
+
+## Sheets
+
+- Nothing breaks. `detents = setOf(WeaveSheetDetent.Half, WeaveSheetDetent.Full)` lets a `WeaveSheet` rest at several heights; it opens at the smallest. A list inside raises the sheet first, then scrolls.
+- `modal = false` makes it a panel that stays while the page behind is used. Put it last in a `Box` the size of the page.
+- In wide windows `WeaveSheet` is centred, and `WeaveFullScreenSheet` becomes a centred panel over a scrim. A tap on that scrim does nothing, so typed work isn't lost.
+- `WeaveOptionSheet` shows a search field over 12 options. Remove a search of your own; `emptyText` translates "No matches".
+- `WeaveSheetPages` moves the focus to the new page. A page that focuses a field of its own keeps it.
