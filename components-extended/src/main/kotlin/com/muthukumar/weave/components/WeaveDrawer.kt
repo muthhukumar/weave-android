@@ -51,7 +51,8 @@ public fun WeaveDrawer(
     val scrim = Weave.colors.scrim
     BackHandler(enabled = open) { onOpenChange(false) }
     BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
-        val drawerWidth = maxWidth * 0.87f
+        // A share of the window, never wider than the size token (a tablet drawer stays readable).
+        val drawerWidth = (maxWidth * Weave.metrics.drawerWidth).coerceAtMost(Weave.size.drawerMaxWidth)
         Box(Modifier.fillMaxSize().graphicsLayer { translationX = drawerWidth.toPx() * progress }) {
             content()
             WeaveSurface(

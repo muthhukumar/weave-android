@@ -70,12 +70,13 @@
     "label": {"font": "sans", "size": 13, "lineHeight": 18, "weight": 400},
     "caption": {"font": "sans", "size": 12, "lineHeight": 16, "weight": 500, "tracking": 0.1},
     "overline": {"font": "sans", "size": 11, "lineHeight": 14, "weight": 600, "tracking": 0.9},
-    "mono": {"font": "mono", "size": 14, "lineHeight": 20, "weight": 500},
-    "code": {"font": "mono", "size": 22, "lineHeight": 28, "weight": 500},
+    "mono": {"font": "mono", "size": 14, "lineHeight": 20, "weight": 500, "tabular": true},
+    "code": {"font": "mono", "size": 22, "lineHeight": 28, "weight": 500, "tabular": true},
+    "figure": {"font": "sans", "size": 24, "lineHeight": 30, "weight": 600, "tracking": -0.4, "tabular": true},
     "numeral": {"font": "sans", "size": 48, "lineHeight": 52, "weight": 600, "tracking": -1.2}
   },
   "shape": {"control": 10, "container": 14, "sheet": 28, "dialog": 18, "pill": "full", "indicator": 6},
-  "space": {"screenGutter": 16, "sectionGap": 24, "rowGap": 8, "sheetInset": 20},
+  "space": {"screenGutter": 16, "sectionGap": 24, "rowGap": 8, "sheetInset": 20, "cardInset": 16},
   "size": {"touchMin": 48, "rowComfortable": 56, "rowCompact": 48, "iconSm": 16, "iconMd": 20, "iconLg": 24},
   "motion": {
     "durations": {"instant": 90, "fast": 150, "base": 220, "slow": 300, "deliberate": 420},

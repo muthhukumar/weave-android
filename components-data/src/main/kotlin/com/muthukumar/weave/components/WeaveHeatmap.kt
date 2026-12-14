@@ -35,7 +35,7 @@ public fun WeaveHeatmap(values: List<Float>, columns: Int, modifier: Modifier = 
     val rows = ceil(values.size / columns.coerceAtLeast(1).toFloat()).toInt().coerceAtLeast(1)
     Canvas(modifier.fillMaxWidth().aspectRatio(columns.coerceAtLeast(1) / rows.toFloat())) {
         val cell = size.width / columns
-        val gap = cell * 0.14f
+        val gap = cell * Weave.metrics.heatmapGap
         values.forEachIndexed { i, v ->
             val x = (i % columns) * cell
             val y = (i / columns) * cell

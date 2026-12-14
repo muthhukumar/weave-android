@@ -27,7 +27,7 @@ public fun WeaveIconTile(
     modifier: Modifier = Modifier,
     tint: Color = Weave.colors.accent,
 ) {
-    WeaveSurface(modifier.size(Weave.space.space10), shape = Weave.shapes.control, ground = tint.copy(alpha = 0.14f), contentAlignment = Alignment.Center) {
+    WeaveSurface(modifier.size(Weave.space.space10), shape = Weave.shapes.control, ground = tint.copy(alpha = Weave.opacity.tileGround), contentAlignment = Alignment.Center) {
         WeaveIcon(icon, contentDescription = null, tint = tint, size = Weave.size.iconMd)
     }
 }
