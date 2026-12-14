@@ -102,7 +102,7 @@ class WeaveToggleButtonTest {
         }
     }
     @Test
-    fun toggleButtonFocus() = compose.weaveKeyboardFocusSnapshot("WeaveToggleButton_focus", "follow") {
+    fun toggleButtonFocus() = compose.weaveFocusSnapshot("WeaveToggleButton", "focus", "follow") {
         WeaveToggleButton("Follow", checked = false, onCheckedChange = {}, modifier = Modifier.testTag("follow"), checkedText = "Following")
     }
 

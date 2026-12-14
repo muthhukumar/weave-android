@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -18,7 +21,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -27,18 +32,23 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import com.github.takahirom.roborazzi.captureRoboImage
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveTheme
+import com.muthukumar.weave.testing.WeaveRoborazziOptions
 import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
@@ -94,7 +104,7 @@ class WeaveButtonTest {
 
     /** The large size in every kind: the same fills, taller and with wider insets. */
     @Test
-    fun largeButtons() = compose.weaveSnapshot("WeaveButton_large", weaveVariants(TestThemes.all)) {
+    fun largeButtons() = compose.weaveStateSnapshot("WeaveButton", "large") {
         Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
             WeaveButton("Save changes", {}, size = WeaveButtonSize.Large)
             WeaveButton("Not now", {}, kind = WeaveButtonKind.Secondary, size = WeaveButtonSize.Large)
@@ -108,7 +118,7 @@ class WeaveButtonTest {
 
     /** Loading with and without icons at the two compact sizes: the spinner stands in, nothing else moves. */
     @Test
-    fun loadingButtons() = compose.weaveSnapshot("WeaveButton_loading", weaveVariants(TestThemes.all)) {
+    fun loadingButtons() = compose.weaveStateSnapshot("WeaveButton", "loading") {
         // One per row: at 200 % text even two loading buttons are wider than a phone, and a squeezed one would hide
         // the very thing this image is for.
         Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
@@ -123,7 +133,7 @@ class WeaveButtonTest {
 
     /** Loading in the large size, in the kinds that are not a filled button, and stretched full width. */
     @Test
-    fun loadingButtonsLarge() = compose.weaveSnapshot("WeaveButton_loadingLarge", weaveVariants(TestThemes.all)) {
+    fun loadingButtonsLarge() = compose.weaveStateSnapshot("WeaveButton", "loadingLarge") {
         Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
             WeaveButton("Saving", {}, loading = true, size = WeaveButtonSize.Large)
             WeaveButton("Saving", {}, loading = true, size = WeaveButtonSize.Large, icon = Weave.icons.add)
@@ -136,12 +146,12 @@ class WeaveButtonTest {
     }
     /** The keyboard's ring on a filled kind and on a text kind: one line, the button's own shape. */
     @Test
-    fun primaryButtonFocus() = compose.weaveKeyboardFocusSnapshot("WeaveButton_focusPrimary", "save") {
+    fun primaryButtonFocus() = compose.weaveFocusSnapshot("WeaveButton", "focusPrimary", "save") {
         WeaveButton("Save", {}, Modifier.testTag("save"))
     }
 
     @Test
-    fun textButtonFocus() = compose.weaveKeyboardFocusSnapshot("WeaveButton_focusText", "all") {
+    fun textButtonFocus() = compose.weaveFocusSnapshot("WeaveButton", "focusText", "all") {
         WeaveButton("See all", {}, Modifier.testTag("all"), kind = WeaveButtonKind.Text)
     }
 
@@ -396,5 +406,55 @@ class WeaveButtonTest {
 
         /** The width a label is given when it cannot have all of it. */
         val NARROW = 200.dp
+    }
+}
+
+/** The tag of the box whose picture a state snapshot captures. */
+private const val STATE_TAG = "weave-state"
+
+/**
+ * One state group of a component, in every theme, mode and font scale, saved as
+ * `src/test/snapshots/<folder>/<state>_<variant>.png`. `weaveSnapshot` gives each *name* a folder of its own, and a
+ * component owns one folder, so a state's name goes in its file name instead.
+ */
+internal fun ComposeContentTestRule.weaveStateSnapshot(folder: String, state: String, content: @Composable () -> Unit) {
+    var variant by mutableStateOf(weaveVariants(TestThemes.all).first())
+    setContent {
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(density.density, variant.fontScale)) {
+            WeaveTheme(variant.theme, mode = variant.mode, reduceMotion = true) {
+                Box(Modifier.testTag(STATE_TAG).background(Weave.colors.background).padding(Weave.space.space4)) { content() }
+            }
+        }
+    }
+    for (next in weaveVariants(TestThemes.all)) {
+        variant = next
+        waitForIdle()
+        onNodeWithTag(STATE_TAG).captureRoboImage("src/test/snapshots/$folder/${state}_${next.id}.png", roborazziOptions = WeaveRoborazziOptions)
+    }
+}
+
+/**
+ * The keyboard's focus on the node tagged [tag], in every theme and mode, saved as
+ * `src/test/snapshots/<folder>/<state>_<theme>_<mode>_keyboard.png` — the same picture
+ * `weaveKeyboardFocusSnapshot` takes, in the component's own folder.
+ */
+internal fun ComposeContentTestRule.weaveFocusSnapshot(folder: String, state: String, tag: String, content: @Composable () -> Unit) {
+    var theme by mutableStateOf(TestThemes.all.first())
+    var mode by mutableStateOf(TestThemes.all.first().defaultLight)
+    setContent {
+        val inputMode = LocalInputModeManager.current
+        LaunchedEffect(inputMode) { inputMode.requestInputMode(InputMode.Keyboard) }
+        WeaveTheme(theme, mode = mode, reduceMotion = true) {
+            Box(Modifier.testTag(STATE_TAG).background(Weave.colors.background).padding(Weave.space.space4)) { content() }
+        }
+    }
+    for (t in TestThemes.all) for (m in t.modes) {
+        theme = t
+        mode = m
+        waitForIdle()
+        onNodeWithTag(tag, useUnmergedTree = true).requestFocus()
+        waitForIdle()
+        onNodeWithTag(STATE_TAG).captureRoboImage("src/test/snapshots/$folder/${state}_${t.name}_${m.key}_keyboard.png", roborazziOptions = WeaveRoborazziOptions)
     }
 }
