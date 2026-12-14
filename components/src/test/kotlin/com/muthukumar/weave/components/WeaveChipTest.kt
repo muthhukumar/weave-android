@@ -95,7 +95,7 @@ class WeaveChipTest {
 
     /** The keyboard's ring is drawn on the pill, not around the 48dp target that reaches past it. */
     @Test
-    fun focusRing() = compose.weaveKeyboardFocusSnapshot("WeaveChip_focus", "chip") {
+    fun focusRing() = compose.weaveKeyboardFocusSnapshot("WeaveChip", "chip") {
         WeaveChip("Design", selected = true, onClick = {}, modifier = Modifier.testTag("chip"), onRemove = {})
     }
 
