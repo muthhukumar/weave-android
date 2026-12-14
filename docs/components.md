@@ -407,8 +407,11 @@ WeavePreview { WeaveToggleButton("Follow", checked = false, onCheckedChange = {}
 
 ### WeaveCheckbox
 
-A checkbox, optionally with a label that is part of the touch target. The box fills and the check
-fades in, with a toggle haptic; that is the feedback, so it does not ripple.
+A checkbox, optionally with a label that is part of the touch target. The box fills and the check draws
+itself along its path, with a toggle haptic; that is the feedback, so it does not ripple.
+
+Use it for a yes or no setting. Don't use it for a single choice among options — use [WeaveRadio] or
+[WeaveRadioList] instead; for a row that edits its own state in place, use [WeaveListRow] with `checked`.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveCheckbox.kt`
 
@@ -419,6 +422,31 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `modifier` | `Modifier` | `Modifier` | applied to the row. |
 | `label` | `String?` | `null` | optional text after the box. |
 | `enabled` | `Boolean` | `true` | false mutes it and ignores taps. |
+| `error` | `Boolean` | `false` | true colours the outline of an unticked box in the danger colour; a ticked or mixed box stays filled. A disabled box keeps its disabled look. |
+
+```kotlin
+WeavePreview { WeaveCheckbox(checked = true, onCheckedChange = {}, label = "Don't ask again") }
+```
+
+### WeaveCheckbox
+
+A checkbox that can be on, off or partly on ("some items selected"), optionally with a label that is part
+of the touch target. The check trims along its path and the horizontal bar opens from the middle; the box
+fills and the toggle haptic matches the state change a tap produced.
+
+Use it for "select all" over a list or a tree of choices. Don't use it for a single on/off setting — use the
+boolean [WeaveCheckbox] overload instead.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveCheckbox.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `state` | `ToggleableState` | — | on, off or [ToggleableState.Indeterminate] (a horizontal bar on the filled box). |
+| `onClick` | `() -> Unit` | — | called on a tap; the caller decides the next state. |
+| `modifier` | `Modifier` | `Modifier` | applied to the row. |
+| `label` | `String?` | `null` | optional text after the box. |
+| `enabled` | `Boolean` | `true` | false mutes it and ignores taps. |
+| `error` | `Boolean` | `false` | true colours the outline of an unticked box in the danger colour; a ticked or mixed box stays filled. |
 
 ```kotlin
 WeavePreview { WeaveCheckbox(checked = true, onCheckedChange = {}, label = "Don't ask again") }
@@ -624,11 +652,42 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 WeavePreview { WeaveInlineTextField("Water the plants", {}, style = Weave.type.headline, singleLine = false) }
 ```
 
+### WeaveRadio
+
+A single-choice radio button: a 20dp circle in a 48dp touch target. The outline is 2dp; when selected the
+ring turns the accent colour and an 8dp dot grows from the middle, with a tick haptic only when the choice
+changes. No ripple.
+
+Use it inside a row of your own, or use [WeaveRadioList] for a plain list. Don't use it for an on/off
+setting — use [WeaveCheckbox] instead.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveRadio.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `selected` | `Boolean` | — | whether this option is the chosen one. |
+| `onClick` | `() -> Unit` | — | called on a tap, even when it is already selected (the caller decides whether it changes). |
+| `modifier` | `Modifier` | `Modifier` | applied to the touch target. |
+| `enabled` | `Boolean` | `true` | false mutes it, ignores taps and still shows whether it is selected. |
+
+```kotlin
+WeavePreview {
+    Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
+        WeaveRadio(selected = true, onClick = {})
+        WeaveRadio(selected = false, onClick = {})
+        WeaveRadio(selected = true, onClick = {}, enabled = false)
+    }
+}
+```
+
 ### WeaveRadioList
 
-A single-choice list: one row per option, with a check on the chosen one and an optional subtitle. Moving the
-choice gives a haptic tick.
+A single-choice list: one row per option, with a radio at the end of each row and an optional subtitle.
+Each row is one radio-button node; moving the choice gives a haptic tick.
 Renders as its own grouped card; do not wrap inside `WeaveGroup`.
+
+Use it for a short list of mutually exclusive options. Don't use it for an on/off setting — use
+[WeaveSwitch] in a [WeaveListRow] instead.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveRadioList.kt`
 
@@ -636,10 +695,11 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 |---|---|---|---|
 | `options` | `List<T>` | — | the choices. |
 | `selected` | `T?` | — | the chosen option, or null. |
-| `onSelect` | `(T) -> Unit` | — | called with the tapped option. |
+| `onSelect` | `(T) -> Unit` | — | called with the tapped option, also when it is already selected. |
 | `label` | `(T) -> String` | — | the text for an option. |
 | `modifier` | `Modifier` | `Modifier` | applied to the group. |
 | `subtitle` | `(T) -> String?` | `{ null }` | an optional second line for an option. |
+| `enabled` | `(T) -> Boolean` | `{ true }` | whether an option can be chosen; a disabled option is muted, ignores taps and still shows when selected. |
 
 ```kotlin
 WeavePreview { WeaveRadioList(listOf("Light", "Dark", "System"), "System", {}, { it }) }
@@ -778,7 +838,8 @@ WeavePreview {
 ### WeaveSwitch
 
 An on/off switch. The thumb slides with a spring and the track takes its colour as the thumb crosses it; turning it gives a
-toggle haptic. No ripple. A disabled switch keeps showing its state, muted.
+toggle haptic. No ripple. A disabled switch keeps showing its state, muted. In a right-to-left layout the thumb
+starts at the right and slides left when turned on.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSwitch.kt`
 
@@ -788,6 +849,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `onCheckedChange` | `(Boolean) -> Unit` | — | called with the new state. |
 | `modifier` | `Modifier` | `Modifier` | applied to the switch (a full touch target). |
 | `enabled` | `Boolean` | `true` | false mutes it and ignores taps. |
+| `label` | `String?` | `null` | accessibility-only name for a switch that stands alone ("Notifications"); nothing is drawn. Leave it null inside a row whose own text already names the setting. |
 
 ```kotlin
 WeavePreview { WeaveSwitch(checked = true, onCheckedChange = {}) }

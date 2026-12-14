@@ -65,7 +65,8 @@ public final class com/muthukumar/weave/components/WeaveCardKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveCheckboxKt {
-	public static final fun WeaveCheckbox (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZLandroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveCheckbox (Landroidx/compose/ui/state/ToggleableState;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZZLandroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveCheckbox (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZZLandroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveChipKt {
@@ -283,8 +284,12 @@ public final class com/muthukumar/weave/components/WeaveProgressBarKt {
 	public static final fun WeaveProgressBar-FU0evQE (Ljava/lang/Float;Landroidx/compose/ui/Modifier;JLjava/lang/Float;Ljava/lang/String;ZLandroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/muthukumar/weave/components/WeaveRadioKt {
+	public static final fun WeaveRadio (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
+}
+
 public final class com/muthukumar/weave/components/WeaveRadioListKt {
-	public static final fun WeaveRadioList (Ljava/util/List;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveRadioList (Ljava/util/List;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveRollingNumberKt {
@@ -388,7 +393,7 @@ public final class com/muthukumar/weave/components/WeaveSubmenuItemKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveSwitchKt {
-	public static final fun WeaveSwitch (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveSwitch (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveTab {

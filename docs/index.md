@@ -38,7 +38,8 @@ Nothing fits: compose the screen from smaller components, and report the missing
 
 | I need… | Use |
 |---|---|
-| A checkbox, optionally with a label that is part of the touch target | [`WeaveCheckbox`](components.md#weavecheckbox) |
+| checkbox, tick, toggle, multi select, agree, terms | [`WeaveCheckbox`](components.md#weavecheckbox) |
+| checkbox, tristate, select all, mixed, partly checked | [`WeaveCheckbox`](components.md#weavecheckbox) |
 | chip, filter, tag, removable, input chip, facet, selected | [`WeaveChip`](components.md#weavechip) |
 | chip row, filters, chips, scrolling row, tags, removable, single choice | [`WeaveChipRow`](components.md#weavechiprow) |
 | The message composer of a chat screen: a rounded field that grows with its lines, a leading add button, an optional context chip above the text, and a primary… | [`WeaveComposer`](components.md#weavecomposer) |
@@ -47,7 +48,8 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | A field-shaped button showing the current choice and a chevron; tapping it opens a WeaveMenu (with `matchAnchorWidth = true`, in the same `Box`) or… | [`WeaveDropdownField`](components.md#weavedropdownfield) |
 | Text that is edited where it is read: a task's title, its notes, a line of a checklist | [`WeaveInlineTextField`](components.md#weaveinlinetextfield) |
 | WeaveInlineTextField with the cursor in the caller's hands: select a word, jump to the end, restore a selection | [`WeaveInlineTextField`](components.md#weaveinlinetextfield) |
-| A single-choice list: one row per option, with a check on the chosen one and an optional subtitle | [`WeaveRadioList`](components.md#weaveradiolist) |
+| radio, single choice, option, choose one, radio button | [`WeaveRadio`](components.md#weaveradio) |
+| radio list, single choice, options, choose one, settings | [`WeaveRadioList`](components.md#weaveradiolist) |
 | A search field with a search icon and a clear button that appears once there is text: a pill with the text fields' one border, a hairline at rest and the focus… | [`WeaveSearchField`](components.md#weavesearchfield) |
 | A search field that only opens a search screen: the same pill, border, icon and placeholder as the field, but a tap calls onClick instead of bringing up the… | [`WeaveSearchField`](components.md#weavesearchfield) |
 | segmented, toggle, switch views, tabs, filter, range, one of many | [`WeaveSegmented`](components.md#weavesegmented) |
