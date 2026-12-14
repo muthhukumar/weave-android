@@ -110,3 +110,9 @@
 - Nothing breaks. New in `WeaveMenuItem`: `enabled`, `shortcut`. New: `WeaveMenuSection`, `WeaveMenuDivider`, `WeaveSubmenuItem`, and `Modifier.weaveContextMenu { dismiss -> … }`
   for a long press or a right click.
 - `DropdownMenu` and `DropdownMenuItem` from Material → `WeaveMenu` and `WeaveMenuItem`.
+
+## Progress and loading
+
+- Nothing breaks. `WeaveProgressBar` and `WeaveProgressRing` take `progress: Float?`: pass null while the length is unknown, instead of a spinner beside the bar.
+  New on the bar: `buffer`, `label`, `showValue`. NaN counts as unknown, other values are clamped.
+- `WeaveSkeleton` hides covered content from TalkBack, taps and the keyboard, and says `loadingLabel` once. Remove your own "Loading" description, and put one skeleton round a list rather than one per row.
