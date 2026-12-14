@@ -3,14 +3,19 @@ package com.muthukumar.weave.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -26,11 +31,13 @@ import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
 
 /** Links inside text: what is found, what it says, and what a tap, a keyboard and a screen reader can do with it. */
 @RunWith(RobolectricTestRunner::class)
@@ -141,6 +148,46 @@ class WeaveLinkifiedTextTest {
         assertTrue("a hundred thousand characters twice took ${millis}ms", millis < 1_000)
     }
 
+    /** Numbers as people write them here, and the number-like things around them that cannot be called. */
+    @Test
+    fun indianNumbersAreFoundAndTimestampsAreNot() {
+        assertLinks("98765 43210", "Phone:9876543210")
+        assertLinks("98765-43210", "Phone:9876543210")
+        assertLinks("044 2345 6789", "Phone:04423456789")
+        assertLinks("(044) 2345 6789", "Phone:04423456789")
+        assertLinks("98765 43210 10 am", "Phone:9876543210")
+        assertLinks("98765 43210 (2 pm)", "Phone:9876543210")
+        assertLinks("98765 43210. 5 days", "Phone:9876543210")
+        assertLinks("2026-12-14 98765 43210", "Phone:9876543210")
+        assertLinks("+33 6 12 34 56 78", "Phone:+33612345678")
+        assertNoLinks("₹1500000")
+        assertNoLinks("logged 2026-12-14 10:30")
+        assertNoLinks("14-12-2026 10.30")
+        assertNoLinks("card 4111 1111 1111 1111")
+        assertNoLinks("account 123456789012 3456789")
+        assertNoLinks("sets of 5 10 15 20 25")
+    }
+
+    /** A forgotten space after a full stop is not an address. */
+    @Test
+    fun aMissingSpaceAfterAFullStopIsNotALink() {
+        assertNoLinks("It was late.It rained")
+        assertNoLinks("We won.In the end")
+        assertEquals(emptyList<String>(), kindsIn("john.me@example.com", setOf(WeaveLinkKind.Url)))
+    }
+
+    /** Every start that could scan to the end of the text: none of them may do it more than once. */
+    @Test
+    fun awkwardLongInputStaysFast() {
+        for (piece in listOf("1 ", "+1", "(1) ", "(http://", "https://a,", "a@b.com,", "a.com(", "#a", "www.")) {
+            val text = piece.repeat(100_000 / piece.length)
+            val started = System.nanoTime()
+            weaveTextLinks(text)
+            val took = (System.nanoTime() - started) / 1_000_000
+            assertTrue("\"$piece\" repeated took $took ms", took < 1_000)
+        }
+    }
+
     /** A tap on a link calls onLink with what it is; a tap beside it is not a link. */
     @Test
     fun aTapOnALinkCallsOnLinkOnly() {
@@ -201,6 +248,8 @@ class WeaveLinkifiedTextTest {
         val tapped = mutableListOf<WeaveTextLink>()
         compose.setContent {
             NorthstarTheme(reduceMotion = true) {
+                val input = LocalInputModeManager.current
+                LaunchedEffect(input) { input.requestInputMode(InputMode.Keyboard) }
                 WeaveLinkifiedText("See example.com for the plan", Modifier.testTag("post"), onLink = { tapped += it })
             }
         }
@@ -209,11 +258,30 @@ class WeaveLinkifiedTextTest {
         compose.runOnUiThread { requestFocus.action?.invoke() }
         compose.waitForIdle()
         val focused = linkNodes().single()
-        assertTrue("the link takes keyboard focus", focused.config.contains(SemanticsProperties.Focused))
+        assertEquals("the link takes keyboard focus", true, focused.config.getOrNull(SemanticsProperties.Focused))
         val click = requireNotNull(focused.config.getOrNull(SemanticsActions.OnClick)).action
         compose.runOnUiThread { click?.invoke() }
         compose.waitForIdle()
         assertEquals(listOf(WeaveTextLink(WeaveLinkKind.Url, "https://example.com")), tapped)
+    }
+
+    /** The keyboard's link can be seen: the ground behind it changes while it has the focus. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theFocusedLinkIsPainted() {
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                val input = LocalInputModeManager.current
+                LaunchedEffect(input) { input.requestInputMode(InputMode.Keyboard) }
+                WeaveLinkifiedText("See example.com for the plan", Modifier.testTag("post"), onLink = {})
+            }
+        }
+        val before = compose.onNodeWithTag("post").captureToImage().asAndroidBitmap()
+        compose.runOnUiThread { linkNodes().single().config.getOrNull(SemanticsActions.RequestFocus)?.action?.invoke() }
+        compose.waitForIdle()
+        assertEquals("the link has the focus", true, linkNodes().single().config.getOrNull(SemanticsProperties.Focused))
+        val after = compose.onNodeWithTag("post").captureToImage().asAndroidBitmap()
+        assertFalse("nothing shows where the focus is", before.sameAs(after))
     }
 
     /** Twice the text: nothing is clipped, and the links still read and are still where they are. */

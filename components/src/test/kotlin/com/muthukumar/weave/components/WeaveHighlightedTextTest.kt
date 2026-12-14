@@ -52,9 +52,19 @@ class WeaveHighlightedTextTest {
         assertEquals("a ligature", listOf(4..6), weaveHighlightRanges("the ﬁle is here", "file"))
         assertEquals("a dotted capital I", listOf(0..7), weaveHighlightRanges("İstanbul", "istanbul"))
         assertEquals("a Tamil cluster", "தமி", match("தமிழ் மொழி", "தமி"))
-        assertEquals("a Hindi cluster", "हि", match("हिन्दी", "हिं"))
+        // The query was "हिं" (hin) once, which matched only because every vowel sign was thrown away.
+        assertEquals("a Hindi cluster", "हि", match("हिन्दी", "हि"))
         assertEquals("an emoji before the match stays outside it", "cat", match("😀 cat", "cat"))
         assertEquals("an accent inside the query", listOf(0..3), weaveHighlightRanges("café", "café"))
+    }
+
+    /** A vowel sign is a letter, not an accent: another vowel is another word, and is not a match. */
+    @Test
+    fun vowelSignsAreNotAccents() {
+        assertEquals("tooth is not milk", emptyList<IntRange>(), weaveHighlightRanges("பல்", "பால்"))
+        assertEquals("milk is not tooth", emptyList<IntRange>(), weaveHighlightRanges("பால்", "பல்"))
+        assertEquals("day is not Dina", emptyList<IntRange>(), weaveHighlightRanges("दिन", "दीना"))
+        assertEquals("milk is milk", listOf(0..3), weaveHighlightRanges("பால்", "பால்"))
     }
 
     /** Several words at once, and a word inside another: every word is its own hit, and one may sit inside another. */
