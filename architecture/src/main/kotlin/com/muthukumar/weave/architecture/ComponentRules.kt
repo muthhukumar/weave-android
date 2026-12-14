@@ -11,25 +11,46 @@ object ComponentRules {
     /** The component modules: Core first, then the opt-in tiers (SPEC "Component Tiers"). */
     val MODULES: List<String> = listOf("components", "components-extended", "components-data")
 
+    /** Screen templates: published screens built from every tier. Nothing in Weave depends on it. */
+    const val TEMPLATES: String = "templates"
+
+    /** Every module that holds public UI, templates included. */
+    val ALL_MODULES: List<String> = MODULES + TEMPLATES
+
     /**
-     * A tier may use Core and itself, never another tier: `components-extended` and `components-data`
-     * both depend only on `:components`. [tiers] maps a tier module to its public composables;
-     * [sources] gives a module's main source text.
+     * Which modules each tier may use, one way only (F-MODULE / A8): Core uses nothing, an opt-in tier uses Core,
+     * `components-data` may also use `components-extended`, and templates may use all three. Nothing may use
+     * templates — a template is the top of the stack.
      */
-    fun tierViolations(core: Set<String>, tiers: Map<String, Set<String>>, sources: (String) -> String): List<String> {
+    val ALLOWED_DEPENDENCIES: Map<String, Set<String>> = mapOf(
+        "components" to emptySet(),
+        "components-extended" to setOf("components"),
+        "components-data" to setOf("components", "components-extended"),
+        TEMPLATES to setOf("components", "components-extended", "components-data"),
+    )
+
+    /**
+     * A tier may use the tiers [ALLOWED_DEPENDENCIES] lets it, and only those. [names] maps a module to its
+     * public composables; [sources] gives a module's main source text.
+     */
+    fun tierViolations(names: Map<String, Set<String>>, sources: (String) -> String): List<String> {
         val out = mutableListOf<String>()
-        val coreText = sources(MODULES.first())
-        for ((module, names) in tiers) {
-            for (name in names) {
-                if (Regex("""\b$name\s*[({]""").containsMatchIn(coreText)) {
-                    out += "components (Core) calls $name from $module. Fix: Core must not use an opt-in tier; build it from Core parts"
-                }
-            }
-            for ((other, otherText) in tiers.keys.filter { it != module }.map { it to sources(it) }) {
-                for (name in names) {
-                    if (Regex("""\b$name\s*[({]""").containsMatchIn(otherText)) {
-                        out += "$other calls $name from $module. Fix: tiers depend only on Core; use a Core component or a private helper"
+        for ((module, allowed) in ALLOWED_DEPENDENCIES) {
+            val text = sources(module)
+            for ((other, otherNames) in names) {
+                if (other == module || other in allowed) continue
+                for (name in otherNames) {
+                    if (!Regex("""\b$name\s*[({]""").containsMatchIn(text)) continue
+                    val fix = when {
+                        other == TEMPLATES ->
+                            "nothing may depend on templates; move the shared piece down into a component"
+                        module == "components" ->
+                            "Core must not use an opt-in tier; build it from Core parts"
+                        module == "components-extended" && other == "components-data" ->
+                            "components-extended must not use components-data (the dependency is one way: data may use extended)"
+                        else -> "tiers depend only on Core; use a Core component or a private helper"
                     }
+                    out += "$module calls $name from $other. Fix: $fix"
                 }
             }
         }
@@ -63,8 +84,12 @@ object ComponentRules {
             fun add(what: String, fix: String) { out += "$at: $what. Fix: $fix" }
 
             if (!name.startsWith("Weave")) add("public component is not named Weave*", "rename it to Weave$name")
-            if (!f.hasAnnotationWithName("WeaveComponent")) {
-                add("missing @WeaveComponent", "annotate it @WeaveComponent(WeaveCategory.<Category>, since = \"<next version>\")")
+            if (!f.hasAnnotationWithName("WeaveComponent") && !f.hasAnnotationWithName("WeaveTemplate")) {
+                add(
+                    "missing @WeaveComponent",
+                    "annotate it @WeaveComponent(WeaveCategory.<Category>, since = \"<next version>\") " +
+                        "(or @WeaveTemplate(WeaveTemplateKind.<Kind>, …) for a screen template)",
+                )
             }
             if (!f.hasKDoc) add("missing KDoc", "add a KDoc saying what it is for and when to use it")
             if (f.kDoc?.text?.contains("TODO") == true) add("KDoc still has a TODO", "write the KDoc and every @param")

@@ -4,45 +4,32 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.WeaveTheme
-import com.muthukumar.weave.animateWeaveItem
 import com.muthukumar.weave.components.WeaveChip
 import com.muthukumar.weave.components.WeaveChipRow
-import com.muthukumar.weave.components.WeaveEmptyState
 import com.muthukumar.weave.components.WeaveFootnote
 import com.muthukumar.weave.components.WeaveGroup
-import com.muthukumar.weave.components.WeaveIconButton
 import com.muthukumar.weave.components.WeaveListRow
 import com.muthukumar.weave.components.WeaveRadioList
 import com.muthukumar.weave.components.WeaveScaffold
-import com.muthukumar.weave.components.WeaveSearchField
 import com.muthukumar.weave.components.WeaveSectionHeader
 import com.muthukumar.weave.components.WeaveSegmented
 import com.muthukumar.weave.components.WeaveSheet
 import com.muthukumar.weave.components.WeaveSwitch
 import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.components.WeaveTopBar
-import com.muthukumar.weave.components.WeaveVisible
 
 /** Font scales offered in settings; 2.0 is the largest Android allows. */
 private val fontScales = listOf(0.85f, 1f, 1.3f, 2f)
@@ -121,59 +108,6 @@ internal fun GroupedRow(first: Boolean, last: Boolean, modifier: Modifier = Modi
     Box(modifier.fillMaxWidth().padding(bottom = gap).clip(shape).background(Weave.colors.surface)) { content() }
 }
 
-/** One line of the components list: a category header or a component row. */
-private sealed interface ComponentLine {
-    val key: String
-    data class Header(val category: WeaveCategory) : ComponentLine { override val key = "header:${category.name}" }
-    data class Row(val name: String, val first: Boolean, val last: Boolean) : ComponentLine { override val key = name }
-}
-
-/**
- * Every component, grouped by category, with a search field. One flat lazy list (a lazy row per
- * component), so nothing inside a row is composed or animated while scrolling.
- */
-@Composable
-internal fun ComponentsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) {
-    var query by rememberSaveable { mutableStateOf("") }
-    val motion = Weave.motion
-    val lines = WeaveCategory.entries.flatMap { category ->
-        val names = catalogEntries.filter { it.category == category && it.name.contains(query.trim(), ignoreCase = true) }.map { it.name }
-        if (names.isEmpty()) {
-            emptyList()
-        } else {
-            listOf(ComponentLine.Header(category)) +
-                names.mapIndexed { i, n -> ComponentLine.Row(n, first = i == 0, last = i == names.lastIndex) }
-        }
-    }
-    WeaveScaffold(
-        topBar = {
-            WeaveTopBar(
-                "Components",
-                largeTitle = true,
-                subtitle = "${catalogEntries.size} in Weave",
-                actions = { WeaveIconButton(Weave.icons.settings, "Theme and settings", onSettings) },
-                search = { WeaveSearchField(query, { query = it }, placeholder = "Find a component") },
-            )
-        },
-    ) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4)) {
-            items(lines, key = { it.key }, contentType = { it::class }) { line ->
-                when (line) {
-                    is ComponentLine.Header -> WeaveSectionHeader(line.category.name, Modifier.animateWeaveItem(this, motion))
-                    is ComponentLine.Row -> GroupedRow(line.first, line.last, Modifier.animateWeaveItem(this, motion)) {
-                        WeaveListRow(line.name, chevron = true, onClick = { onOpen(line.name) })
-                    }
-                }
-            }
-            item(key = "empty", contentType = "empty") {
-                WeaveVisible(query.takeIf { lines.isEmpty() }, Modifier.animateWeaveItem(this, motion)) {
-                    WeaveEmptyState("No component matches “$it”", message = "Names start with Weave, e.g. WeaveButton.", icon = Weave.icons.search)
-                }
-            }
-        }
-    }
-}
-
 /** One component in the current theme's every mode, then in the current mode at full width. */
 @Composable
 internal fun ComponentPage(name: String, settings: CatalogSettings, onBack: () -> Unit) {
@@ -204,7 +138,7 @@ internal fun ComponentPage(name: String, settings: CatalogSettings, onBack: () -
  * `WeaveRadioList`) sit on `background` exactly as they would on a screen.
  */
 @Composable
-private fun SampleFrame(content: @Composable () -> Unit) {
+internal fun SampleFrame(content: @Composable () -> Unit) {
     WeaveSurface(
         Modifier.fillMaxWidth(),
         shape = Weave.shapes.container,
