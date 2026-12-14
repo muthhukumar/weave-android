@@ -79,7 +79,7 @@ class WeaveAvatarTest {
 
     /** Every presence on the page, and the same dots on a raised card: the gap shows the card, not the page. */
     @Test
-    fun presence() = compose.weaveSnapshot("WeaveAvatar_presence", weaveVariants(TestThemes.all)) {
+    fun presence() = compose.weaveSnapshot("WeaveAvatar/presence", weaveVariants(TestThemes.all)) {
         Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
                 for (state in WeavePresence.entries) WeaveAvatar("Ada Lovelace", presence = state)
@@ -97,7 +97,7 @@ class WeaveAvatarTest {
 
     /** The camera button on the sizes that can carry it. */
     @Test
-    fun edit() = compose.weaveSnapshot("WeaveAvatar_edit", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
+    fun edit() = compose.weaveSnapshot("WeaveAvatar/edit", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
         Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space4), verticalAlignment = Alignment.CenterVertically) {
             WeaveAvatar("Ada Lovelace", size = WeaveAvatarSize.Md, onEdit = {})
             WeaveAvatar("Grace Hopper", size = WeaveAvatarSize.Lg, presence = WeavePresence.Online, onEdit = {})
@@ -107,7 +107,7 @@ class WeaveAvatarTest {
 
     /** A picture at every size, cropped to its centre. */
     @Test
-    fun picture() = compose.weaveSnapshot("WeaveAvatar_picture", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
+    fun picture() = compose.weaveSnapshot("WeaveAvatar/picture", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
         val picture = remember { SplitPainter() }
         Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space3), verticalAlignment = Alignment.CenterVertically) {
             for (size in WeaveAvatarSize.entries) WeaveAvatar("Ada Lovelace", size = size, picture = picture)
