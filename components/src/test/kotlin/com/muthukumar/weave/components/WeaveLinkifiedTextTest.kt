@@ -168,6 +168,13 @@ class WeaveLinkifiedTextTest {
         assertNoLinks("sets of 5 10 15 20 25")
     }
 
+    /** A number's opening bracket belongs to its link as much as the closing one. */
+    @Test
+    fun aBracketedNumberKeepsBothBrackets() {
+        val text = "call (044) 2345 6789 now, or (98765 43210)"
+        assertEquals(listOf("(044) 2345 6789", "98765 43210"), weaveTextLinks(text).map { text.substring(it.range) })
+    }
+
     /** A forgotten space after a full stop is not an address. */
     @Test
     fun aMissingSpaceAfterAFullStopIsNotALink() {
