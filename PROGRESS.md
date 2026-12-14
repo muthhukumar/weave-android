@@ -6,10 +6,10 @@ can build good apps with Weave. Claude orchestrates: briefs, dispatch, review, m
 
 **Done: 21 of 54, all on `weave-0.2` and pushed; `main` untouched.** Step 1 foundation 11 of 11. Step 2 "Browse and open" 10 of 22: W1-01, 02, 07, 08, 11, 14, 17, 19, 35, 36. Also WIN-1 (checks pass on Windows).
 
-**Waiting for review (workers were finishing these when the program paused; start nothing else first):**
-- On the Mac, worktrees `../wt/<ID>`: W1-10 top bar (Savant), W1-12 groups and sections (DeepSeek), W1-16 menus (Savant, max), W1-25 swipe actions and pull to refresh (Muse Ember, max).
-- On the PC, pushed as `pkg/<ID>` when ready: W1-18 progress and loading, W2-20 avatar stack and hero header (both Muse Ember, max). Re-record their pictures on the Mac after merging.
-- Is one done? Its `reports/<ID>.md` says `Status: DONE` and `python3 docs/program/tools/gate.py <ID> --verify` in its worktree passes. If not, its work is uncommitted in the worktree: continue with `../weave-program/resend.sh`.
+**Waiting for review: all six workers are done, gates stamped, nothing is running (2026-12-14 21:30):**
+- On the Mac, committed in worktrees `../wt/<ID>` (branches not pushed): W1-12 groups and sections (DeepSeek), W1-10 top bar (Savant), W1-25 swipe actions and pull to refresh (Muse Ember, max), W1-16 menus (Savant, max).
+- From the PC, on GitHub as `origin/pkg/<ID>`: W1-18 progress and loading, W2-20 avatar stack and hero header (both Muse Ember, max). Read `../weave-program/reviews/<ID>-notes-from-pc.md` first; re-record their pictures on the Mac.
+- Worker sessions for fix rounds are at the end of `../weave-program/NOTES.md`. `docs/program/tools/gate.py` needs `encoding="utf-8"` in `git()` before the PC gets more work (crashes on Tamil or Hindi text on Windows).
 
 **Next, when the user says go:**
 1. Review each of these (how: the last section of `../weave-program/NOTES.md` and the last reviews in `../weave-program/reviews/`): read the code, write a failing test for every suspicion, fix, `weaveCheck`, merge, push, log, score in `prompt-lab`, tick in Northstar.
