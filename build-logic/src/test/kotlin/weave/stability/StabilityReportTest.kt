@@ -33,7 +33,7 @@ class StabilityReportTest {
     }
 
     @Test fun `stable parameters, type parameters and composables that never restart pass`() {
-        assertEquals(emptyList<String>(), StabilityReport.violations("components", good))
+        assertEquals(emptyList<String>(), StabilityReport.violations("components", good, listOf("@Composable\npublic fun WeaveButton(")))
     }
 
     @Test fun `an unstable or unknown parameter fails with its name and a fix`() {
@@ -46,6 +46,7 @@ class StabilityReportTest {
               stable modifier: Modifier? = @static <expression>
             )
             """.trimIndent(),
+            listOf("@Composable\npublic fun WeaveMonth("),
         )
         assertEquals(2, v.size)
         assertTrue(v[0], "components: WeaveMonth's parameter `month: YearMonth` is unstable" in v[0])
@@ -54,7 +55,7 @@ class StabilityReportTest {
     }
 
     @Test fun `a composable that cannot be skipped fails`() {
-        val v = StabilityReport.violations("foundation", "restartable scheme(\"[x]\") fun com.weave.Clock(\n  stable time: Long\n)")
+        val v = StabilityReport.violations("foundation", "restartable scheme(\"[x]\") fun com.weave.Clock(\n  stable time: Long\n)", listOf("@Composable\npublic fun Clock("))
         assertEquals(1, v.size)
         assertTrue(v.single(), "foundation: Clock can never be skipped. Fix: " in v.single())
     }
@@ -78,6 +79,11 @@ class StabilityReportTest {
     }
 
     @Test fun `an empty report fails instead of passing for nothing`() {
-        assertTrue("Fix: " in StabilityReport.violations("components", "").single())
+        assertTrue("Fix: " in StabilityReport.violations("components", "", listOf("@Composable\npublic fun WeaveButton(")).single())
+    }
+
+    @Test fun `a module with no composables has no stability to check`() {
+        val docs = "/** What the module is for. */\npublic object WeaveTemplatesInfo"
+        assertEquals(emptyList<String>(), StabilityReport.violations("templates", "", listOf(docs)))
     }
 }

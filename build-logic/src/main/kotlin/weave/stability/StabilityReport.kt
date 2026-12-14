@@ -57,11 +57,15 @@ object StabilityReport {
 
     /**
      * One line per problem, each with its `Fix:`. Only restartable composables count: inline ones and those that
-     * return a value run with their caller and cannot be skipped by design.
+     * return a value run with their caller and cannot be skipped by design. A module whose sources have no
+     * `@Composable` at all has nothing to check and passes; an empty report for sources that do have one still fails.
      */
-    fun violations(module: String, report: String): List<String> {
+    fun violations(module: String, report: String, sources: List<String>): List<String> {
         val composables = parse(report)
-        if (composables.isEmpty()) return listOf("$module: the Compose compiler reported no composables. Fix: check that WeaveStability still passes reportsDestination")
+        if (composables.isEmpty()) {
+            if (sources.none { it.contains("@Composable") }) return emptyList()
+            return listOf("$module: the Compose compiler reported no composables. Fix: check that WeaveStability still passes reportsDestination")
+        }
         return composables.filter { it.restartable }.flatMap { c ->
             val name = c.name.substringAfterLast('.')
             val parameters = c.parameters.filter { it.stability != "stable" && !TYPE_PARAMETER.matches(it.type) }.map { p ->
