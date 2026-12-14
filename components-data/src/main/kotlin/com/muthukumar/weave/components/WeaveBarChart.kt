@@ -8,14 +8,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
@@ -57,9 +60,12 @@ public fun WeaveBarChart(
                     drawRoundRect(color, Offset(i * slot + (slot - bar) / 2, size.height - h), Size(bar, h), CornerRadius(corner, corner))
                 }
             }
-            WeaveEqualWidthRow(Modifier.fillMaxWidth()) {
-                WeaveForEach(labels.withIndex().toList(), key = { it.index }) { (_, label) ->
-                    WeaveText(label, style = Weave.type.caption, color = Weave.colors.textSecondary, textAlign = TextAlign.Center, maxLines = 1)
+            // The bars run from left to right in every language, and each label stays under its own bar.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                WeaveEqualWidthRow(Modifier.fillMaxWidth()) {
+                    WeaveForEach(labels.withIndex().toList(), key = { it.index }) { (_, label) ->
+                        WeaveText(label, style = Weave.type.caption, color = Weave.colors.textSecondary, textAlign = TextAlign.Center, maxLines = 1)
+                    }
                 }
             }
         }
