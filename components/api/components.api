@@ -286,6 +286,16 @@ public final class com/muthukumar/weave/components/WeaveSkeletonKt {
 	public static final fun WeaveSkeleton (ZLandroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/muthukumar/weave/components/WeaveSnackbarDuration : java/lang/Enum {
+	public static final field Auto Lcom/muthukumar/weave/components/WeaveSnackbarDuration;
+	public static final field Indefinite Lcom/muthukumar/weave/components/WeaveSnackbarDuration;
+	public static final field Long Lcom/muthukumar/weave/components/WeaveSnackbarDuration;
+	public static final field Short Lcom/muthukumar/weave/components/WeaveSnackbarDuration;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/components/WeaveSnackbarDuration;
+	public static fun values ()[Lcom/muthukumar/weave/components/WeaveSnackbarDuration;
+}
+
 public final class com/muthukumar/weave/components/WeaveSnackbarHostKt {
 	public static final fun WeaveSnackbarHost (Lcom/muthukumar/weave/components/WeaveSnackbarHostState;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
@@ -293,12 +303,12 @@ public final class com/muthukumar/weave/components/WeaveSnackbarHostKt {
 public final class com/muthukumar/weave/components/WeaveSnackbarHostState {
 	public static final field $stable I
 	public fun <init> ()V
-	public final fun show (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun show$default (Lcom/muthukumar/weave/components/WeaveSnackbarHostState;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun show (Ljava/lang/String;Ljava/lang/String;Lcom/muthukumar/weave/components/WeaveTone;Landroidx/compose/ui/graphics/vector/ImageVector;Lcom/muthukumar/weave/components/WeaveSnackbarDuration;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun show$default (Lcom/muthukumar/weave/components/WeaveSnackbarHostState;Ljava/lang/String;Ljava/lang/String;Lcom/muthukumar/weave/components/WeaveTone;Landroidx/compose/ui/graphics/vector/ImageVector;Lcom/muthukumar/weave/components/WeaveSnackbarDuration;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class com/muthukumar/weave/components/WeaveSnackbarKt {
-	public static final fun WeaveSnackbar (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveSnackbar (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lcom/muthukumar/weave/components/WeaveTone;Landroidx/compose/ui/graphics/vector/ImageVector;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveSnackbarResult : java/lang/Enum {

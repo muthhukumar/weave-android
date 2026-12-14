@@ -114,13 +114,13 @@ Nothing fits: compose the screen from smaller components, and report the missing
 
 | I need… | Use |
 |---|---|
-| A short message across the top of a screen or section ("You're offline") | [`WeaveBanner`](components.md#weavebanner) |
+| banner, notice, offline, inline message, alert | [`WeaveBanner`](components.md#weavebanner) |
 | The message shown where a list or screen has nothing yet: an icon, a title, a line of help and an optional action ("No tasks yet · Add a task") | [`WeaveEmptyState`](components.md#weaveemptystate) |
 | A horizontal progress bar on a track | [`WeaveProgressBar`](components.md#weaveprogressbar) |
 | A progress ring with the percentage, or a center of your own, inside | [`WeaveProgressRing`](components.md#weaveprogressring) |
 | A loading placeholder that keeps the final layout: content is laid out underneath and covered by a shimmering block while loading; when loading ends the block… | [`WeaveSkeleton`](components.md#weaveskeleton) |
-| The snackbar itself: a short message with an optional action ("Undo") | [`WeaveSnackbar`](components.md#weavesnackbar) |
-| Where snackbars appear, usually at the bottom of a WeaveScaffold | [`WeaveSnackbarHost`](components.md#weavesnackbarhost) |
+| snackbar, toast, undo, message, confirmation | [`WeaveSnackbar`](components.md#weavesnackbar) |
+| snackbar, toast, host, undo, dismiss | [`WeaveSnackbarHost`](components.md#weavesnackbarhost) |
 | An indeterminate spinner for work of unknown length: an arc that turns while its tail chases its head, growing and shrinking each turn | [`WeaveSpinner`](components.md#weavespinner) |
 | The "working on it" indicator for an assistant: a soft wave passes through three dots in the brand colour (each rises a few dp and brightens, then settles level… | [`WeaveThinking`](components.md#weavethinking) |
 | A small label that appears above content on long-press and hides again after a moment | [`WeaveTooltip`](components.md#weavetooltip) |
