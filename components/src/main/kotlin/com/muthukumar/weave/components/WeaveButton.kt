@@ -3,16 +3,18 @@ package com.muthukumar.weave.components
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,8 +24,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
@@ -36,6 +40,7 @@ import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.weaveHidden
 import com.muthukumar.weave.weaveInteractive
 import com.muthukumar.weave.weaveStateDescription
+import kotlin.math.roundToInt
 
 /** The look of a [WeaveButton], from most to least emphasis. */
 public enum class WeaveButtonKind {
@@ -182,6 +187,7 @@ internal fun WeaveButtonChrome(
     // Loading fades the label only when the spinner has nowhere else to stand: a leading icon hands over its own place.
     val fade = animateFloatAsState(if (loading) 0f else 1f, motion.color(), label = "weave-button-loading")
     val labelFade = if (icon == null) fade else null
+    val spinning by remember { derivedStateOf { fade.value < 1f } }
     val ground = if (enabled || !look.solid) look.ground else c.surfaceRaised
     val border = if (enabled || look.border == Color.Transparent) look.border else c.border
     WeaveSurface(
@@ -203,9 +209,8 @@ internal fun WeaveButtonChrome(
             Row(
                 modifier = Modifier.padding(horizontal = horizontal, vertical = if (small) space.space1 else space.space0),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
-                if (icon != null) {
+                IconSlot(icon, iconSize, gapEnd = gap) { leading ->
                     Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) {
                         AnimatedContent(
                             targetState = loading,
@@ -217,25 +222,20 @@ internal fun WeaveButtonChrome(
                             if (busy) {
                                 WeaveSpinner(Modifier.weaveHidden(), color = Weave.contentColor, size = iconSize)
                             } else {
-                                WeaveIcon(icon, contentDescription = null, size = iconSize)
+                                WeaveIcon(leading, contentDescription = null, size = iconSize)
                             }
                         }
                     }
                 }
                 // The label takes what the icons leave and ellipsizes there; it keeps that space while it fades.
                 Box(Modifier.reserveEnd(labelReserve).labelAlpha(labelFade)) { label() }
-                if (trailingIcon != null) {
-                    Box(
-                        Modifier.size(iconSize).graphicsLayer { alpha = fade.value },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (!loading) WeaveIcon(trailingIcon, contentDescription = null, size = iconSize)
-                    }
+                IconSlot(trailingIcon, iconSize, gapStart = gap) {
+                    WeaveIcon(it, contentDescription = null, Modifier.graphicsLayer { alpha = fadeOut(fade.value) }, size = iconSize)
                 }
             }
             // No leading icon to stand in: the spinner is centred where the fading label no longer shows.
-            if (loading && icon == null) {
-                WeaveSpinner(Modifier.weaveHidden(), color = Weave.contentColor, size = iconSize)
+            if (spinning && icon == null) {
+                WeaveSpinner(Modifier.weaveHidden().graphicsLayer { alpha = fadeOut(1f - fade.value) }, color = Weave.contentColor, size = iconSize)
             }
         }
     }
@@ -278,9 +278,38 @@ internal fun WeaveButtonSize.labelStyle(): TextStyle = when (this) {
     WeaveButtonSize.Large -> Weave.type.bodyStrong
 }
 
+/**
+ * An icon's place in the button's row, with the gap that belongs to it. When the icon comes or goes later, the place
+ * opens or closes sideways and the label glides along: a "Follow" that becomes "✓ Following" never jumps.
+ */
+@Composable
+private fun IconSlot(icon: ImageVector?, size: Dp, gapStart: Dp = 0.dp, gapEnd: Dp = 0.dp, content: @Composable (ImageVector) -> Unit) {
+    val last = remember { arrayOfNulls<ImageVector>(1) }
+    if (icon != null) last[0] = icon
+    val open = animateFloatAsState(if (icon != null) 1f else 0f, Weave.motion.gentle(), label = "weave-button-icon")
+    val gone by remember { derivedStateOf { open.value <= 0f } }
+    val shown = last[0]
+    if (shown == null || (icon == null && gone)) return
+    Box(
+        Modifier
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                layout((placeable.width * open.value).roundToInt().coerceAtLeast(0), placeable.height) {
+                    placeable.placeRelativeWithLayer(0, 0) { alpha = open.value.coerceIn(0f, 1f) }
+                }
+            }
+            .padding(start = gapStart, end = gapEnd)
+            .requiredSize(size),
+        contentAlignment = Alignment.Center,
+    ) { content(shown) }
+}
+
 /** Fades a label out where it stands, in the draw phase: nothing moves and nothing changes width. */
 private fun Modifier.labelAlpha(fade: State<Float>?): Modifier =
-    if (fade == null) this else graphicsLayer { alpha = fade.value }
+    if (fade == null) this else graphicsLayer { alpha = fadeOut(fade.value) }
+
+/** One thing is gone before the other comes: the label in the upper half of the fade, the spinner in the lower. */
+private fun fadeOut(fade: Float): Float = (fade * 2f - 1f).coerceIn(0f, 1f)
 
 /**
  * Measures the label with [px] of width kept free for what comes after it, so the label's own ellipsis gives way

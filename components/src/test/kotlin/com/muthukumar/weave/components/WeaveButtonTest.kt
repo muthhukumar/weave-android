@@ -16,11 +16,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -47,6 +49,7 @@ import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveIcons
 import com.muthukumar.weave.WeaveTheme
 import com.muthukumar.weave.testing.WeaveRoborazziOptions
 import com.muthukumar.weave.testing.assertWeaveA11y
@@ -267,6 +270,22 @@ class WeaveButtonTest {
         assertEquals("Loading", info.stateDescription?.toString())
         compose.onNodeWithTag("save").performClick()
         assertEquals("a loading button takes no tap", 0, taps)
+    }
+
+    /** An icon that comes or goes slides the label aside; the button never jumps to its new width. */
+    @Test
+    fun anIconComesAndGoesWithoutAJump() {
+        var icon by mutableStateOf<ImageVector?>(null)
+        compose.setContent { NorthstarTheme(reduceMotion = false) { WeaveButton("Copy", {}, Modifier.testTag("b"), icon = icon) } }
+        fun width() = compose.onNodeWithTag("b").fetchSemanticsNode().size.width
+        compose.waitForIdle()
+        val before = width()
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { icon = WeaveIcons.Default.check }
+        Snapshot.sendApplyNotifications()
+        val widths = List(60) { compose.mainClock.advanceTimeByFrame(); width() }
+        assertTrue("it grew: $before to ${widths.last()}", widths.last() > before)
+        assertTrue("in steps, not at once: $widths", widths.toSet().size > 4)
     }
 
     /**
