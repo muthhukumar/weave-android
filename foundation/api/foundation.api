@@ -1106,7 +1106,7 @@ public final class com/muthukumar/weave/WeaveScrollBehavior {
 }
 
 public final class com/muthukumar/weave/WeaveScrollBehaviorKt {
-	public static final fun rememberWeaveScrollBehavior (ZZLandroidx/compose/runtime/Composer;II)Lcom/muthukumar/weave/WeaveScrollBehavior;
+	public static final fun rememberWeaveScrollBehavior (ZZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)Lcom/muthukumar/weave/WeaveScrollBehavior;
 }
 
 public final class com/muthukumar/weave/WeaveSelectRole : java/lang/Enum {
