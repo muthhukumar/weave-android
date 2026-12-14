@@ -2,6 +2,7 @@ package com.muthukumar.weave.testing
 
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsConfiguration
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -28,18 +29,19 @@ private const val PIXEL_SLACK = 0.5f
 
 /**
  * Fails when the composed UI breaks one of Weave's five accessibility rules. Every rule is checked on every window —
- * dialogs and popups included, they are separate roots — and every problem is reported in one error, so a screen is
- * fixed in one pass instead of one failure at a time. Each line names the node (test tag, text or description), the
- * rule and a `Fix:`.
+ * dialogs and popups included, they are separate roots — hidden subtrees are skipped, and every problem is reported
+ * in one error, so a screen is fixed in one pass instead of one failure at a time. Each line names the node (test
+ * tag, text or description), the rule and a `Fix:`.
  *
  * The rules:
  * 1. **A tap action needs a role and a label.** Every node that answers a tap (a button, a checkbox, a switch, a
  *    radio, a tab, a list row) must say what it is and what it does; disabled controls too, which a screen reader
  *    still announces. Use `WeaveAction` for the gesture and pass a text, or `contentDescription` for an icon.
  * 2. **An image must be described or hidden.** A node that announces itself as an image needs a description unless it
- *    is deliberately hidden from accessibility.
- * 3. **Every touch target is at least 48dp.** A tap target smaller than `Weave.size.touchMin` is hard to hit; pad it
- *    with `Modifier.weaveInteractive` or a `WeaveSurface`, never by drawing a bigger visual.
+ *    is hidden from accessibility.
+ * 3. **Every touch target is at least 48dp.** A control passes when it is 48dp itself, or when its tap target is
+ *    extended to 48dp and does not reach into the bounds of another control (Compose extends a small visual's target;
+ *    two targets that overlap are ambiguous). Pad with `Modifier.weaveInteractive`, never by drawing a bigger visual.
  * 4. **Text is never cut off.** A multi-line text that does not fit its height loses words at large font scales;
  *    let it grow, or ellipsize the last line on purpose (one-line labels).
  * 5. **No two nodes share a focus order.** Two nodes with the same non-zero `traversalIndex` inside one traversal
@@ -52,7 +54,6 @@ private const val PIXEL_SLACK = 0.5f
  */
 public fun ComposeContentTestRule.assertWeaveA11y() {
     waitForIdle()
-    val problems = mutableListOf<String>()
     val roots = onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().filter { it.layoutInfo.isAttached }
     if (roots.isEmpty()) {
         throw AssertionError(
@@ -60,110 +61,156 @@ public fun ComposeContentTestRule.assertWeaveA11y() {
                 "Fix: call setWeaveContent { … } (or setContent { … }) before it.",
         )
     }
-    for (root in roots) checkNode(root, problems, hidden = false)
-    for (root in roots) checkFocusOrder(root, problems)
-    if (problems.isNotEmpty()) {
+    val checker = A11yChecker()
+    for (root in roots) checker.node(root, hidden = false)
+    checker.touchTargets()
+    for (root in roots) checker.focusOrder(root, hidden = false)
+    if (checker.problems.isNotEmpty()) {
         throw AssertionError(
             buildString {
-                append("assertWeaveA11y found ${problems.size} accessibility problem")
-                append(if (problems.size == 1) ":" else "s:")
-                for (problem in problems) append("\n  - ").append(problem)
+                append("assertWeaveA11y found ${checker.problems.size} accessibility problem")
+                append(if (checker.problems.size == 1) ":" else "s:")
+                for (problem in checker.problems) append("\n  - ").append(problem)
             },
         )
     }
 }
 
-/** Every rule except focus order, walked down one root: a node's problems are reported before its children's. */
-private fun checkNode(node: SemanticsNode, problems: MutableList<String>, hidden: Boolean) {
-    val config = node.config
-    val hiddenHere = hidden || config.getOrNull(SemanticsProperties.InvisibleToUser) != null
-    if (!hiddenHere) {
-        val onClick = config.getOrNull(SemanticsActions.OnClick)
-        // A text field answers a tap to place the cursor; it is labelled by its field semantics, not by a role.
-        val textField = config.getOrNull(SemanticsProperties.EditableText) != null || config.getOrNull(SemanticsActions.SetText) != null
-        if (onClick != null && !textField) {
-            if (config.getOrNull(SemanticsProperties.Role) == null) {
-                problems += problem(
-                    RULE_ROLE_OR_LABEL, node, "it takes a tap but names no role.",
-                    "get the tap from WeaveAction (role Button, Checkbox, RadioButton or Tab) or pass a role, never Modifier.clickable without one.",
-                )
-            }
-            if (label(node).isEmpty()) {
-                problems += problem(
-                    RULE_ROLE_OR_LABEL, node, "it takes a tap but has no text and no content description.",
-                    "give it a label: its text, or contentDescription for an icon-only control. A disabled control still needs one.",
-                )
-            }
-            checkTouchTarget(node, problems)
-        }
-        if (config.getOrNull(SemanticsProperties.Role) == Role.Image) {
-            val described = config.getOrNull(SemanticsProperties.ContentDescription)?.any { it.isNotBlank() } == true
-            if (!described) {
-                problems += problem(
-                    RULE_IMAGE_DESCRIPTION, node, "it is an image with no content description.",
-                    "describe what it shows, or hide it from accessibility (Modifier.weaveHidden / invisibleToUser) when it is decorative.",
-                )
-            }
-        }
-        checkText(node, problems)
-    }
-    for (child in node.children) checkNode(child, problems, hiddenHere)
-}
+/** One walk of the tree: rules 1, 2 and 4 on the way down, then rules 3 and 5 over what was collected. */
+private class A11yChecker {
+    val problems = mutableListOf<String>()
+    private val clickables = mutableListOf<SemanticsNode>()
 
-/** Rule 3: the node's own layout size, not the area it is clipped to, in the density it was measured at. */
-private fun checkTouchTarget(node: SemanticsNode, problems: MutableList<String>) {
-    val size = node.size
-    if (size.width <= 0 || size.height <= 0) return // not laid out on screen (a list item off the viewport)
-    val min = TOUCH_MIN.value * node.layoutInfo.density.density
-    if (size.width < min - PIXEL_SLACK || size.height < min - PIXEL_SLACK) {
-        problems += problem(
-            RULE_TOUCH_TARGET, node,
-            "it is ${round(size.width / node.layoutInfo.density.density)}×${round(size.height / node.layoutInfo.density.density)}dp, under the 48dp target.",
-            "make the tap target at least 48dp with Modifier.weaveInteractive or a sizeIn(minWidth, minHeight), and keep the visual smaller inside it.",
-        )
-    }
-}
-
-/** Rule 4: a text that overflowed its height without an ellipsis lost words; one-line labels may ellipsize. */
-private fun checkText(node: SemanticsNode, problems: MutableList<String>) {
-    val action = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return
-    val layouts = mutableListOf<TextLayoutResult>()
-    action(layouts)
-    val layout = layouts.lastOrNull() ?: return
-    val clipped = layout.didOverflowHeight && !layout.isLineEllipsized((layout.lineCount - 1).coerceAtLeast(0))
-    if (clipped) {
-        problems += problem(
-            RULE_TEXT_CLIPPED, node,
-            "it needs ${layout.lineCount} line(s) but was given ${round(layout.size.height / node.layoutInfo.density.density)}dp.",
-            "let the text grow (no fixed height, no maxLines it cannot fit), or set overflow = TextOverflow.Ellipsis and maxLines so the last line ends in an ellipsis.",
-        )
-    }
-}
-
-/** Rule 5: two non-zero traversal indexes in one traversal group; a nested group is its own namespace. */
-private fun checkFocusOrder(group: SemanticsNode, problems: MutableList<String>) {
-    val seen = mutableMapOf<Float, SemanticsNode>()
-    fun collect(node: SemanticsNode) {
-        for (child in node.children) {
-            if (child.config.getOrNull(SemanticsProperties.IsTraversalGroup) == true) {
-                checkFocusOrder(child, problems)
-                continue
-            }
-            val index = child.config.getOrNull(SemanticsProperties.TraversalIndex)
-            if (index != null && index != 0f) {
-                val first = seen.putIfAbsent(index, child)
-                if (first != null) {
+    fun node(node: SemanticsNode, hidden: Boolean) {
+        val config = node.config
+        val hiddenHere = hidden || config.hiddenFromA11y()
+        if (!hiddenHere) {
+            val onClick = config.getOrNull(SemanticsActions.OnClick)
+            // A text field answers a tap to place the cursor; it is labelled by its field semantics, not by a role.
+            val textField = config.getOrNull(SemanticsProperties.EditableText) != null || config.getOrNull(SemanticsActions.SetText) != null
+            if (onClick != null && !textField) {
+                clickables += node
+                if (config.getOrNull(SemanticsProperties.Role) == null) {
                     problems += problem(
-                        RULE_FOCUS_ORDER, child,
-                        "it shares traversalIndex ${index.toInt()} with ${describe(first)} in the same traversal group.",
-                        "give each node its own traversalIndex, or leave one at 0 and let the layout order do the work.",
+                        RULE_ROLE_OR_LABEL, node, "it takes a tap but names no role.",
+                        "get the tap from WeaveAction (role Button, Checkbox, RadioButton or Tab) or pass a role, never Modifier.clickable without one.",
+                    )
+                }
+                if (label(node).isEmpty()) {
+                    problems += problem(
+                        RULE_ROLE_OR_LABEL, node, "it takes a tap but has no text and no content description.",
+                        "give it a label: its text, or contentDescription for an icon-only control. A disabled control still needs one.",
                     )
                 }
             }
-            collect(child)
+            if (config.getOrNull(SemanticsProperties.Role) == Role.Image) {
+                val described = config.getOrNull(SemanticsProperties.ContentDescription)?.any { it.isNotBlank() } == true
+                if (!described) {
+                    problems += problem(
+                        RULE_IMAGE_DESCRIPTION, node, "it is an image with no content description.",
+                        "describe what it shows, or hide it from accessibility with Modifier.weaveHidden() / hideFromAccessibility() when it is decorative.",
+                    )
+                }
+            }
+            checkText(node)
+        }
+        for (child in node.children) node(child, hiddenHere)
+    }
+
+    /** Rule 3: the node's own size, or its extended tap target when that target is not shared with a neighbour. */
+    fun touchTargets() {
+        for (node in clickables) checkTouchTarget(node)
+    }
+
+    private fun checkTouchTarget(node: SemanticsNode) {
+        val size = node.size
+        if (size.width <= 0 || size.height <= 0) return // not laid out on screen (a list item off the viewport)
+        val density = node.layoutInfo.density.density
+        val min = TOUCH_MIN.value * density
+        if (size.width >= min - PIXEL_SLACK && size.height >= min - PIXEL_SLACK) return
+        val touch = node.touchBoundsInRoot
+        if (touch.width < min - PIXEL_SLACK || touch.height < min - PIXEL_SLACK) {
+            problems += problem(
+                RULE_TOUCH_TARGET, node,
+                "it is ${round(size.width / density)}×${round(size.height / density)}dp and its tap target is not extended to 48dp.",
+                "make the tap target at least 48dp with Modifier.weaveInteractive or sizeIn(minWidth, minHeight), and keep the visual smaller inside it.",
+            )
+            return
+        }
+        val neighbour = clickables.firstOrNull { other ->
+            other !== node &&
+                other.boundsInRoot.width > 0 && other.boundsInRoot.height > 0 &&
+                !isAncestor(node, other) && !isAncestor(other, node) &&
+                touch.overlaps(other.boundsInRoot)
+        }
+        if (neighbour != null) {
+            problems += problem(
+                RULE_TOUCH_TARGET, node,
+                "its 48dp tap target reaches into the own bounds of ${describe(neighbour)}, so the two targets overlap.",
+                "space the controls so their extended targets do not overlap, or give this one a visual of its own 48dp.",
+            )
         }
     }
-    collect(group)
+
+    /** Rule 5: two non-zero traversal indexes in one traversal group; a nested group is its own namespace. */
+    fun focusOrder(group: SemanticsNode, hidden: Boolean) {
+        if (hidden || group.config.hiddenFromA11y()) return
+        val seen = mutableMapOf<Float, SemanticsNode>()
+        fun collect(node: SemanticsNode) {
+            for (child in node.children) {
+                if (child.config.hiddenFromA11y()) continue
+                if (child.config.getOrNull(SemanticsProperties.IsTraversalGroup) == true) {
+                    focusOrder(child, hidden = false)
+                    continue
+                }
+                val index = child.config.getOrNull(SemanticsProperties.TraversalIndex)
+                if (index != null && index != 0f) {
+                    val first = seen.putIfAbsent(index, child)
+                    if (first != null) {
+                        problems += problem(
+                            RULE_FOCUS_ORDER, child,
+                            "it shares traversalIndex ${index.toInt()} with ${describe(first)} in the same traversal group.",
+                            "give each node its own traversalIndex, or leave one at 0 and let the layout order do the work.",
+                        )
+                    }
+                }
+                collect(child)
+            }
+        }
+        collect(group)
+    }
+
+    /** Rule 4: a text that overflowed its height without an ellipsis lost words; one-line labels may ellipsize. */
+    private fun checkText(node: SemanticsNode) {
+        val action = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return
+        val layouts = mutableListOf<TextLayoutResult>()
+        action(layouts)
+        val layout = layouts.lastOrNull() ?: return
+        val clipped = layout.didOverflowHeight && !layout.isLineEllipsized((layout.lineCount - 1).coerceAtLeast(0))
+        if (clipped) {
+            val density = node.layoutInfo.density.density
+            problems += problem(
+                RULE_TEXT_CLIPPED, node,
+                "it needs ${layout.lineCount} line(s) but was given ${round(layout.size.height / density)}dp.",
+                "let the text grow (no fixed height, no maxLines it cannot fit), or set overflow = TextOverflow.Ellipsis and maxLines so the last line ends in an ellipsis.",
+            )
+        }
+    }
+}
+
+/** A node is hidden from accessibility through either property: the current one or the one it replaces. */
+@Suppress("DEPRECATION")
+private fun SemanticsConfiguration.hiddenFromA11y(): Boolean =
+    getOrNull(SemanticsProperties.HideFromAccessibility) != null || getOrNull(SemanticsProperties.InvisibleToUser) != null
+
+/** True when [ancestor] is on [node]'s parent chain: an extended target may reach into its own container. */
+private fun isAncestor(ancestor: SemanticsNode, node: SemanticsNode): Boolean {
+    var parent = node.parent
+    while (parent != null) {
+        if (parent === ancestor) return true
+        parent = parent.parent
+    }
+    return false
 }
 
 /**
@@ -197,7 +244,7 @@ private fun describe(node: SemanticsNode): String {
     }
     if (parts.isEmpty()) {
         val bounds = node.boundsInRoot
-        return "node at ${bounds.left.toInt()},${bounds.top.toInt()}"
+        return "${bounds.left.toInt()},${bounds.top.toInt()} (no tag, text or description)"
     }
     return parts.joinToString(", ")
 }

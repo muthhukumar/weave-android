@@ -1,8 +1,10 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -13,6 +15,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -102,30 +105,84 @@ class TestingHelpersSelfTest {
         passes {
             Box(Modifier.size(Weave.size.touchMin).semantics {
                 role = Role.Image
+                hideFromAccessibility()
+            })
+        }
+    }
+
+    @Test
+    @Suppress("DEPRECATION")
+    fun anImageHiddenWithTheOldPropertyStillPasses() {
+        // InvisibleToUser is the deprecated name for the same thing; both hide the subtree.
+        passes {
+            Box(Modifier.size(Weave.size.touchMin).semantics {
+                role = Role.Image
                 invisibleToUser()
             })
         }
     }
 
-    // Rule 3 — every touch target is at least 48dp.
     @Test
-    fun aSmallTouchTargetFailsTheTouchTargetRule() {
-        val message = failureOf {
-            Box(
-                Modifier.testTag("small-target").size(Weave.size.iconLg)
-                    .semantics { contentDescription = "Tiny" }
-                    .clickable(role = Role.Button) {},
-            )
+    fun aHiddenSubtreeIsNotCheckedForFocusOrder() {
+        // Two duplicate indexes inside a hidden panel: nothing a screen reader reads, so nothing to report.
+        passes {
+            Box(Modifier.size(Weave.size.touchMin).semantics { hideFromAccessibility() }) {
+                Column {
+                    Box(Modifier.size(Weave.size.touchMin).semantics { traversalIndex = 1f })
+                    Box(Modifier.size(Weave.size.touchMin).semantics { traversalIndex = 1f })
+                }
+            }
         }
-        assertTrue(message, message.contains(TOUCH_TARGET))
-        assertTrue(message, message.contains("small-target"))
     }
 
+    // Rule 3 — every touch target is at least 48dp, and extended targets must not overlap another control's bounds.
     @Test
     fun aTouchTargetAtTheTokenPasses() {
         passes {
             Box(Modifier.size(Weave.size.touchMin).semantics { contentDescription = "Open" }.clickable(role = Role.Button) {})
         }
+    }
+
+    @Test
+    fun aLoneChipSmallerThanTheTargetPasses() {
+        // Compose extends a small visual's tap target to 48dp; with no neighbour that target is unambiguous.
+        passes {
+            Box(Modifier.size(Weave.space.space8).semantics { contentDescription = "Filter" }.clickable(role = Role.Button) {})
+        }
+    }
+
+    @Test
+    fun twoChipsWithANormalGapPass() {
+        passes {
+            Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
+                Box(Modifier.size(Weave.space.space8).semantics { contentDescription = "One" }.clickable(role = Role.Button) {})
+                Box(Modifier.size(Weave.space.space8).semantics { contentDescription = "Two" }.clickable(role = Role.Button) {})
+            }
+        }
+    }
+
+    @Test
+    fun packedCellsFailTheTouchTargetRule() {
+        val message = failureOf {
+            Row {
+                Box(Modifier.testTag("left").size(Weave.space.space10).semantics { contentDescription = "Left" }.clickable(role = Role.Button) {})
+                Box(Modifier.testTag("right").size(Weave.space.space10).semantics { contentDescription = "Right" }.clickable(role = Role.Button) {})
+            }
+        }
+        assertTrue(message, message.contains(TOUCH_TARGET))
+        assertTrue(message, message.contains("reaches into"))
+    }
+
+    @Test
+    fun anIconWhoseExtendedTargetReachesItsNeighbourFails() {
+        val message = failureOf {
+            Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
+                Box(Modifier.testTag("icon").size(Weave.space.space8).semantics { contentDescription = "Edit" }.clickable(role = Role.Button) {})
+                Box(Modifier.size(Weave.space.space8).semantics { contentDescription = "Share" }.clickable(role = Role.Button) {})
+            }
+        }
+        assertTrue(message, message.contains(TOUCH_TARGET))
+        assertTrue(message, message.contains("icon"))
     }
 
     // Rule 4 — text is never cut off.
