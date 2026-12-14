@@ -51,7 +51,7 @@ class WeaveIconToggleButtonTest {
     @Test
     fun toggleButton() = compose.weaveSnapshot("WeaveIconToggleButton", weaveVariants(TestThemes.all)) {
         Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space3), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space1), verticalAlignment = Alignment.CenterVertically) {
                 WeaveIconToggleButton(Weave.icons.heart, "Favourite", false, {})
                 WeaveIconToggleButton(Weave.icons.heart, "Favourite", true, {}, checkedIcon = Weave.icons.heartFilled)
                 WeaveIconToggleButton(Weave.icons.star, "Star", false, {})
@@ -59,7 +59,7 @@ class WeaveIconToggleButtonTest {
                 WeaveIconToggleButton(Weave.icons.bookmark, "Save", false, {})
                 WeaveIconToggleButton(Weave.icons.bookmark, "Save", true, {}, checkedIcon = Weave.icons.bookmarkFilled)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space3), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space1), verticalAlignment = Alignment.CenterVertically) {
                 WeaveIconToggleButton(Weave.icons.heart, "Small off", false, {}, size = WeaveIconButtonSize.Small)
                 WeaveIconToggleButton(
                     Weave.icons.heart,
@@ -80,7 +80,7 @@ class WeaveIconToggleButtonTest {
                 )
                 WeaveIconToggleButton(Weave.icons.flag, "Flag on", true, {}, checkedTint = Weave.colors.warningText)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space3), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space1), verticalAlignment = Alignment.CenterVertically) {
                 WeaveIconToggleButton(Weave.icons.star, "Off disabled", false, {}, enabled = false)
                 WeaveIconToggleButton(
                     Weave.icons.star,

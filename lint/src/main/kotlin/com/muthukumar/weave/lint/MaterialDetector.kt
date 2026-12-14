@@ -81,7 +81,9 @@ class MaterialDetector : Detector(), SourceCodeScanner {
         private val REPLACEMENTS: Map<String, String> =
             all("WeaveText", "Text") +
                 all("WeaveButton", "Button", "ElevatedButton", "FilledTonalButton", "OutlinedButton", "TextButton") +
-                all("WeaveIconButton", "IconButton", "FilledIconButton", "FilledTonalIconButton", "OutlinedIconButton", "IconToggleButton") +
+                all("WeaveIconButton", "IconButton", "FilledIconButton", "FilledTonalIconButton", "OutlinedIconButton") +
+                all("WeaveIconToggleButton", "IconToggleButton", "FilledIconToggleButton", "FilledTonalIconToggleButton", "OutlinedIconToggleButton") +
+                all("WeaveToggleButton", "ToggleButton") +
                 all("WeaveFab", "FloatingActionButton", "SmallFloatingActionButton", "LargeFloatingActionButton", "ExtendedFloatingActionButton") +
                 all("WeaveIcon", "Icon") +
                 all("WeaveDivider", "Divider", "HorizontalDivider", "VerticalDivider") +
