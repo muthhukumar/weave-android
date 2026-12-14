@@ -1,5 +1,7 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,6 +13,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.height
+import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveGroupSeparator
+import com.muthukumar.weave.testing.weaveSnapshot
+import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -19,7 +25,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** A group's rows grow in and out with motion. */
+/** A group's rows grow in and out with motion, and one, two or three rows round the right corners. */
 @RunWith(RobolectricTestRunner::class)
 class WeaveGroupTest {
     @get:Rule val compose = createComposeRule()
@@ -51,5 +57,28 @@ class WeaveGroupTest {
         compose.waitForIdle()
         compose.onNodeWithText("Quiet hours").assertDoesNotExist()
         assertEquals(closed, compose.onNodeWithTag("group").getBoundsInRoot().height)
+    }
+
+    @Test
+    fun cornersOfOneTwoAndThreeRows() = compose.weaveSnapshot("WeaveGroup", weaveVariants(TestThemes.all)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space4)) {
+            WeaveGroup {
+                item { WeaveListRow("One row", value = "1", onClick = {}) }
+            }
+            WeaveGroup {
+                item { WeaveListRow("First of two", value = "2", onClick = {}) }
+                item { WeaveListRow("Last of two", value = "2", onClick = {}) }
+            }
+            WeaveGroup {
+                item { WeaveListRow("First of three", value = "3", onClick = {}) }
+                item { WeaveListRow("Middle of three", value = "3", onClick = {}) }
+                item { WeaveListRow("Last of three", value = "3", onClick = {}) }
+            }
+            WeaveGroup(separator = WeaveGroupSeparator.Divider, dividerInset = Weave.space.space4) {
+                item { WeaveListRow("First, divided", value = "3", onClick = {}) }
+                item { WeaveListRow("Middle, divided", value = "3", onClick = {}) }
+                item { WeaveListRow("Last, divided", value = "3", onClick = {}) }
+            }
+        }
     }
 }
