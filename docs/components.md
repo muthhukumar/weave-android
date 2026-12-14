@@ -593,6 +593,57 @@ Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/compone
 WeavePreview { WeaveDropdownField("Weekly", onClick = {}, label = "Repeat") }
 ```
 
+### WeaveFilterSummary
+
+The active filters of a list, with a way to open the filter chooser and to clear them all: a sideways-scrolling row
+of chips ([WeaveFilterSummaryStyle.Chips]) or one callout line ([WeaveFilterSummaryStyle.Link]).
+
+With no filters it takes no room at all. It grows in and folds away with the theme's motion; while it folds away
+the last filter stays drawn and ignores taps, so one filter is never removed twice. Removing a filter closes its
+place while the others glide, and nothing moves when the summary first appears. A new filter added at the end is
+scrolled into view only when the row was already at its end.
+
+**Chips.** The row starts with a "Filters" chip with the `sliders` icon and a count badge. It is one button and a
+screen reader hears "Filters, 3 active"; tapping it calls [onOpenFilters]. Each active filter is one selected chip
+whose only node is its label, with "Remove" as its action: a tap anywhere on it removes it, as do Enter/Space and
+Backspace/Delete while it has keyboard focus. After a removal by keyboard or screen reader, focus moves to the next
+filter, else the one before, else the "Filters" chip (which stays through the exit and then leaves with the
+summary), never to the top of the page. A long label is shortened with an ellipsis and the chips scroll under the
+screen's edge; "Filters" scrolls with them. A filter whose [label] is blank is read as "Filter".
+
+**Link.** One `callout` line reads "3 filters · Clear" ("1 filter" in the singular). The count opens the filter
+chooser ([onOpenFilters]) and "Clear" calls [onClearAll]; they are two targets of at least 48 dp that never overlap,
+and the dot between them is not read out.
+
+Two quick taps on a filter's removal or on "Clear" act once; while the summary is folding away every tap is
+ignored. The caller owns the list: a filter stays until [filters] no longer contains it, and a caller that never
+removes it leaves the summary as it was.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveFilterSummary.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `filters` | `List<WeaveActiveFilter>` | — | the active filters, in reading order; an empty list hides the summary. |
+| `onRemove` | `(WeaveActiveFilter) -> Unit` | — | called once with the filter whose chip was tapped, or removed from the keyboard; with the Chips style only. |
+| `onClearAll` | `() -> Unit` | — | called once when "Clear" is tapped. |
+| `onOpenFilters` | `() -> Unit` | — | called when the "Filters" chip (Chips) or the count (Link) is tapped. |
+| `modifier` | `Modifier` | `Modifier` | applied to the outermost element; it stays in the layout when the summary is hidden. |
+| `style` | `WeaveFilterSummaryStyle` | `WeaveFilterSummaryStyle.Chips` | chips for a filter row, link for a quiet single line; defaults to chips. |
+
+```kotlin
+WeavePreview {
+    WeaveFilterSummary(
+        filters = listOf(
+            WeaveActiveFilter("due", "Due today"),
+            WeaveActiveFilter("high", "High priority"),
+        ),
+        onRemove = {},
+        onClearAll = {},
+        onOpenFilters = {},
+    )
+}
+```
+
 ### WeaveInlineTextField
 
 Text that is edited where it is read: a task's title, its notes, a line of a checklist. No box, no border, no
@@ -821,6 +872,53 @@ Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/compone
 
 ```kotlin
 WeavePreview { WeaveSlider(0.4f, {}) }
+```
+
+### WeaveSortControl
+
+A sort control: the current sort option and direction, with a menu to choose another option and a separate arrow
+target that flips the direction at a tap. Use it above a list that sorts by one option and one direction; the
+caller owns both and passes the new values back.
+
+The words are one 48 dp button that opens a menu of [options]. A screen reader hears the words as "Sort by Due
+date, ascending" — the option and direction — and announces them as a button. The arrow beside it is a second
+48 dp button, separate and never overlapping the words: a tap on it calls [onDirectionChange] with the other
+direction, without opening the menu. The arrow turns with the theme's motion when the direction changes,
+including when the caller changes it, and an interrupted turn ends on the right direction. In a right-to-left
+layout it still points up or down and is never mirrored.
+
+The menu lists every option with the chosen one checked, a divider when there are options, then a direction row.
+Choosing a different option closes the menu and calls [onSelect] once with that option; choosing the option
+already selected closes the menu without calling [onSelect]. The direction row flips the direction and leaves the
+menu open so it can be flipped again; a second tap inside the platform double-tap window counts once, as on every
+[WeaveMenuItem]. [label] is called for every option (never `toString()`), labels need not be equal or unique, and an
+empty [options] list or a [selected] value that is not in it draws no checked option and never crashes. A long
+option name shortens the words with an ellipsis and always keeps the arrow whole. The menu works from the keyboard
+as every [WeaveMenu] does: arrows, letters and Enter.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSortControl.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `options` | `List<T>` | — | the sort options, in menu order; values are compared with `equals` to find [selected]. |
+| `selected` | `T` | — | the current option; when it is not in [options] no option is checked, and its label is still shown in the control. |
+| `onSelect` | `(T) -> Unit` | — | called with the chosen option when it differs from [selected]; choosing the selected option only closes the menu. |
+| `direction` | `WeaveSortDirection` | — | which way the list is sorted; ascending points the arrow up, descending down. |
+| `onDirectionChange` | `(WeaveSortDirection) -> Unit` | — | called with the other direction when the arrow or the menu's direction row is tapped. |
+| `label` | `(T) -> String` | — | the words of an option; called for every option, even when two options would read the same. |
+| `modifier` | `Modifier` | `Modifier` | applied to the outermost element (the trigger and its menu anchor). |
+
+```kotlin
+WeavePreview {
+    WeaveSortControl(
+        options = listOf("Due date", "Priority", "Title"),
+        selected = "Due date",
+        onSelect = {},
+        direction = WeaveSortDirection.Ascending,
+        onDirectionChange = {},
+        label = { it },
+    )
+}
 ```
 
 ### WeaveStepper
