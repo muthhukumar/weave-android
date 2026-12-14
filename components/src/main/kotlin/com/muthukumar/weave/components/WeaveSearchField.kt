@@ -39,6 +39,7 @@ import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveIndication
+import com.muthukumar.weave.WeaveInteraction
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.components.internal.rememberFieldCursor
@@ -76,6 +77,9 @@ public fun WeaveSearchField(
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val press = remember { MutableInteractionSource() }
+    // The collapsed pill is a button: the surface draws its focus ring and hover in the pill's shape. While open the
+    // field's own border is the focus line, so it takes no interaction (nothing would draw a second ring).
+    val ring = remember(press) { WeaveInteraction(press, WeaveIndication.NoRipple) }
     // The same pill from button to field: its width moves on snappy, what is written in it fades on enter.
     val width = animateFloatAsState(if (open) 1f else 0f, motion.snappy(), label = "weave-search-width")
     val fade = animateFloatAsState(if (open) 1f else 0f, motion.enter(), label = "weave-search-text")
@@ -104,6 +108,7 @@ public fun WeaveSearchField(
             else -> c.border
         },
         borderWidth = if (focused && open) Weave.stroke.focus else Dp.Hairline,
+        interaction = if (open) null else ring,
     ) {
         Row(
             Modifier.pillContent(pill, round, touch) { width.value }.padding(start = Weave.space.space3),
