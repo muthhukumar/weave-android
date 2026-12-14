@@ -35,13 +35,11 @@ import com.muthukumar.weave.weaveA11yActions
 import com.muthukumar.weave.weaveLiveRegion
 
 /**
- * Pull down at the top of [content] to refresh: a spinner follows the pull, and letting go past the
- * threshold calls [onRefresh] and keeps it spinning while [refreshing].
- *
- * Letting go past the threshold calls [onRefresh]; the spinner then stays while [refreshing] is
- * true, however the app got there. Pulling again while it refreshes does not call [onRefresh] again,
- * and if the app never answers, the spinner goes away rather than staying up. Pushing back up
- * before letting go cancels the pull.
+ * Pull down at the top of [content] to refresh: a spinner follows the pull, and letting go past
+ * the threshold calls [onRefresh] and keeps it spinning while [refreshing] is true, however the
+ * app got there. Pulling again while it refreshes does not call [onRefresh] again, and if the app
+ * never answers, the spinner goes away rather than staying up. Pushing back up before letting go
+ * cancels the pull.
  *
  * Accessibility: TalkBack offers a custom action named [refreshLabel] (it does nothing while a
  * refresh runs), and "Refreshing" is announced once when a refresh starts. The spinner itself is
@@ -156,4 +154,10 @@ public fun WeavePullToRefresh(
 @Composable
 private fun WeavePullToRefreshPreview() {
     WeavePreview { WeavePullToRefresh(refreshing = false, onRefresh = {}) { WeaveText("Pull me") } }
+}
+
+@Preview
+@Composable
+private fun WeavePullToRefreshRefreshingPreview() {
+    WeavePreview { WeavePullToRefresh(refreshing = true, onRefresh = {}) { WeaveText("Pull me") } }
 }
