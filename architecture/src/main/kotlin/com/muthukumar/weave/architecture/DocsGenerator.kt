@@ -68,6 +68,8 @@ object DocsGenerator {
 
     fun components(scope: KoScope): List<Component> =
         ComponentRules.publicComposables(scope).mapNotNull { f ->
+            // An old overload that only keeps callers compiling is not something to choose from the docs.
+            if (f.annotations.any { it.name == "Deprecated" }) return@mapNotNull null
             val component = f.annotations.firstOrNull { it.name == "WeaveComponent" }
             val template = f.annotations.firstOrNull { it.name == "WeaveTemplate" }
             when {

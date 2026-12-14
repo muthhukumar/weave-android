@@ -29,7 +29,8 @@ import com.muthukumar.weave.components.WeaveText
 @Composable
 internal fun WeaveAvatarDemo() {
     var edits by remember { mutableIntStateOf(0) }
-    val picture = remember { SunsetPainter() }
+    val colors = Weave.colors
+    val picture = remember(colors) { SunsetPainter(sea = colors.accent, sky = colors.warning, sun = colors.background) }
     DemoColumn {
         DemoSection("Sizes") {
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space3), verticalAlignment = Alignment.CenterVertically) {
@@ -83,12 +84,12 @@ internal fun WeaveAvatarDemo() {
 }
 
 /** A 2:1 picture, so the centre crop is visible: a sun setting over a sea. */
-private class SunsetPainter : Painter() {
+private class SunsetPainter(private val sea: Color, private val sky: Color, private val sun: Color) : Painter() {
     override val intrinsicSize: Size = Size(200f, 100f)
 
     override fun DrawScope.onDraw() {
-        drawRect(Color(0xFF2D6FC4))
-        drawRect(Color(0xFFF1A10D), topLeft = Offset(0f, size.height * 0.55f), size = Size(size.width, size.height * 0.45f))
-        drawCircle(Color(0xFFFFD08A), radius = size.height * 0.16f, center = Offset(size.width / 2f, size.height * 0.55f))
+        drawRect(sky)
+        drawRect(sea, topLeft = Offset(0f, size.height * 0.55f), size = Size(size.width, size.height * 0.45f))
+        drawCircle(sun, radius = size.height * 0.16f, center = Offset(size.width / 2f, size.height * 0.55f))
     }
 }

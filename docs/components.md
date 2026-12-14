@@ -884,18 +884,36 @@ WeavePreview {
 
 ### WeaveAvatar
 
-A round avatar: the picture when given, otherwise the person's initials on the theme's brand colour.
-To tell many people apart, pass `color = Weave.colors.paletteColor(name.hashCode())`.
+A round avatar: the person's picture, or their initials on the theme's brand colour. Use it wherever one person or
+team is named — a row, a card header, a profile, a comment.
+
+The initials are the first letters of the first and the last word ("Ada Byron Lovelace" reads A and L), taken by
+grapheme so an emoji or a joined script is never cut in half. Their size is a fraction of the circle, not of the
+reader's text size: a 2.0 font scale enlarges the words around the avatar and leaves the monogram inside its
+circle. A name with no words at all draws a person icon.
+
+[presence] rings a small dot on the rim, and the gap between the dot and the picture is cut out of the avatar, so
+it shows whatever the avatar sits on — the page, a card, a picture — rather than a page-coloured ring. TalkBack
+reads the name once, then the presence word; it never reads the initials.
+
+[onEdit] hangs a small camera button on the rim (the presence dot moves to the other side), with a 48dp touch
+target of its own. The button is 16dp across, so it reads well from [WeaveAvatarSize.Md] up: on [WeaveAvatarSize.Xs]
+and [WeaveAvatarSize.Sm] it covers most of the picture, so use a plain avatar there instead.
+
+Don't use it for a group of people — that is a stack of avatars, or [WeaveBadgedBox] over one of them when a badge
+counts.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveAvatar.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `name` | `String` | — | the person's or workspace's name; used for the initials. |
-| `modifier` | `Modifier` | `Modifier` | applied to the avatar. |
-| `size` | `Dp` | `Weave.size.touchMin - Weave.space.space1` | the diameter. |
-| `picture` | `Painter?` | `null` | an optional loaded picture; it fades in over the initials. |
-| `color` | `Color` | `Weave.colors.brand` | the fill behind the initials; the initials take the theme's text or background colour, whichever reads better on it. |
+| `name` | `String` | — | the person's or team's name: the source of the initials and of what TalkBack reads. |
+| `modifier` | `Modifier` | `Modifier` | applied to the avatar; its size is the size below. |
+| `size` | `WeaveAvatarSize` | `WeaveAvatarSize.Md` | the diameter, from `Weave.size.avatar`; [WeaveAvatarSize.Md] by default. |
+| `picture` | `Painter?` | `null` | an optional loaded picture, cropped to its centre; it cross-fades in over the initials when it arrives late. |
+| `color` | `Color` | `Weave.colors.brand` | the ground behind the initials; the initials take the theme's text or background colour, whichever reads better on it. Pass a `paletteColor` to tell people apart by colour. |
+| `presence` | `WeavePresence` | `WeavePresence.None` | where the person stands, shown as a ringed dot on the rim; [WeavePresence.None] by default. |
+| `onEdit` | `(() -> Unit)?` | `null` | a callback for a camera button on the rim that changes the picture; null (the default) draws no button. |
 
 ```kotlin
 WeavePreview { WeaveAvatar("Ada Lovelace") }
@@ -1119,8 +1137,11 @@ WeavePreview { WeaveLineChart(listOf(WeaveSeries("Done", listOf(2f, 4f, 3f, 6f))
 
 ### WeaveMetaChip
 
-A small meta label with an optional icon (date, author, location) for card and row footers. Not tappable: for a
-filter or a tag to pick, use `WeaveChip`.
+A small piece of meta text with an optional icon — a date, an author, a place — for the footer of a card or a row.
+It has no ground and no padding of its own, so it reads as the fine print it is and lines up with the text above it.
+
+Use it for facts about the thing beside it. Don't use it for something tappable (a filter or a tag to pick is
+[WeaveChip]), and don't use it for a label that should stand out: a pill with a ground is [WeaveBadge].
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveMetaChip.kt`
 
@@ -1128,8 +1149,8 @@ Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/compone
 |---|---|---|---|
 | `text` | `String` | — | the label. |
 | `modifier` | `Modifier` | `Modifier` | applied to the chip. |
-| `icon` | `ImageVector?` | `null` | an optional icon from `Weave.icons`. |
-| `color` | `Color` | `Weave.colors.textSecondary` | the colour of the label and icon, for a tag or a status ("Overdue" in `danger`); the ground stays neutral. |
+| `icon` | `ImageVector?` | `null` | an optional icon from `Weave.icons`, decorative (the text says it); it opens and closes with the theme's motion, width and all. |
+| `color` | `Color` | `Weave.colors.textSecondary` | the colour of the label and the icon, for a tag or a status ("Overdue" in `danger`); the ground is whatever the chip sits on. |
 
 ```kotlin
 WeavePreview { WeaveMetaChip("Dec 11", icon = Weave.icons.calendar) }

@@ -64,7 +64,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 |---|---|
 | amount, money, currency, price, transaction, balance | [`WeaveAmountText`](components.md#weaveamounttext) |
 | amount, money, decimal, balance, total | [`WeaveAmountText`](components.md#weaveamounttext) |
-| A round avatar: the picture when given, otherwise the person's initials on the theme's brand colour | [`WeaveAvatar`](components.md#weaveavatar) |
+| avatar, profile photo, initials, monogram, presence, online, user picture | [`WeaveAvatar`](components.md#weaveavatar) |
 | A small pill label: "Pro", "Beta", "Recommended", a count | [`WeaveBadge`](components.md#weavebadge) |
 | badge, count, unread, notification dot | [`WeaveBadgedBox`](components.md#weavebadgedbox) |
 | A bar chart: one bar per value with a label under it | [`WeaveBarChart`](components.md#weavebarchart) |
@@ -76,7 +76,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | An icon on a soft rounded tile, for leading slots of rows and feature lists | [`WeaveIconTile`](components.md#weaveicontile) |
 | A picture that fades in over a quiet placeholder once it has loaded, instead of popping in | [`WeaveImage`](components.md#weaveimage) |
 | A line chart for one or more series over the same steps, on a dashed grid, with a legend | [`WeaveLineChart`](components.md#weavelinechart) |
-| A small meta label with an optional icon (date, author, location) for card and row footers | [`WeaveMetaChip`](components.md#weavemetachip) |
+| meta, caption, date, author, location, footer | [`WeaveMetaChip`](components.md#weavemetachip) |
 | Page indicator dots; the current page's dot widens into a pill | [`WeavePageDots`](components.md#weavepagedots) |
 | A tiny trend line with no axes, for rows and stat tiles | [`WeaveSparkline`](components.md#weavesparkline) |
 | One horizontal bar split into parts (where the time or money went), with a legend row per part showing its value | [`WeaveStackedBar`](components.md#weavestackedbar) |

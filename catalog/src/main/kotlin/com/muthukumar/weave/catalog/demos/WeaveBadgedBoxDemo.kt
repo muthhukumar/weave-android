@@ -13,6 +13,7 @@ import com.muthukumar.weave.WeaveBadgeValue
 import com.muthukumar.weave.catalog.DemoColumn
 import com.muthukumar.weave.catalog.DemoSection
 import com.muthukumar.weave.components.WeaveAvatar
+import com.muthukumar.weave.components.WeaveAvatarSize
 import com.muthukumar.weave.components.WeaveBadgedBox
 import com.muthukumar.weave.components.WeaveButton
 import com.muthukumar.weave.components.WeaveButtonKind
@@ -37,7 +38,7 @@ internal fun WeaveBadgedBoxDemo() {
         DemoSection("Slots") {
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space6), verticalAlignment = Alignment.CenterVertically) {
                 WeaveBadgedBox(alerts) { WeaveAvatar("Ada Lovelace") }
-                WeaveBadgedBox(WeaveBadgeValue.Dot) { WeaveAvatar("Grace Hopper", size = Weave.size.avatarLg) }
+                WeaveBadgedBox(WeaveBadgeValue.Dot) { WeaveAvatar("Grace Hopper", size = WeaveAvatarSize.Lg) }
                 WeaveBadgedBox(WeaveBadgeValue.Count(12)) { WeaveIconButton(Weave.icons.mail, "Inbox", {}) }
             }
         }
