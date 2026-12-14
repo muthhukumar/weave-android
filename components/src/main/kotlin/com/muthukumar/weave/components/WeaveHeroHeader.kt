@@ -535,7 +535,7 @@ private fun Modifier.heroMediaCut(cut: MediaCut, leading: GraphicsLayer): Modifi
             drawContent()
             if (cut.active) {
                 val canvas = drawContext.canvas
-                canvas.saveLayer(size.toRect(), Paint().apply { blendMode = BlendMode.DstOut })
+                canvas.saveLayer(size.toRect(), cut.erase)
                 for (step in 0 until CUT_STEPS) {
                     val angle = 2f * PI.toFloat() * step / CUT_STEPS
                     translate(cut.x + cut.gap * cos(angle), cut.y + cut.gap * sin(angle)) { drawLayer(leading) }
@@ -564,6 +564,7 @@ private class StatsHolder(initial: List<WeaveHeroStat>) {
 
 /** Where the leading stands over the cover, written in layout and read while the cover draws. */
 private class MediaCut {
+    val erase = Paint().apply { blendMode = BlendMode.DstOut }
     var active: Boolean = false
     var x: Float = 0f
     var y: Float = 0f

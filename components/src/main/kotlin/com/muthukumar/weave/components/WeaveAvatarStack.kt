@@ -458,8 +458,8 @@ private fun stackInitialsRole(size: WeaveAvatarSize): TextStyle = when (size) {
 private const val MAX_TILE_COUNT: Int = 999
 private const val MAX_SPOKEN_NAMES: Int = 2
 
-/** Faces overlap by this share of a diameter. */
-private const val OVERLAP_FRACTION: Float = 0.3f
+/** Faces overlap by this share of a diameter: the owner's choice, so that the covered initials stay readable. */
+private const val OVERLAP_FRACTION: Float = 0.2f
 
 /** The tile's words are set at this share of the diameter, like a monogram. */
 private const val INITIALS_SCALE: Float = 0.4f
