@@ -56,16 +56,28 @@ public final class com/muthukumar/weave/WeaveAxis : java/lang/Enum {
 
 public final class com/muthukumar/weave/WeaveCategory : java/lang/Enum {
 	public static final field Actions Lcom/muthukumar/weave/WeaveCategory;
+	public static final field Charts Lcom/muthukumar/weave/WeaveCategory;
+	public static final field Content Lcom/muthukumar/weave/WeaveCategory;
 	public static final field Display Lcom/muthukumar/weave/WeaveCategory;
 	public static final field Feedback Lcom/muthukumar/weave/WeaveCategory;
 	public static final field Inputs Lcom/muthukumar/weave/WeaveCategory;
 	public static final field Layout Lcom/muthukumar/weave/WeaveCategory;
+	public static final field Media Lcom/muthukumar/weave/WeaveCategory;
 	public static final field Navigation Lcom/muthukumar/weave/WeaveCategory;
 	public static final field Overlays Lcom/muthukumar/weave/WeaveCategory;
 	public static final field Text Lcom/muthukumar/weave/WeaveCategory;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/WeaveCategory;
 	public static fun values ()[Lcom/muthukumar/weave/WeaveCategory;
+}
+
+public abstract interface annotation class com/muthukumar/weave/WeaveChanged : java/lang/annotation/Annotation {
+	public abstract fun summary ()Ljava/lang/String;
+	public abstract fun version ()Ljava/lang/String;
+}
+
+public abstract interface annotation class com/muthukumar/weave/WeaveChanged$Container : java/lang/annotation/Annotation {
+	public abstract fun value ()[Lcom/muthukumar/weave/WeaveChanged;
 }
 
 public final class com/muthukumar/weave/WeaveColorMotionKt {
@@ -161,6 +173,7 @@ public final class com/muthukumar/weave/WeaveColors {
 
 public abstract interface annotation class com/muthukumar/weave/WeaveComponent : java/lang/annotation/Annotation {
 	public abstract fun category ()Lcom/muthukumar/weave/WeaveCategory;
+	public abstract fun keywords ()[Ljava/lang/String;
 	public abstract fun since ()Ljava/lang/String;
 }
 
@@ -643,6 +656,33 @@ public final class com/muthukumar/weave/WeaveSurfaceKt {
 	public static final fun WeaveSurface-XMnMKNU (Lcom/muthukumar/weave/WeaveAction;Lcom/muthukumar/weave/WeaveIndication;Landroidx/compose/ui/Modifier;ZLandroidx/compose/ui/graphics/Shape;JJLcom/muthukumar/weave/WeaveLift;JFLandroidx/compose/ui/text/TextStyle;ZLandroidx/compose/ui/Alignment;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun WeaveSurface-sNB-X-E (Lcom/muthukumar/weave/WeaveAction;Lcom/muthukumar/weave/WeaveIndication;Landroidx/compose/ui/graphics/ColorProducer;Landroidx/compose/ui/Modifier;ZLandroidx/compose/ui/graphics/Shape;JLandroidx/compose/ui/graphics/ColorProducer;FLandroidx/compose/ui/Alignment;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun WeaveSurface-xqYc1KE (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;JJLcom/muthukumar/weave/WeaveLift;JFLandroidx/compose/ui/text/TextStyle;ZLandroidx/compose/ui/Alignment;ZLcom/muthukumar/weave/WeaveInteraction;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+}
+
+public abstract interface annotation class com/muthukumar/weave/WeaveTemplate : java/lang/annotation/Annotation {
+	public abstract fun keywords ()[Ljava/lang/String;
+	public abstract fun kind ()Lcom/muthukumar/weave/WeaveTemplateKind;
+	public abstract fun since ()Ljava/lang/String;
+}
+
+public final class com/muthukumar/weave/WeaveTemplateKind : java/lang/Enum {
+	public static final field Board Lcom/muthukumar/weave/WeaveTemplateKind;
+	public static final field Calendar Lcom/muthukumar/weave/WeaveTemplateKind;
+	public static final field Collection Lcom/muthukumar/weave/WeaveTemplateKind;
+	public static final field Conversation Lcom/muthukumar/weave/WeaveTemplateKind;
+	public static final field Dashboard Lcom/muthukumar/weave/WeaveTemplateKind;
+	public static final field Detail Lcom/muthukumar/weave/WeaveTemplateKind;
+	public static final field Entry Lcom/muthukumar/weave/WeaveTemplateKind;
+	public static final field Feed Lcom/muthukumar/weave/WeaveTemplateKind;
+	public static final field Form Lcom/muthukumar/weave/WeaveTemplateKind;
+	public static final field Search Lcom/muthukumar/weave/WeaveTemplateKind;
+	public static final field Session Lcom/muthukumar/weave/WeaveTemplateKind;
+	public static final field Settings Lcom/muthukumar/weave/WeaveTemplateKind;
+	public static final field Shell Lcom/muthukumar/weave/WeaveTemplateKind;
+	public static final field Status Lcom/muthukumar/weave/WeaveTemplateKind;
+	public static final field Utility Lcom/muthukumar/weave/WeaveTemplateKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/WeaveTemplateKind;
+	public static fun values ()[Lcom/muthukumar/weave/WeaveTemplateKind;
 }
 
 public final class com/muthukumar/weave/WeaveThemeDefinition {
