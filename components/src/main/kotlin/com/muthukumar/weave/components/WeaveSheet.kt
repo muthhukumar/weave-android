@@ -34,10 +34,10 @@ import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveLift
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
-import com.muthukumar.weave.components.internal.OverlayWindow
-import com.muthukumar.weave.components.internal.ScrimAndPanel
+import com.muthukumar.weave.WeaveOverlayWindow
+import com.muthukumar.weave.WeaveScrimAndPanel
 import com.muthukumar.weave.components.internal.keepTaps
-import com.muthukumar.weave.components.internal.ownImePadding
+import com.muthukumar.weave.weaveOverlayImePadding
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
@@ -79,11 +79,11 @@ public fun WeaveSheet(
     val scope = rememberCoroutineScope()
     val haptics = Weave.haptics
     LaunchedEffect(visible) { if (visible) drag.snapTo(0f) }
-    OverlayWindow(visible, onBack ?: onDismiss, leavesFieldBelow = true) { state ->
+    WeaveOverlayWindow(visible, onBack ?: onDismiss, leavesFieldBelow = true) { transition ->
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val maxSheet = maxHeight * Weave.metrics.sheetMaxHeight
             val dismissPx = constraints.maxHeight * Weave.metrics.sheetDismissDistance
-            ScrimAndPanel(state, onDismiss, Alignment.BottomCenter, motion.modalSheet()) {
+            WeaveScrimAndPanel(transition, onDismiss, Alignment.BottomCenter, motion.modalSheet()) {
                 WeaveSurface(
                     modifier
                         .fillMaxWidth()
@@ -110,7 +110,7 @@ public fun WeaveSheet(
                     lift = WeaveLift.Overlay,
                     propagateMinConstraints = true,
                 ) {
-                Column(Modifier.navigationBarsPadding().ownImePadding(state)) {
+                Column(Modifier.navigationBarsPadding().weaveOverlayImePadding(transition)) {
                     Box(Modifier.fillMaxWidth().padding(top = Weave.space.space2), contentAlignment = Alignment.Center) {
                         WeaveSurface(Modifier.size(Weave.space.space8, Weave.space.space1), shape = Weave.shapes.pill, ground = Weave.colors.border) {}
                     }

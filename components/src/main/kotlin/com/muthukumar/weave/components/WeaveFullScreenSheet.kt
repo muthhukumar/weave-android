@@ -25,10 +25,10 @@ import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
-import com.muthukumar.weave.components.internal.OverlayWindow
-import com.muthukumar.weave.components.internal.ScrimAndPanel
+import com.muthukumar.weave.WeaveOverlayWindow
+import com.muthukumar.weave.WeaveScrimAndPanel
 import com.muthukumar.weave.components.internal.keepTaps
-import com.muthukumar.weave.components.internal.ownImePadding
+import com.muthukumar.weave.weaveOverlayImePadding
 
 /**
  * A modal task over the whole screen: creating or editing something. It rises from the bottom edge over a
@@ -73,10 +73,10 @@ public fun WeaveFullScreenSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val ground = Weave.colors.sheetGround
-    OverlayWindow(visible, onDismiss, behindStatusBar = ground, leavesFieldBelow = true) { state ->
-        ScrimAndPanel(state, onDismiss, Alignment.BottomCenter, Weave.motion.modalSheet()) {
+    WeaveOverlayWindow(visible, onDismiss, leavesFieldBelow = true, behindStatusBar = ground) { transition ->
+        WeaveScrimAndPanel(transition, onDismiss, Alignment.BottomCenter, Weave.motion.modalSheet()) {
             WeaveSurface(modifier.fillMaxSize().keepTaps(), ground = ground, contentColor = Weave.colors.text, propagateMinConstraints = true) {
-                Column(Modifier.statusBarsPadding().navigationBarsPadding().ownImePadding(state)) {
+                Column(Modifier.statusBarsPadding().navigationBarsPadding().weaveOverlayImePadding(transition)) {
                     Row(
                         // The end inset is the body's gutter, so the action lines up with the fields' edge.
                         Modifier
