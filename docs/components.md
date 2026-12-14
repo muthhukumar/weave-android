@@ -23,6 +23,34 @@ Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/
 WeavePreview { WeaveCodeBlock("fun main() = println(\"hi\")", language = "kotlin") }
 ```
 
+### WeaveHighlightedText
+
+Text with the words that match a search underlined by the theme's highlight ground, so a result shows why it was
+found. Every word of [query] is matched, ignoring case and accents ("cafe" finds "Café"); regular-expression
+characters in the query are plain text, so a search for "a.c" never matches "abc".
+
+When [maxLines] would cut the first match out of sight, the text starts a few words before it, with a leading "…", so
+the match is always on screen. A screen reader still reads the whole text, without the "…".
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveHighlightedText.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `text` | `String` | — | the text to show, as written. |
+| `query` | `String` | — | what the person searched for; words separated by whitespace, each matched on its own. Empty, or only whitespace, highlights nothing. |
+| `modifier` | `Modifier` | `Modifier` | applied to the text layout. |
+| `style` | `TextStyle` | `Weave.textStyle` | a type role from `Weave.type`; by default the style of the surface it sits on. |
+| `color` | `Color` | `Weave.contentColor` | the colour of the words without a highlight; changes cross-fade. |
+| `maxLines` | `Int` | `Int.MAX_VALUE` | lines shown before the text is cut; the first match is kept in view (see above). |
+| `ignoreCase` | `Boolean` | `true` | true matches "Today" for "today". |
+| `ignoreAccents` | `Boolean` | `true` | true matches "Café" for "cafe", "ﬁ" for "fi" and "İ" for "i". |
+
+```kotlin
+WeavePreview {
+    WeaveHighlightedText("Café on the corner, open until late", query = "cafe")
+}
+```
+
 ### WeaveInlineCode
 
 A short piece of code inside running text: mono type on a quiet ground.
@@ -54,6 +82,30 @@ Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/
 
 ```kotlin
 WeavePreview { WeaveLink("Learn more", onClick = {}, external = true) }
+```
+
+### WeaveLinkifiedText
+
+Text with the links inside it tappable: web addresses, emails, phone numbers,
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveLinkifiedText.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `text` | `String` | — | the text as written. |
+| `modifier` | `Modifier` | `Modifier` | applied to the text layout. |
+| `style` | `TextStyle` | `Weave.textStyle` | a type role from `Weave.type`; by default the style of the surface it sits on. |
+| `onLink` | `(WeaveTextLink) -> Unit` | — | called with the link that was tapped, on the keyboard's Enter or from a screen reader. |
+| `detect` | `Set<WeaveLinkKind>` | `WeaveLinkKind.entries.toSet()` | which kinds to find; all five by default. An app that has no dialer passes the rest. |
+| `maxLines` | `Int` | `Int.MAX_VALUE` | lines shown before the text is cut with an ellipsis. |
+
+```kotlin
+WeavePreview {
+    WeaveLinkifiedText(
+        "Ask Priya at priya@example.com about #balcony, or call +91 98765 43210. Full notes on example.com/flat.",
+        onLink = {},
+    )
+}
 ```
 
 ### WeaveMarkdown
@@ -1287,6 +1339,55 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 
 ```kotlin
 WeavePreview { WeaveCard { WeaveText("Weekly review", style = Weave.type.title); WeaveText("Every Sunday") } }
+```
+
+### WeaveDateHeader
+
+The heading of one day in a list of things that happened: "Today", "Yesterday", "Monday", "12 Dec", with the day's
+total at the end. It is a [WeaveSectionHeader] for time, so a list can mix the two. Use it above the items of one
+day, inside a sticky section of a lazy list or between the groups of a message list.
+
+The day is taken when the header is composed: a screen left open over midnight keeps saying "Today" until it
+recomposes, which is the caller's job to arrange (recompose the list at midnight, or pass a fresh [today]).
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveDateHeader.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `date` | `LocalDate` | — | the day the header stands for. |
+| `modifier` | `Modifier` | `Modifier` | applied to the header. |
+| `today` | `LocalDate` | `LocalDate.now()` | the day "Today" means; pass the user's today, so a screen and its tests agree. |
+| `trailing` | `(@Composable () -> Unit)?` | `null` | a slot at the end: the day's total ([com.muthukumar.weave.components.WeaveText] of `WeaveFormat.amount(…)`), a count, a short note. It is never cut; a long total makes the date give way. |
+
+```kotlin
+WeavePreview {
+    Column {
+        WeaveDateHeader(LocalDate.now(), trailing = { WeaveText(WeaveFormat.amount(120050, "INR")) })
+        WeaveDateHeader(LocalDate.now().minusDays(1), trailing = { WeaveText(WeaveFormat.amount(-4000, "INR")) })
+    }
+}
+```
+
+### WeaveDateHeader
+
+A day heading in your own words, for text [WeaveFormat.relativeDate] cannot make: "This morning", "Last week".
+Otherwise exactly [WeaveDateHeader] with a date; the two mix in one list.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveDateHeader.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `text` | `String` | — | the heading; keep it short, one line. |
+| `modifier` | `Modifier` | `Modifier` | applied to the header. |
+| `trailing` | `(@Composable () -> Unit)?` | `null` | a slot at the end: a total, a count. It is never cut; a long one makes [text] give way. |
+
+```kotlin
+WeavePreview {
+    Column {
+        WeaveDateHeader(LocalDate.now(), trailing = { WeaveText(WeaveFormat.amount(120050, "INR")) })
+        WeaveDateHeader(LocalDate.now().minusDays(1), trailing = { WeaveText(WeaveFormat.amount(-4000, "INR")) })
+    }
+}
 ```
 
 ### WeaveDetailGroup

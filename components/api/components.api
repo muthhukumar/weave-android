@@ -60,6 +60,11 @@ public final class com/muthukumar/weave/components/WeaveChipRowKt {
 	public static final fun WeaveChipRow (Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/muthukumar/weave/components/WeaveDateHeaderKt {
+	public static final fun WeaveDateHeader (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveDateHeader (Ljava/time/LocalDate;Landroidx/compose/ui/Modifier;Ljava/time/LocalDate;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class com/muthukumar/weave/components/WeaveDetailGroupKt {
 	public static final fun WeaveDetailGroup (Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/components/WeaveDetailLayout;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
@@ -113,6 +118,10 @@ public final class com/muthukumar/weave/components/WeaveGroupKt {
 	public static final fun WeaveGroup-942rkJo (Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/WeaveGroupSeparator;FLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/muthukumar/weave/components/WeaveHighlightedTextKt {
+	public static final fun WeaveHighlightedText-NpZTi58 (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;JIZZLandroidx/compose/runtime/Composer;II)V
+}
+
 public final class com/muthukumar/weave/components/WeaveIconButtonKt {
 	public static final fun WeaveIconButton-Yod850M (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZJZLcom/muthukumar/weave/components/WeaveIconButtonSize;ZLcom/muthukumar/weave/WeaveBadgeValue;Landroidx/compose/runtime/Composer;II)V
 }
@@ -145,6 +154,21 @@ public final class com/muthukumar/weave/components/WeaveImageKt {
 public final class com/muthukumar/weave/components/WeaveInlineTextFieldKt {
 	public static final fun WeaveInlineTextField-VkC8ne4 (Landroidx/compose/ui/text/input/TextFieldValue;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/ui/text/TextStyle;JZIZLandroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;Landroidx/compose/ui/text/input/VisualTransformation;Landroidx/compose/runtime/Composer;III)V
 	public static final fun WeaveInlineTextField-VkC8ne4 (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/ui/text/TextStyle;JZIZLandroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;Landroidx/compose/ui/text/input/VisualTransformation;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class com/muthukumar/weave/components/WeaveLinkKind : java/lang/Enum {
+	public static final field Email Lcom/muthukumar/weave/components/WeaveLinkKind;
+	public static final field Hashtag Lcom/muthukumar/weave/components/WeaveLinkKind;
+	public static final field Mention Lcom/muthukumar/weave/components/WeaveLinkKind;
+	public static final field Phone Lcom/muthukumar/weave/components/WeaveLinkKind;
+	public static final field Url Lcom/muthukumar/weave/components/WeaveLinkKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/components/WeaveLinkKind;
+	public static fun values ()[Lcom/muthukumar/weave/components/WeaveLinkKind;
+}
+
+public final class com/muthukumar/weave/components/WeaveLinkifiedTextKt {
+	public static final fun WeaveLinkifiedText (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;Ljava/util/Set;ILandroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveListRowKt {
@@ -291,6 +315,20 @@ public final class com/muthukumar/weave/components/WeaveTextKt {
 	public static final fun WeaveText-cBvpUr4 (Ljava/lang/String;Landroidx/compose/ui/graphics/ColorProducer;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;IILandroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveText-sKVk3PE (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;JIILandroidx/compose/ui/text/style/TextAlign;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveText-uk7xEsk (Landroidx/compose/ui/text/AnnotatedString;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;JIILandroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/muthukumar/weave/components/WeaveTextLink {
+	public static final field $stable I
+	public fun <init> (Lcom/muthukumar/weave/components/WeaveLinkKind;Ljava/lang/String;)V
+	public final fun component1 ()Lcom/muthukumar/weave/components/WeaveLinkKind;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Lcom/muthukumar/weave/components/WeaveLinkKind;Ljava/lang/String;)Lcom/muthukumar/weave/components/WeaveTextLink;
+	public static synthetic fun copy$default (Lcom/muthukumar/weave/components/WeaveTextLink;Lcom/muthukumar/weave/components/WeaveLinkKind;Ljava/lang/String;ILjava/lang/Object;)Lcom/muthukumar/weave/components/WeaveTextLink;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Lcom/muthukumar/weave/components/WeaveLinkKind;
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/muthukumar/weave/components/WeaveToggleButtonKt {

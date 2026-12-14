@@ -882,6 +882,86 @@
         "example": "WeavePreview { WeaveCopyButton(\"npm install weave\") }"
     },
     {
+        "name": "WeaveDateHeader",
+        "category": "Layout",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "The heading of one day in a list of things that happened: \"Today\", \"Yesterday\", \"Monday\", \"12 Dec\", with the day's\ntotal at the end. It is a [WeaveSectionHeader] for time, so a list can mix the two. Use it above the items of one\nday, inside a sticky section of a lazy list or between the groups of a message list.\n\nThe day is taken when the header is composed: a screen left open over midnight keeps saying \"Today\" until it\nrecomposes, which is the caller's job to arrange (recompose the list at midnight, or pass a fresh [today]).",
+        "keywords": [
+            "date",
+            "day",
+            "separator",
+            "grouping",
+            "total",
+            "timeline"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDateHeader.kt",
+        "parameters": [
+            {
+                "name": "date",
+                "type": "LocalDate",
+                "default": null,
+                "description": "the day the header stands for."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the header."
+            },
+            {
+                "name": "today",
+                "type": "LocalDate",
+                "default": "LocalDate.now()",
+                "description": "the day \"Today\" means; pass the user's today, so a screen and its tests agree."
+            },
+            {
+                "name": "trailing",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "a slot at the end: the day's total ([com.muthukumar.weave.components.WeaveText] of\n`WeaveFormat.amount(…)`), a count, a short note. It is never cut; a long total makes the date give way."
+            }
+        ],
+        "example": "WeavePreview {\n    Column {\n        WeaveDateHeader(LocalDate.now(), trailing = { WeaveText(WeaveFormat.amount(120050, \"INR\")) })\n        WeaveDateHeader(LocalDate.now().minusDays(1), trailing = { WeaveText(WeaveFormat.amount(-4000, \"INR\")) })\n    }\n}"
+    },
+    {
+        "name": "WeaveDateHeader",
+        "category": "Layout",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "A day heading in your own words, for text [WeaveFormat.relativeDate] cannot make: \"This morning\", \"Last week\".\nOtherwise exactly [WeaveDateHeader] with a date; the two mix in one list.",
+        "keywords": [
+            "date",
+            "day",
+            "separator",
+            "grouping",
+            "total",
+            "timeline"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveDateHeader.kt",
+        "parameters": [
+            {
+                "name": "text",
+                "type": "String",
+                "default": null,
+                "description": "the heading; keep it short, one line."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the header."
+            },
+            {
+                "name": "trailing",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "a slot at the end: a total, a count. It is never cut; a long one makes [text] give way."
+            }
+        ],
+        "example": "WeavePreview {\n    Column {\n        WeaveDateHeader(LocalDate.now(), trailing = { WeaveText(WeaveFormat.amount(120050, \"INR\")) })\n        WeaveDateHeader(LocalDate.now().minusDays(1), trailing = { WeaveText(WeaveFormat.amount(-4000, \"INR\")) })\n    }\n}"
+    },
+    {
         "name": "WeaveDatePicker",
         "category": "Inputs",
         "kind": null,
@@ -1573,6 +1653,73 @@
         "example": "WeavePreview { WeaveHeatmap(List(28) { (it % 5) / 4f }, columns = 7) }"
     },
     {
+        "name": "WeaveHighlightedText",
+        "category": "Text",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "Text with the words that match a search underlined by the theme's highlight ground, so a result shows why it was\nfound. Every word of [query] is matched, ignoring case and accents (\"cafe\" finds \"Café\"); regular-expression\ncharacters in the query are plain text, so a search for \"a.c\" never matches \"abc\".\n\nWhen [maxLines] would cut the first match out of sight, the text starts a few words before it, with a leading \"…\", so\nthe match is always on screen. A screen reader still reads the whole text, without the \"…\".",
+        "keywords": [
+            "search",
+            "match",
+            "highlight",
+            "results",
+            "query",
+            "find"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveHighlightedText.kt",
+        "parameters": [
+            {
+                "name": "text",
+                "type": "String",
+                "default": null,
+                "description": "the text to show, as written."
+            },
+            {
+                "name": "query",
+                "type": "String",
+                "default": null,
+                "description": "what the person searched for; words separated by whitespace, each matched on its own. Empty, or only\nwhitespace, highlights nothing."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the text layout."
+            },
+            {
+                "name": "style",
+                "type": "TextStyle",
+                "default": "Weave.textStyle",
+                "description": "a type role from `Weave.type`; by default the style of the surface it sits on."
+            },
+            {
+                "name": "color",
+                "type": "Color",
+                "default": "Weave.contentColor",
+                "description": "the colour of the words without a highlight; changes cross-fade."
+            },
+            {
+                "name": "maxLines",
+                "type": "Int",
+                "default": "Int.MAX_VALUE",
+                "description": "lines shown before the text is cut; the first match is kept in view (see above)."
+            },
+            {
+                "name": "ignoreCase",
+                "type": "Boolean",
+                "default": "true",
+                "description": "true matches \"Today\" for \"today\"."
+            },
+            {
+                "name": "ignoreAccents",
+                "type": "Boolean",
+                "default": "true",
+                "description": "true matches \"Café\" for \"cafe\", \"ﬁ\" for \"fi\" and \"İ\" for \"i\"."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveHighlightedText(\"Café on the corner, open until late\", query = \"cafe\")\n}"
+    },
+    {
         "name": "WeaveIcon",
         "category": "Display",
         "kind": null,
@@ -2187,6 +2334,63 @@
             }
         ],
         "example": "WeavePreview { WeaveLink(\"Learn more\", onClick = {}, external = true) }"
+    },
+    {
+        "name": "WeaveLinkifiedText",
+        "category": "Text",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "Text with the links inside it tappable: web addresses, emails, phone numbers,",
+        "keywords": [
+            "link",
+            "url",
+            "email",
+            "phone",
+            "mention",
+            "hashtag",
+            "post",
+            "message"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveLinkifiedText.kt",
+        "parameters": [
+            {
+                "name": "text",
+                "type": "String",
+                "default": null,
+                "description": "the text as written."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the text layout."
+            },
+            {
+                "name": "style",
+                "type": "TextStyle",
+                "default": "Weave.textStyle",
+                "description": "a type role from `Weave.type`; by default the style of the surface it sits on."
+            },
+            {
+                "name": "onLink",
+                "type": "(WeaveTextLink) -> Unit",
+                "default": null,
+                "description": "called with the link that was tapped, on the keyboard's Enter or from a screen reader."
+            },
+            {
+                "name": "detect",
+                "type": "Set<WeaveLinkKind>",
+                "default": "WeaveLinkKind.entries.toSet()",
+                "description": "which kinds to find; all five by default. An app that has no dialer passes the rest."
+            },
+            {
+                "name": "maxLines",
+                "type": "Int",
+                "default": "Int.MAX_VALUE",
+                "description": "lines shown before the text is cut with an ellipsis."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveLinkifiedText(\n        \"Ask Priya at priya@example.com about #balcony, or call +91 98765 43210. Full notes on example.com/flat.\",\n        onLink = {},\n    )\n}"
     },
     {
         "name": "WeaveListRow",
