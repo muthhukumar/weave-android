@@ -82,6 +82,7 @@ import com.muthukumar.weave.catalog.demos.WeaveSwitchDemo
 import com.muthukumar.weave.catalog.demos.WeaveTabPagerDemo
 import com.muthukumar.weave.catalog.demos.WeaveTabsDemo
 import com.muthukumar.weave.catalog.demos.WeaveTextDemo
+import com.muthukumar.weave.catalog.demos.WeavePasswordFieldDemo
 import com.muthukumar.weave.catalog.demos.WeaveTextFieldDemo
 import com.muthukumar.weave.catalog.demos.WeaveToggleButtonDemo
 import com.muthukumar.weave.catalog.demos.WeaveThemeRevealDemo
@@ -160,6 +161,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveTrend", WeaveCategory.Display) { WeaveTrendDemo() },
     // Inputs
     CatalogEntry("WeaveTextField", WeaveCategory.Inputs) { WeaveTextFieldDemo() },
+    CatalogEntry("WeavePasswordField", WeaveCategory.Inputs) { WeavePasswordFieldDemo() },
     CatalogEntry("WeaveInlineTextField", WeaveCategory.Inputs) { WeaveInlineTextFieldDemo() },
     CatalogEntry("WeaveSearchField", WeaveCategory.Inputs) { WeaveSearchFieldDemo() },
     CatalogEntry("WeaveSwitch", WeaveCategory.Inputs) { WeaveSwitchDemo() },
