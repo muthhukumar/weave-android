@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Last step of every work package. A package is DONE only when this passes.
+
+  ./gradlew weaveDocs weaveAbiUpdate && ./gradlew weaveCheck   (first, so the gate itself is quick)
+  python3 docs/program/tools/gate.py P0-04                     (worker: check, stamp the report, commit it)
+  python3 docs/program/tools/gate.py P0-04 --verify            (reviewer: is the stamp true for this branch?)
+
+Checks: right branch, nothing uncommitted, only owned files changed (the list in docs/program/briefs/<ID>.md), no probe files, no
+@Ignore, report says DONE, and weaveCheck passes on the final code. It writes the commit into the report, so nobody types it by hand.
+"""
+import fnmatch, os, pathlib, re, shutil, subprocess, sys
+
+GENERATED = ["docs/components.md", "docs/components.json", "docs/index.md", "*/api/*.api"]
+
+
+def git(*a, check=True):
+    r = subprocess.run(["git", *a], capture_output=True, text=True)
+    if check and r.returncode:
+        sys.exit(f"gate: git {' '.join(a)} failed: {r.stderr.strip()}")
+    return r.stdout.rstrip("\n")
+
+
+def fail(problems):
+    print("GATE FAILED\n" + "\n".join(f"  - {p}" for p in problems))
+    sys.exit(1)
+
+
+def owned_by(path, patterns):
+    return any(fnmatch.fnmatchcase(path, p) for p in patterns)
+
+
+def uncommitted():
+    return [line[3:] for line in git("status", "--porcelain", "-uall").splitlines()]
+
+
+def gradle(*tasks):
+    cmd = ["./gradlew", *tasks, "--console=plain"]
+    if sys.platform == "win32":
+        cmd[0] = "gradlew.bat"
+    elif shutil.which("buildq"):
+        cmd = ["buildq", *cmd]  # take turns with other agents' builds on this machine
+    print("gate: " + " ".join(cmd), flush=True)
+    r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", shell=sys.platform == "win32")
+    if r.returncode:
+        print("\n".join(r.stdout.splitlines()[-60:]))
+    return r.returncode == 0
+
+
+def main(argv):
+    verify = "--verify" in argv
+    ids = [a for a in argv if not a.startswith("--")]
+    if len(ids) != 1:
+        sys.exit(__doc__)
+    pid = ids[0]
+    root = pathlib.Path(git("rev-parse", "--show-toplevel"))
+    os.chdir(root)
+    report, brief = pathlib.Path(f"reports/{pid}.md"), pathlib.Path(f"docs/program/briefs/{pid}.md")
+    if git("branch", "--show-current") != f"pkg/{pid}":
+        fail([f"this branch is not pkg/{pid}. Fix: switch to it"])
+    if not brief.exists():
+        fail([f"{brief} is missing. Fix: ask the orchestrator for the brief"])
+    owned = re.search(r"# Files you own.*?```\n(.*?)```", brief.read_text(encoding="utf-8"), re.S)
+    if not owned:
+        fail([f"{brief} has no list of owned files. Fix: ask the orchestrator"])
+    patterns = owned[1].split()
+    # The newest shared commit of either copy: the local branch can be ahead of GitHub, or behind it.
+    bases = [git("merge-base", r, "HEAD") for r in ("origin/weave-0.2", "weave-0.2") if git("rev-parse", "-q", "--verify", r, check=False)]
+    if not bases:
+        fail(["there is no weave-0.2 branch here. Fix: git fetch origin"])
+    base = max(bases, key=lambda b: int(git("rev-list", "--count", b)))
+
+    problems = []
+    if uncommitted():
+        problems.append("uncommitted files: " + ", ".join(uncommitted()[:8]) + ". Fix: commit or delete them")
+    changed = git("diff", "--name-only", "--no-renames", base, "HEAD").splitlines()
+    for path in changed:
+        if not owned_by(path, patterns):
+            problems.append(f"{path} is not owned by {pid}. Fix: git restore --source={base[:9]} -- '{path}', and put it in the report as a shared-file request")
+        if re.search(r"Probe\w*\.(kt|md)$", path) and pathlib.Path(path).exists():
+            problems.append(f"{path} looks like a probe. Fix: delete it and its registry line")
+    path = None
+    for line in git("diff", "-U0", "--no-renames", base, "HEAD", "--", "*.kt").splitlines():
+        if line.startswith("+++ "):
+            path = line[6:]
+        elif re.match(r"\+\s*@(org\.junit\.)?Ignore\b", line):
+            problems.append(f"{path} adds @Ignore. Fix: make the test pass, or report BLOCKED")
+    code = git("log", "-1", "--format=%h", f"{base}..HEAD", "--", ".", f":(exclude){report.as_posix()}")
+    if not code:
+        problems.append("the branch changes nothing except the report. Fix: commit the work")
+    text = report.read_text(encoding="utf-8") if report.exists() else ""
+    if not text:
+        problems.append(f"{report.as_posix()} is missing. Fix: write the done report (C17)")
+    elif not re.search(r"^Status: DONE\s*$", text, re.M):
+        problems.append(f"{report.as_posix()} has no 'Status: DONE' line. Fix: finish the work; a BLOCKED report does not need the gate")
+    if verify and text:
+        stamp = re.search(r"^Gate: weaveCheck passed on (\w+)\s*$", text, re.M)
+        if not stamp:
+            problems.append("the report has no gate stamp. Fix: run the gate without --verify")
+        elif code and git("rev-parse", "-q", "--verify", stamp[1], check=False) != git("rev-parse", code):
+            problems.append(f"the gate passed on {stamp[1]}, but the code's last commit is {code}. Fix: run the gate again")
+    if problems:
+        fail(problems)
+    if verify:
+        print(f"GATE VERIFIED: the stamp is for {code}, the last code commit")
+        return
+
+    ok = gradle("weaveDocs", "weaveAbiUpdate") and gradle("weaveCheck")
+    stale = [p for p in uncommitted() if owned_by(p, GENERATED)]
+    mine = [p for p in stale if owned_by(p, patterns)]
+    theirs = [p for p in stale if p not in mine]
+    if theirs:
+        git("restore", "--", *theirs)
+        print("gate: the orchestrator will regenerate " + ", ".join(theirs))
+    if not ok:
+        fail(["a Gradle step failed; its last lines are above. Fix the cause, commit, and run the gate again"])
+    if mine:
+        fail([f"{p} was stale and is now regenerated. Fix: commit it and run the gate again" for p in mine])
+    if uncommitted():
+        fail(["the build left files behind: " + ", ".join(uncommitted()[:8]) + ". Fix: commit or delete them"])
+
+    text = re.sub(r"^Gate: .*\n", "", text, flags=re.M)
+    text = re.sub(r"Last commit:.*", f"Last commit: {code}", text, count=1)
+    text = re.sub(r"^(Status: DONE)\s*$", rf"\1\nGate: weaveCheck passed on {code}", text, count=1, flags=re.M)
+    report.write_text(text, encoding="utf-8", newline="\n")
+    git("add", "--", report.as_posix())
+    if git("diff", "--cached", "--name-only"):
+        git("commit", "-q", "-m", f"docs({pid}): gate passed on {code}")
+    print(f"GATE PASSED: stamped {code} into {report.as_posix()}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
