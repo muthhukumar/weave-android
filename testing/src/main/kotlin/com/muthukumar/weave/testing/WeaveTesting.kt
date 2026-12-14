@@ -119,12 +119,14 @@ public fun WeaveVariantContent(variant: WeaveVariant, content: @Composable () ->
     if (variant.width == WeaveTestWidth.Phone) {
         VariantCell(variant, content)
     } else {
-        DeviceConfigurationOverride(
-            DeviceConfigurationOverride.WindowSize(DpSize(variant.width.width, variant.width.height)),
-        ) {
-            VariantCell(variant, content)
-        }
+        ForcedWindow(variant.width.width, variant.width.height) { VariantCell(variant, content) }
     }
+}
+
+/** The window a width variant lays out in: the layout sees [width] × [height] dp, the density fits the test window. */
+@Composable
+private fun ForcedWindow(width: Dp, height: Dp, content: @Composable () -> Unit) {
+    DeviceConfigurationOverride(DeviceConfigurationOverride.WindowSize(DpSize(width, height)), content)
 }
 
 @Composable
@@ -216,9 +218,7 @@ public fun ComposeContentTestRule.setWeaveContent(
     content: @Composable () -> Unit,
 ) {
     setContent {
-        DeviceConfigurationOverride(
-            DeviceConfigurationOverride.WindowSize(DpSize(window.width, window.height)),
-        ) {
+        ForcedWindow(window.width, window.height) {
             WeaveTheme(theme, mode = theme.defaultLight, reduceMotion = reduceMotion) {
                 Box(Modifier.fillMaxSize().background(Weave.colors.background).testTag(SCREEN_TAG)) { content() }
             }
