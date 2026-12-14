@@ -1,0 +1,110 @@
+package com.muthukumar.weave.components
+
+import androidx.compose.animation.core.animate
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Velocity
+import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.WeaveComponent
+import com.muthukumar.weave.WeavePreview
+
+/**
+ * Pull down at the top of [content] to refresh: a spinner follows the pull, and letting go past the
+ * threshold calls [onRefresh] and keeps it spinning while [refreshing].
+ *
+ * @param refreshing true while the refresh runs.
+ * @param onRefresh called when the user pulls past the threshold.
+ * @param modifier applied to the container.
+ * @param content the scrolling content (a lazy list or a vertically scrolling column).
+ */
+@WeaveComponent(WeaveCategory.Layout, since = "0.1.0")
+@Composable
+public fun WeavePullToRefresh(
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val motion = Weave.motion
+    val haptics = Weave.haptics
+    val threshold = with(LocalDensity.current) { (Weave.space.space18).toPx() }
+    var pull by remember { mutableFloatStateOf(0f) }
+    val refresh by rememberUpdatedState(onRefresh)
+    val isRefreshing by rememberUpdatedState(refreshing)
+    LaunchedEffect(refreshing) {
+        val target = if (refreshing) threshold else 0f
+        animate(pull, target, animationSpec = motion.gentle()) { v, _ -> pull = v }
+    }
+    val connection = remember(threshold) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y < 0 && pull > 0f && source == NestedScrollSource.UserInput) {
+                    val before = pull
+                    pull = (pull + available.y).coerceAtLeast(0f)
+                    return Offset(0f, pull - before)
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (available.y > 0 && source == NestedScrollSource.UserInput) {
+                    val before = pull
+                    pull = (pull + available.y * 0.5f).coerceAtMost(threshold * 1.5f)
+                    if (before < threshold && pull >= threshold) haptics.threshold()
+                    return Offset(0f, available.y)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (pull <= 0f) return Velocity.Zero
+                if (pull >= threshold) {
+                    refresh()
+                    withFrameNanos { } // let the app start refreshing; if it does not, the spinner goes away
+                    animate(pull, if (isRefreshing) threshold else 0f, animationSpec = motion.gentle()) { v, _ -> pull = v }
+                } else {
+                    animate(pull, 0f, animationSpec = motion.gentle()) { v, _ -> pull = v }
+                }
+                return available
+            }
+        }
+    }
+    Box(modifier.nestedScroll(connection).clipToBounds()) {
+        Box(Modifier.graphicsLayer { translationY = pull }) { content() }
+        WeaveSpinner(
+            Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = Weave.space.space4)
+                .graphicsLayer {
+                    translationY = pull - size.height * 2
+                    alpha = (pull / threshold).coerceIn(0f, 1f)
+                    rotationZ = pull
+                },
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun WeavePullToRefreshPreview() {
+    WeavePreview { WeavePullToRefresh(refreshing = false, onRefresh = {}) { WeaveText("Pull me") } }
+}
