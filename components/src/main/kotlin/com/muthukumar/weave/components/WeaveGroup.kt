@@ -23,6 +23,8 @@ import com.muthukumar.weave.WeavePreview
  * }
  * ```
  *
+ * In a lazy list, use [weaveGroup] instead: it is the same picture, row by row, and composes only what is on screen.
+ *
  * @param modifier applied to the group.
  * @param separator a gap between rows, or hairline dividers.
  * @param dividerInset start inset of dividers (to line up with text after leading icons); full width by default.
