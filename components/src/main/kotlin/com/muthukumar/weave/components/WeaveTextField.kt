@@ -7,8 +7,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -16,8 +16,8 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,39 +27,46 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.password
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveBasicField
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
-import com.muthukumar.weave.WeaveBasicField
 import com.muthukumar.weave.weaveHidden
 import com.muthukumar.weave.weaveLiveRegion
-import androidx.compose.foundation.layout.Row
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -270,6 +277,7 @@ internal fun WeaveTextFieldCore(
         atLimit -> c.dangerText
         else -> c.textTertiary
     }
+    val inputModes = LocalInputModeManager.current
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val measurer = rememberTextMeasurer()
@@ -344,6 +352,18 @@ internal fun WeaveTextFieldCore(
                 // One border: the resting hairline grows and turns the focus (or danger/success) colour in place. A
                 // trailing control reaches the field's edges with its whole touch target and leaves the field's height
                 // alone.
+                val slots = FieldSlots(
+                    singleLine = singleLine,
+                    textStyle = textStyle,
+                    padStart = with(density) { space.space3.roundToPx() },
+                    padV = with(density) { space.space3.roundToPx() },
+                    touchMin = touchMinPx,
+                    inputRoom = space8Px,
+                    prefixWidth = prefixWidth,
+                    leadingWidth = leadingWidth,
+                    successWidth = successWidth,
+                    suffixWidth = suffixWidth,
+                )
                 WeaveSurface(
                     Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin).testTag(FIELD_BOX_TAG),
                     shape = Weave.shapes.control,
@@ -352,29 +372,12 @@ internal fun WeaveTextFieldCore(
                     borderWidth = borderWidth,
                     contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
                 ) {
-                  BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val padStartPx = with(density) { space.space3.roundToPx() }
-                    val outerWidth = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
-                    val availablePx = (outerWidth - padStartPx).coerceAtLeast(0)
-                    val clearReserve = if (clearable && enabled && !readOnly) touchMinPx else 0
-                    val trailingReserve = if (hasTrailing) touchMinPx else 0
-                    val inputReserve = min(space8Px, (availablePx - clearReserve - trailingReserve).coerceAtLeast(0))
-                    var decorationBudget = (availablePx - clearReserve - trailingReserve - inputReserve).coerceAtLeast(0)
-                    fun keep(widthPx: Int): Boolean {
-                        if (widthPx > decorationBudget) return false
-                        decorationBudget -= widthPx
-                        return true
-                    }
-                    val keepPrefix = if (prefix != null) keep(prefixWidth) else false
-                    val keepLeading = if (leadingIcon != null) keep(leadingWidth) else false
-                    val keepSuccess = if (showSuccess) keep(successWidth) else false
-                    val keepSuffix = if (suffix != null) keep(suffixWidth) else false
                     Layout(
                         modifier = Modifier.fillMaxWidth(),
                         content = {
                             // Seven fixed children so the place of each slot never shifts while one opens or closes.
                             Box(Modifier.clipToBounds()) {
-                                WeaveRowSlot(leadingIcon.takeIf { keepLeading }, Modifier.testTag(LEADING_ICON_TAG)) { icon ->
+                                WeaveRowSlot(leadingIcon, Modifier.testTag(LEADING_ICON_TAG)) { icon ->
                                     WeaveIcon(
                                         icon,
                                         contentDescription = null,
@@ -385,7 +388,7 @@ internal fun WeaveTextFieldCore(
                                 }
                             }
                             Box(Modifier.clipToBounds()) {
-                                WeaveRowSlot(prefix.takeIf { keepPrefix }) { text ->
+                                WeaveRowSlot(prefix) { text ->
                                     WeaveText(
                                         text,
                                         Modifier.padding(end = space.space1),
@@ -412,7 +415,7 @@ internal fun WeaveTextFieldCore(
                                 inner()
                             }
                             Box(Modifier.clipToBounds()) {
-                                WeaveRowSlot(suffix.takeIf { keepSuffix }) { text ->
+                                WeaveRowSlot(suffix) { text ->
                                     WeaveText(
                                         text,
                                         Modifier.padding(end = if (suffixAtEnd) space.space3 else space.space0),
@@ -431,10 +434,11 @@ internal fun WeaveTextFieldCore(
                                         onClick = {
                                             if (field.text.isNotEmpty()) {
                                                 field.clear(enabled, readOnly, onValueChange)
-                                                if (wasFocused) fieldFocus.requestFocus()
+                                                // Pressed with a key, the button has the focus and is about to leave.
+                                                if (wasFocused || inputModes.inputMode == InputMode.Keyboard) fieldFocus.requestFocus()
                                             }
                                         },
-                                        modifier = Modifier.focusProperties { canFocus = false }.testTag(CLEAR_SLOT_TAG),
+                                        modifier = Modifier.testTag(CLEAR_SLOT_TAG),
                                         enabled = showClear,
                                         tint = actionTint,
                                         ground = false,
@@ -442,7 +446,7 @@ internal fun WeaveTextFieldCore(
                                 }
                             }
                             Box(Modifier.clipToBounds()) {
-                                WeaveRowSlot(showSuccess.takeIf { it && keepSuccess }) {
+                                WeaveRowSlot(showSuccess.takeIf { it }) {
                                     WeaveIcon(
                                         Weave.icons.check,
                                         contentDescription = null,
@@ -466,62 +470,8 @@ internal fun WeaveTextFieldCore(
                                 }
                             }
                         },
-                    ) { measurables, constraints ->
-                        val padStart = with(density) { space.space3.roundToPx() }
-                        val maxWidth = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
-                        val available = (maxWidth - padStart).coerceAtLeast(0)
-                        val loose = Constraints(minWidth = 0, minHeight = 0, maxWidth = available, maxHeight = Constraints.Infinity)
-                        val clear = measurables[4].measure(loose)
-                        val trailingMax = (available - inputReserve).coerceAtLeast(touchMinPx)
-                        val trailingSlot = measurables[6].measure(loose.copy(maxWidth = min(available, trailingMax)))
-                        val prefix = measurables[1].measure(loose.copy(maxWidth = if (keepPrefix) prefixWidth else 0))
-                        val leading = measurables[0].measure(loose.copy(maxWidth = if (keepLeading) leadingWidth else 0))
-                        val successful = measurables[5].measure(loose.copy(maxWidth = if (keepSuccess) successWidth else 0))
-                        val suffix = measurables[3].measure(loose.copy(maxWidth = if (keepSuffix) suffixWidth else 0))
-                        val used = padStart + leading.width + prefix.width + suffix.width + clear.width + successful.width + trailingSlot.width
-                        val inputWidth = (maxWidth - used).coerceAtLeast(0)
-                        val input = measurables[2].measure(
-                            Constraints(minWidth = inputWidth, maxWidth = inputWidth, minHeight = 0, maxHeight = Constraints.Infinity),
-                        )
-                        val rowHeight = maxOf(
-                            input.height, leading.height, prefix.height, suffix.height, clear.height, successful.height,
-                            trailingSlot.height,
-                        )
-                        val inputY = (rowHeight - input.height) / 2
-                        val padV = with(density) { space.space3.roundToPx() }
-                        val lineHeightPx = if (textStyle.lineHeight != TextUnit.Unspecified) {
-                            with(density) { textStyle.lineHeight.toPx() }
-                        } else {
-                            with(density) { textStyle.fontSize.toPx() }
-                        }
-                        val firstLineCenter = if (singleLine) {
-                            rowHeight / 2f
-                        } else {
-                            inputY + padV + lineHeightPx / 2f
-                        }
-                        fun yFor(height: Int): Int = if (singleLine) {
-                            (rowHeight - height) / 2
-                        } else {
-                            (firstLineCenter - height / 2f).roundToInt().coerceIn(0, (rowHeight - height).coerceAtLeast(0))
-                        }
-                        layout(maxWidth, rowHeight) {
-                            var x = padStart
-                            leading.placeRelative(x, yFor(leading.height))
-                            x += leading.width
-                            prefix.placeRelative(x, yFor(prefix.height))
-                            x += prefix.width
-                            input.placeRelative(x, inputY)
-                            x += input.width
-                            suffix.placeRelative(x, yFor(suffix.height))
-                            x += suffix.width
-                            clear.placeRelative(x, yFor(clear.height))
-                            x += clear.width
-                            successful.placeRelative(x, yFor(successful.height))
-                            x += successful.width
-                            trailingSlot.placeRelative(x, yFor(trailingSlot.height))
-                        }
-                    }
-                  }
+                        measurePolicy = slots,
+                    )
                 }
             },
         )
@@ -583,6 +533,136 @@ internal fun WeaveTextFieldCore(
                 }
             }
         }
+    }
+}
+
+/**
+ * Lays out the seven parts of the field: leading icon, prefix, input, suffix, clear button, success check, trailing
+ * control. The controls keep their touch target and the input keeps [inputRoom]; what is only decoration is left out
+ * whole when the room runs out, the suffix first, then the check, the leading icon and the prefix. With no width to
+ * fill (a row that scrolls sideways) the field is as wide as its parts.
+ */
+private class FieldSlots(
+    private val singleLine: Boolean,
+    private val textStyle: TextStyle,
+    private val padStart: Int,
+    private val padV: Int,
+    private val touchMin: Int,
+    private val inputRoom: Int,
+    private val prefixWidth: Int,
+    private val leadingWidth: Int,
+    private val successWidth: Int,
+    private val suffixWidth: Int,
+) : MeasurePolicy {
+    /** How wide each decoration may be, by its place among the parts; 0 for the ones left out. */
+    private fun decorations(available: Int, controls: Int): IntArray {
+        val widths = IntArray(PARTS)
+        var left = available - controls - min(inputRoom, (available - controls).coerceAtLeast(0))
+        fun keep(part: Int, width: Int) {
+            if (width <= left) {
+                widths[part] = width
+                left -= width
+            }
+        }
+        keep(PREFIX, prefixWidth)
+        keep(LEADING, leadingWidth)
+        keep(SUCCESS, successWidth)
+        keep(SUFFIX, suffixWidth)
+        return widths
+    }
+
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val bounded = constraints.hasBoundedWidth
+        val available = if (bounded) (constraints.maxWidth - padStart).coerceAtLeast(0) else Constraints.Infinity
+        val clear = measurables[CLEAR].measure(Constraints(maxWidth = available))
+        val trailingMax = if (bounded) min(available, (available - inputRoom).coerceAtLeast(touchMin)) else available
+        val trailingSlot = measurables[TRAILING].measure(Constraints(maxWidth = trailingMax))
+        // The clear button's whole width counts from the moment it starts to open, so nothing is dropped and back again.
+        val controls = (if (clear.width > 0) maxOf(clear.width, touchMin) else 0) + trailingSlot.width
+        val widths = decorations(available, controls)
+        val prefix = measurables[PREFIX].measure(Constraints(maxWidth = widths[PREFIX]))
+        val leading = measurables[LEADING].measure(Constraints(maxWidth = widths[LEADING]))
+        val successful = measurables[SUCCESS].measure(Constraints(maxWidth = widths[SUCCESS]))
+        val suffix = measurables[SUFFIX].measure(Constraints(maxWidth = widths[SUFFIX]))
+        val used = padStart + leading.width + prefix.width + suffix.width + clear.width + successful.width + trailingSlot.width
+        val input = measurables[INPUT].measure(
+            if (bounded) Constraints.fixedWidth((constraints.maxWidth - used).coerceAtLeast(0)) else Constraints(minWidth = inputRoom),
+        )
+        val width = if (bounded) constraints.maxWidth else maxOf(used + input.width, constraints.minWidth)
+        val rowHeight = maxOf(
+            input.height, leading.height, prefix.height, suffix.height, clear.height, successful.height,
+            trailingSlot.height,
+        )
+        val inputY = (rowHeight - input.height) / 2
+        val lineHeightPx = if (textStyle.lineHeight != TextUnit.Unspecified) {
+            textStyle.lineHeight.toPx()
+        } else {
+            textStyle.fontSize.toPx()
+        }
+        val firstLineCenter = if (singleLine) {
+            rowHeight / 2f
+        } else {
+            inputY + padV + lineHeightPx / 2f
+        }
+        fun yFor(height: Int): Int = if (singleLine) {
+            (rowHeight - height) / 2
+        } else {
+            (firstLineCenter - height / 2f).roundToInt().coerceIn(0, (rowHeight - height).coerceAtLeast(0))
+        }
+        return layout(width, rowHeight) {
+            var x = padStart
+            leading.placeRelative(x, yFor(leading.height))
+            x += leading.width
+            prefix.placeRelative(x, yFor(prefix.height))
+            x += prefix.width
+            input.placeRelative(x, inputY)
+            x += input.width
+            suffix.placeRelative(x, yFor(suffix.height))
+            x += suffix.width
+            clear.placeRelative(x, yFor(clear.height))
+            x += clear.width
+            successful.placeRelative(x, yFor(successful.height))
+            x += successful.width
+            trailingSlot.placeRelative(x, yFor(trailingSlot.height))
+        }
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+        height(measurables, width) { part, w -> part.minIntrinsicHeight(w) }
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+        height(measurables, width) { part, w -> part.maxIntrinsicHeight(w) }
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
+        padStart + inputRoom + controls(measurables)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
+        padStart + controls(measurables) + prefixWidth + leadingWidth + successWidth + suffixWidth +
+            maxOf(inputRoom, measurables[INPUT].maxIntrinsicWidth(height))
+
+    private fun controls(parts: List<IntrinsicMeasurable>): Int =
+        parts[CLEAR].maxIntrinsicWidth(Constraints.Infinity) + parts[TRAILING].maxIntrinsicWidth(Constraints.Infinity)
+
+    private fun height(parts: List<IntrinsicMeasurable>, width: Int, heightOf: (IntrinsicMeasurable, Int) -> Int): Int {
+        val controls = controls(parts)
+        val input = if (width == Constraints.Infinity) {
+            width
+        } else {
+            val available = (width - padStart).coerceAtLeast(0)
+            (available - controls - decorations(available, controls).sum()).coerceAtLeast(0)
+        }
+        return parts.indices.maxOf { heightOf(parts[it], if (it == INPUT) input else Constraints.Infinity) }
+    }
+
+    private companion object {
+        const val LEADING = 0
+        const val PREFIX = 1
+        const val INPUT = 2
+        const val SUFFIX = 3
+        const val CLEAR = 4
+        const val SUCCESS = 5
+        const val TRAILING = 6
+        const val PARTS = 7
     }
 }
 
@@ -802,7 +882,10 @@ private fun clampEdit(old: TextFieldValue, next: TextFieldValue, maxLength: Int?
     var keptChars = 0
     var chosen = -1
     var resultText = ""
-    for (k in cuts.size - 1 downTo 0) {
+    // What is kept can't be many more letters than there is room for (two more, where its ends join the text beside it):
+    // starting there, not at the end of the paste, keeps a pasted document from freezing the app.
+    val room = (budget - graphemeCount(prefix) - graphemeCount(suffix)).coerceAtLeast(0) + 2
+    for (k in min(cuts.size - 1, room) downTo 0) {
         val kept = inserted.substring(0, cuts[k])
         val candidate = prefix + kept + suffix
         if (graphemeCount(candidate) <= budget) {
