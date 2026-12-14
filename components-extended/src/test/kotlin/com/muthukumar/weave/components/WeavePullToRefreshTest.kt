@@ -112,6 +112,28 @@ class WeavePullToRefreshTest {
         assertTrue(firstRowTop() > rest + thresholdPx * 0.8f)
     }
 
+    /** The finger is back while the spinner still retracts, or still waits for the app: the list stays where the finger holds it. */
+    @Test
+    fun aFingerThatComesBackHoldsTheList() {
+        show(onRefresh = {})
+        for (framesBefore in listOf(3, 22)) {
+            compose.waitForIdle()
+            compose.mainClock.autoAdvance = false
+            pullPastThreshold("ptr")
+            repeat(framesBefore) { compose.mainClock.advanceTimeByFrame() }
+            compose.onNodeWithTag("ptr").performTouchInput {
+                down(Offset(width * 0.5f, height * 0.6f))
+                repeat(6) { moveBy(Offset(0f, height * 0.04f), delayMillis = 8) }
+            }
+            compose.mainClock.advanceTimeByFrame()
+            val held = firstRowTop()
+            val seen = List(40) { compose.mainClock.advanceTimeByFrame(); firstRowTop() }
+            compose.onNodeWithTag("ptr").performTouchInput { up() }
+            compose.mainClock.autoAdvance = true
+            assertTrue("after $framesBefore frames the held list moved by itself from $held: $seen", seen.all { kotlin.math.abs(it - held) < 1f })
+        }
+    }
+
     /** Pulling again while a refresh runs does not call onRefresh again. */
     @Test
     fun pullingAgainWhileRefreshingDoesNotCallAgain() {
