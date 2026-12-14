@@ -46,6 +46,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | A date picker in a WeaveDialog: the month name between previous / next buttons over a WeaveCalendarMonth; months slide sideways and the chosen day fills in | [`WeaveDatePicker`](components.md#weavedatepicker) |
 | Pick days of the week: a row of seven round toggles (S M T W T F S) | [`WeaveDayPicker`](components.md#weavedaypicker) |
 | A field-shaped button showing the current choice and a chevron; tapping it opens a WeaveMenu (with `matchAnchorWidth = true`, in the same `Box`) or… | [`WeaveDropdownField`](components.md#weavedropdownfield) |
+| filter summary, active filters, filter chips, clear filters, filters, sort and filter | [`WeaveFilterSummary`](components.md#weavefiltersummary) |
 | Text that is edited where it is read: a task's title, its notes, a line of a checklist | [`WeaveInlineTextField`](components.md#weaveinlinetextfield) |
 | WeaveInlineTextField with the cursor in the caller's hands: select a word, jump to the end, restore a selection | [`WeaveInlineTextField`](components.md#weaveinlinetextfield) |
 | password, show password, hide password, sign in, new password, passcode | [`WeavePasswordField`](components.md#weavepasswordfield) |
@@ -55,6 +56,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | A search field that only opens a search screen: the same pill, border, icon and placeholder as the field, but a tap calls onClick instead of bringing up the… | [`WeaveSearchField`](components.md#weavesearchfield) |
 | segmented, toggle, switch views, tabs, filter, range, one of many | [`WeaveSegmented`](components.md#weavesegmented) |
 | A slider for a value in a range | [`WeaveSlider`](components.md#weaveslider) |
+| sort, sort control, sort direction, ascending, descending, order | [`WeaveSortControl`](components.md#weavesortcontrol) |
 | A number with minus and plus buttons; as it changes each digit rolls on its own (up when it grows, down when it shrinks), clipped to the number's line | [`WeaveStepper`](components.md#weavestepper) |
 | Cards that preview colour choices (themes, modes, accents): each shows its colours and name; the chosen one gets an accent ring | [`WeaveSwatchPicker`](components.md#weaveswatchpicker) |
 | switch, toggle, on off, setting | [`WeaveSwitch`](components.md#weaveswitch) |

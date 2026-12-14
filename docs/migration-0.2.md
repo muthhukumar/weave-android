@@ -145,3 +145,10 @@
 - Calls keep compiling. The look changes: the label is in the caption style, an error has an icon, focus and error borders are 2dp.
 - A password: `WeaveTextField(visualTransformation = PasswordVisualTransformation())` → `WeavePasswordField`. It has the eye button, the password keyboard and autofill, and hides the text again when the app leaves the screen.
 - New on `WeaveTextField`: `prefix`, `suffix`, `clearable`, `success`, `readOnly`, `maxLength`, `maxLines`, `contentType`. `maxLength` counts letters as a person sees them. Remove your own counter and clear button.
+
+## Filter summary and sort control
+
+Both are new; nothing breaks.
+
+- `WeaveFilterSummary`: the active filters above a list, as chips or as one line ("3 filters · Clear"). It takes no room without filters. Replaces a hand-built row of removable chips.
+- `WeaveSortControl`: "Sort: Due date ↑". The words open the menu, the arrow flips the direction.

@@ -296,6 +296,40 @@ object ComponentRules {
         return out
     }
 
+    private val SUBCOMPOSE = Regex("""\b(BoxWithConstraints|SubcomposeLayout)\s*(?=[({])""")
+
+    /** Files that may subcompose: they fill a page or a window, where no parent asks for their intrinsic size. */
+    internal val SUBCOMPOSE_ALLOWED: Set<String> = setOf(
+        "WeaveDrawer.kt",
+        "WeaveFullScreenSheet.kt",
+        "WeaveSheet.kt",
+        "WeaveSnackbar.kt",
+        "WeaveTopBar.kt",
+        // Known gaps, not containers: these two still crash in such a parent. Take them off this list once fixed.
+        "WeaveBanner.kt",
+        "WeaveHighlightedText.kt",
+    )
+
+    /**
+     * One line per `BoxWithConstraints` or `SubcomposeLayout` in a component that isn't a page or window container,
+     * each with its `Fix:`. They can't answer a parent that asks for an intrinsic size (`height(IntrinsicSize.Min)`):
+     * the app crashes.
+     */
+    fun subcomposeViolations(scope: KoScope): List<String> {
+        val out = mutableListOf<String>()
+        for (file in scope.files) {
+            val rel = srcRelative(file.path)
+            if (rel.substringAfterLast('/') in SUBCOMPOSE_ALLOWED) continue
+            val code = blankCommentsAndStrings(file.text)
+            for (hit in SUBCOMPOSE.findAll(code)) {
+                val line = code.substring(0, hit.range.first).count { it == '\n' } + 1
+                out += "$rel:$line: `${hit.groupValues[1]}` crashes in a parent that asks for an intrinsic size. " +
+                    "Fix: use `Layout` with a `MeasurePolicy` that reads the constraints and answers the intrinsic sizes"
+            }
+        }
+        return out
+    }
+
     /** A call's arguments and trailing lambda: from the bracket at or after [from] to the end of the last one. */
     private fun callRange(code: String, from: Int): IntRange? {
         fun next(i: Int) = (i until code.length).firstOrNull { !code[it].isWhitespace() }

@@ -38,6 +38,11 @@ class WeaveArchitectureTest {
         assertNone(ComponentRules.dragRaceViolations(scope))
     }
 
+    @Test fun `a component can be asked for its intrinsic size`() {
+        val scope = Konsist.scopeFromDirectories(ComponentRules.ALL_MODULES.map { "$it/src/main" })
+        assertNone(ComponentRules.subcomposeViolations(scope))
+    }
+
     @Test fun `no source file has an unused import`() {
         val dirs = (listOf("foundation", "testing", "lint", "catalog", "architecture") + ComponentRules.ALL_MODULES +
             listOf("themes/northstar", "themes/tide", "themes/quill")).flatMap { m -> listOf("$m/src/main", "$m/src/test") }
@@ -200,6 +205,20 @@ class DragRaceRuleTest {
         // UNDISPATCHED, a plain state, snapTo outside a drag and comments are fine.
         assertEquals(v.joinToString("\n"), 3, v.size)
         assertTrue(v.all { "Fix: `launch(start = CoroutineStart.UNDISPATCHED)" in it })
+    }
+}
+
+/** Fixture test of the subcomposition rule. */
+class SubcomposeRuleTest {
+    @Test fun `subcompose rule reports each call in a leaf and accepts a container`() {
+        val v = ComponentRules.subcomposeViolations(Konsist.scopeFromDirectory("architecture/src/test/resources/fixtures/subcompose"))
+        fun has(s: String) = assertTrue("missing \"$s\" in\n${v.joinToString("\n")}", v.any { s in it })
+        has("Subcompose.kt:5: `BoxWithConstraints`")
+        has("Subcompose.kt:6: `SubcomposeLayout`")
+        has("Subcompose.kt:7: `BoxWithConstraints`")
+        // A comment, a plain Layout and WeaveSheet.kt (a container) are fine.
+        assertEquals(v.joinToString("\n"), 3, v.size)
+        assertTrue(v.all { "Fix: use `Layout`" in it })
     }
 }
 
