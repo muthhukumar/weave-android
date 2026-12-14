@@ -13,7 +13,13 @@ public enum class WeaveTone { Neutral, Accent, Info, Success, Warning, Danger }
 @Immutable
 public data class WeaveToneColors(val ground: Color, val content: Color)
 
-/** This tone's ground and content colours in the current theme (banners, badges, status rows). */
+/**
+ * This tone's ground and content colours in the current theme (banners, badges, status rows).
+ *
+ * [WeaveToneColors.ground] is the tinted ground; [WeaveToneColors.content] is the `*Text` ink, which reads at
+ * 4.5:1 on that ground and on every surface. A solid fill (a count badge, a swipe action) uses the status
+ * colour itself, with [contentOn][com.muthukumar.weave.contentOn] as its ink.
+ */
 @Composable
 @ReadOnlyComposable
 public fun WeaveTone.colors(): WeaveToneColors {
@@ -21,9 +27,24 @@ public fun WeaveTone.colors(): WeaveToneColors {
     return when (this) {
         WeaveTone.Neutral -> WeaveToneColors(c.surfaceRaised, c.textSecondary)
         WeaveTone.Accent -> WeaveToneColors(c.accentSubtle, c.accentText)
-        WeaveTone.Info -> WeaveToneColors(c.infoSubtle, c.info)
-        WeaveTone.Success -> WeaveToneColors(c.successSubtle, c.success)
-        WeaveTone.Warning -> WeaveToneColors(c.warningSubtle, c.warning)
-        WeaveTone.Danger -> WeaveToneColors(c.dangerSubtle, c.danger)
+        WeaveTone.Info -> WeaveToneColors(c.infoSubtle, c.infoText)
+        WeaveTone.Success -> WeaveToneColors(c.successSubtle, c.successText)
+        WeaveTone.Warning -> WeaveToneColors(c.warningSubtle, c.warningText)
+        WeaveTone.Danger -> WeaveToneColors(c.dangerSubtle, c.dangerText)
+    }
+}
+
+/** The tone's strong fill: the status colour itself (neutral fills with `text`, accent with `accent`). */
+@Composable
+@ReadOnlyComposable
+internal fun WeaveTone.fill(): Color {
+    val c = Weave.colors
+    return when (this) {
+        WeaveTone.Neutral -> c.text
+        WeaveTone.Accent -> c.accent
+        WeaveTone.Info -> c.info
+        WeaveTone.Success -> c.success
+        WeaveTone.Warning -> c.warning
+        WeaveTone.Danger -> c.danger
     }
 }

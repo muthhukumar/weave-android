@@ -33,6 +33,27 @@ The app then calls the generated wrapper: `<App>Theme { … }` (e.g. `TideTheme(
 The full list of roles, which ones are optional and how optional ones are derived lives in
 `build-logic/src/main/kotlin/weave/tokens/TokenSpec.kt`.
 
+### Status ink, code, charts and trends
+
+Each status role has three colours: the strong `danger` (a fill, a dot, a 3:1 icon), the tinted
+`dangerSubtle` (a badge or banner ground) and `dangerText` (text and thin icons on any ground). The
+`*Text` role is derived, like almost everything below, so a theme gets it without edits:
+
+| Role | Derived from |
+|---|---|
+| `dangerText`, `successText`, `warningText`, `infoText` | the first 5% step from the status colour toward `text` that reaches 4.5:1 on `*Subtle`, `background`, `surface` and `surfaceOverlay` |
+| `highlight` (the ground behind search matches) | 24% `warning` over `background` |
+| `chartGrid`, `chartAxis` | `divider`, `textTertiary` |
+| `codeInline`, `codeInlineGround` | `accentText`, `accentSubtle` |
+| `diffAddedGround`, `diffRemovedGround` | `successSubtle`, `dangerSubtle` |
+| `syntaxKeyword`, `syntaxString`, `syntaxNumber`, `syntaxComment`, `syntaxType`, `syntaxFunction` | `accentText`, `successText`, `warningText`, `textTertiary`, `infoText`, `text` |
+| `trendUp`, `trendDown` | `successText`, `dangerText` |
+
+Any of them can be set in the theme to override the derivation (Quill's light mode pins `successText`,
+`warningText` and `infoText` so that its code colours also reach 4.5:1 on the raised code block). For text
+and icons on a solid status fill use `Weave.colors.contentOn(fill)`: black or white, whichever contrasts
+more, with the fill measured as if it were opaque. `accentPressed` no longer exists; it was never used.
+
 ## Rules the build enforces
 
 - Every required role present in every mode; unknown keys rejected (with "did you mean").
@@ -40,6 +61,10 @@ The full list of roles, which ones are optional and how optional ones are derive
   background, surface and surfaceRaised; accentText ≥ 4.5:1; onAccent on accent and onDanger on danger
   ≥ 4.5:1; onNavSelected on navSelected ≥ 4.5:1; status colours, borderStrong, focusRing and brand ≥ 3:1
   on background.
+- Status ink: each `*Text` ≥ 4.5:1 on its own `*Subtle` ground and on background, surface and
+  surfaceOverlay; `text` ≥ 4.5:1 on `highlight`; each `syntax*` colour ≥ 4.5:1 on `surfaceRaised`.
+- Control edges: `borderStrong` ≥ 3:1 on background, surface and surfaceRaised; `focusRing` ≥ 3:1 on
+  background and surface.
 - Adjacent grounds differ by ≥ 1.06:1 in every mode: each surface tier from the one below, controlGround from
   background, surface and sheetGround, sheetGround (the ground of sheets) from surface, and skeleton
   (≥ 1.10:1) from background and surface. Under elevation `borders` a strong enough border may do the separating.
