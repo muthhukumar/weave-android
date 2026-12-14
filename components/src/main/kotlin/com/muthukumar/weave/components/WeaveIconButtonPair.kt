@@ -31,6 +31,10 @@ public typealias WeaveIconAction = com.muthukumar.weave.WeaveIconAction
  * thumbs up / down). Each half is a full touch target, and a disabled half stays in place, greyed, so the pair
  * never changes width.
  *
+ * Each half is its own button: a press, a keyboard focus ring and a pointer's hover layer are drawn inside the half
+ * that has them, never across the divider or into the other half. Use it for two actions that belong together and
+ * are used together; two unrelated actions are two [WeaveIconButton]s.
+ *
  * @param first the leading action.
  * @param second the trailing action.
  * @param modifier applied to the pair.
