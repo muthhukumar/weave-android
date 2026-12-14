@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -531,6 +532,57 @@ class WeaveListRowTest {
         val two = bounds("default").height
         assertTrue("one line is shorter than the default two", bounds("asked").height < two)
         assertEquals("more than two is still two", two, bounds("clamped").height, 0f)
+    }
+
+    /** A short title leaves its room to the value: an email beside "Account" is read in full, as it always was. */
+    @Test
+    fun aShortTitleGivesItsRoomToALongValue() {
+        show { WeaveListRow("Account", value = "first.lastname@example.com", chevron = true, onClick = {}) }
+        val value = layout("first.lastname@example.com")
+        assertFalse("the value is cut beside a short title", value.isLineEllipsized(value.lineCount - 1))
+        val title = layout("Account")
+        assertEquals("the title keeps one line", 1, title.lineCount)
+        assertFalse("the title is whole", title.isLineEllipsized(0))
+    }
+
+    /** Holding a row to start selecting ends with that row selected: letting go is not a tap on the new checkbox. */
+    @Test
+    fun lettingGoAfterTheLongPressThatStartsSelectionKeepsTheRowSelected() {
+        var checked by mutableStateOf<Boolean?>(null)
+        show {
+            WeaveListRow("Invoice", Modifier.testTag("row"), checked = checked, onClick = { checked = checked?.not() }, onLongClick = { checked = true })
+        }
+        compose.onNodeWithTag("row").performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        compose.onNodeWithTag("row").performTouchInput { advanceEventTime(200); up() }
+        compose.waitForIdle()
+        assertEquals(true, checked)
+        compose.onNodeWithTag("row").performClick()
+        compose.waitForIdle()
+        assertEquals("the next tap toggles", false, checked)
+    }
+
+    /** A row with nothing to tap still says "Unread" as part of itself, not from a node of no size that nothing can reach. */
+    @Test
+    fun anUnreadRowWithoutATapIsOneNode() {
+        show { WeaveListRow("Invoice", Modifier.testTag("row"), emphasis = true) }
+        val said = compose.onNodeWithTag("row").fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+        assertEquals(listOf("Unread", "Invoice"), said)
+    }
+
+    /** Right to left, the dot is before the title on the right, and the checkbox opens at the right. */
+    @Test
+    fun theDotIsBeforeTheTitleInRightToLeft() {
+        show {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                WeaveListRow("Invoice", Modifier.testTag("row"), emphasis = true, onClick = {})
+            }
+        }
+        val title = textBounds("Invoice")
+        val row = bounds("row")
+        assertTrue("the title is at the right", title.right > row.center.x)
+        assertTrue("the dot is right of the title", ink(title.right.toInt() + 2, row.right.toInt() - 1, "row") > 0)
     }
 
     @Test

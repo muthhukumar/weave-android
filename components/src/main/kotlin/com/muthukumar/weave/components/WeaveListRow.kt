@@ -24,15 +24,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import com.muthukumar.weave.LocalWeaveTextStyle
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveA11yAction
@@ -73,8 +74,8 @@ import kotlin.math.roundToInt
  * @param title the main text.
  * @param modifier applied to the row.
  * @param subtitle a second line in the caption style.
- * @param value a trailing value ("On", "3 items", an amount) in the secondary colour. It never takes more than half
- *   of what the row has left, so a long amount ends in an ellipsis instead of squeezing the title out.
+ * @param value a trailing value ("On", "3 items", an amount) in the secondary colour. It gets the
+ *   room the title doesn't need, and at least half: only beside a long title does a long value end in an ellipsis.
  * @param chevron true shows a trailing chevron: the row opens another screen.
  * @param leading an optional leading slot (a [WeaveIcon], [WeaveIconTile] or [WeaveAvatar]); in selection mode it
  *   sits after the checkbox.
@@ -143,7 +144,7 @@ public fun WeaveListRow(
         // Selection mode wins: the row is one checkbox, whatever it was before.
         checked != null && onClick != null -> WeaveAction.Toggle(checked, { onClick() }, Role.Checkbox)
         selected != null && onClick != null -> WeaveAction.Select(selected, onClick, Role.RadioButton)
-        onClick != null || onLongClick != null -> WeaveAction.Click(onClick = onClick ?: {}, onLongClick = onLongClick)
+        onClick != null || (onLongClick != null && checked == null) -> WeaveAction.Click(onClick = onClick ?: {}, onLongClick = onLongClick.takeIf { checked == null })
         else -> null
     }
     val shape = weaveItemShape()
@@ -169,29 +170,31 @@ public fun WeaveListRow(
                 ) {
                     val text = Modifier.padding(top = inset, bottom = if (control == null) inset else Dp(0f))
                     WeaveVisible(leading, text) { it() }
-                    Column(text.weight(1f)) {
-                        val titleStyle = if (emphasis) Weave.type.bodyStrong else Weave.textStyle
-                        // A row that has never been unread draws no dot and keeps nothing to animate.
-                        val dot = rememberUnreadDot(emphasis)
-                        WeaveText(
-                            title,
-                            modifier = if (dot == null) Modifier else Modifier.unreadDot(dot, titleStyle),
-                            style = titleStyle,
-                            color = titleColor,
-                            maxLines = 2,
-                        )
-                        WeaveVisible(subtitle) {
+                    TextAndValue(Modifier.weight(1f)) {
+                        Column(text) {
+                            val titleStyle = if (emphasis) Weave.type.bodyStrong else Weave.textStyle
+                            // A row that has never been unread draws no dot and keeps nothing to animate.
+                            val dot = rememberUnreadDot(emphasis)
                             WeaveText(
-                                it,
-                                style = Weave.type.caption,
-                                color = colors.textSecondary,
-                                maxLines = subtitleMaxLines.coerceIn(1, 2),
+                                title,
+                                modifier = if (dot == null) Modifier else Modifier.unreadDot(dot, titleStyle, beside = leading != null || checked != null),
+                                style = titleStyle,
+                                color = titleColor,
+                                maxLines = 2,
                             )
+                            WeaveVisible(subtitle) {
+                                WeaveText(
+                                    it,
+                                    style = Weave.type.caption,
+                                    color = colors.textSecondary,
+                                    maxLines = subtitleMaxLines.coerceIn(1, 2),
+                                )
+                            }
+                            MetaLine(meta)
                         }
-                        MetaLine(meta)
-                    }
-                    WeaveVisible(value) {
-                        WeaveText(it, Modifier.halfTheRoomLeft(), style = Weave.type.callout, color = colors.textSecondary, maxLines = 1)
+                        WeaveVisible(value) {
+                            WeaveText(it, style = Weave.type.callout, color = colors.textSecondary, maxLines = 1)
+                        }
                     }
                     // A switch is already as tall as a finger: the text's inset on top of it would make its row taller
                     // than the rows around it.
@@ -217,7 +220,9 @@ public fun WeaveListRow(
             content = row,
         )
     } else {
-        WeaveSurface(rowModifier, shape = shape, contentColor = colors.text, contentAlignment = Alignment.CenterStart, content = row)
+        // Nothing to tap, but "Unread" has no size of its own and is only heard as a part of the row.
+        val unread = if (emphasis) Modifier.semantics(mergeDescendants = true) {} else Modifier
+        WeaveSurface(rowModifier.then(unread), shape = shape, contentColor = colors.text, contentAlignment = Alignment.CenterStart, content = row)
     }
 }
 
@@ -249,7 +254,7 @@ private fun SelectionSlot(checked: Boolean?, enabled: Boolean) {
     ) { measurables, constraints ->
         val box = measurables.first().measure(constraints)
         val open = box.width + gap.roundToPx()
-        layout((open * slot.width.value).roundToInt(), box.height) { box.place(0, 0) }
+        layout((open * slot.width.value).roundToInt(), box.height) { box.placeRelative(0, 0) }
     }
 }
 
@@ -315,7 +320,7 @@ private class UnreadDotMotion(fraction: Float) {
  * the dot. Its middle sits on the title's first line, not on the block of lines.
  */
 @Composable
-private fun Modifier.unreadDot(progress: State<Float>, style: TextStyle): Modifier {
+private fun Modifier.unreadDot(progress: State<Float>, style: TextStyle, beside: Boolean): Modifier {
     val dotColor = Weave.colors.accent
     val diameter = Weave.space.space2
     val before = Weave.space.space3
@@ -324,8 +329,9 @@ private fun Modifier.unreadDot(progress: State<Float>, style: TextStyle): Modifi
     return drawBehind {
         val dot = diameter.toPx()
         val firstLine = if (line > 0f) minOf(size.height, line) else size.height
-        val at = Offset(-before.toPx() + dot / 2, firstLine / 2)
-        drawCircle(dotColor.copy(alpha = dotColor.alpha * progress.value), dot / 2, at)
+        // Beside an avatar or a checkbox, in the middle of the gap, so it touches neither; alone, a little further out.
+        val at = Offset(if (beside) -before.toPx() / 2 else -before.toPx() + dot / 2, firstLine / 2)
+        drawCircle(dotColor.copy(alpha = dotColor.alpha * progress.value), dot / 2, if (layoutDirection == LayoutDirection.Rtl) at.copy(x = size.width - at.x) else at)
     }
 }
 
@@ -358,12 +364,30 @@ private class MetaSlotContent {
 }
 
 /**
- * Caps a trailing value at half of the room the row has left, so a long value ellipsizes instead of pushing the title
- * out of the row. A short value keeps its natural width and stays flush with the row's end.
+ * The row's words and its value, sharing the room between the leading slot and the trailing ones. The value gets what
+ * the words don't need and always up to half, so "Account" leaves an email whole, and a long title and a long amount
+ * each get a fair part.
  */
-private fun Modifier.halfTheRoomLeft(): Modifier = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth / 2))
-    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+@Composable
+private fun TextAndValue(modifier: Modifier, content: @Composable () -> Unit) {
+    val gap = Weave.space.space3
+    Layout(content, modifier) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        // No value: the words have all the room, and nothing is measured twice.
+        val value = measurables.getOrNull(1)?.let { slot ->
+            val room = (constraints.maxWidth - gap.roundToPx()).coerceAtLeast(0)
+            val half = room / 2
+            val most = if (slot.maxIntrinsicWidth(constraints.maxHeight) <= half) half else maxOf(half, room - measurables[0].maxIntrinsicWidth(constraints.maxHeight))
+            slot.measure(loose.copy(maxWidth = most))
+        }
+        val left = if (value == null) constraints.maxWidth else (constraints.maxWidth - gap.roundToPx() - value.width).coerceAtLeast(0)
+        val words = measurables[0].measure(loose.copy(minWidth = left, maxWidth = left))
+        val height = maxOf(words.height, value?.height ?: 0, constraints.minHeight)
+        layout(constraints.maxWidth, height) {
+            words.placeRelative(0, Alignment.CenterVertically.align(words.height, height))
+            value?.placeRelative(constraints.maxWidth - value.width, Alignment.CenterVertically.align(value.height, height))
+        }
+    }
 }
 
 @Preview
