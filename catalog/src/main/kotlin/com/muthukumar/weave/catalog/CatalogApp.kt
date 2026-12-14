@@ -92,6 +92,8 @@ internal sealed interface CatalogPage {
     data object Home : CatalogPage
     data class Component(val entry: String) : CatalogPage
     data class Demo(val demo: String) : CatalogPage
+    data class Template(val name: String) : CatalogPage
+    data class Flow(val title: String) : CatalogPage
 
     companion object {
         /** Pages are saved as strings, so the open stack survives rotation and process death. */
@@ -101,12 +103,16 @@ internal sealed interface CatalogPage {
                     Home -> "home"
                     is Component -> "c:${it.entry}"
                     is Demo -> "d:${it.demo}"
+                    is Template -> "t:${it.name}"
+                    is Flow -> "f:${it.title}"
                 }
             },
             restore = {
                 when {
                     it.startsWith("c:") -> Component(it.removePrefix("c:"))
                     it.startsWith("d:") -> Demo(it.removePrefix("d:"))
+                    it.startsWith("t:") -> Template(it.removePrefix("t:"))
+                    it.startsWith("f:") -> Flow(it.removePrefix("f:"))
                     else -> Home
                 }
             },
@@ -114,8 +120,8 @@ internal sealed interface CatalogPage {
     }
 }
 
-/** The tabs of the catalog. */
-internal enum class CatalogTab { Components, Motion, Patterns }
+/** The tabs of the catalog, in nav-bar order: components, templates, flows, patterns, motion. */
+internal enum class CatalogTab { Components, Templates, Flows, Patterns, Motion }
 
 /** Back stack (root: the tabs) and the selected tab, both kept across rotation. [WeaveScreens] keeps every open page's state. */
 @Stable
@@ -208,6 +214,8 @@ private fun CatalogShell(settings: CatalogSettings, changer: CatalogChanger) {
             CatalogPage.Home -> CatalogTabs(nav, settings, onSettings = { settingsOpen = true })
             is CatalogPage.Component -> ComponentPage(page.entry, settings, onBack = nav::pop)
             is CatalogPage.Demo -> DemoPage(page.demo, onBack = nav::pop)
+            is CatalogPage.Template -> TemplatePage(page.name, settings, onBack = nav::pop)
+            is CatalogPage.Flow -> FlowPage(page.title, settings, onBack = nav::pop)
         }
     }
     SettingsSheet(settingsOpen, onDismiss = { settingsOpen = false }, settings, changer)
@@ -217,8 +225,10 @@ private fun CatalogShell(settings: CatalogSettings, changer: CatalogChanger) {
 private fun CatalogTabs(nav: CatalogNavigation, settings: CatalogSettings, onSettings: () -> Unit) {
     val items = listOf(
         WeaveNavItem(Weave.icons.menu, "Components"),
-        WeaveNavItem(Weave.icons.refresh, "Motion"),
+        WeaveNavItem(Weave.icons.folder, "Templates"),
+        WeaveNavItem(Weave.icons.forward, "Flows"),
         WeaveNavItem(Weave.icons.file, "Patterns"),
+        WeaveNavItem(Weave.icons.refresh, "Motion"),
     )
     WeaveScaffold(
         bottomBar = { WeaveNavBar(items, nav.tab.ordinal, { nav.tab = CatalogTab.entries[it] }) },
@@ -227,8 +237,10 @@ private fun CatalogTabs(nav: CatalogNavigation, settings: CatalogSettings, onSet
         WeaveTabScreens(nav.tab) { tab ->
             when (tab) {
                 CatalogTab.Components -> ComponentsScreen(onOpen = { nav.push(CatalogPage.Component(it)) }, onSettings = onSettings)
-                CatalogTab.Motion -> MotionScreen(settings, onSettings = onSettings)
+                CatalogTab.Templates -> TemplatesScreen(onOpen = { nav.push(CatalogPage.Template(it)) }, onSettings = onSettings)
+                CatalogTab.Flows -> FlowsScreen(onOpen = { nav.push(CatalogPage.Flow(it)) }, onSettings = onSettings)
                 CatalogTab.Patterns -> PatternsScreen(onOpen = { nav.push(CatalogPage.Demo(it)) }, onSettings = onSettings)
+                CatalogTab.Motion -> MotionScreen(settings, onSettings = onSettings)
             }
         }
     }

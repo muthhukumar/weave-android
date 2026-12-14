@@ -7,10 +7,10 @@ plugins {
 // Tier 3: opt-in content and data viz (charts, calendar, markdown, code). Apps opt in by depending on weave-components-data.
 android { namespace = "com.muthukumar.weave.components.data" }
 
-// Shares Core's press/ground/selection building blocks until they move to foundation's Layer 0 (PLAN Phase C).
-
+// Rich content (code, Markdown, charts) also uses Tier 2's controls; the dependency is one-way (A8).
 dependencies {
     api(project(":components"))
+    api(project(":components-extended"))
     lintChecks(project(":lint"))
     testImplementation(project(":testing"))
     testImplementation(project(":themes:northstar"))
