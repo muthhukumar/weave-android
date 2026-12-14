@@ -79,6 +79,7 @@ import com.muthukumar.weave.catalog.demos.WeaveStepperDemo
 import com.muthukumar.weave.catalog.demos.WeaveSwatchPickerDemo
 import com.muthukumar.weave.catalog.demos.WeaveSwipeActionsDemo
 import com.muthukumar.weave.catalog.demos.WeaveSwitchDemo
+import com.muthukumar.weave.catalog.demos.WeaveTabPagerDemo
 import com.muthukumar.weave.catalog.demos.WeaveTabsDemo
 import com.muthukumar.weave.catalog.demos.WeaveTextDemo
 import com.muthukumar.weave.catalog.demos.WeaveTextFieldDemo
@@ -187,6 +188,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveTopBar", WeaveCategory.Navigation) { WeaveTopBarDemo() },
     CatalogEntry("WeaveNavBar", WeaveCategory.Navigation) { WeaveNavBarDemo() },
     CatalogEntry("WeaveTabs", WeaveCategory.Navigation) { WeaveTabsDemo() },
+    CatalogEntry("WeaveTabPager", WeaveCategory.Navigation) { WeaveTabPagerDemo() },
     CatalogEntry("WeaveDrawer", WeaveCategory.Navigation) { WeaveDrawerDemo() },
     CatalogEntry("WeaveScaffold", WeaveCategory.Navigation) { WeaveScaffoldDemo() },
     // Data
