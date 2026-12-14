@@ -61,6 +61,7 @@ import com.muthukumar.weave.catalog.demos.WeaveRadioListDemo
 import com.muthukumar.weave.catalog.demos.WeaveReorderableListDemo
 import com.muthukumar.weave.catalog.demos.WeaveRollingNumberDemo
 import com.muthukumar.weave.catalog.demos.WeaveScaffoldDemo
+import com.muthukumar.weave.catalog.demos.WeaveScreensDemo
 import com.muthukumar.weave.catalog.demos.WeaveSearchFieldDemo
 import com.muthukumar.weave.catalog.demos.WeaveSectionHeaderDemo
 import com.muthukumar.weave.catalog.demos.WeaveSegmentedDemo
@@ -191,6 +192,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveTabPager", WeaveCategory.Navigation) { WeaveTabPagerDemo() },
     CatalogEntry("WeaveDrawer", WeaveCategory.Navigation) { WeaveDrawerDemo() },
     CatalogEntry("WeaveScaffold", WeaveCategory.Navigation) { WeaveScaffoldDemo() },
+    CatalogEntry("WeaveScreens", WeaveCategory.Navigation) { WeaveScreensDemo() },
     // Data
     CatalogEntry("WeaveLineChart", WeaveCategory.Display) { WeaveLineChartDemo() },
     CatalogEntry("WeaveBarChart", WeaveCategory.Display) { WeaveBarChartDemo() },
