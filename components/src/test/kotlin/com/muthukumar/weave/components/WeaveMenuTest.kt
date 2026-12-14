@@ -4,9 +4,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -35,6 +38,25 @@ class WeaveMenuTest {
             WeaveMenuItem("Delete", {}, icon = Weave.icons.delete, danger = true)
         }
     }
+    /** The frame a closing menu leaves on, measured on the code the primitives were moved from: it may not grow. */
+    @Test
+    fun aClosingMenuLeavesOnTheFrameItAlwaysHas() {
+        var expanded by mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        compose.setContent { NorthstarTheme(reduceMotion = false) { WeaveMenu(expanded, { expanded = false }) { WeaveMenuItem("Rename", {}) } } }
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.mainClock.advanceTimeByFrame()
+        expanded = false
+        Snapshot.sendApplyNotifications()
+        var frames = 0
+        val window: SemanticsMatcher = isPopup()
+        while (compose.onAllNodes(window, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() && frames < 500) {
+            compose.mainClock.advanceTimeByFrame()
+            frames++
+        }
+        assertEquals(13, frames)
+    }
+
     /** The choices of a field read as part of it: the card starts and ends where the field does. */
     @Test
     fun aMenuCanBeExactlyAsWideAsItsAnchor() {

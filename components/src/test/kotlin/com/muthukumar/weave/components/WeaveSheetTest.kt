@@ -10,6 +10,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -83,6 +84,27 @@ class WeaveSheetTest {
         compose.onNode(isDialog()).performTouchInput { click(Offset(4f, 4f)) }
         assertEquals("the scrim still dismisses", 1, dismissed)
     }
+    /** The frame a closing sheet leaves on, measured on the code the primitives were moved from: it may not grow. */
+    @Test
+    fun aClosingSheetLeavesOnTheFrameItAlwaysHas() {
+        var visible by mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) { WeaveSheet(visible, { visible = false }, title = "Sort by") { WeaveText("Due date") } }
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.mainClock.advanceTimeByFrame()
+        visible = false
+        Snapshot.sendApplyNotifications()
+        var frames = 0
+        val window: SemanticsMatcher = isDialog()
+        while (compose.onAllNodes(window, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() && frames < 500) {
+            compose.mainClock.advanceTimeByFrame()
+            frames++
+        }
+        assertEquals(17, frames)
+    }
+
     /** System Back does what the header's button does: one page back while there is one, then the sheet away. */
     @Test
     fun systemBackPopsOneSheetPageBeforeClosing() {

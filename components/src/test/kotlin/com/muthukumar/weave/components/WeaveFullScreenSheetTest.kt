@@ -3,7 +3,10 @@ package com.muthukumar.weave.components
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -30,6 +33,29 @@ class WeaveFullScreenSheetTest {
             WeaveSegmented(listOf("Low", "Normal", "High"), 1, {})
         }
     }
+    /** The frame a closing sheet leaves on, measured on the code the primitives were moved from: it may not grow. */
+    @Test
+    fun aClosingFullScreenSheetLeavesOnTheFrameItAlwaysHas() {
+        var visible by mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveFullScreenSheet(visible, { visible = false }, "New task", null, {}) { WeaveText("Form") }
+            }
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.mainClock.advanceTimeByFrame()
+        visible = false
+        Snapshot.sendApplyNotifications()
+        var frames = 0
+        val window: SemanticsMatcher = isDialog()
+        while (compose.onAllNodes(window, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() && frames < 500) {
+            compose.mainClock.advanceTimeByFrame()
+            frames++
+        }
+        assertEquals(22, frames)
+    }
+
     /** It closes with an X, never with a back arrow, and its action is reported (and greyed out when disabled). */
     @Test
     fun fullScreenSheetClosesWithAnXAndReportsItsAction() {
