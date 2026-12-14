@@ -1,0 +1,594 @@
+package com.muthukumar.weave.components
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.roundToInt
+import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveAction
+import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.WeaveComponent
+import com.muthukumar.weave.WeaveIndication
+import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.WeaveWidthClass
+import com.muthukumar.weave.weaveHeading
+
+/** How a [WeaveHeroHeader] lines its title block up. */
+public enum class WeaveHeroAlignment {
+    /** Everything starts at the start edge; on Medium and wider windows the stats stand at the end of the title block. */
+    Start,
+
+    /** Everything is centred, stats and actions included, on every window. */
+    Center,
+}
+
+/** One figure of a [WeaveHeroHeader]: a value over its label, tappable when [onClick] is set. */
+@Immutable
+public data class WeaveHeroStat(val label: String, val value: String, val onClick: (() -> Unit)? = null)
+
+/**
+ * The top of a detail or profile screen: an optional cover band, a leading avatar or tile overlapping it,
+ * a title, supporting words, figures and actions. Every slot is optional and a missing slot takes no
+ * room; a slot that arrives or leaves later opens and closes with the theme's motion.
+ *
+ * With [media], [leading] overlaps the cover's bottom edge by half, with the gap between them cut out of
+ * the cover — never a painted ring — so it shows whatever the cover is. Without [media], [leading]
+ * simply stands at the top. The title is a heading in the headline style and wraps to at most three
+ * lines; it never pushes [leading] out. Stats are figures over captions, said as one node each
+ * ("Followers, 1,24,500") and buttons only when they are tappable; at double text size or on a narrow
+ * window they wrap, whole, to their own rows. Actions wrap under each other rather than shrinking.
+ *
+ * [alignment] `Start` lines everything from the start edge and, on Medium and wider windows, puts the
+ * stats at the end of the title block (beside a wide leading where there is room); `Center` centres the
+ * leading, the words, the stats and the actions on every window. The leading and the title share a row
+ * on Medium and wider only when there is no cover and the title still has room to breathe.
+ *
+ * The header adds no status-bar padding and no connection to a top bar: an app that runs the cover under
+ * the status bar insets its own scrolling content (for example with the scaffold's top insets), and an
+ * app that wants the collapse puts the header in the scrolling content under its `WeaveTopBar` with a
+ * scroll behaviour, so the bar picks the title up as the header scrolls away.
+ *
+ * TalkBack reads, in order: the title (a heading), the subtitle, the meta line, each stat as
+ * "label, value", then the actions. The cover is not announced unless the app describes its picture.
+ *
+ * @param title the heading, in the headline style, at most three lines.
+ * @param modifier applied to the header.
+ * @param subtitle supporting words under the title, in the callout style; null shows nothing.
+ * @param meta a small line under the subtitle (chips, a status dot, an amount); null shows nothing.
+ * @param leading an avatar, icon tile or logo. With [media] it overlaps the cover's bottom edge by half;
+ *   without, it stands at the top (or beside the title on Medium and wider windows).
+ * @param media a cover band across the top, at the `mediaRatio` shape; describe its picture yourself if
+ *   it should be announced, or pass a decorative picture that says nothing.
+ * @param stats the figures under the meta line, two to four usual; empty leaves no row.
+ * @param actions a row of actions under the stats (a follow toggle, a message button); they wrap.
+ * @param alignment how the leading, the words, the stats and the actions line up.
+ */
+@WeaveComponent(
+    WeaveCategory.Layout,
+    since = "0.2.0",
+    keywords = ["hero", "header", "profile", "cover", "stats", "follow", "detail"],
+)
+@Composable
+public fun WeaveHeroHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    meta: (@Composable () -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
+    media: (@Composable () -> Unit)? = null,
+    stats: List<WeaveHeroStat> = emptyList(),
+    actions: (@Composable RowScope.() -> Unit)? = null,
+    alignment: WeaveHeroAlignment = WeaveHeroAlignment.Start,
+) {
+    val centered = alignment == WeaveHeroAlignment.Center
+    val isMedium = Weave.window.width != WeaveWidthClass.Compact
+    val gutter = Weave.space.screenGutter
+    val gapAfterLeading = Weave.space.space3
+    val gapAfterMedia = Weave.space.space4
+    val gapRow = Weave.space.space4
+    val gapBeforeStats = Weave.space.space4
+    val gapBeforeActions = Weave.space.space4
+    val minTitleWidth = Weave.space.space18 * 3
+    val cutGap = Weave.stroke.emphasis
+    val mediaRatio = Weave.metrics.mediaRatio
+    val mask = Weave.colors.background
+
+    // The last slot of each kind stays drawn while it closes, so nothing changes to nothing mid-motion.
+    val mediaHolder = remember { SlotHolder() }
+    if (media != null) mediaHolder.current = media
+    val leadingHolder = remember { SlotHolder() }
+    if (leading != null) leadingHolder.current = leading
+    val statsHolder = remember { StatsHolder(stats) }
+    if (stats.isNotEmpty()) statsHolder.current = stats
+    val actionsHolder = remember { ActionsHolder() }
+    if (actions != null) actionsHolder.current = actions
+
+    val cut = remember { MediaCut() }
+    val (enter, exit) = Weave.motion.expandCollapse()
+
+    val policy = MeasurePolicy { measurables, constraints ->
+        // A bounded width is the contract; an unbounded one falls back to the title's own width.
+        var available = constraints.maxWidth
+        if (available == Constraints.Infinity) {
+            available = maxOf(measurables[TITLE_BLOCK].maxIntrinsicWidth(Constraints.Infinity), constraints.minWidth)
+        }
+        val gutterPx = gutter.roundToPx()
+        val contentWidth = (available - gutterPx * 2).coerceAtLeast(0)
+        val bandHeight = (available / mediaRatio).roundToInt()
+
+        val mediaPlaceable = measurables[MEDIA].measure(
+            Constraints(minWidth = available, maxWidth = available, minHeight = 0, maxHeight = bandHeight),
+        )
+        val leadingPlaceable = measurables[LEADING].measure(
+            Constraints(minWidth = 0, maxWidth = available, minHeight = 0, maxHeight = Constraints.Infinity),
+        )
+        // The packed stats width is an intrinsic question, asked before the one real measure below.
+        val packedStatsWidth = measurables[STATS].maxIntrinsicWidth(Constraints.Infinity)
+        val packedStatsHeight = if (packedStatsWidth > 0) measurables[STATS].maxIntrinsicHeight(packedStatsWidth) else 0
+
+        val hasMedia = mediaPlaceable.height > 0
+        val hasLeading = leadingPlaceable.height > 0
+        val hasStats = packedStatsHeight > 0 && packedStatsWidth > 0
+        val gapRowPx = gapRow.roundToPx()
+        val leadingBeside = isMedium && !centered && !hasMedia && hasLeading
+        val statsCandidate = isMedium && !centered && hasStats
+        val besideTitleWidth = contentWidth -
+            (if (leadingBeside) leadingPlaceable.width + gapRowPx else 0) -
+            (if (statsCandidate) packedStatsWidth + gapRowPx else 0)
+        val statsBeside = statsCandidate && besideTitleWidth >= minTitleWidth.roundToPx()
+
+        val titleWidth = when {
+            leadingBeside && statsBeside -> besideTitleWidth
+            leadingBeside -> contentWidth - leadingPlaceable.width - gapRowPx
+            statsBeside -> contentWidth - packedStatsWidth - gapRowPx
+            else -> contentWidth
+        }.coerceAtLeast(0)
+        val titlePlaceable = measurables[TITLE_BLOCK].measure(
+            Constraints(minWidth = 0, maxWidth = titleWidth, minHeight = 0, maxHeight = Constraints.Infinity),
+        )
+        val statsWidth = if (statsBeside) packedStatsWidth else contentWidth
+        val statsPlaceable = measurables[STATS].measure(
+            Constraints(minWidth = 0, maxWidth = statsWidth, minHeight = 0, maxHeight = Constraints.Infinity),
+        )
+        val actionsPlaceable = measurables[ACTIONS].measure(
+            Constraints(minWidth = 0, maxWidth = contentWidth, minHeight = 0, maxHeight = Constraints.Infinity),
+        )
+
+        val mediaHeight = mediaPlaceable.height
+        val leadingWidth = leadingPlaceable.width
+        val leadingHeight = leadingPlaceable.height
+        var leadingX = gutterPx
+        var leadingY = mediaHeight
+        var titleX = gutterPx
+        var titleY: Int
+        if (hasMedia && hasLeading) {
+            leadingX = if (centered) (available - leadingWidth) / 2 else gutterPx
+            leadingY = mediaHeight - leadingHeight / 2
+            titleY = mediaHeight + leadingHeight / 2 + gapAfterLeading.roundToPx()
+        } else if (leadingBeside) {
+            leadingX = gutterPx
+            leadingY = 0
+            titleX = gutterPx + leadingWidth + gapRowPx
+            titleY = 0
+        } else if (hasLeading) {
+            leadingX = if (centered) (available - leadingWidth) / 2 else gutterPx
+            titleY = mediaHeight + leadingHeight + gapAfterLeading.roundToPx()
+        } else {
+            titleY = mediaHeight + if (hasMedia) gapAfterMedia.roundToPx() else 0
+        }
+
+        var bottom = 0
+        val placements = mutableListOf<Triple<androidx.compose.ui.layout.Placeable, Int, Int>>()
+        fun place(placeable: androidx.compose.ui.layout.Placeable, x: Int, y: Int) {
+            placements += Triple(placeable, x, y)
+            bottom = maxOf(bottom, y + placeable.height)
+        }
+        place(mediaPlaceable, 0, 0)
+        if (hasLeading) place(leadingPlaceable, leadingX, leadingY)
+
+        cut.active = hasMedia && hasLeading
+        if (cut.active) {
+            val centreLogical = leadingX + leadingWidth / 2
+            cut.centreX = if (layoutDirection == LayoutDirection.Rtl) (available - centreLogical).toFloat() else centreLogical.toFloat()
+            cut.centreY = (leadingY + leadingHeight / 2).toFloat()
+            cut.width = leadingWidth.toFloat()
+            cut.height = leadingHeight.toFloat()
+            cut.gap = cutGap.roundToPx().toFloat()
+        }
+
+        place(titlePlaceable, titleX, titleY)
+        val titleBottom = titleY + titlePlaceable.height
+        val besideBottom = if (leadingBeside) maxOf(titleBottom, leadingHeight) else titleBottom
+
+        val statsX: Int
+        val statsY: Int
+        if (statsBeside) {
+            statsX = available - gutterPx - statsPlaceable.width
+            statsY = titleY
+        } else {
+            statsX = gutterPx
+            statsY = if (statsPlaceable.height > 0) besideBottom + gapBeforeStats.roundToPx() else besideBottom
+        }
+        if (statsPlaceable.height > 0) place(statsPlaceable, statsX, statsY)
+        val statsBottom = if (statsPlaceable.height > 0) statsY + statsPlaceable.height else besideBottom
+
+        if (actionsPlaceable.height > 0) {
+            val base = if (statsPlaceable.height > 0) statsBottom else besideBottom
+            place(actionsPlaceable, gutterPx, base + gapBeforeActions.roundToPx())
+        }
+
+        val width = available.coerceIn(constraints.minWidth, if (constraints.maxWidth == Constraints.Infinity) available else constraints.maxWidth)
+        val height = bottom.coerceIn(constraints.minHeight, if (constraints.maxHeight == Constraints.Infinity) bottom else constraints.maxHeight)
+        layout(width, height) {
+            for ((placeable, x, y) in placements) placeable.placeRelative(x, y)
+        }
+    }
+
+    Layout(
+        modifier = modifier,
+        measurePolicy = policy,
+        content = {
+            // Each animated slot sits in its own box, so the layout always has its five children to measure:
+            // a settled-invisible AnimatedVisibility emits no measurable of its own.
+            Box {
+                AnimatedVisibility(media != null, enter = enter, exit = exit, label = "weave-hero-media") {
+                    Box(Modifier.fillMaxSize().heroMediaCut(cut, mask)) { mediaHolder.current?.invoke() }
+                }
+            }
+            Box {
+                AnimatedVisibility(leading != null, enter = enter, exit = exit, label = "weave-hero-leading") {
+                    leadingHolder.current?.invoke()
+                }
+            }
+            HeroTitleBlock(title, subtitle, meta, centered)
+            Box {
+                AnimatedVisibility(stats.isNotEmpty(), enter = enter, exit = exit, label = "weave-hero-stats") {
+                    HeroStats(statsHolder.current, centered)
+                }
+            }
+            Box {
+                AnimatedVisibility(actions != null, enter = enter, exit = exit, label = "weave-hero-actions") {
+                    actionsHolder.current?.let { HeroActions(it, centered) }
+                }
+            }
+        },
+    )
+}
+
+/** The title block: the heading, its subtitle and its meta line, opening and closing with motion. */
+@Composable
+private fun HeroTitleBlock(
+    title: String,
+    subtitle: String?,
+    meta: (@Composable () -> Unit)?,
+    centered: Boolean,
+) {
+    val metaHolder = remember { SlotHolder() }
+    if (meta != null) metaHolder.current = meta
+    val (enter, exit) = Weave.motion.expandCollapse()
+    val textAlign = if (centered) TextAlign.Center else null
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
+    ) {
+        WeaveText(
+            title,
+            Modifier.weaveHeading(),
+            style = Weave.type.headline,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = textAlign,
+        )
+        WeaveVisible(subtitle) { text ->
+            WeaveText(
+                text,
+                Modifier.padding(top = Weave.space.space1),
+                style = Weave.type.callout,
+                color = Weave.colors.textSecondary,
+                maxLines = 2,
+                textAlign = textAlign,
+            )
+        }
+        AnimatedVisibility(meta != null, enter = enter, exit = exit, label = "weave-hero-meta") {
+            Box(Modifier.padding(top = Weave.space.space2)) { metaHolder.current?.invoke() }
+        }
+    }
+}
+
+/**
+ * The figures: packed onto rows that fit the width, each stat at least its own words wide and sharing
+ * what is left evenly, so a long number at double text wraps whole to a row of its own — never cut,
+ * never squeezed into its neighbour.
+ */
+@Composable
+private fun HeroStats(stats: List<WeaveHeroStat>, centered: Boolean) {
+    val gapX = Weave.space.space4
+    val gapY = Weave.space.space4
+    val policy = object : MeasurePolicy {
+        private fun packRows(widths: List<Int>, targetWidth: Int, gapXPx: Int): List<List<Int>> {
+            val rows = mutableListOf<MutableList<Int>>()
+            var rowWidth = 0
+            for ((index, width) in widths.withIndex()) {
+                if (rows.isEmpty()) rows += mutableListOf<Int>()
+                val currentRow = rows.last()
+                val needed = if (currentRow.isEmpty()) width else rowWidth + gapXPx + width
+                if (currentRow.isEmpty() || needed <= targetWidth) {
+                    currentRow += index
+                    rowWidth = needed
+                } else {
+                    rows += mutableListOf(index)
+                    rowWidth = width
+                }
+            }
+            return rows
+        }
+
+        override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int {
+            val widths = measurables.map { it.minIntrinsicWidth(height) }
+            return if (widths.isEmpty()) 0 else widths.sum() + gapX.roundToPx() * (widths.size - 1)
+        }
+
+        override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int {
+            val widths = measurables.map { it.maxIntrinsicWidth(height) }
+            return if (widths.isEmpty()) 0 else widths.sum() + gapX.roundToPx() * (widths.size - 1)
+        }
+
+        override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+            packedHeight(measurables, width, min = true)
+
+        override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+            packedHeight(measurables, width, min = false)
+
+        private fun IntrinsicMeasureScope.packedHeight(
+            measurables: List<IntrinsicMeasurable>,
+            width: Int,
+            min: Boolean,
+        ): Int {
+            if (measurables.isEmpty()) return 0
+            val widths = measurables.map { if (min) it.minIntrinsicWidth(Constraints.Infinity) else it.maxIntrinsicWidth(Constraints.Infinity) }
+            val target = if (width == Constraints.Infinity) widths.sum() + gapX.roundToPx() * (widths.size - 1) else width
+            val rows = packRows(widths, target, gapX.roundToPx())
+            val heights = measurables.mapIndexed { index, measurable ->
+                if (min) measurable.minIntrinsicHeight(widths[index]) else measurable.maxIntrinsicHeight(widths[index])
+            }
+            val rowHeights = rows.map { row -> row.maxOfOrNull { heights[it] } ?: 0 }
+            return rowHeights.sum() + gapY.roundToPx() * (rows.size - 1)
+        }
+
+        override fun MeasureScope.measure(
+            measurables: List<androidx.compose.ui.layout.Measurable>,
+            constraints: Constraints,
+        ): MeasureResult {
+            val gapXPx = gapX.roundToPx()
+            val gapYPx = gapY.roundToPx()
+            val intrinsicWidths = measurables.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+            val packedWidth = if (intrinsicWidths.isEmpty()) 0 else intrinsicWidths.sum() + gapXPx * (intrinsicWidths.size - 1)
+            val targetWidth = if (constraints.maxWidth == Constraints.Infinity) {
+                maxOf(packedWidth, constraints.minWidth)
+            } else {
+                constraints.maxWidth.coerceAtLeast(constraints.minWidth)
+            }
+            val rows = packRows(intrinsicWidths, targetWidth, gapXPx)
+            val widths = IntArray(intrinsicWidths.size)
+            for (row in rows) {
+                val taken = row.sumOf { intrinsicWidths[it] } + gapXPx * (row.size - 1)
+                val extra = (targetWidth - taken).coerceAtLeast(0)
+                val each = if (row.isEmpty()) 0 else extra / row.size
+                row.forEachIndexed { position, statIndex ->
+                    val remainder = if (position == row.lastIndex) extra - each * row.size else 0
+                    widths[statIndex] = intrinsicWidths[statIndex] + each + remainder
+                }
+            }
+            val placeables = measurables.mapIndexed { index, measurable ->
+                measurable.measure(
+                    Constraints(minWidth = widths[index], maxWidth = widths[index], minHeight = 0, maxHeight = Constraints.Infinity),
+                )
+            }
+            val rowHeights = rows.map { row -> row.maxOfOrNull { placeables[it].height } ?: 0 }
+            val totalHeight = if (rows.isEmpty()) 0 else rowHeights.sum() + gapYPx * (rows.size - 1)
+            val heightMax = if (constraints.maxHeight == Constraints.Infinity) totalHeight else constraints.maxHeight
+            return layout(targetWidth, totalHeight.coerceIn(constraints.minHeight, heightMax)) {
+                var y = 0
+                rows.forEachIndexed { rowIndex, row ->
+                    var x = 0
+                    for (statIndex in row) {
+                        placeables[statIndex].placeRelative(x, y)
+                        x += widths[statIndex] + gapXPx
+                    }
+                    y += rowHeights[rowIndex] + gapYPx
+                }
+            }
+        }
+    }
+    Layout(
+        content = { for (stat in stats) HeroStatItem(stat, centered) },
+        measurePolicy = policy,
+    )
+}
+
+/** One figure: its value over its label, said once as "label, value", a button only when tappable. */
+@Composable
+private fun HeroStatItem(stat: WeaveHeroStat, centered: Boolean) {
+    val spoken = listOf(stat.label, stat.value).filter { it.isNotBlank() }.joinToString(", ")
+    val description = Modifier.semantics {
+        if (spoken.isNotEmpty()) this[SemanticsProperties.ContentDescription] = listOf(spoken)
+    }
+    if (stat.onClick != null) {
+        WeaveSurface(
+            WeaveAction.Click(stat.onClick),
+            WeaveIndication.TonalRipple,
+            description.sizeIn(minWidth = Weave.size.touchMin, minHeight = Weave.size.touchMin),
+            shape = Weave.shapes.container,
+            contentAlignment = if (centered) Alignment.TopCenter else Alignment.TopStart,
+        ) {
+            HeroStatWords(stat, centered)
+        }
+    } else {
+        Column(description) { HeroStatWords(stat, centered) }
+    }
+}
+
+/** A stat's visible words. They say nothing themselves: the stat's one node already said them. */
+@Composable
+private fun HeroStatWords(stat: WeaveHeroStat, centered: Boolean) {
+    val textAlign = if (centered) TextAlign.Center else null
+    Column(
+        horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
+        verticalArrangement = Arrangement.spacedBy(Weave.space.space05),
+    ) {
+        WeaveText(
+            stat.value,
+            Modifier.clearAndSetSemantics { },
+            style = Weave.type.figure,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = textAlign,
+        )
+        WeaveText(
+            stat.label,
+            Modifier.clearAndSetSemantics { },
+            style = Weave.type.caption,
+            color = Weave.colors.textSecondary,
+            maxLines = 2,
+            textAlign = textAlign,
+        )
+    }
+}
+
+/** The actions row: a wrapping row, so at double text the buttons step under each other whole. */
+@Composable
+private fun HeroActions(actions: @Composable RowScope.() -> Unit, centered: Boolean) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Weave.space.space2, if (centered) Alignment.CenterHorizontally else Alignment.Start),
+        verticalArrangement = Arrangement.spacedBy(Weave.space.space2),
+    ) {
+        // The slot is written for a Row; its weights are handed to this wrapping row, which lays the same children out.
+        val flow = this
+        val row = object : RowScope {
+            override fun Modifier.weight(weight: Float, fill: Boolean): Modifier = with(flow) { this@weight.weight(weight, fill) }
+            override fun Modifier.align(alignment: Alignment.Vertical): Modifier = with(flow) { this@align.align(alignment) }
+            override fun Modifier.alignBy(alignmentLine: androidx.compose.ui.layout.HorizontalAlignmentLine): Modifier =
+                with(flow) { this@alignBy.alignBy(alignmentLine) }
+            override fun Modifier.alignBy(alignmentLineBlock: (androidx.compose.ui.layout.Measured) -> Int): Modifier =
+                with(flow) { this@alignBy.alignBy(alignmentLineBlock) }
+            override fun Modifier.alignByBaseline(): Modifier = with(flow) { this@alignByBaseline.alignByBaseline() }
+        }
+        with(row) { actions() }
+    }
+}
+
+/**
+ * Cuts the leading's silhouette, grown by the gap, out of the cover under it: the same cut-out the
+ * avatar stack makes between faces, so the gap shows the cover rather than a painted ring. The
+ * leading's place is written by the header's layout and read here while drawing.
+ */
+private fun Modifier.heroMediaCut(cut: MediaCut, mask: Color): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            if (cut.active) {
+                val expandedWidth = cut.width + cut.gap * 2f
+                val expandedHeight = cut.height + cut.gap * 2f
+                val corner = minOf(expandedWidth, expandedHeight) / 2f
+                drawRoundRect(
+                    color = mask,
+                    topLeft = Offset(cut.centreX - expandedWidth / 2f, cut.centreY - expandedHeight / 2f),
+                    size = Size(expandedWidth, expandedHeight),
+                    cornerRadius = CornerRadius(corner, corner),
+                    blendMode = BlendMode.Clear,
+                )
+            }
+        }
+
+/** The last slot lambda drawn while a slot closes. */
+private class SlotHolder {
+    var current: (@Composable () -> Unit)? = null
+}
+
+/** The last actions slot drawn while it closes. */
+private class ActionsHolder {
+    var current: (@Composable RowScope.() -> Unit)? = null
+}
+
+/** The last stats drawn while the row closes. */
+private class StatsHolder(initial: List<WeaveHeroStat>) {
+    var current: List<WeaveHeroStat> = initial
+}
+
+/** Where the leading stands over the cover, written in layout and read while the cover draws. */
+private class MediaCut {
+    var active: Boolean = false
+    var centreX: Float = 0f
+    var centreY: Float = 0f
+    var width: Float = 0f
+    var height: Float = 0f
+    var gap: Float = 0f
+}
+
+private const val MEDIA: Int = 0
+private const val LEADING: Int = 1
+private const val TITLE_BLOCK: Int = 2
+private const val STATS: Int = 3
+private const val ACTIONS: Int = 4
+
+@Preview
+@Composable
+private fun WeaveHeroHeaderPreview() {
+    WeavePreview {
+        WeaveHeroHeader(
+            "Priya Raman",
+            subtitle = "Illustrator in Chennai",
+            leading = { WeaveAvatar("Priya Raman", size = WeaveAvatarSize.Xl) },
+            stats = listOf(WeaveHeroStat("Followers", "1,24,500", onClick = {}), WeaveHeroStat("Following", "312")),
+            actions = { WeaveButton("Message", {}, kind = WeaveButtonKind.Secondary) },
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun WeaveHeroHeaderCenterPreview() {
+    WeavePreview {
+        WeaveHeroHeader(
+            "Priya Raman",
+            leading = { WeaveAvatar("Priya Raman", size = WeaveAvatarSize.Lg) },
+            alignment = WeaveHeroAlignment.Center,
+        )
+    }
+}
