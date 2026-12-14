@@ -96,7 +96,7 @@ class WeaveIconToggleButtonTest {
 
     /** The keyboard's ring, on the whole touch target, in every theme and mode. */
     @Test
-    fun focus() = compose.weaveKeyboardFocusSnapshot("WeaveIconToggleButton_focus", "toggle") {
+    fun focus() = compose.weaveKeyboardFocusSnapshot("WeaveIconToggleButton", "toggle") {
         WeaveIconToggleButton(Weave.icons.heart, "Favourite", checked = true, onCheckedChange = {}, Modifier.testTag("toggle"))
     }
 
