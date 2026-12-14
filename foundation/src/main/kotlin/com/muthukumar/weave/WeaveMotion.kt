@@ -31,6 +31,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.IntOffset
@@ -204,14 +205,31 @@ public class WeaveMotion internal constructor(
      * The value is a progress and not an angle, so the same value can drive a cross-fade when rotation is off.
      *
      * Under reduce motion the value still travels 0→1, but over the theme's `instant` fade instead of the
-     * spring: do not rotate the card, and cross-fade the two faces with the value (the first face's alpha is
+     * spring: the card does not turn, and the same value cross-fades the two faces (the first face's alpha is
      * `1 - progress`, the second's `progress`), so the swap is seen rather than cut. Reading the value in a
-     * `graphicsLayer` block keeps that fade off the composition.
+     * `graphicsLayer` block keeps both off the composition.
+     *
+     * The second face is **pre-rotated only while the card turns**: the card's own 180 is what mirrors it, so
+     * leaving its `rotationY` at 180 with the card still would draw it backwards. Give the camera a little more
+     * distance than Compose's default, or the turn looks stretched on a phone.
      *
      * ```kotlin
      * val turn = remember { Animatable(0f) }
      * // on tap: scope.launch { turn.animateTo(if (back) 0f else 1f, Weave.motion.flip()) }
-     * WeaveCard(Modifier.graphicsLayer { if (!Weave.motion.reduced) rotationY = turn.value * 180f })
+     * Box(
+     *     Modifier.graphicsLayer {
+     *         rotationY = if (Weave.motion.reduced) 0f else turn.value * 180f
+     *         cameraDistance = 12f * density
+     *     },
+     * ) {
+     *     Face(Modifier.graphicsLayer {
+     *         alpha = if (Weave.motion.reduced) 1f - turn.value else if (turn.value < 0.5f) 1f else 0f
+     *     })
+     *     Face(Modifier.graphicsLayer {
+     *         if (!Weave.motion.reduced) rotationY = 180f
+     *         alpha = if (Weave.motion.reduced) turn.value else if (turn.value < 0.5f) 0f else 1f
+     *     })
+     * }
      * ```
      *
      * Use it for a card with two faces: a term and its definition, a question and its answer. Don't use it to
@@ -230,13 +248,14 @@ public class WeaveMotion internal constructor(
      *
      * A spec cannot keep a countdown going when the system animator duration scale is 0: Compose then gives every
      * animation a single frame (the frame's play time jumps to the end), so this value reaches 1 at once. A screen
-     * that shows a countdown runs the animation in a coroutine context whose `MotionDurationScale` is 1; the
-     * catalog's countdown demo carries the three-line override to copy.
+     * that shows a countdown runs the animation in [WeaveRealTimeMotion].
      *
      * ```kotlin
      * LaunchedEffect(restart) {
      *     remaining.snapTo(1f)
-     *     withContext(realTimeMotion) { remaining.animateTo(0f, Weave.motion.countdown(seconds * 1_000L)) }
+     *     withContext(WeaveRealTimeMotion) {
+     *         remaining.animateTo(0f, Weave.motion.countdown(seconds * 1_000L))
+     *     }
      * }
      * ```
      */
@@ -496,4 +515,21 @@ public class WeaveMotion internal constructor(
     internal val pressScale: Float get() = if (reduced) 1f else t.pressScale
 
     // endregion
+}
+
+/**
+ * Real time for an animation whose length is the message: [WeaveMotion.countdown] and nothing else. Compose plays
+ * every animation in a single frame when the system's animation scale is 0, which for a countdown would throw away
+ * the only thing it says — how long is left. A screen that shows one runs it in this context:
+ *
+ * ```kotlin
+ * withContext(WeaveRealTimeMotion) { remaining.animateTo(0f, Weave.motion.countdown(Weave.timing.undoWindow)) }
+ * ```
+ *
+ * Allowed only where the time itself is the information: an undo window, a resend cooldown, a timer, a deadline.
+ * Not for decoration — a spinner, a reveal, a press ripple, a screen transition — where the system setting is the
+ * person asking for no motion, and the answer is to stop.
+ */
+public object WeaveRealTimeMotion : MotionDurationScale {
+    override val scaleFactor: Float get() = 1f
 }

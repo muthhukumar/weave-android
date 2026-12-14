@@ -4,7 +4,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnySibling
@@ -19,9 +25,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
+import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveLift
+import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.WeaveTemplateKind
 import com.muthukumar.weave.WeaveTheme
+import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.testing.assertWeaveA11y
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -129,6 +140,63 @@ class CatalogSmokeTest {
             compose.waitForIdle()
             val after = compose.onNodeWithTag(added).captureToImage().toPixelMap()
             assertTrue("$added draws the same thing after Play", before.changedPixels(after) > 50)
+        }
+    }
+
+    /** The card's second face, drawn plainly: what the flip must end on, the same way round. */
+    @Composable
+    private fun PlainAnswer() {
+        WeaveSurface(
+            Modifier.size(width = Weave.space.space18 * 2, height = Weave.space.space18).testTag("plain-answer"),
+            shape = Weave.shapes.container,
+            ground = Weave.colors.surfaceRaised,
+            lift = WeaveLift.Raised,
+            contentAlignment = Alignment.Center,
+        ) { WeaveText("Answer", style = Weave.type.title) }
+    }
+
+    /** Play flips the card; it must end on the second face exactly as if that face had been drawn plainly. */
+    @Test
+    fun theFlippedCardShowsItsSecondFaceUprightWithReduceMotionOn() =
+        assertFlipEndsOnTheFaceItself(reduced = true)
+
+    /** The same while the card really turns: two 180s (the card's and the face's) must cancel exactly. */
+    @Test
+    fun theFlippedCardShowsItsSecondFaceUprightWhileItTurns() =
+        assertFlipEndsOnTheFaceItself(reduced = false)
+
+    private fun assertFlipEndsOnTheFaceItself(reduced: Boolean) {
+        val settings = CatalogSettings().apply { reduceMotion = reduced }
+        compose.setContent {
+            WeaveTheme(settings.theme, reduceMotion = reduced) {
+                Column {
+                    PlainAnswer()
+                    MotionScreen(settings, onSettings = {})
+                }
+            }
+        }
+        val plain = compose.onNodeWithTag("plain-answer").captureToImage().toPixelMap()
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(1 + motionVocabulary.indexOfFirst { it.name == "flip" })
+        compose.onNode(hasText("Play") and hasAnySibling(hasText("flip"))).performClick()
+        compose.waitForIdle()
+        val shown = compose.onNodeWithTag("flip-card").captureToImage().toPixelMap()
+        val differing = plain.differingPixels(shown)
+        assertEquals("the second face is not the plain one: $differing pixels differ by more than half contrast", 0, differing)
+    }
+
+    /**
+     * Pixels more than half the colour range away from the plain image. Two layers composited over each other differ
+     * only in antialiasing (a few shades); a face drawn the wrong way round swaps glyph and ground, which is full
+     * contrast.
+     */
+    private fun PixelMap.differingPixels(other: PixelMap, tolerance: Float = 140f / 255f): Int {
+        if (width != other.width || height != other.height) return width * height
+        return (0 until width).sumOf { x ->
+            (0 until height).count { y ->
+                val a = this[x, y]
+                val b = other[x, y]
+                abs(a.red - b.red) > tolerance || abs(a.green - b.green) > tolerance || abs(a.blue - b.blue) > tolerance
+            }
         }
     }
 

@@ -130,9 +130,9 @@ class WeaveMotionTest {
         assertEquals("the countdown was not skipped", 0f, remaining.value, 0.001f)
     }
 
-    /** The remedy in the KDoc: a real-time scale inside the animation keeps the countdown on its real length. */
+    /** The remedy in the KDoc: WeaveRealTimeMotion keeps the countdown on its real length under a zero system scale. */
     @Test
-    fun aRealTimeScaleKeepsTheCountdownRunningUnderAZeroSystemScale() {
+    fun weaveRealTimeMotionKeepsTheCountdownRunningUnderAZeroSystemScale() {
         val remaining = Animatable(1f)
         val spec = motion().countdown(1_000)
         compose.mainClock.autoAdvance = false
@@ -140,7 +140,7 @@ class WeaveMotionTest {
             WeaveTheme(TemplateTheme.definition, reduceMotion = false) {
                 LaunchedEffect(Unit) {
                     withContext(NoAnimationScale) {
-                        withContext(RealTimeScale) { remaining.animateTo(0f, spec) }
+                        withContext(WeaveRealTimeMotion) { remaining.animateTo(0f, spec) }
                     }
                 }
             }
@@ -229,11 +229,6 @@ class WeaveMotionTest {
     /** The system "animations off": every Compose animation gets one frame. */
     private object NoAnimationScale : MotionDurationScale {
         override val scaleFactor: Float = 0f
-    }
-
-    /** What a countdown screen supplies so the value keeps its real length. */
-    private object RealTimeScale : MotionDurationScale {
-        override val scaleFactor: Float = 1f
     }
 
     private companion object {
