@@ -24,7 +24,6 @@ import androidx.compose.ui.test.requestFocus
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveTheme
-import com.muthukumar.weave.WeaveThemeDefinition
 import com.muthukumar.weave.testing.WeaveRoborazziOptions
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import org.junit.Assert.assertEquals
