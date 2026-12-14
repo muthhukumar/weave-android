@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Rect
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
-import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -45,6 +46,7 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import com.muthukumar.weave.Weave
+import kotlinx.coroutines.withContext
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
@@ -231,16 +233,34 @@ class WeaveSnackbarHostTest {
         assertEquals(listOf(WeaveSnackbarResult.Dismissed), results)
     }
 
-    /** With the system's animation scale at 0, the time still runs in real time: a countdown is information. */
+    /**
+     * With the system's animation scale at 0, the countdown still takes its whole time: a snackbar's time is
+     * information, so the host plays it in real time and the animation scale cannot skip it.
+     */
     @Test
-    fun theClockKeepsItsFullTimeWithTheSystemAnimationScaleOff() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
-        val results = snackbar(message = "Task deleted", actionLabel = "Undo", reduceMotion = false)
-        advance(2_000)
-        assertEquals("still showing with animations off", emptyList<WeaveSnackbarResult>(), results)
-        advance(Weave.timing.snackbarLong - 1_800)
-        assertEquals("gone at its real time, not at the first frame", listOf(WeaveSnackbarResult.Dismissed), results)
+    fun theSnackbarClockKeepsRealTimeWithAnimationsSwitchedOff() {
+        val remaining = Animatable(1_000f)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                val whole = Weave.motion.countdown(1_000)
+                LaunchedEffect(whole) {
+                    // The device's "animations off": Compose plays every animation in one frame in this context.
+                    withContext(ZeroAnimationScale) { runSnackbarCountdown(remaining, whole) }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        assertTrue("it was not played out in the first frame: ${remaining.value}", remaining.value > 900f)
+        compose.mainClock.advanceTimeBy(500)
+        assertTrue("about half the time is left, not none: ${remaining.value}", remaining.value in 300f..700f)
+        compose.mainClock.advanceTimeBy(600)
+        assertEquals("and it ends at its own time", 0f, remaining.value, 0.001f)
+    }
+
+    /** What the device gives an animation when its animation scale is 0: one frame for the whole thing. */
+    private object ZeroAnimationScale : MotionDurationScale {
+        override val scaleFactor: Float get() = 0f
     }
 
     /** With a screen reader on, a snackbar offering an action takes Android's recommended time. */

@@ -24,10 +24,8 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveColors
 import com.muthukumar.weave.WeaveTheme
 import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.weaveSnapshot
@@ -75,7 +73,7 @@ class WeaveBannerTest {
                 onAction = {},
                 onDismiss = {},
             )
-            WeaveBanner(message = wrapped, tone = WeaveTone.Danger, actionText = "Turn on data", onAction = {}, onDismiss = {})
+            WeaveBanner(message = "Mobile data is off.", tone = WeaveTone.Danger, actionText = "Turn on data", onAction = {}, onDismiss = {})
         }
     }
 
@@ -147,6 +145,47 @@ class WeaveBannerTest {
         compose.waitForIdle()
         val second = compose.onNodeWithText("Saved, and backed up", useUnmergedTree = true).fetchSemanticsNode()
         assertEquals(LiveRegionMode.Polite, second.config[SemanticsProperties.LiveRegion])
+    }
+
+    /** An action on its own stays beside the message, as it always has. */
+    @Test
+    fun aShortActionStaysBesideTheMessage() {
+        compose.setWeaveContent {
+            WeaveBanner(wrapped, Modifier.testTag("banner"), tone = WeaveTone.Warning, actionText = "Try again", onAction = {})
+        }
+        val message = compose.onNodeWithText(wrapped, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val action = compose.onNodeWithText("Try again", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("the action is after the message, not under it", action.left >= message.right - 1f)
+    }
+
+    /** An action and a close button together leave the words too little room: the action goes under the message. */
+    @Test
+    fun withACloseButtonTheActionSitsUnderTheMessage() {
+        compose.setWeaveContent {
+            WeaveBanner(wrapped, Modifier.testTag("banner"), tone = WeaveTone.Warning, actionText = "Try again", onAction = {}, onDismiss = {})
+        }
+        val message = compose.onNodeWithText(wrapped, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val action = compose.onNodeWithText("Try again", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("the action sits under the message", action.top >= message.bottom - 1f)
+    }
+
+    /** At 200% text the action would leave the message a column of broken lines, so it moves under it. */
+    @Test
+    fun atTwoHundredPercentTheActionMovesUnderTheMessage() {
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                NorthstarTheme(reduceMotion = true) {
+                    WeaveBanner(wrapped, Modifier.testTag("banner"), tone = WeaveTone.Warning, actionText = "Try again", onAction = {}, onDismiss = {})
+                }
+            }
+        }
+        val message = compose.onNodeWithText(wrapped, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val action = compose.onNodeWithText("Try again", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "the action sits under the message: action top ${action.top}, message bottom ${message.bottom}",
+            action.top >= message.bottom - 1f,
+        )
     }
 
     /** Composing it again with the same words is not a change: the live-region node is the same one. */

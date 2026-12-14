@@ -31,7 +31,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
@@ -143,28 +142,28 @@ public fun WeaveSnackbar(
             // More than half the row is an action that would leave the message a column of broken words: it goes
             // under the message instead.
             val under = actionLabel != null && constraints.maxWidth != Constraints.Infinity && room > constraints.maxWidth / 2
-            Row(
-                Modifier.padding(start = space.space4, end = space.space1),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                WeaveRowSlot(
-                    icon,
-                    Modifier.align(Alignment.Top).padding(top = space.space3, end = space.space3),
-                ) { leading ->
-                    Box(Modifier.heightIn(min = line), contentAlignment = Alignment.Center) {
-                        WeaveIcon(leading, contentDescription = null, tint = iconInk)
-                    }
-                }
-                Column(Modifier.weight(1f, fill = false).padding(vertical = space.space3)) {
-                    WeaveText(message, style = messageStyle, maxLines = MESSAGE_LINES)
-                    if (under) {
-                        WeaveRowSlot(actionLabel, Modifier.align(Alignment.End)) { label ->
-                            SnackbarAction(label, onAction, actionStyle)
+            Column(Modifier.padding(start = space.space4, end = space.space1)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    WeaveRowSlot(
+                        icon,
+                        Modifier.align(Alignment.Top).padding(top = space.space3, end = space.space3),
+                    ) { leading ->
+                        Box(Modifier.heightIn(min = line), contentAlignment = Alignment.Center) {
+                            WeaveIcon(leading, contentDescription = null, tint = iconInk)
                         }
                     }
+                    Column(Modifier.weight(1f, fill = false).padding(vertical = space.space3)) {
+                        WeaveText(message, style = messageStyle, maxLines = MESSAGE_LINES)
+                    }
+                    if (!under) {
+                        WeaveRowSlot(actionLabel) { label -> SnackbarAction(label, onAction, actionStyle) }
+                    }
                 }
-                if (!under) {
-                    WeaveRowSlot(actionLabel) { label -> SnackbarAction(label, onAction, actionStyle) }
+                // Under the message it has the whole row to itself: a long label is not squeezed into a column.
+                if (under) {
+                    WeaveRowSlot(actionLabel, Modifier.align(Alignment.End)) { label ->
+                        SnackbarAction(label, onAction, actionStyle)
+                    }
                 }
             }
         }
