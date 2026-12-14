@@ -10,6 +10,7 @@ import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -88,6 +89,20 @@ class WeaveSubmenuItemTest {
         compose.onNodeWithText("Rename").assertExists()
     }
 
+    /** The Back row is first in the key order of the submenu: Down leaves it, Up comes back to it. */
+    @Test
+    fun arrowsReachTheBackRowInASubmenu() {
+        openMenu { WeaveSubmenuItem("Sort by") { WeaveMenuItem("Newest first", {}) } }
+        compose.onNodeWithText("Sort by").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Back").assertIsFocused()
+        compose.onNode(isPopup()).performKeyInput { pressKey(Key.DirectionDown) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Newest first").assertIsFocused()
+        compose.onNode(isPopup()).performKeyInput { pressKey(Key.DirectionUp) }
+        compose.onNodeWithText("Back").assertIsFocused()
+    }
+
     /** Two levels deep, and each Back goes up one. */
     @Test
     fun twoLevelsDeepGoBackOneAtATime() {
@@ -148,6 +163,31 @@ class WeaveSubmenuItemTest {
         compose.onNodeWithText("Newest first").assertDoesNotExist()
     }
 
+    /** The card moves between the two contents: its size takes many values, never one jump. */
+    @Test
+    fun theSubmenuSizeMovesInsteadOfJumping() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveMenu(true, {}) {
+                    WeaveSubmenuItem("Sort by") {
+                        WeaveMenuItem("Newest first", {})
+                        WeaveMenuItem("Oldest first", {})
+                    }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.onNodeWithText("Sort by").performClick()
+        val sizes = mutableSetOf<Int>()
+        repeat(60) {
+            compose.mainClock.advanceTimeByFrame()
+            sizes += compose.onNode(isPopup()).fetchSemanticsNode().size.height
+        }
+        assertTrue("the card took only " + sizes.size + " sizes", sizes.size > 4)
+        compose.mainClock.autoAdvance = true
+    }
+
     /** A pointer that stays on the row opens the submenu beside it, as a second window. */
     @Test
     fun hoveringOpensTheCascadingPopup() {
@@ -157,6 +197,24 @@ class WeaveSubmenuItemTest {
         compose.mainClock.advanceTimeBy(700)
         compose.waitForIdle()
         compose.onAllNodes(isPopup()).assertCountEquals(2)
+    }
+
+    /** A row chosen inside a submenu closes everything, like any other row. */
+    @Test
+    fun choosingInsideASubmenuClosesTheWholeMenu() {
+        var open by mutableStateOf(true)
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                WeaveMenu(open, { open = false }) {
+                    WeaveSubmenuItem("Sort by") { WeaveMenuItem("Newest first", { open = false }) }
+                }
+            }
+        }
+        compose.onNodeWithText("Sort by").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Newest first").performClick()
+        compose.waitForIdle()
+        compose.onAllNodes(isPopup()).assertCountEquals(0)
     }
 
     /** The Right arrow opens the submenu and Left closes it. */

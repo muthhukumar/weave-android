@@ -5,6 +5,7 @@ import android.view.WindowManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,6 +20,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -95,6 +97,25 @@ class WeaveContextMenuTest {
         assertEquals("the long press also clicked", 0, clicks)
     }
 
+    /** A row with a long press of its own keeps it: the menu adds its own, it does not replace the row's. */
+    @Test
+    fun aRowsOwnLongPressStillRuns() {
+        var own = 0
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                WeaveListRow(
+                    "Notifications",
+                    Modifier.testTag("row").weaveContextMenu { d -> WeaveMenuItem("Copy", { d() }) },
+                    onLongClick = { own++ },
+                )
+            }
+        }
+        compose.onNodeWithTag("row").performTouchInput { longClick(center) }
+        compose.waitForIdle()
+        assertEquals("the row's own long press did not run", 1, own)
+        assertTrue("the menu did not open", hasPopup())
+    }
+
     /** An ordinary tap is still the row's own: the modifier takes nothing from it. */
     @Test
     fun anOrdinaryTapStillClicksTheRow() {
@@ -146,6 +167,63 @@ class WeaveContextMenuTest {
         longPress("b", Offset(30f, 10f))
         assertEquals(1, compose.onAllNodes(isPopup()).fetchSemanticsNodes().size)
         assertEquals(IntOffset((b.left + 30).toInt(), (b.top + 10).toInt()), popupOffset())
+    }
+
+    /** A finger that scrolls the list is not a hold: the row moves under it, so the menu stays shut. */
+    @Test
+    fun scrollingTheListCancelsTheMenu() {
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                LazyColumn(Modifier.fillMaxSize()) {
+                    items((0..20).toList(), key = { it }) { row ->
+                        WeaveCard(
+                            Modifier
+                                .testTag("row$row")
+                                .height(Weave.space.space18)
+                                .weaveContextMenu { d -> WeaveMenuItem("Copy", { d() }) },
+                        ) { WeaveText("Row $row") }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("row0").performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithTag("row0").performTouchInput { moveBy(Offset(0f, -60f)) }
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithTag("row0").performTouchInput { moveBy(Offset(0f, -60f)) }
+        compose.onNodeWithTag("row0").performTouchInput { up() }
+        compose.waitForIdle()
+        assertTrue("scrolling opened the menu", !hasPopup())
+    }
+
+    /** A list that moves under a held finger is still a scroll: the row's own place is what moved. */
+    @Test
+    fun aListThatMovesUnderAHeldFingerCancelsTheMenu() {
+        val list = androidx.compose.foundation.lazy.LazyListState()
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
+                    items((0..20).toList(), key = { it }) { row ->
+                        WeaveCard(
+                            Modifier
+                                .testTag("row$row")
+                                .height(Weave.space.space18)
+                                .weaveContextMenu { d -> WeaveMenuItem("Copy", { d() }) },
+                        ) { WeaveText("Row $row") }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("row0").performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(300)
+        compose.runOnIdle { list.dispatchRawDelta(30f) }
+        compose.mainClock.advanceTimeByFrame()
+        // The finger has not moved over the row: the row moved under it.
+        compose.onNodeWithTag("row0").performTouchInput { moveBy(Offset(0f, 0f)) }
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithTag("row0").performTouchInput { up() }
+        compose.waitForIdle()
+        assertTrue("the moving list opened the menu", !hasPopup())
     }
 
     /** The row leaving its list takes the menu with it, without a crash. */

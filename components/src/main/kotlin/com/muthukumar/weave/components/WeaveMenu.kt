@@ -19,8 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -126,8 +126,8 @@ public fun WeaveMenu(
             )
         }
         val dismiss: () -> Unit = { if (levels.isNotEmpty()) levels = levels.dropLast(1) else onDismiss() }
-        val maxWidth = Weave.window.widthDp - Weave.space.screenGutter * 2
-        val maxHeight = Weave.window.heightDp - Weave.space.screenGutter * 2
+        val maxWidth = (Weave.window.widthDp - Weave.space.screenGutter * 2).coerceAtLeast(Weave.space.space0)
+        val maxHeight = (Weave.window.heightDp - Weave.space.screenGutter * 2).coerceAtLeast(Weave.space.space0)
         val scroll = rememberScrollState()
         val motion = Weave.motion
 
@@ -136,12 +136,12 @@ public fun WeaveMenu(
             levels = emptyList()
             typed = ""
             navigator.focused = null
+            navigator.level = 0
             rootFocus.requestFocus()
             // The selected row is what the menu is about: bring it into the scrolling card before the first frame.
             withFrameNanos { }
             navigator.selected()?.bring?.bringIntoView()
         }
-        SideEffect { navigator.level = levels.size }
 
         WeavePopupPanel(
             transition,
@@ -159,6 +159,8 @@ public fun WeaveMenu(
                     .focusRequester(rootFocus)
                     .onPreviewKeyEvent { event ->
                         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        // Read now, not from a remembered copy: the level changes without this scope recomposing.
+                        navigator.level = levels.size
                         when (event.key) {
                             Key.DirectionDown -> navigator.move(forward = true)
                             Key.DirectionUp -> navigator.move(forward = false)
@@ -203,15 +205,16 @@ public fun WeaveMenu(
                     ) { shown ->
                         Column {
                             val column: ColumnScope = this
-                            if (shown.isNotEmpty()) {
-                                SubmenuBackRow(
-                                    label = shown.last().label,
-                                    onClick = { levels = levels.dropLast(1) },
-                                    focusAfterPush = backFocus,
-                                    active = shown.size == levels.size,
-                                )
-                            }
+                            // One level for the Back row and the rows it heads: the rows leaving keep their own level.
                             CompositionLocalProvider(LocalMenuLevel provides shown.size) {
+                                if (shown.isNotEmpty()) {
+                                    SubmenuBackRow(
+                                        label = shown.last().label,
+                                        onClick = { levels = levels.dropLast(1) },
+                                        focusAfterPush = backFocus,
+                                        active = shown.size == levels.size,
+                                    )
+                                }
                                 if (shown.isEmpty()) root.value.invoke(column) else shown.last().content.invoke(column)
                             }
                         }

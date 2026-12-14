@@ -1,8 +1,11 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -104,6 +107,19 @@ class WeaveMenuItemTest {
             .config[SemanticsActions.GetTextLayoutResult]?.action?.invoke(layouts)
         val labelWidth = layouts.last().layoutInput.constraints.maxWidth
         assertTrue("the label may be " + labelWidth + " of " + row, labelWidth >= row / 2)
+    }
+
+    /** A row in a parent with no width limit (a row that scrolls sideways) lays out instead of crashing. */
+    @Test
+    fun aRowInAnUnboundedParentLaysOut() {
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    WeaveMenuItem("Unbounded", {}, icon = Weave.icons.edit, shortcut = "Ctrl+D")
+                }
+            }
+        }
+        compose.onNodeWithText("Unbounded").assertExists()
     }
 
     /** A 60-letter label wraps to two lines at most. */

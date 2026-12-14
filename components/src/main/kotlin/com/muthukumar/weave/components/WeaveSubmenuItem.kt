@@ -5,12 +5,15 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +30,10 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -90,7 +97,8 @@ public fun WeaveSubmenuItem(
     // A pointer that stays opens the submenu; leaving waits a moment, so the pointer can travel diagonally into it.
     LaunchedEffect(hovered, popupHovered, enabled) {
         when {
-            hovered && enabled -> {
+            !enabled -> popupOpen = false
+            hovered -> {
                 delay(Weave.timing.tooltipHold / 3)
                 pointerMode = true
                 popupOpen = true
@@ -135,6 +143,18 @@ public fun WeaveSubmenuItem(
         Modifier
             .onGloballyPositioned { rowWidth = it.size.width }
             .hoverable(rowHover, enabled)
+            // What pressed last decides between the two ways: a finger takes the touch path, a pointer the popup.
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (event.type != PointerEventType.Press) continue
+                        val type = event.changes.firstOrNull()?.type ?: continue
+                        pointerMode = type != PointerType.Touch
+                    }
+                }
+            }
             .onPreviewKeyEvent { event ->
                 if (!enabled || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (event.key) {
@@ -184,9 +204,13 @@ public fun WeaveSubmenuItem(
             ) { transition ->
                 WeavePopupPanel(transition, Modifier.hoverable(popupHover)) {
                     // The cascading card is the pointer's: its rows are not part of the main menu's key order, and a
-                    // submenu opened from inside it would belong to another level.
+                    // submenu opened from inside it would belong to another level. It scrolls like the main menu.
                     CompositionLocalProvider(LocalMenuNavigator provides null, LocalMenuSubmenu provides null) {
-                        content()
+                        Column(
+                            Modifier
+                                .heightIn(max = (Weave.window.heightDp - Weave.space.screenGutter * 2).coerceAtLeast(Weave.space.space0))
+                                .verticalScroll(rememberScrollState()),
+                        ) { content() }
                     }
                 }
             }

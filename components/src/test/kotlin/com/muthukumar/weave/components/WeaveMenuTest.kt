@@ -287,6 +287,45 @@ class WeaveMenuTest {
         assertTrue("the card is taller than the window", compose.onNode(isPopup()).fetchSemanticsNode().size.height <= height)
     }
 
+    /** A tap that lands while the menu is closing is not a choice. */
+    @Test
+    fun aTapWhileTheMenuClosesDoesNothing() {
+        var open by mutableStateOf(true)
+        var acted = 0
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveMenu(open, { open = false }) { WeaveMenuItem("Rename", { acted++; open = false }) }
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("Rename").performClick()
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithText("Rename").performClick()
+        assertEquals(1, acted)
+        compose.mainClock.advanceTimeBy(3_000)
+        compose.mainClock.autoAdvance = true
+    }
+
+    /** Opening again while it closes keeps it open: the popup reverses instead of finishing. */
+    @Test
+    fun reopeningWhileClosingKeepsItOpen() {
+        var open by mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) { WeaveMenu(open, { open = false }) { WeaveMenuItem("Rename", {}) } }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        open = false
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeByFrame()
+        open = true
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNode(isPopup()).assertExists()
+        compose.mainClock.autoAdvance = true
+    }
+
     /** An open menu with every kind of row, a divider and a section is read correctly by a screen reader. */
     @Test
     fun anOpenMenuPassesTheAccessibilityCheck() {
@@ -300,6 +339,25 @@ class WeaveMenuTest {
             }
         }
         compose.assertWeaveA11y()
+    }
+
+    /** Arrowing down a long menu brings each row into the card, not just the focus. */
+    @Test
+    fun arrowsKeepTheFocusedRowInView() {
+        compose.setWeaveContent(window = WeaveTestWidth.PhoneLandscape) {
+            CompositionLocalProvider(
+                LocalDensity provides Density(LocalDensity.current.density, 2f),
+                LocalInputModeManager provides Device(InputMode.Keyboard),
+            ) {
+                WeaveMenu(expanded = true, onDismiss = {}) {
+                    repeat(30) { i -> WeaveMenuItem("Item " + i, {}) }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val menu = compose.onNode(isPopup())
+        repeat(20) { menu.performKeyInput { pressKey(Key.DirectionDown) } }
+        compose.onNodeWithText("Item 19").assertIsDisplayed()
     }
 
     /** A 60-letter label never makes the card wider than the window, and takes two lines at most. */
