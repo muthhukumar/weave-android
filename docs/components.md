@@ -1801,12 +1801,19 @@ WeavePreview { WeaveTooltip("Pin to top") { WeaveIcon(Weave.icons.pin, "Pin") } 
 
 ### WeaveDialog
 
-A centred dialog over a scrim: title, body text or custom content, an optional "don't ask again"
-checkbox, and two equal buttons (dismiss outlined, confirm filled). It settles up from just under full size
-as it fades in, and leaves the same way.
+A centred dialog over a scrim: an optional icon, a title, body text or custom content, an optional "don't ask
+again" checkbox, and two buttons (dismiss outlined, confirm filled). It settles up from just under full size as
+it fades in, and leaves the same way.
 
 For short confirmations and destructive alerts with one or two actions, never for typing: forms go in a
 [WeaveFullScreenSheet], light choices in a [WeaveSheet].
+
+While [confirmLoading] the dialog cannot be left: the scrim, system Back and the dismiss button do nothing, the
+checkbox is disabled, and the confirm button shows the spinner [WeaveButton] draws without changing width. When
+the work finishes without closing the dialog (an error), everything works again. Body text longer than the window
+scrolls while the title and the buttons stay in place, and two labels that no longer fit side by side stack
+instead of being cut. The [icon] is decoration: a screen reader skips it and hears the title, as the dialog's
+heading and its pane title, once when the dialog opens.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveDialog.kt`
 
@@ -1814,16 +1821,19 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 |---|---|---|---|
 | `visible` | `Boolean` | — | whether it shows. |
 | `onDismiss` | `() -> Unit` | — | called on scrim tap, back, or the dismiss button. |
-| `title` | `String` | — | the question or statement. |
+| `title` | `String` | — | the question or statement; also the window's pane title. |
 | `modifier` | `Modifier` | `Modifier` | applied to the dialog card. |
 | `text` | `String?` | `null` | the body. |
 | `confirmText` | `String?` | `"OK"` | the confirm button's label; null hides it. |
 | `onConfirm` | `() -> Unit` | `{}` | called by the confirm button. |
 | `dismissText` | `String?` | `"Cancel"` | the dismiss button's label; null hides it. |
-| `danger` | `Boolean` | `false` | true makes the confirm button destructive. |
+| `danger` | `Boolean` | `false` | true makes the confirm button destructive, and tints [icon] red. |
 | `checkboxLabel` | `String?` | `null` | shows a checkbox with this label. |
 | `checked` | `Boolean` | `false` | the checkbox state. |
 | `onCheckedChange` | `(Boolean) -> Unit` | `{}` | called when the checkbox changes. |
+| `confirmEnabled` | `Boolean` | `true` | false greys the confirm button out until the dialog can be answered. |
+| `confirmLoading` | `Boolean` | `false` | true shows the confirm button working and holds the dialog open: nothing dismisses it except the caller setting [visible] to false. The button keeps its width. |
+| `icon` | `ImageVector?` | `null` | a decorative icon from `Weave.icons`, drawn above the title in the accent colour (red when [danger]); null leaves it out, and it animates in and out. |
 | `content` | `(@Composable () -> Unit)?` | `null` | optional custom content under the text. |
 
 ```kotlin
