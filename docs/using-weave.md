@@ -16,7 +16,7 @@ GitHub Packages, `https://maven.pkg.github.com/muthhukumar/weave-android`, group
 | `weave-components-data` | Tier 3, opt-in: charts, heatmap, Markdown, code blocks, inline code, links |
 | `weave-templates` | Tier 4, opt-in: screen templates (a whole screen an app fills with data; each has a recipe in the catalog) |
 | `weave-theme-<name>` | one per theme: `northstar`, `tide`, `quill`, and each app theme made with `newTheme` |
-| `weave-testing` | `weaveSnapshot`, `weaveVariants` for an app's own screenshot tests |
+| `weave-testing` | Screenshot, width, render-check and accessibility helpers for an app's own tests: `weaveSnapshot`, `weaveVariants` (with `WeaveTestWidth`), `setWeaveContent`, `assertWeaveA11y`, `weaveRenderCheck` |
 | plugin `com.muthukumar.weave.app` | `weaveAppCheck`: fails the build if a Weave lint rule is switched off, ignored or baselined anywhere |
 
 Releases are tagged `v<version>` in this repo; CI publishes them after `weaveCheck` passes.
