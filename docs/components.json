@@ -54,6 +54,151 @@
         "example": "WeavePreview { WeaveAccordion(\"Week 1\", expanded = true, onExpandedChange = {}, progress = 0.5f) { WeaveText(\"Read chapter 1\") } }"
     },
     {
+        "name": "WeaveAmountText",
+        "category": "Display",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "An amount of money in the theme's figures: a price, a balance, a total, a transaction. Every way it is\nprinted comes from `WeaveFormat.amount`, so amounts read the same in a row, a summary and a receipt.\n\nIt never wraps and never ends in an ellipsis, because a cut amount is a wrong amount: it stays on one line\nand the flexible thing beside it (usually the title) gives way instead.\n\nA screen reader hears money, not a minus sign: \"minus ₹1,200\", \"plus ₹1,200\" under [WeaveSign.Always], and\n\", pending\" when [pending]. With [compact] it hears the full amount (\"₹1.5L\" is read badly).\n\n[colored] must never be the only sign: with [WeaveSign.Never] the direction is lost for everyone who cannot\nsee the colour, so keep the default [WeaveSign.Negative] (or say the direction in words beside it) whenever\n[colored] is on.",
+        "keywords": [
+            "amount",
+            "money",
+            "currency",
+            "price",
+            "transaction",
+            "balance"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveAmountText.kt",
+        "parameters": [
+            {
+                "name": "minor",
+                "type": "Long",
+                "default": null,
+                "description": "the amount in the currency's smallest unit (paise, cents, yen); negative for money out."
+            },
+            {
+                "name": "currency",
+                "type": "String",
+                "default": null,
+                "description": "an ISO 4217 code (\"INR\", \"USD\"); printed with the composition locale's grouping."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the amount's node."
+            },
+            {
+                "name": "style",
+                "type": "TextStyle",
+                "default": "Weave.type.bodyStrong",
+                "description": "the type role; its tabular-figure setting is kept and `tnum` is added to it."
+            },
+            {
+                "name": "sign",
+                "type": "WeaveSign",
+                "default": "WeaveSign.Negative",
+                "description": "when a sign is shown: negatives only, every value, or never."
+            },
+            {
+                "name": "colored",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true tints a positive amount `trendUp` and a negative one `trendDown`; zero stays in the\nsurrounding ink, and [pending] wins over it."
+            },
+            {
+                "name": "pending",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true marks the amount as not settled: `textSecondary` and \", pending\" to a screen reader."
+            },
+            {
+                "name": "compact",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true prints the compact form (\"₹1.5L\", \"₹15K\"); a screen reader still hears the full amount."
+            },
+            {
+                "name": "rolling",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true rolls the changed digits with `WeaveRollingNumber` instead of swapping the text."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveAmountText(1200_00, \"INR\", colored = true)\n}"
+    },
+    {
+        "name": "WeaveAmountText",
+        "category": "Display",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "A [WeaveAmountText] from an amount in major units (rupees, dollars, not paise), for values that are not whole\nminor units, such as a percentage of a total rounded once. The options mean exactly what they do on the\nminor-units overload.",
+        "keywords": [
+            "amount",
+            "money",
+            "decimal",
+            "balance",
+            "total"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveAmountText.kt",
+        "parameters": [
+            {
+                "name": "value",
+                "type": "BigDecimal",
+                "default": null,
+                "description": "the amount in the currency's main unit, e.g. `BigDecimal(\"1200.50\")`."
+            },
+            {
+                "name": "currency",
+                "type": "String",
+                "default": null,
+                "description": "an ISO 4217 code; printed with the composition locale's grouping."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the amount's node."
+            },
+            {
+                "name": "style",
+                "type": "TextStyle",
+                "default": "Weave.type.bodyStrong",
+                "description": "the type role; `tnum` is added to its own font features."
+            },
+            {
+                "name": "sign",
+                "type": "WeaveSign",
+                "default": "WeaveSign.Negative",
+                "description": "when a sign is shown: negatives only, every value, or never."
+            },
+            {
+                "name": "colored",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true tints a positive amount `trendUp` and a negative one `trendDown`; zero keeps the ink."
+            },
+            {
+                "name": "pending",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true marks the amount as not settled."
+            },
+            {
+                "name": "compact",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true prints the compact form; a screen reader still hears the full amount."
+            },
+            {
+                "name": "rolling",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true rolls the changed digits instead of swapping the text."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveAmountText(1200_00, \"INR\", colored = true)\n}"
+    },
+    {
         "name": "WeaveAvatar",
         "category": "Display",
         "kind": null,
@@ -3327,6 +3472,84 @@
         "example": "WeavePreview { WeaveStatRow(listOf(WeaveStat(\"Done\", \"12\"), WeaveStat(\"Streak\", \"5 d\"), WeaveStat(\"Focus\", \"3 h\"))) }"
     },
     {
+        "name": "WeaveStatusDot",
+        "category": "Display",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "A small coloured dot that says where a job, a device or a person stands, with its word beside it.\nUse it for the status of a run, a presence, a subscription or a connection, where a full status row is too much.\n\nThe colour is the status's own: idle and cancelled read neutral, pending and running informational, done a\nsuccess, warning and blocked a warning, failed a danger. Colour alone never carries the meaning: keep the\nvisible [label] on, or write the status in words near a dot that has none.\n\nWhen [pulse] is on, a soft halo breathes out of the dot on `Weave.motion.pulse`; it is drawn outside the dot's\n8dp box, so it never changes the layout, and reduce motion leaves the dot still and haloes nothing.",
+        "keywords": [
+            "status",
+            "presence",
+            "online",
+            "health",
+            "indicator"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveStatusDot.kt",
+        "parameters": [
+            {
+                "name": "status",
+                "type": "WeaveStatus",
+                "default": null,
+                "description": "the status to show; it decides the colour and, unless [label] says otherwise, the word."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the dot and its label."
+            },
+            {
+                "name": "label",
+                "type": "String?",
+                "default": "status.label",
+                "description": "the visible word after the dot; null shows no text and the status is only announced by a screen\nreader, so put the status in words somewhere else on screen as well."
+            },
+            {
+                "name": "pulse",
+                "type": "Boolean",
+                "default": "status == WeaveStatus.Running",
+                "description": "true breathes a halo for a live status; on by default only while [status] is [WeaveStatus.Running]."
+            }
+        ],
+        "example": "WeavePreview {\n    Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space4)) {\n        WeaveStatusDot(WeaveStatus.Running)\n        WeaveStatusDot(WeaveStatus.Success, label = \"Backup\")\n        WeaveStatusDot(Weave.colors.paletteColor(0), label = \"Design\")\n    }\n}"
+    },
+    {
+        "name": "WeaveStatusDot",
+        "category": "Display",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "A dot in any colour: a project, a tag, a calendar, a chart legend. It names nothing on its own, so use it only\nbeside a visible [label] that says what the colour means.",
+        "keywords": [
+            "color dot",
+            "tag",
+            "project",
+            "legend",
+            "presence"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveStatusDot.kt",
+        "parameters": [
+            {
+                "name": "color",
+                "type": "Color",
+                "default": null,
+                "description": "the dot's colour, e.g. `Weave.colors.paletteColor(index)`."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the dot and its label."
+            },
+            {
+                "name": "label",
+                "type": "String?",
+                "default": "null",
+                "description": "the visible word after the dot; null draws a decorative dot that a screen reader skips entirely,\nso keep the meaning in visible words beside it."
+            }
+        ],
+        "example": "WeavePreview {\n    Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space4)) {\n        WeaveStatusDot(WeaveStatus.Running)\n        WeaveStatusDot(WeaveStatus.Success, label = \"Backup\")\n        WeaveStatusDot(Weave.colors.paletteColor(0), label = \"Design\")\n    }\n}"
+    },
+    {
         "name": "WeaveStepper",
         "category": "Inputs",
         "kind": null,
@@ -4129,6 +4352,54 @@
             }
         ],
         "example": "WeavePreview { WeaveTopBar(\"Inbox\", subtitle = \"12 tasks\", onBack = {}) }"
+    },
+    {
+        "name": "WeaveTrend",
+        "category": "Display",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "A change beside a figure: \"12% up from last month\", a count of new items. An arrow shows the direction, the\nvalue has no sign of its own, and the colour says whether the direction is good news.\n\n[change] is a fraction for [WeaveTrendFormat.Percent], exactly like `WeaveFormat.percent`: 0.12 shows\n\"12%\", 0.125 shows \"12.5%\". With [WeaveTrendFormat.Number] it is the number itself (12 shows \"12\"). At most\none decimal is shown, and a \".0\" is dropped. A value that rounds to zero at that precision is \"No change\" —\nno arrow, `textSecondary` — and NaN or infinity shows \"–\" and is announced as \"No data\".\n\nSay what the change is measured against with [label] (\"vs last month\"), because \"12%\" alone does not say.",
+        "keywords": [
+            "delta",
+            "change",
+            "trend",
+            "kpi",
+            "percent"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveTrend.kt",
+        "parameters": [
+            {
+                "name": "change",
+                "type": "Double",
+                "default": null,
+                "description": "the change: a fraction for [WeaveTrendFormat.Percent] (0.12 is 12%), the value itself for\n[WeaveTrendFormat.Number]."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the arrow, value and label."
+            },
+            {
+                "name": "format",
+                "type": "WeaveTrendFormat",
+                "default": "WeaveTrendFormat.Percent",
+                "description": "whether [change] is a share of a whole or a plain number."
+            },
+            {
+                "name": "goodWhenUp",
+                "type": "Boolean",
+                "default": "true",
+                "description": "true when a rise is good (revenue, speed); false when it is bad (cost, errors, latency),\nwhich swaps the colours so a rise reads `trendDown`."
+            },
+            {
+                "name": "label",
+                "type": "String?",
+                "default": "null",
+                "description": "the words after the value (\"vs last month\"); null shows nothing there."
+            }
+        ],
+        "example": "WeavePreview {\n    Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space4)) {\n        WeaveTrend(0.12, label = \"vs last month\")\n        WeaveTrend(0.03, goodWhenUp = false, label = \"cost\")\n    }\n}"
     },
     {
         "name": "WeaveVisible",

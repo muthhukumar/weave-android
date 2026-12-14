@@ -60,6 +60,8 @@ Nothing fits: compose the screen from smaller components, and report the missing
 
 | I need… | Use |
 |---|---|
+| amount, money, currency, price, transaction, balance | [`WeaveAmountText`](components.md#weaveamounttext) |
+| amount, money, decimal, balance, total | [`WeaveAmountText`](components.md#weaveamounttext) |
 | A round avatar: the picture when given, otherwise the person's initials on the theme's brand colour | [`WeaveAvatar`](components.md#weaveavatar) |
 | A small pill label: "Pro", "Beta", "Recommended", a count | [`WeaveBadge`](components.md#weavebadge) |
 | badge, count, unread, notification dot | [`WeaveBadgedBox`](components.md#weavebadgedbox) |
@@ -77,6 +79,9 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | A tiny trend line with no axes, for rows and stat tiles | [`WeaveSparkline`](components.md#weavesparkline) |
 | One horizontal bar split into parts (where the time or money went), with a legend row per part showing its value | [`WeaveStackedBar`](components.md#weavestackedbar) |
 | Two or three metrics side by side (label, big value, optional caption) | [`WeaveStatRow`](components.md#weavestatrow) |
+| status, presence, online, health, indicator | [`WeaveStatusDot`](components.md#weavestatusdot) |
+| color dot, tag, project, legend, presence | [`WeaveStatusDot`](components.md#weavestatusdot) |
+| delta, change, trend, kpi, percent | [`WeaveTrend`](components.md#weavetrend) |
 
 ## Layout
 
