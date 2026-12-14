@@ -94,6 +94,17 @@ public object Weave {
     public val contentColor: Color @Composable @ReadOnlyComposable get() = LocalWeaveContentColor.current
     /** The text style content inherits: `type.body` at the theme root, or what a [WeaveSurface] sets. */
     public val textStyle: TextStyle @Composable @ReadOnlyComposable get() = LocalWeaveTextStyle.current
+    /**
+     * The window this UI is laid out in: its size class and dp size, whether a pointer is present, and whether a
+     * hardware keyboard is attached. Provided by the outermost [WeaveTheme] from the real window, so the same screen
+     * has one answer everywhere; inside a dialog or a popup it keeps the screen's window.
+     *
+     * ```
+     * if (Weave.window.width == WeaveWidthClass.Expanded) Row { list(); detail() } else list()
+     * ```
+     */
+    public val window: WeaveWindow @Composable @ReadOnlyComposable
+        get() = LocalWeaveWindow.current ?: missing("window")
     /** Gesture constants and fractions: sheet height, swipe thresholds, ratios. The same in every theme. */
     public val metrics: WeaveMetrics get() = WeaveMetrics.Default
     /** The alphas Weave draws with: hover, press, a dimmed neighbour, a spinner's track. The same in every theme. */
@@ -117,6 +128,9 @@ private fun systemReducesMotion(): Boolean {
 
 /**
  * Applies a Weave theme. Apps call their generated wrapper (e.g. `NorthstarTheme { }`), which calls this.
+ *
+ * The outermost theme also provides `Weave.window`: it watches the window's size and the pointer, so components
+ * read one [WeaveWindow] instead of the configuration. A nested theme keeps the window it finds.
  *
  * @param mode the colour mode; null follows the system (the theme's default dark or light mode).
  * @param reduceMotion null follows the system "Remove animations" setting; true/false is an app override.
@@ -145,29 +159,31 @@ public fun WeaveTheme(
     val colors = if (animateColors) animatedColors(active.colors, motion) else active.colors
     val scheme = materialBridge(colors, active.isDark)
     MaterialTheme(colorScheme = scheme) {
-        CompositionLocalProvider(
-            LocalWeaveTheme provides theme,
-            LocalWeaveMode provides active,
-            LocalWeaveColors provides colors,
-            LocalWeaveType provides theme.type,
-            LocalWeaveShapes provides theme.shapes,
-            LocalWeaveSpace provides theme.space,
-            LocalWeaveSize provides theme.size.copy(compact = compact),
-            LocalWeaveMotion provides motion,
-            LocalWeaveStyle provides theme.style,
-            LocalWeaveIcons provides theme.icons,
-            LocalWeaveHaptics provides rememberWeaveHaptics(),
-            LocalWeaveStroke provides stroke,
-            LocalWeaveHapticsEnabled provides hapticsEnabled,
-            LocalTextSelectionColors provides TextSelectionColors(handleColor = colors.accent, backgroundColor = colors.selection),
-            LocalIndication provides ripple(color = colors.text),
-            LocalWeaveContentColor provides colors.text,
-            // While the theme cross-fades, every colour is already animating: components follow it exactly.
-            LocalWeaveColorDriven provides (colors != active.colors),
-            LocalWeaveColorEpoch provides if (animateColors) null else active.colors,
-            LocalWeaveTextStyle provides theme.type.body,
-            content = content,
-        )
+        ProvideWeaveWindow {
+            CompositionLocalProvider(
+                LocalWeaveTheme provides theme,
+                LocalWeaveMode provides active,
+                LocalWeaveColors provides colors,
+                LocalWeaveType provides theme.type,
+                LocalWeaveShapes provides theme.shapes,
+                LocalWeaveSpace provides theme.space,
+                LocalWeaveSize provides theme.size.copy(compact = compact),
+                LocalWeaveMotion provides motion,
+                LocalWeaveStyle provides theme.style,
+                LocalWeaveIcons provides theme.icons,
+                LocalWeaveHaptics provides rememberWeaveHaptics(),
+                LocalWeaveStroke provides stroke,
+                LocalWeaveHapticsEnabled provides hapticsEnabled,
+                LocalTextSelectionColors provides TextSelectionColors(handleColor = colors.accent, backgroundColor = colors.selection),
+                LocalIndication provides ripple(color = colors.text),
+                LocalWeaveContentColor provides colors.text,
+                // While the theme cross-fades, every colour is already animating: components follow it exactly.
+                LocalWeaveColorDriven provides (colors != active.colors),
+                LocalWeaveColorEpoch provides if (animateColors) null else active.colors,
+                LocalWeaveTextStyle provides theme.type.body,
+                content = content,
+            )
+        }
     }
 }
 
