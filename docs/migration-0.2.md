@@ -41,3 +41,10 @@
 - A bare `Dialog { … }` → `WeaveOverlayWindow(visible, onDismissRequest) { t -> WeaveScrimAndPanel(t, …) { … } }`.
 - A bare `Popup { … }` → `WeavePopup(expanded, onDismissRequest) { t -> WeavePopupPanel(t) { … } }`.
 - `BasicTextField(…)` → `WeaveBasicField(…)`. Autofill is its `contentType`, e.g. `ContentType.EmailAddress`.
+
+## Buttons
+
+- Nothing breaks. `WeaveButton` has `WeaveButtonSize.Large` and `trailingIcon`, and keeps its width while loading.
+  `WeaveIconButton` has `size`, `loading` and `badge`.
+- A Follow/Following button made of two `WeaveButton`s → `WeaveToggleButton`. A favourite or bookmark made of a
+  `WeaveIconButton` with a changing icon → `WeaveIconToggleButton`: name the thing ("Favourite"), never the state.

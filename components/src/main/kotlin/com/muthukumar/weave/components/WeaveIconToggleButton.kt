@@ -91,8 +91,11 @@ public fun WeaveIconToggleButton(
         shown = checked
         if (turnedOn && !motion.reduced) {
             // A second tap cancels this run; starting from the size it reached makes the last tap the one that
-            // finishes, and turning it off again returns the icon to its size at once.
+            // finishes.
             pulse.animateTo(TOGGLE_PULSE_SCALE, motion.snappy())
+            pulse.animateTo(1f, motion.snappy())
+        } else if (!motion.reduced) {
+            // Turned off in the middle of a pop: it glides back from the size it reached.
             pulse.animateTo(1f, motion.snappy())
         } else {
             // Reduce motion skips the pop entirely: two snaps in a row would still flash the peak for a frame.
