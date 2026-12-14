@@ -177,19 +177,31 @@ private fun materialBridge(c: WeaveColors, dark: Boolean) = (if (dark) darkColor
 private fun animatedColors(target: WeaveColors, motion: WeaveMotion): WeaveColors {
     @Composable
     fun a(c: Color): Color = animateColorAsState(c, motion.color(), label = "weave-color").value
+    // Every role of WeaveColors is here, one per line: a role left out would snap instead of cross-fading.
     return WeaveColors(
         background = a(target.background), surface = a(target.surface), surfaceRaised = a(target.surfaceRaised),
-        surfaceOverlay = a(target.surfaceOverlay), scrim = a(target.scrim), divider = a(target.divider),
-        border = a(target.border), borderStrong = a(target.borderStrong), text = a(target.text),
-        textSecondary = a(target.textSecondary), textTertiary = a(target.textTertiary), textDisabled = a(target.textDisabled),
-        accent = a(target.accent), accentPressed = a(target.accentPressed), accentSubtle = a(target.accentSubtle),
-        onAccent = a(target.onAccent), accentText = a(target.accentText), primary = a(target.primary),
-        onPrimary = a(target.onPrimary), danger = a(target.danger),
-        dangerSubtle = a(target.dangerSubtle), onDanger = a(target.onDanger), success = a(target.success),
-        successSubtle = a(target.successSubtle), warning = a(target.warning), warningSubtle = a(target.warningSubtle),
-        info = a(target.info), infoSubtle = a(target.infoSubtle), focusRing = a(target.focusRing),
-        selection = a(target.selection), controlGround = a(target.controlGround), navSelected = a(target.navSelected),
+        surfaceOverlay = a(target.surfaceOverlay), scrim = a(target.scrim),
+        divider = a(target.divider), border = a(target.border), borderStrong = a(target.borderStrong),
+        text = a(target.text), textSecondary = a(target.textSecondary), textTertiary = a(target.textTertiary),
+        textDisabled = a(target.textDisabled),
+        accent = a(target.accent), accentSubtle = a(target.accentSubtle), onAccent = a(target.onAccent),
+        accentText = a(target.accentText), primary = a(target.primary), onPrimary = a(target.onPrimary),
+        danger = a(target.danger), dangerSubtle = a(target.dangerSubtle), dangerText = a(target.dangerText),
+        onDanger = a(target.onDanger),
+        success = a(target.success), successSubtle = a(target.successSubtle), successText = a(target.successText),
+        warning = a(target.warning), warningSubtle = a(target.warningSubtle), warningText = a(target.warningText),
+        info = a(target.info), infoSubtle = a(target.infoSubtle), infoText = a(target.infoText),
+        focusRing = a(target.focusRing), selection = a(target.selection), highlight = a(target.highlight),
+        chartGrid = a(target.chartGrid), chartAxis = a(target.chartAxis),
+        codeInline = a(target.codeInline), codeInlineGround = a(target.codeInlineGround),
+        diffAddedGround = a(target.diffAddedGround), diffRemovedGround = a(target.diffRemovedGround),
+        syntaxKeyword = a(target.syntaxKeyword), syntaxString = a(target.syntaxString),
+        syntaxNumber = a(target.syntaxNumber), syntaxComment = a(target.syntaxComment),
+        syntaxType = a(target.syntaxType), syntaxFunction = a(target.syntaxFunction),
+        trendUp = a(target.trendUp), trendDown = a(target.trendDown),
+        controlGround = a(target.controlGround), navSelected = a(target.navSelected),
         onNavSelected = a(target.onNavSelected), brand = a(target.brand),
-        skeleton = a(target.skeleton), sheetGround = a(target.sheetGround), palette = target.palette.map { a(it) },
+        skeleton = a(target.skeleton), sheetGround = a(target.sheetGround),
+        palette = target.palette.map { a(it) },
     )
 }

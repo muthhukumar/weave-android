@@ -191,6 +191,154 @@ class TokenParserTest {
 
     // endregion
 
+    // region colour roles
+
+    private fun theme(name: String): ThemeModel =
+        TokenParser("tokens/$name.tokens.json").parse(tokensDir.resolve("$name.tokens.json").readText())
+
+    @Test
+    fun everyThemeHasEveryColourRoleInEveryMode() {
+        for (file in tokensDir.listFiles { f -> f.name.endsWith(".tokens.json") }!!.sorted()) {
+            val m = TokenParser("tokens/${file.name}").parse(file.readText())
+            assertEquals(TokenSpec.allColors.toSet(), m.colors.keys)
+            for (mode in m.modes) {
+                val missing = TokenSpec.allColors.filter { mode.key !in m.colors.getValue(it) }
+                assertTrue("${file.name} ${mode.key} is missing $missing", missing.isEmpty())
+            }
+        }
+    }
+
+    @Test
+    fun codeChartAndTrendRolesDeriveFromTheRolesTheyCopy() {
+        val m = theme("template")
+        for (mode in m.modes) {
+            val c = m.colors.mapValues { it.value.getValue(mode.key) }
+            val bg = c.getValue("background")
+            for ((role, from) in listOf(
+                "chartGrid" to "divider",
+                "chartAxis" to "textTertiary",
+                "codeInline" to "accentText",
+                "codeInlineGround" to "accentSubtle",
+                "diffAddedGround" to "successSubtle",
+                "diffRemovedGround" to "dangerSubtle",
+                "syntaxKeyword" to "accentText",
+                "syntaxString" to "successText",
+                "syntaxNumber" to "warningText",
+                "syntaxComment" to "textTertiary",
+                "syntaxType" to "infoText",
+                "syntaxFunction" to "text",
+                "trendUp" to "successText",
+                "trendDown" to "dangerText",
+            )) {
+                assertEquals("$role copies $from in ${mode.key}", c.getValue(from), c.getValue(role))
+            }
+            assertEquals(
+                "highlight is warning 24% over background in ${mode.key}",
+                bg.over(bg).mix(c.getValue("warning").over(bg), 0.24),
+                c.getValue("highlight"),
+            )
+        }
+    }
+
+    @Test
+    fun statusInkIsTheFirstMixThatReadsOnEveryGroundInEveryThemeAndMode() {
+        for (file in tokensDir.listFiles { f -> f.name.endsWith(".tokens.json") }!!.sorted()) {
+            val text = file.readText()
+            val m = TokenParser("tokens/${file.name}").parse(text)
+            @Suppress("UNCHECKED_CAST")
+            val setInTheme = ((JsonSlurper().parseText(text) as Map<String, Any?>)["color"] as Map<String, Any?>).keys
+            for (mode in m.modes) {
+                val c = m.colors.mapValues { it.value.getValue(mode.key) }
+                val bg = c.getValue("background")
+                val toward = c.getValue("text").over(bg)
+                for (status in TokenSpec.statusRoles) {
+                    val role = "${status}Text"
+                    // A theme may set the role explicitly (Quill's light mode does, to reach surfaceRaised).
+                    if (role in setInTheme) continue
+                    val from = c.getValue(status).over(bg)
+                    val grounds = listOf("${status}Subtle", "background", "surface", "surfaceOverlay").map { c.getValue(it).over(bg) }
+                    val steps = (0..20).map { from.mix(toward, it * 0.05) }
+                    val value = c.getValue(role)
+                    val at = steps.indexOfFirst { it == value }
+                    val where = "${file.name} ${mode.key} $role"
+                    assertTrue("$where is on the 5% mix grid (0–100%)", at >= 0)
+                    for (ground in grounds) {
+                        val ratio = Rgba.contrast(value, ground)
+                        assertTrue("$where is ${"%.2f".format(ratio)}:1 on a ground, below 4.5:1", ratio >= 4.5 - 1e-9)
+                    }
+                    if (at > 0) {
+                        assertTrue(
+                            "$where takes step $at, but step ${at - 1} already passes everywhere, so it is not the first",
+                            grounds.any { Rgba.contrast(steps[at - 1], it) < 4.5 - 1e-9 },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun statusInkBelowTheRuleIsReported() {
+        // The template's own danger does not reach 4.5:1 on its dangerSubtle ground: the derivation mixes it
+        // toward text, and a theme that pins it back to the raw status colour must be told.
+        val e = errorsFor {
+            it.color("dangerText", "light", "#C0362C")
+            it.color("dangerText", "dark", "#FF6B5E")
+        }
+        assertTrue(e.joinToString(), e.any { "color.dangerText (light)" in it && "dangerSubtle" in it && "below 4.5:1" in it && "Fix:" in it })
+    }
+
+    @Test
+    fun borderStrongOnBothSurfacesIsAReportedRule() {
+        val e = errorsFor {
+            it.color("borderStrong", "light", "#DDDDDA")
+            it.color("borderStrong", "dark", "#202024")
+        }
+        assertTrue(e.joinToString(), e.any { "color.borderStrong (light)" in it && "on surface " in it && "below 3.0:1" in it })
+        assertTrue(e.joinToString(), e.any { "color.borderStrong (light)" in it && "on surfaceRaised " in it && "below 3.0:1" in it })
+    }
+
+    @Test
+    fun textOnHighlightIsAReportedRule() {
+        val e = errorsFor {
+            it.color("highlight", "light", "#555555")
+            it.color("highlight", "dark", "#AAAAAA")
+        }
+        assertTrue(e.joinToString(), e.any { "color.text (light)" in it && "on highlight " in it && "below 4.5:1" in it })
+    }
+
+    @Test
+    fun syntaxColoursOnRaisedSurfacesAreAReportedRule() {
+        val e = errorsFor {
+            it.color("syntaxString", "light", "#7FD3A8")
+            it.color("syntaxString", "dark", "#0A3A1E")
+        }
+        assertTrue(e.joinToString(), e.any { "color.syntaxString (light)" in it && "on surfaceRaised " in it && "below 4.5:1" in it })
+    }
+
+    @Test
+    fun focusRingOnSurfaceIsAReportedRule() {
+        val e = errorsFor {
+            it.color("focusRing", "light", "#FFFFFF")
+            it.color("focusRing", "dark", "#202024")
+        }
+        assertTrue(e.joinToString(), e.any { "color.focusRing (light)" in it && "on surface " in it && "below 3.0:1" in it })
+    }
+
+    @Test
+    fun accentPressedIsNoLongerAColourRole() {
+        val e = errorsFor { it.obj("color")["accentPressed"] = it.obj("color")["accent"] }
+        assertTrue(e.joinToString(), e.any { "color.accentPressed" in it && "unknown key" in it })
+        assertTrue("accentPressed is gone from the contract", "accentPressed" !in TokenSpec.allColors)
+        val code = KotlinGenerator(theme("tide"), "com.muthukumar.weave.theme.tide", "tokens/tide.tokens.json").generate()
+        assertTrue("the generated theme has no accentPressed", "accentPressed" !in code)
+        for (role in listOf("dangerText", "infoText", "highlight", "chartGrid", "codeInlineGround", "diffRemovedGround", "syntaxFunction", "trendDown")) {
+            assertTrue("the generated theme sets $role", code.contains("$role = Color("))
+        }
+    }
+
+    // endregion
+
     @Test
     fun instantDurationCannotBeACut() {
         val errors = errorsFor { it.obj("motion").obj("durations")["instant"] = 0 }
