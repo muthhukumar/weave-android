@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -31,9 +30,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveBadgeValue
@@ -118,13 +115,7 @@ public fun WeaveNavBar(items: List<WeaveNavItem>, selected: Int, onSelect: (Int)
                                 WeaveIcon(item.icon, contentDescription = null, tint = ink)
                                 CompositionLocalProvider(LocalDensity provides labelDensity) {
                                     // The bar's own badge: accent on background, announced by the state description above.
-                                    WeaveBadgeLayer(
-                                        item.badge,
-                                        Modifier.align(Alignment.TopEnd).hangOnCorner(Weave.space.space1),
-                                        ground = c.accentText,
-                                        contentColor = c.background,
-                                        announce = false,
-                                    )
+                                    WeaveContentBadge(item.badge, ground = c.accentText, contentColor = c.background, announce = false)
                                 }
                             }
                             // Inside the pill's inset with room to spare: a very long label ellipsizes in the pill, never past it.
@@ -140,15 +131,6 @@ public fun WeaveNavBar(items: List<WeaveNavItem>, selected: Int, onSelect: (Int)
         }
         }
     }
-}
-
-/**
- * Takes no room, so the icon it hangs on never moves: starts [overlap] inside the corner it is aligned to and grows
- * outwards, its middle [overlap] / 2 below the top.
- */
-private fun Modifier.hangOnCorner(overlap: Dp): Modifier = layout { measurable, _ ->
-    val placeable = measurable.measure(Constraints())
-    layout(0, 0) { placeable.placeRelative(-overlap.roundToPx(), (overlap / 2).roundToPx() - placeable.height / 2) }
 }
 
 @Preview

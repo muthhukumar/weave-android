@@ -97,13 +97,58 @@ class WeaveFormatTest {
 
     @Test
     fun aCompactAmountKeepsTheCurrencyAndTheUnit() {
-        assertEquals("₹1.2M", WeaveFormat.amount(120_000_000, "INR", compact = true, locale = enIN))
+        // 120,000,000 paise is twelve lakh rupees: the Indian unit, whatever the locale.
+        assertEquals("₹12L", WeaveFormat.amount(120_000_000, "INR", compact = true, locale = enIN))
+        assertEquals("$1.2M", WeaveFormat.amount(120_000_000, "USD", compact = true, locale = enUS))
+    }
+
+    /** Rupees read in thousands, lakhs and crores wherever they are printed. */
+    @Test
+    fun rupeesCompactAsThousandsLakhsAndCrores() {
+        assertEquals("₹15K", WeaveFormat.amount(BigDecimal("15000"), "INR", compact = true, locale = enIN))
+        assertEquals("₹1.5L", WeaveFormat.amount(BigDecimal("150000"), "INR", compact = true, locale = enIN))
+        assertEquals("₹2.3Cr", WeaveFormat.amount(BigDecimal("23000000"), "INR", compact = true, locale = enIN))
+    }
+
+    @Test
+    fun theValueBelowEachRupeeStepKeepsItsUnit() {
+        assertEquals("₹999", WeaveFormat.amount(BigDecimal("999"), "INR", compact = true, locale = enIN))
+        assertEquals("₹99.9K", WeaveFormat.amount(BigDecimal("99900"), "INR", compact = true, locale = enIN))
+        assertEquals("₹99L", WeaveFormat.amount(BigDecimal("9900000"), "INR", compact = true, locale = enIN))
+        assertEquals("₹999Cr", WeaveFormat.amount(BigDecimal("9990000000"), "INR", compact = true, locale = enIN))
+    }
+
+    /** Rounding may carry into the next unit, so nothing ever reads "100K" or "100L". */
+    @Test
+    fun rupeeRoundingMovesUpAUnit() {
+        assertEquals("₹1L", WeaveFormat.amount(BigDecimal("99950"), "INR", compact = true, locale = enIN))
+        assertEquals("₹1Cr", WeaveFormat.amount(BigDecimal("9995000"), "INR", compact = true, locale = enIN))
+        assertEquals("₹10Cr", WeaveFormat.amount(BigDecimal("99999999"), "INR", compact = true, locale = enIN))
+    }
+
+    @Test
+    fun aboveAThousandCroreTheNumberIsGroupedTheIndianWay() {
+        assertEquals("₹1,200Cr", WeaveFormat.amount(BigDecimal("12000000000"), "INR", compact = true, locale = enIN))
+        assertEquals("₹1,000Cr", WeaveFormat.amount(BigDecimal("10000000000"), "INR", compact = true, locale = enIN))
+    }
+
+    @Test
+    fun aNegativeCompactAmountKeepsTheMinusAndItsUnit() {
+        assertEquals("−₹15K", WeaveFormat.amount(BigDecimal("-15000"), "INR", compact = true, locale = enIN))
+        assertEquals("−$1.2M", WeaveFormat.amount(BigDecimal("-1200000"), "USD", compact = true, locale = enUS))
+    }
+
+    /** The currency picks the steps, not the locale: rupees in en-US, dollars in en-IN. */
+    @Test
+    fun theCurrencyPicksTheRupeeStepsNotTheLocale() {
+        assertEquals("₹1.5L", WeaveFormat.amount(BigDecimal("150000"), "INR", compact = true, locale = enUS))
+        assertEquals("$1.5M", WeaveFormat.amount(BigDecimal("1500000"), "USD", compact = true, locale = enIN))
     }
 
     @Test
     fun aLongMinorValueDoesNotOverflow() {
         val text = WeaveFormat.amount(Long.MIN_VALUE, "INR", compact = true, locale = enIN)
-        assertTrue(text, text.startsWith("−₹") && text.endsWith("B"))
+        assertTrue(text, text.startsWith("−₹") && text.endsWith("Cr"))
     }
 
     // endregion
@@ -134,6 +179,20 @@ class WeaveFormatTest {
     fun compactRoundingMovesUpAUnit() {
         assertEquals("1M", WeaveFormat.number(999_950.0, compact = true))
         assertEquals("1K", WeaveFormat.number(999.96, compact = true))
+        assertEquals("1L", WeaveFormat.number(99_950.0, compact = true, locale = enIN))
+    }
+
+    @Test
+    fun aThousandOfTheLargestUnitIsGrouped() {
+        assertEquals("1,200B", WeaveFormat.number(1_200_000_000_000.0, compact = true, locale = enUS))
+    }
+
+    @Test
+    fun aNumberInAnIndianLocaleStepsByLakhAndCrore() {
+        assertEquals("15K", WeaveFormat.number(15_000.0, compact = true, locale = enIN))
+        assertEquals("1.5L", WeaveFormat.number(150_000.0, compact = true, locale = enIN))
+        assertEquals("2.3Cr", WeaveFormat.number(23_000_000.0, compact = true, locale = enIN))
+        assertEquals("150K", WeaveFormat.number(150_000.0, compact = true, locale = enUS))
     }
 
     @Test
@@ -188,7 +247,7 @@ class WeaveFormatTest {
     fun zeroReadsAsZero() {
         assertEquals("0s", WeaveFormat.duration(Duration.ZERO))
         assertEquals("0 seconds", WeaveFormat.duration(Duration.ZERO, WeaveDurationStyle.Long))
-        assertEquals("0:00:00", WeaveFormat.duration(Duration.ZERO, WeaveDurationStyle.Clock))
+        assertEquals("0:00", WeaveFormat.duration(Duration.ZERO, WeaveDurationStyle.Clock))
     }
 
     @Test
@@ -196,7 +255,8 @@ class WeaveFormatTest {
         assertEquals("45s", WeaveFormat.duration(Duration.ofSeconds(45)))
         assertEquals("45 seconds", WeaveFormat.duration(Duration.ofSeconds(45), WeaveDurationStyle.Long))
         assertEquals("1 second", WeaveFormat.duration(Duration.ofSeconds(1), WeaveDurationStyle.Long))
-        assertEquals("0:00:45", WeaveFormat.duration(Duration.ofSeconds(45), WeaveDurationStyle.Clock))
+        assertEquals("0:45", WeaveFormat.duration(Duration.ofSeconds(45), WeaveDurationStyle.Clock))
+        assertEquals("0:30", WeaveFormat.duration(Duration.ofSeconds(30), WeaveDurationStyle.Clock))
     }
 
     @Test
@@ -206,6 +266,7 @@ class WeaveFormatTest {
         assertEquals("1h 20m", WeaveFormat.duration(Duration.ofMinutes(80)))
         assertEquals("1 hour 20 minutes", WeaveFormat.duration(Duration.ofMinutes(80), WeaveDurationStyle.Long))
         assertEquals("2 hours", WeaveFormat.duration(Duration.ofHours(2), WeaveDurationStyle.Long))
+        assertEquals("5:00", WeaveFormat.duration(Duration.ofMinutes(5), WeaveDurationStyle.Clock))
         assertEquals("1:20:00", WeaveFormat.duration(Duration.ofMinutes(80), WeaveDurationStyle.Clock))
     }
 
@@ -221,6 +282,17 @@ class WeaveFormatTest {
     fun aNegativeDurationKeepsItsSign() {
         assertEquals("−1m 30s", WeaveFormat.duration(Duration.ofSeconds(-90)))
         assertEquals("−1:30:00", WeaveFormat.duration(Duration.ofMinutes(-90), WeaveDurationStyle.Clock))
+        assertEquals("−0:30", WeaveFormat.duration(Duration.ofSeconds(-30), WeaveDurationStyle.Clock))
+    }
+
+    /** Every shown unit is zero, so the value is zero: it carries no sign, in every style. */
+    @Test
+    fun aDurationThatRoundsToZeroHasNoSign() {
+        assertEquals("0s", WeaveFormat.duration(Duration.ofMillis(-900)))
+        assertEquals("0 seconds", WeaveFormat.duration(Duration.ofMillis(-900), WeaveDurationStyle.Long))
+        assertEquals("0:00", WeaveFormat.duration(Duration.ofMillis(-900), WeaveDurationStyle.Clock))
+        // A sign comes back with the first whole second, even when only the minutes field shows it.
+        assertEquals("−0:01", WeaveFormat.duration(Duration.ofSeconds(-1), WeaveDurationStyle.Clock))
     }
 
     // endregion
@@ -237,8 +309,10 @@ class WeaveFormatTest {
 
     @Test
     fun relativeDateNamesTheWeekdayWithinAWeek() {
-        assertEquals("Thu", WeaveFormat.relativeDate(today.plusDays(3), today))
-        assertEquals("Tue", WeaveFormat.relativeDate(today.minusDays(6), today))
+        assertEquals("Thursday", WeaveFormat.relativeDate(today.plusDays(3), today))
+        assertEquals("Tuesday", WeaveFormat.relativeDate(today.minusDays(6), today))
+        // Seven days away is a date, not a weekday.
+        assertEquals("21 Dec", WeaveFormat.relativeDate(today.plusDays(7), today))
     }
 
     @Test
@@ -269,14 +343,14 @@ class WeaveFormatTest {
         val now = Instant.parse("2026-12-14T00:10:00Z")
         assertEquals("1h ago", WeaveFormat.relativeTime(now.minusSeconds(90 * 60), now, utc))
         // Past a day the date rule takes over, and two calendar days back is a weekday, not "Yesterday".
-        assertEquals("Sat", WeaveFormat.relativeTime(now.minusSeconds(25 * 3_600), now, utc))
+        assertEquals("Saturday", WeaveFormat.relativeTime(now.minusSeconds(25 * 3_600), now, utc))
     }
 
     @Test
     fun relativeTimeUsesTheDateRuleForAFutureBeyondAMinute() {
         val now = Instant.parse("2026-12-14T10:00:00Z")
         assertEquals("Today", WeaveFormat.relativeTime(now.plusSeconds(4 * 60 * 60), now, utc))
-        assertEquals("Wed", WeaveFormat.relativeTime(now.plusSeconds(2 * 24 * 60 * 60), now, utc))
+        assertEquals("Wednesday", WeaveFormat.relativeTime(now.plusSeconds(2 * 24 * 60 * 60), now, utc))
     }
 
     @Test
@@ -330,15 +404,29 @@ class WeaveFormatTest {
     }
 
     @Test
-    fun aDateRangeAcrossYearsShowsTheLastYear() {
-        val range = WeaveDateRange(LocalDate.of(2026, 12, 28), LocalDate.of(2027, 1, 3))
-        assertEquals("28 Dec – 3 Jan 2027", WeaveFormat.dateRange(range, today))
+    fun aDateRangeAcrossYearsShowsTheYearOfEachDateThatIsNotTodays() {
+        // 2026 is today's year, so only the second date says its own.
+        assertEquals(
+            "28 Dec – 3 Jan 2027",
+            WeaveFormat.dateRange(WeaveDateRange(LocalDate.of(2026, 12, 28), LocalDate.of(2027, 1, 3)), today),
+        )
+        // Both years differ from today's: each date carries its own.
+        assertEquals(
+            "3 Mar 2024 – 5 Apr",
+            WeaveFormat.dateRange(WeaveDateRange(LocalDate.of(2024, 3, 3), LocalDate.of(2026, 4, 5)), today),
+        )
+        assertEquals(
+            "28 Dec 2027 – 3 Jan",
+            WeaveFormat.dateRange(WeaveDateRange(LocalDate.of(2027, 12, 28), LocalDate.of(2028, 1, 3)), LocalDate.of(2028, 6, 1)),
+        )
     }
 
     @Test
-    fun aDateRangeInTodaysYearLeavesTheYearOff() {
-        val range = WeaveDateRange(LocalDate.of(2027, 12, 28), LocalDate.of(2028, 1, 3))
-        assertEquals("28 Dec – 3 Jan", WeaveFormat.dateRange(range, LocalDate.of(2028, 6, 1)))
+    fun aDateRangeInOneYearShowsItOnceAtTheEnd() {
+        val range = WeaveDateRange(LocalDate.of(2024, 3, 3), LocalDate.of(2024, 4, 5))
+        assertEquals("3 Mar – 5 Apr 2024", WeaveFormat.dateRange(range, today))
+        val thisYear = WeaveDateRange(LocalDate.of(2026, 3, 3), LocalDate.of(2026, 4, 5))
+        assertEquals("3 Mar – 5 Apr", WeaveFormat.dateRange(thisYear, today))
     }
 
     // endregion

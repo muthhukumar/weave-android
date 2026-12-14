@@ -32,9 +32,10 @@ public enum class WeaveDurationStyle { Short, Long, Clock }
  *   currency decides the decimals (INR 2, JPY 0, KWD 3); a whole amount shows none ("₹1,200") and any other
  *   shows all of them ("₹1,200.50"). Rounding is half up. An unknown code is printed as the code ("XYZ 1,200"),
  *   never thrown.
- * - **Compact** keeps K, M, B in every locale, with at most one decimal and no ".0"; rounding may carry into the
- *   next unit (999,950 is "1M", not "1000K"). [fileSize] is the same over binary multiples (1024: "940 B",
- *   "1.4 MB").
+ * - **Compact** keeps K, M, B in every locale; rupees (and numbers read in a locale whose country is IN) step
+ *   1,000 → 1 lakh → 1 crore and read "₹15K", "₹1.5L", "₹2.3Cr". At most one decimal, no ".0"; rounding may carry
+ *   into the next unit (₹99,950 is "₹1L", not "₹100K"), and a thousand of the largest unit is grouped ("1,200B",
+ *   "₹1,200Cr"). [fileSize] is the same over binary multiples (1024: "940 B", "1.4 MB").
  * - **Nothing here is shared between threads**: every call builds its own formatter, because [NumberFormat] is
  *   not thread-safe and a cached one would print another thread's grouping.
  *
@@ -54,8 +55,14 @@ public object WeaveFormat {
     /** U+2013: the dash used for a value that is not a number, and between two dates. */
     private const val DASH: String = "\u2013"
 
-    /** Compact units. K, M and B in every locale: a suffix an app can search for, not a translated word. */
+    /** Compact units. K, M and B in every locale, K, L and Cr for rupees: a suffix to search for, not a word. */
     private val COMPACT_UNITS: List<String> = listOf("", "K", "M", "B")
+
+    private val INDIAN_UNITS: List<String> = listOf("", "K", "L", "Cr")
+
+    /** The value of each compact unit: a thousand, a million, a billion; a thousand, a lakh, a crore. */
+    private val COMPACT_SCALES: List<BigDecimal> = listOf(BigDecimal.ONE, 1e3.toBigDecimal(), 1e6.toBigDecimal(), 1e9.toBigDecimal())
+    private val INDIAN_SCALES: List<BigDecimal> = listOf(BigDecimal.ONE, 1e3.toBigDecimal(), 1e5.toBigDecimal(), 1e7.toBigDecimal())
 
     private val THOUSAND: BigDecimal = BigDecimal.valueOf(1_000)
 
@@ -79,7 +86,8 @@ public object WeaveFormat {
      * @param currency an ISO 4217 code ("INR", "USD"); an unknown one is printed as the code instead of throwing.
      * @param sign [WeaveSign.Negative] shows U+2212 only for negative values, [WeaveSign.Always] adds "+" to the
      *   rest, [WeaveSign.Never] shows no sign at all.
-     * @param compact true prints K, M and B above a thousand ("₹1.2M"); the currency stays in front.
+     * @param compact true prints a compact number above a thousand ("₹1.2M"; rupees in K, L and Cr: "₹1.5L");
+     *   the currency stays in front.
      * @param locale decides grouping, separators and the currency's own shape (Indian grouping for `en-IN`).
      */
     public fun amount(
@@ -114,7 +122,7 @@ public object WeaveFormat {
         val body = when {
             compact && magnitude.setScale(0, RoundingMode.HALF_UP) >= THOUSAND -> {
                 val money = moneyShape(locale, currency)
-                val (number, unit) = compactNumber(magnitude, locale)
+                val (number, unit) = compactNumber(magnitude, indian = isRupees(currency), locale)
                 money.prefix + number + unit + money.suffix
             }
             else -> {
@@ -136,7 +144,8 @@ public object WeaveFormat {
      * @param decimals digits after the decimal separator, kept even when they are zeros ("12.0"); negative
      *   values are treated as 0.
      * @param compact true prints K, M and B above a thousand with at most one decimal ("1.2K", "3.4M"), and no
-     *   ".0"; below a thousand the number is printed normally.
+     *   ".0"; below a thousand the number is printed normally. In a locale whose country is IN the steps are
+     *   1,000 → 1 lakh → 1 crore ("15K", "1.5L", "2.3Cr").
      * @param locale decides grouping and separators.
      */
     public fun number(
@@ -149,7 +158,7 @@ public object WeaveFormat {
         val magnitude = BigDecimal.valueOf(kotlin.math.abs(value))
         if (compact && magnitude.setScale(0, RoundingMode.HALF_UP) >= THOUSAND) {
             // A compact value is never zero after rounding, so its sign is the value's own.
-            val (number, unit) = compactNumber(magnitude, locale)
+            val (number, unit) = compactNumber(magnitude, indian = indianLocale(locale), locale)
             return (if (value < 0.0) MINUS else "") + number + unit
         }
         val digits = decimals.coerceAtLeast(0)
@@ -203,10 +212,12 @@ public object WeaveFormat {
 
     /**
      * A length of time: `1h 20m`, `1 hour 20 minutes` or `1:20:00`. The first two styles show the largest
-     * unit and the next one only when it is not zero; [WeaveDurationStyle.Clock] always shows hours, minutes and
-     * seconds, with hours growing past a day (26:15:00) rather than starting a days field.
+     * unit and the next one only when it is not zero; [WeaveDurationStyle.Clock] shows minutes and seconds under
+     * an hour ("5:00") and adds hours from the first one ("1:20:00"), with hours growing past a day (26:15:00)
+     * rather than starting a days field.
      *
-     * A negative duration keeps its U+2212 ("−1m 30s"); exactly zero reads "0s", "0 seconds" or "0:00:00".
+     * A negative duration keeps its U+2212 ("−1m 30s"), but a duration whose every shown unit is zero carries
+     * no sign at all ("0s", "0:00"): a zero is not negative.
      *
      * @param duration the length; sub-second parts are dropped, so 900 ms is zero.
      * @param style [WeaveDurationStyle.Short] for dense UI, [WeaveDurationStyle.Long] for a sentence,
@@ -219,7 +230,7 @@ public object WeaveFormat {
         val hours = (total % SECONDS_PER_DAY) / SECONDS_PER_HOUR
         val minutes = (total % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE
         val seconds = total % SECONDS_PER_MINUTE
-        val sign = if (negative) MINUS else ""
+        val sign = if (negative && total != 0L) MINUS else ""
         return sign + when (style) {
             WeaveDurationStyle.Short -> when {
                 days > 0L -> pair(days, "d", hours, "h")
@@ -233,7 +244,11 @@ public object WeaveFormat {
                 minutes > 0L -> words(minutes, "minute", seconds, "second")
                 else -> words(seconds, "second")
             }
-            WeaveDurationStyle.Clock -> "${days * HOURS_PER_DAY + hours}:${pad(minutes)}:${pad(seconds)}"
+            WeaveDurationStyle.Clock -> if (total >= SECONDS_PER_HOUR) {
+                "${days * HOURS_PER_DAY + hours}:${pad(minutes)}:${pad(seconds)}"
+            } else {
+                "${minutes}:${pad(seconds)}"
+            }
         }
     }
 
@@ -241,7 +256,7 @@ public object WeaveFormat {
     // region dates and times
 
     /**
-     * A day in words: "Today", "Tomorrow", "Yesterday", the weekday within a week ("Mon"), then "12 Dec" and
+     * A day in words: "Today", "Tomorrow", "Yesterday", the weekday within six days ("Monday"), then "12 Dec" and
      * "12 Dec 2027" once the year is not [today]'s. English and zero-padded as little as possible.
      *
      * @param date the day to print.
@@ -253,7 +268,7 @@ public object WeaveFormat {
             0L -> "Today"
             1L -> "Tomorrow"
             -1L -> "Yesterday"
-            in -6L..6L -> date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
+            in -6L..6L -> date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
             else -> shortDate(date, today)
         }
     }
@@ -300,7 +315,9 @@ public object WeaveFormat {
     /**
      * A span of days: one day reads as [relativeDate] ("Today", "12 Dec"); inside one month "12–18 Dec"; across
      * months "28 Dec – 3 Jan". The en dash touches both numbers inside a month and is spaced between two dates.
-     * The year is printed only when it is not [today]'s, and only on the last date of the span.
+     *
+     * A year is printed only where it is not [today]'s: on each date when the span crosses a year boundary
+     * ("3 Mar 2024 – 5 Apr"), and once, at the end, when both ends are in the same year ("12–18 Dec 2027").
      *
      * @param range the first and last day, both included.
      * @param today the day the year is compared with.
@@ -309,11 +326,13 @@ public object WeaveFormat {
         val start = range.start
         val end = range.endInclusive
         if (start == end) return relativeDate(start, today)
-        val sameMonth = start.year == end.year && start.month == end.month
-        return if (sameMonth) {
-            "${start.dayOfMonth}$DASH${end.dayOfMonth} ${month(end)}${year(end, today)}"
+        val sameYear = start.year == end.year
+        val startYear = if (sameYear) "" else year(start, today)
+        val endYear = year(end, today)
+        return if (sameYear && start.month == end.month) {
+            "${start.dayOfMonth}$DASH${end.dayOfMonth} ${month(end)}$endYear"
         } else {
-            "${start.dayOfMonth} ${month(start)} $DASH ${end.dayOfMonth} ${month(end)}${year(end, today)}"
+            "${start.dayOfMonth} ${month(start)}$startYear $DASH ${end.dayOfMonth} ${month(end)}$endYear"
         }
     }
 
@@ -388,21 +407,36 @@ public object WeaveFormat {
         if (zero == '0') text else text.map { if (it in '0'..'9') zero + (it - '0') else it }.joinToString("")
 
     /**
-     * A compact magnitude: the number with at most one decimal and no ".0", and the K, M or B that goes with it.
-     * Rounding may carry into the next unit, so 999,950 is "1M" and never "1000K".
+     * A compact magnitude: the number with at most one decimal and no ".0", and the unit that goes with it — K,
+     * M, B, or K, L, Cr when [indian]. Rounding may carry into the next unit, so 999,950 is "1M" and never
+     * "1000K", and ₹99,950 is "₹1L". A thousand of the largest unit is grouped ("1,200B", "1,200Cr").
      */
-    private fun compactNumber(magnitude: BigDecimal, locale: Locale): Pair<String, String> {
-        // Round to whole units first: 999.96 is already a thousand, so it reads "1K" and never "999.96".
+    private fun compactNumber(magnitude: BigDecimal, indian: Boolean, locale: Locale): Pair<String, String> {
+        val scales = if (indian) INDIAN_SCALES else COMPACT_SCALES
+        val units = if (indian) INDIAN_UNITS else COMPACT_UNITS
+        // Whole units first: 999.96 is already a thousand, so it reads "1K" and never "999.96".
         val whole = magnitude.setScale(0, RoundingMode.HALF_UP)
         var unit = 0
         var scaled = whole
-        while (scaled >= THOUSAND && unit < COMPACT_UNITS.lastIndex) {
+        // Step up while the value fills the next unit: 1,000 K is an M, and 100 L is a Cr.
+        while (unit + 1 < scales.size && scaled >= scales[unit + 1].divide(scales[unit])) {
             unit++
-            scaled = whole.divide(THOUSAND.pow(unit), 1, RoundingMode.HALF_UP)
+            scaled = whole.divide(scales[unit], 1, RoundingMode.HALF_UP)
         }
-        val separator = DecimalFormatSymbols.getInstance(locale).decimalSeparator
-        return trimZeros(scaled).replace('.', separator) to COMPACT_UNITS[unit]
+        val symbols = DecimalFormatSymbols.getInstance(locale)
+        val number = if (scaled >= THOUSAND) {
+            decimal(scaled, 0, locale)
+        } else {
+            localizeDigits(trimZeros(scaled).replace('.', symbols.decimalSeparator), symbols.zeroDigit)
+        }
+        return number to units[unit]
     }
+
+    /** Rupees compact the Indian way, whatever locale is printing them. */
+    private fun isRupees(currency: String): Boolean = currency.equals("INR", ignoreCase = true)
+
+    /** A number read in India steps by lakh and crore too. */
+    private fun indianLocale(locale: Locale): Boolean = locale.country.equals("IN", ignoreCase = true)
 
     /** "1.0" → "1", "1.40" → "1.4": compact numbers never end in a zero decimal. */
     private fun trimZeros(value: BigDecimal): String = value.stripTrailingZeros().toPlainString()
