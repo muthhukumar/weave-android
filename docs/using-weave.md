@@ -14,6 +14,7 @@ GitHub Packages, `https://maven.pkg.github.com/muthhukumar/weave-android`, group
 | `weave-components` | Tier 1 Core (~25 everyday components); carries Weave's lint rules, which then run on the app automatically |
 | `weave-components-extended` | Tier 2, opt-in: pickers, calendar, stepper, slider, accordion, composer, drawer, gestures, onboarding |
 | `weave-components-data` | Tier 3, opt-in: charts, heatmap, Markdown, code blocks, inline code, links |
+| `weave-templates` | Tier 4, opt-in: screen templates (a whole screen an app fills with data; each has a recipe in the catalog) |
 | `weave-theme-<name>` | one per theme: `northstar`, `tide`, `quill`, and each app theme made with `newTheme` |
 | `weave-testing` | `weaveSnapshot`, `weaveVariants` for an app's own screenshot tests |
 | plugin `com.muthukumar.weave.app` | `weaveAppCheck`: fails the build if a Weave lint rule is switched off, ignored or baselined anywhere |
