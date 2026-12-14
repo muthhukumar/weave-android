@@ -27,7 +27,8 @@ import com.muthukumar.weave.components.WeaveText
 @Composable
 internal fun WeaveAvatarStackDemo() {
     var opened by remember { mutableIntStateOf(0) }
-    val picture = remember { StackSunsetPainter() }
+    val colors = Weave.colors
+    val picture = remember(colors) { StackSunsetPainter(sea = colors.accent, sky = colors.warning, sun = colors.background) }
     val trio = listOf("Priya Raman", "முத்து குமார்", "अनिल शर्मा")
     DemoColumn {
         DemoSection("Sizes") {
@@ -72,12 +73,12 @@ internal fun WeaveAvatarStackDemo() {
 }
 
 /** A 2:1 picture, so a cropped face is easy to recognise. */
-private class StackSunsetPainter : Painter() {
+private class StackSunsetPainter(private val sea: Color, private val sky: Color, private val sun: Color) : Painter() {
     override val intrinsicSize: Size = Size(200f, 100f)
 
     override fun DrawScope.onDraw() {
-        drawRect(Color(0xFFF2B84B))
-        drawRect(Color(0xFF2D6FC4), topLeft = Offset(0f, size.height * 0.55f), size = Size(size.width, size.height * 0.45f))
-        drawCircle(Color(0xFFFFF3D6), radius = size.height * 0.16f, center = Offset(size.width / 2f, size.height * 0.55f))
+        drawRect(sky)
+        drawRect(sea, topLeft = Offset(0f, size.height * 0.55f), size = Size(size.width, size.height * 0.45f))
+        drawCircle(sun, radius = size.height * 0.16f, center = Offset(size.width / 2f, size.height * 0.55f))
     }
 }

@@ -40,7 +40,10 @@ import java.util.Locale
 internal fun WeaveHeroHeaderDemo() {
     var following by remember { mutableStateOf(false) }
     var centredFollowing by remember { mutableStateOf(false) }
-    val cover = remember { HeroCoverPainter() }
+    val colors = Weave.colors
+    val cover = remember(colors) {
+        HeroCoverPainter(sky = colors.warning, sea = colors.accent, sun = colors.background, boat = colors.danger)
+    }
     val followers = WeaveFormat.number(124500.0, locale = Locale.forLanguageTag("en-IN"))
     DemoColumn {
         DemoSection("Profile") {
@@ -122,13 +125,18 @@ internal fun WeaveHeroHeaderDemo() {
 }
 
 /** A 2:1 harbour cover: sky over a sea band with a low sun. */
-private class HeroCoverPainter : Painter() {
+private class HeroCoverPainter(
+    private val sky: Color,
+    private val sea: Color,
+    private val sun: Color,
+    private val boat: Color,
+) : Painter() {
     override val intrinsicSize: Size = Size(320f, 160f)
 
     override fun DrawScope.onDraw() {
-        drawRect(Color(0xFF8FB8E8))
-        drawRect(Color(0xFF2D6FC4), topLeft = Offset(0f, size.height * 0.55f), size = Size(size.width, size.height * 0.45f))
-        drawCircle(Color(0xFFFFF3D6), radius = size.height * 0.14f, center = Offset(size.width * 0.72f, size.height * 0.55f))
-        drawRect(Color(0xFFD96C4F), topLeft = Offset(size.width * 0.12f, size.height * 0.62f), size = Size(size.width * 0.16f, size.height * 0.1f))
+        drawRect(sky)
+        drawRect(sea, topLeft = Offset(0f, size.height * 0.55f), size = Size(size.width, size.height * 0.45f))
+        drawCircle(sun, radius = size.height * 0.14f, center = Offset(size.width * 0.72f, size.height * 0.55f))
+        drawRect(boat, topLeft = Offset(size.width * 0.12f, size.height * 0.62f), size = Size(size.width * 0.16f, size.height * 0.1f))
     }
 }
