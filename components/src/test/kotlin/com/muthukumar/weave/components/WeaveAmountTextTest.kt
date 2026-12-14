@@ -50,13 +50,7 @@ class WeaveAmountTextTest {
             WeaveAmountText(1200_00, "INR", sign = WeaveSign.Always)
             WeaveAmountText(150_00, "INR", compact = true)
             WeaveAmountText(1200_00, "INR", pending = true)
-        }
-    }
-
-    /** Indian and Western grouping of the same amount, both from the composition's locale. */
-    @Test
-    fun localeSnapshots() = compose.weaveSnapshot("WeaveAmountText_locales", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
-        Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
+            // The same amount grouped as the composition locale asks: Indian and Western grouping.
             InLocale("en-IN") { WeaveAmountText(1200_000_00, "INR") }
             InLocale("en-US") { WeaveAmountText(1200_000_00, "INR") }
         }

@@ -3,6 +3,7 @@ package com.muthukumar.weave.components
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -37,24 +38,15 @@ class WeaveStatusDotTest {
     fun snapshots() = compose.weaveSnapshot("WeaveStatusDot", weaveVariants(TestThemes.all)) {
         Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
             for (status in WeaveStatus.entries) WeaveStatusDot(status)
-        }
-    }
-
-    /** A two-line label at the largest font scale: the dot sits on the first line, not halfway down the block. */
-    @Test
-    fun labels() = compose.weaveSnapshot("WeaveStatusDot_labels", weaveVariants(TestThemes.all, fontScales = listOf(2f))) {
-        Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
+            // A long label wraps; at 200% the dot still sits on its first line, not halfway down the block.
             WeaveStatusDot(WeaveStatus.Running, label = "Reindexing the library")
             WeaveStatusDot(Weave.colors.paletteColor(1), label = "A project with a long name that wraps")
             WeaveStatusDot(WeaveStatus.Running, label = null)
-        }
-    }
-
-    /** In a right-to-left language the dot leads the label from the right edge. */
-    @Test
-    fun rightToLeft() = compose.weaveSnapshot("WeaveStatusDot_rtl", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            WeaveStatusDot(WeaveStatus.Success, label = "Backup")
+            // In a right-to-left language the dot leads the label from the right edge.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                WeaveStatusDot(WeaveStatus.Success, label = "Backup")
+            }
+            WeaveStatusDot(Weave.colors.paletteColor(2), label = "Design")
         }
     }
 

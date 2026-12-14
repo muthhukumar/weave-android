@@ -42,16 +42,10 @@ class WeaveTrendTest {
             WeaveTrend(-0.03, goodWhenUp = false, label = "errors")
             WeaveTrend(0.0004)
             WeaveTrend(Double.NaN)
-        }
-    }
-
-    /** The number format, one decimal at most, and a long label at the largest font scale. */
-    @Test
-    fun formats() = compose.weaveSnapshot("WeaveTrend_formats", weaveVariants(TestThemes.all)) {
-        Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
             WeaveTrend(3.0, format = WeaveTrendFormat.Number)
             WeaveTrend(12.54, format = WeaveTrendFormat.Number)
-            WeaveTrend(0.125, label = "vs the same week last month")
+            // One decimal at most; at 200% the long label wraps rather than being cut.
+            WeaveTrend(0.125, label = "vs the same week last month, across every region")
         }
     }
 
