@@ -2,9 +2,11 @@ package com.muthukumar.weave.components
 
 import android.content.Context
 import android.graphics.Rect
+import android.os.Looper
 import android.view.View
-import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,8 +29,8 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -46,10 +47,15 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import com.muthukumar.weave.Weave
-import kotlinx.coroutines.withContext
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
+import java.time.Duration
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -289,6 +295,63 @@ class WeaveSnackbarHostTest {
         assertEquals(listOf(WeaveSnackbarResult.Dismissed), results)
     }
 
+    /** Android's "time to take action" setting is for anyone who needs it, not only with a screen reader on. */
+    @Test
+    fun theTimeAPersonAskedAndroidForCountsWithoutAScreenReader() {
+        val accessibility = ApplicationProvider.getApplicationContext<Context>()
+            .getSystemService(AccessibilityManager::class.java)
+        shadowOf(accessibility).setInteractiveUiTimeout(15_000)
+        val results = snackbar(message = "Task deleted", actionLabel = "Undo")
+        advance(14_000)
+        assertEquals("still there after 14 of the 15 seconds", emptyList<WeaveSnackbarResult>(), results)
+    }
+
+    /** The caller gets its answer also when no host is on the screen: "deleted for good" must not wait for one for ever. */
+    @Test
+    fun showStillEndsWhenTheHostHasGone() {
+        val state = WeaveSnackbarHostState()
+        val results = mutableListOf<WeaveSnackbarResult>()
+        var hosted by mutableStateOf(true)
+        compose.pause()
+        compose.showHost {
+            LaunchedEffect(Unit) { results += state.show("Task deleted", "Undo") }
+            if (hosted) WeaveSnackbarHost(state)
+        }
+        hosted = false
+        advance(1_000)
+        assertEquals(emptyList<WeaveSnackbarResult>(), results)
+        advance(Weave.timing.snackbarLong + 1_000)
+        assertEquals(listOf(WeaveSnackbarResult.Dismissed), results)
+    }
+
+    /** The same when there was never a host: the caller is answered after the plain time. */
+    @Test
+    fun showEndsWhenThereWasNeverAHost() {
+        val state = WeaveSnackbarHostState()
+        val results = mutableListOf<WeaveSnackbarResult>()
+        val main = CoroutineScope(Dispatchers.Main.immediate)
+        compose.setContent {}
+        compose.runOnUiThread { main.launch { results += state.show("Task deleted", "Undo") } }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(Weave.timing.snackbarLong + 1_000))
+        main.cancel()
+        assertEquals(listOf(WeaveSnackbarResult.Dismissed), results)
+    }
+
+    /** Pulled one way and flung back the other: the person changed their mind, so it glides back. */
+    @Test
+    fun aFlingBackTheOtherWayKeepsIt() {
+        val results = snackbar(message = "Task deleted", actionLabel = "Undo", duration = WeaveSnackbarDuration.Indefinite)
+        val width = compose.onNodeWithText("Task deleted").fetchSemanticsNode().size.width
+        compose.onNodeWithText("Task deleted").performTouchInput {
+            down(center)
+            repeat(8) { moveBy(Offset(width * 0.1f, 0f), 16) }
+            repeat(3) { moveBy(Offset(-width * 0.15f, 0f), 8) }
+            up()
+        }
+        advance(1_000)
+        assertEquals(emptyList<WeaveSnackbarResult>(), results)
+    }
+
     /** A sideways swipe ends it as Dismissed and never runs its action. */
     @Test
     fun swipingSidewaysDismissesWithoutRunningTheAction() {
@@ -314,7 +377,8 @@ class WeaveSnackbarHostTest {
         val width = compose.onNodeWithText("Task deleted").fetchSemanticsNode().size.width
         compose.onNodeWithText("Task deleted").performTouchInput {
             down(center)
-            moveBy(Offset(width * 0.10f, 0f))
+            // Slowly, and past the touch slop: a quick flick of the same length is a swipe.
+            repeat(10) { moveBy(Offset(width * 0.02f, 0f), 50) }
             up()
         }
         advance(1_000)

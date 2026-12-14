@@ -61,3 +61,10 @@
 - An avatar is a circle in every theme. Initials come from the first and the last word and don't grow with the text size.
 - New: `presence` (online, away, busy, offline) and `onEdit` (change photo).
 - `WeaveMetaChip` has no ground and no padding any more. For a pill, use `WeaveBadge`.
+
+## Snackbar and banner
+
+- Nothing breaks. `WeaveSnackbarHostState.show` has `tone`, `icon`, `duration` and `countdown`; a snackbar can be swiped
+  sideways, and its time stops while it is held. People who set Android's "time to take action" get that time.
+- `show` also returns when no `WeaveSnackbarHost` is on the screen, after the plain time.
+- A banner's words and close button are in the tone's ink. Where an action would squeeze the words it goes under them.

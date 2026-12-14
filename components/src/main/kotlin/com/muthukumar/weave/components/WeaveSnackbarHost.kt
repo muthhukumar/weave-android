@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -20,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
@@ -38,13 +40,17 @@ import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveRealTimeMotion
 import com.muthukumar.weave.weaveA11yActions
+import kotlin.coroutines.resume
 import kotlin.math.abs
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import kotlin.coroutines.resume
 
 /** What happened to a snackbar shown with [WeaveSnackbarHostState.show]. */
 public enum class WeaveSnackbarResult { Dismissed, ActionPerformed }
@@ -100,15 +106,18 @@ public class WeaveSnackbarHostState {
                 WeaveSnackbarDuration.Long -> Weave.timing.snackbarLong
                 WeaveSnackbarDuration.Indefinite -> return null
             }
-            // With a screen reader on, Android knows how long a message with a control needs: use its answer, so a
-            // person who has to find the action is never raced by the clock.
-            if (actionLabel == null || accessibility == null || !accessibility.isTouchExplorationEnabled) return base
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return base
-            return accessibility.getRecommendedTimeoutMillis(base.toInt(), AccessibilityManager.FLAG_CONTENT_CONTROLS).toLong()
+            // Android knows how long this person needs to read or to act (their "time to take action" setting, or their
+            // screen reader's): use its answer, so nobody is raced by the clock. Without either it is [base].
+            if (accessibility == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return base
+            val content = AccessibilityManager.FLAG_CONTENT_TEXT or (if (actionLabel != null) AccessibilityManager.FLAG_CONTENT_CONTROLS else 0)
+            return accessibility.getRecommendedTimeoutMillis(base.toInt(), content).toLong()
         }
     }
 
     private var nextId = 0L
+
+    /** How many hosts show this state: 0 while the screen with the host is away. */
+    internal var hosts: Int by mutableIntStateOf(0)
 
     internal var current: Shown? by mutableStateOf(null)
         private set
@@ -134,10 +143,26 @@ public class WeaveSnackbarHostState {
         current?.let { if (it.continuation.isActive) it.continuation.resume(WeaveSnackbarResult.Dismissed) }
         var mine: Shown? = null
         return try {
-            suspendCancellableCoroutine { continuation ->
-                val shown = Shown(nextId++, message, actionLabel, tone, icon, duration, countdown, continuation)
-                mine = shown
-                current = shown
+            coroutineScope {
+                var unhosted: Job? = null
+                val result = suspendCancellableCoroutine { continuation ->
+                    val shown = Shown(nextId++, message, actionLabel, tone, icon, duration, countdown, continuation)
+                    mine = shown
+                    current = shown
+                    // The host runs the clock, and can pause it. While no host is on the screen nobody does, and a
+                    // caller waiting to delete for good would wait for ever: then the plain time runs here.
+                    val plain = shown.totalMillis(null) ?: return@suspendCancellableCoroutine
+                    unhosted = launch {
+                        snapshotFlow { hosts > 0 }.collectLatest { hosted ->
+                            if (!hosted) {
+                                delay(plain)
+                                dismiss(shown)
+                            }
+                        }
+                    }
+                }
+                unhosted?.cancel()
+                result
             }
         } finally {
             // A replaced message ends after its successor is already showing: clear only our own.
@@ -169,6 +194,10 @@ public class WeaveSnackbarHostState {
 @Composable
 public fun WeaveSnackbarHost(state: WeaveSnackbarHostState, modifier: Modifier = Modifier) {
     val motion = Weave.motion
+    DisposableEffect(state) {
+        state.hosts++
+        onDispose { state.hosts-- }
+    }
     AnimatedContent(
         targetState = state.current,
         modifier = modifier,
@@ -237,7 +266,10 @@ private fun WeaveSnackbarSlot(state: WeaveSnackbarHostState, shown: WeaveSnackba
                     orientation = Orientation.Horizontal,
                     onDragStopped = { velocity ->
                         val dismissPx = width * Weave.metrics.sheetDismissDistance
-                        if (abs(offset.value) > dismissPx || abs(velocity) > dismissPx * 4) {
+                        // A fling decides, and only in the direction it was pulled: flung back, it stays.
+                        val flung = abs(velocity) > dismissPx * 4
+                        val away = velocity * offset.value > 0f
+                        if (if (flung) away else abs(offset.value) > dismissPx) {
                             haptics.gestureEnd()
                             scope.launch {
                                 val out = if (offset.value < 0f) -width.toFloat() else width.toFloat()

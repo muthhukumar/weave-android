@@ -1,12 +1,10 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -57,17 +55,12 @@ public fun WeaveBanner(
 ) {
     val (ground, ink) = tone.colors()
     val space = Weave.space
-    val firstStyle = if (title != null) Weave.type.bodyStrong else Weave.type.callout
-    val line = with(LocalDensity.current) {
-        val measure = if (firstStyle.lineHeight.isSp) firstStyle.lineHeight else firstStyle.fontSize
-        measure.toDp()
-    }
     val action = if (actionText != null && onAction != null) actionText to onAction else null
     WeaveSurface(modifier.fillMaxWidth(), shape = Weave.shapes.container, ground = ground, contentColor = ink) {
         BoxWithConstraints {
             val density = LocalDensity.current
             val measurer = rememberTextMeasurer()
-            // An action and a close button that need more than half the row would leave the words a column of broken
+            // An action and a close button that need most of the row would leave the words a column of broken
             // lines (at 200% text they do): the action moves under the message, still on its own end edge.
             val actionRoom = if (action == null) {
                 0
@@ -76,12 +69,12 @@ public fun WeaveBanner(
                     with(density) { (space.space5 * 2).roundToPx() }).coerceAtLeast(with(density) { Weave.size.touchMin.roundToPx() })
             }
             val dismissRoom = if (onDismiss == null) 0 else with(density) { Weave.size.touchMin.roundToPx() }
-            // Everything beside the words: the insets, the icon, the gaps and the controls. If that is more than half
-            // the banner, the message is left a column too narrow to read and the action moves under it.
+            // Everything beside the words: the insets, the icon, the gaps and the controls. If that is more than
+            // two thirds of the banner, the message is left a column too narrow to read and the action moves under it.
             val beside = actionRoom + dismissRoom + with(density) {
                 (Weave.size.iconMd + space.space3 * 3 + space.space3 * 2).roundToPx()
             }
-            val under = constraints.maxWidth != Constraints.Infinity && beside > constraints.maxWidth / 2
+            val under = constraints.maxWidth != Constraints.Infinity && beside * 3 > constraints.maxWidth * 2
             Column(Modifier.fillMaxWidth().padding(space.space3)) {
                 Row(
                     Modifier.fillMaxWidth(),
@@ -93,13 +86,16 @@ public fun WeaveBanner(
                         WeaveTone.Warning, WeaveTone.Danger -> Weave.icons.warning
                         else -> Weave.icons.info
                     }
-                    // Centres on the first line of text, so a wrapped message still starts beside the icon.
-                    Box(Modifier.align(Alignment.Top).heightIn(min = line), contentAlignment = Alignment.Center) {
-                        WeaveIcon(icon, contentDescription = null, tint = ink)
-                    }
-                    Column(Modifier.weight(1f)) {
-                        WeaveVisible(title) { WeaveText(it, style = Weave.type.bodyStrong) }
-                        WeaveText(message, Modifier.weaveLiveRegion(), style = Weave.type.callout)
+                    // The icon stands on the first line, and is centred with the words as one: a taller button beside
+                    // them can't pull them apart.
+                    FirstLineRow(
+                        icon = { WeaveIcon(icon, contentDescription = null, tint = ink, modifier = Modifier.padding(end = space.space3)) },
+                        Modifier.weight(1f),
+                    ) {
+                        Column {
+                            WeaveVisible(title) { WeaveText(it, style = Weave.type.bodyStrong) }
+                            WeaveText(message, Modifier.weaveLiveRegion(), style = Weave.type.callout)
+                        }
                     }
                     if (!under) {
                         WeaveRowSlot(action) { (text, click) -> WeaveButton(text, click, kind = WeaveButtonKind.Text) }
