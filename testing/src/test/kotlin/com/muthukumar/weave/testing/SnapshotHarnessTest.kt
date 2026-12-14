@@ -13,7 +13,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -94,12 +93,13 @@ class SnapshotHarnessTest {
     fun aDialogInATabletCellSeesATabletWindow() {
         val variant = weaveVariants(listOf(NorthstarTheme.definition), fontScales = listOf(1f), widths = listOf(WeaveTestWidth.Tablet)).first()
         var screenWidthDp = 0
-        val image = compose.realWindowWindowImage(variant, isDialog()) {
-            Dialog(onDismissRequest = {}) {
-                screenWidthDp = LocalConfiguration.current.screenWidthDp
-                Box(Modifier.size(Weave.size.touchMin))
-            }
-        }
+        val image = compose.realWindowWindowImage(
+            variant = variant,
+            window = isDialog(),
+            content = { Dialog(onDismissRequest = {}) { Box(Modifier.size(Weave.size.touchMin)) } },
+            // Read while the tablet window is still up: the dialog is opened in it, so it configures from it.
+            inspect = { activity -> screenWidthDp = activity.resources.configuration.screenWidthDp },
+        )
         assertEquals(1280, screenWidthDp)
         assertTrue("the dialog image should not be empty", image.width > 0 && image.height > 0)
     }

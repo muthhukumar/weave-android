@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.muthukumar.weave.Weave
@@ -246,7 +247,7 @@ private fun View.drawToBitmap(): Bitmap {
     check(width > 0 && height > 0) {
         "The window did not lay out (size ${width}×${height}). Fix: report this to P0-03; the width variants need a laid-out window."
     }
-    return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { draw(Canvas(it)) }
+    return createBitmap(width, height).also { draw(Canvas(it)) }
 }
 
 /**
@@ -287,15 +288,22 @@ public fun ComposeContentTestRule.weaveWindowSnapshot(
     }
 }
 
-/** The overlay's image in a real window of the variant's width: the window the overlay is opened in. */
+/**
+ * The overlay's image in a real window of the variant's width: the window the overlay is opened in. [inspect] runs
+ * while that window is still in place, so a test can read what the overlay's window reports.
+ */
 internal fun ComposeContentTestRule.realWindowWindowImage(
     variant: WeaveVariant,
     window: SemanticsMatcher,
     content: @Composable () -> Unit,
+    inspect: (ComponentActivity) -> Unit = {},
 ): Bitmap = inRealWindow(
     variant.width,
     { VariantCell(variant, fill = true) { Box(Modifier.fillMaxSize()) { content() } } },
-) { _, _ -> onNode(window).captureToImage().asAndroidBitmap() }
+) { activity, _ ->
+    inspect(activity)
+    onNode(window).captureToImage().asAndroidBitmap()
+}
 
 /**
  * Sets [content] on the rule in [theme] (its light mode), in [window] and with [reduceMotion] — the starting point
