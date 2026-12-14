@@ -17,7 +17,7 @@
     "scrim": {"dark": {"hex": "#000000", "alpha": 0.5}, "light": {"hex": "#000000", "alpha": 0.32}},
     "divider": {"dark": "#2A2A27", "light": "#E4E3DE"},
     "border": {"dark": "#3B3B36", "light": "#D9D8D2"},
-    "borderStrong": {"dark": "#63625C", "light": "#807F79"},
+    "borderStrong": {"dark": "#72716B", "light": "#807F79"},
     "text": {"dark": "#F6F6F4", "light": "#0B0B0A"},
     "textSecondary": {"dark": "#C2C1B7", "light": "#4E4D48"},
     "textTertiary": {"dark": "#95948C", "light": "#66655F"},
@@ -37,6 +37,12 @@
     "warningSubtle": {"dark": "#2C1F0B", "light": "#FCEFD9"},
     "infoSubtle": {"dark": "#202A36", "light": "#E3EDFA"},
     "info": {"dark": "#75A6E2", "light": "#2D6FC4"},
+    "successText": {"dark": "#4DC477", "light": "#18753E"},
+    "warningText": {"dark": "#D3961C", "light": "#935701"},
+    "infoText": {"dark": "#75A6E2", "light": "#2A65B2"},
+    "codeInline": {"dark": "#75A6E2", "light": "#1F63BE"},
+    "codeInlineGround": {"dark": "#202C3B", "light": "#E8EEF8"},
+    "chartGrid": {"dark": "#2A2A27", "light": "#E4E3DE"},
     "navSelected": {"dark": "#262624", "light": "#E4E3DE"},
     "onNavSelected": {"dark": "#F6F6F4", "light": "#0B0B0A"},
     "controlGround": {"dark": "#2F2F2D", "light": "#E9E8E3"},
@@ -87,13 +93,5 @@
     },
     "pressScale": 0.97
   },
-  "style": {"elevation": "tonal", "headerCase": "sentence", "navLabels": false},
-  "extras": {
-    "color": {
-      "codeInline": {"dark": "#75A6E2", "light": "#1F63BE"},
-      "codeInlineGround": {"dark": "#202C3B", "light": "#E8EEF8"},
-      "diffAdded": {"dark": "#4DC477", "light": "#197B41"},
-      "chartGrid": {"dark": "#2A2A27", "light": "#E4E3DE"}
-    }
-  }
+  "style": {"elevation": "tonal", "headerCase": "sentence", "navLabels": false}
 }

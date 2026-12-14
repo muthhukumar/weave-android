@@ -9,6 +9,7 @@ import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.contentOn
 
 /**
  * A small pill label: "Pro", "Beta", "Recommended", a count. Tinted by [tone].
@@ -26,13 +27,14 @@ public fun WeaveBadge(
     tone: WeaveTone = WeaveTone.Neutral,
     solid: Boolean = false,
 ) {
-    val (soft, strong) = tone.colors()
+    val (tint, content) = tone.colors()
     val c = Weave.colors
+    val ground = if (solid) tone.fill() else tint
     WeaveSurface(
         modifier,
         shape = Weave.shapes.pill,
-        ground = if (solid) (if (tone == WeaveTone.Neutral) c.text else strong) else soft,
-        contentColor = if (solid) c.background else strong,
+        ground = ground,
+        contentColor = if (solid) c.contentOn(ground) else content,
     ) {
         WeaveText(text, Modifier.padding(horizontal = Weave.space.space2, vertical = Weave.space.space05), style = Weave.type.caption, maxLines = 1)
     }
