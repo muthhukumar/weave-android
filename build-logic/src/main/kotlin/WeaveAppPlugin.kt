@@ -86,7 +86,7 @@ abstract class CatalogIndexTask : DefaultTask() {
         val dir = outputDir.get().asFile.apply { mkdirs() }
         val root = root.get().asFile
         dir.resolve("ComponentIndex.kt").writeText(WeaveIndex.source(root))
-        logger.lifecycle("Wrote ${dir.resolve("ComponentIndex.kt").relativeTo(root).path}")
+        logger.lifecycle("Wrote ${dir.resolve("ComponentIndex.kt").relativeTo(root).invariantSeparatorsPath}")
     }
 }
 
@@ -108,7 +108,7 @@ abstract class WeaveAppCheckTask : DefaultTask() {
     @TaskAction
     fun run() {
         val root = rootDir.get().asFile
-        val violations = sources.files.sorted().flatMap { WeaveAppCheck.scanFile(it, weaveRepo.get()) }
+        val violations = sources.files.sortedBy { it.invariantSeparatorsPath }.flatMap { WeaveAppCheck.scanFile(it, weaveRepo.get()) }
         if (violations.isNotEmpty()) throw GradleException(WeaveAppCheck.message(violations, root))
         marker.get().asFile.writeText("ok\n")
     }

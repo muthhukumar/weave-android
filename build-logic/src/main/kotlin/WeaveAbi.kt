@@ -124,7 +124,7 @@ abstract class AbiDumpAction : WorkAction<AbiDumpParameters> {
     override fun execute() {
         val tools = AbiTools.getInstance(javaClass.classLoader)
         val out = StringBuilder()
-        val files: List<File> = parameters.classFiles.files.sortedBy { it.path }
+        val files: List<File> = parameters.classFiles.files.sortedBy { it.invariantSeparatorsPath }
         tools.printJvmDump(out, files, AbiFilters(emptySet(), emptySet(), emptySet(), emptySet()))
         parameters.output.get().asFile.writeText(out.toString())
     }
