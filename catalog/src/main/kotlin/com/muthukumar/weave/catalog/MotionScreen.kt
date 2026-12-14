@@ -33,7 +33,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -48,6 +47,7 @@ import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAxis
 import com.muthukumar.weave.WeaveLift
 import com.muthukumar.weave.WeaveMotion
+import com.muthukumar.weave.WeaveRealTimeMotion
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.animateWeaveItem
 import com.muthukumar.weave.components.WeaveBadge
@@ -380,7 +380,8 @@ private fun PopoverDemo(played: Boolean) {
 
 /**
  * Play flips the card to its other face ([WeaveMotion.flip]); with reduce motion on the two faces cross-fade in
- * place instead of turning, because the spec drives a 0→1 progress rather than an angle.
+ * place instead of turning, because the spec drives a 0→1 progress rather than an angle. The second face is only
+ * pre-rotated while the card turns: with the card still, that 180 would draw its words backwards.
  */
 @Composable
 private fun FlipDemo(played: Boolean) {
@@ -391,7 +392,11 @@ private fun FlipDemo(played: Boolean) {
     Box(
         Modifier
             .size(width = Weave.space.space18 * 2, height = Weave.space.space18)
-            .graphicsLayer { rotationY = if (reduced) 0f else turn.value * 180f },
+            .testTag("flip-card")
+            .graphicsLayer {
+                rotationY = if (reduced) 0f else turn.value * 180f
+                cameraDistance = FLIP_CAMERA_DISTANCE * density
+            },
     ) {
         FlipFace(
             "Question",
@@ -402,12 +407,18 @@ private fun FlipDemo(played: Boolean) {
         FlipFace(
             "Answer",
             Modifier.graphicsLayer {
-                rotationY = 180f
+                if (!reduced) rotationY = 180f
                 alpha = if (reduced) turn.value else if (turn.value < 0.5f) 0f else 1f
             },
         )
     }
 }
+
+/**
+ * How far the camera sits from the flipping card, as a multiple of the screen density (Compose's default is 8):
+ * further away, so the near edge is not stretched as it turns on a phone.
+ */
+private const val FLIP_CAMERA_DISTANCE = 12f
 
 /** One face of the flip card: opaque, so the other face is hidden behind it while the card turns. */
 @Composable
@@ -454,7 +465,7 @@ private fun SharedBoundsDemo(played: Boolean) {
 
 /**
  * Play drains the ring over the theme's undo window ([WeaveMotion.countdown]). A countdown says how long is left, so
- * it keeps its real length with reduce motion on and with the system's animations off: [RealTimeMotionScale] is the
+ * it keeps its real length with reduce motion on and with the system's animations off: [WeaveRealTimeMotion] is the
  * override every countdown screen needs, because Compose otherwise plays the whole thing in one frame.
  */
 @Composable
@@ -463,7 +474,7 @@ private fun CountdownDemo(played: Boolean) {
     val spec = Weave.motion.countdown(Weave.timing.undoWindow)
     LaunchedEffect(played) {
         remaining.snapTo(1f)
-        if (played) withContext(RealTimeMotionScale) { remaining.animateTo(0f, spec) }
+        if (played) withContext(WeaveRealTimeMotion) { remaining.animateTo(0f, spec) }
     }
     val ring = Weave.colors.accent
     val track = weaveTrackColor()
@@ -475,13 +486,4 @@ private fun CountdownDemo(played: Boolean) {
         drawArc(track, 0f, 360f, false, androidx.compose.ui.geometry.Offset(inset, inset), arc, style = Stroke(stroke))
         drawArc(ring, -90f, 360f * remaining.value, false, androidx.compose.ui.geometry.Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
     }
-}
-
-/**
- * The animator scale a countdown runs under: 1, whatever the system says. Compose skips an animation in a single
- * frame when the system's animation scale is 0, which for a countdown would throw away the information it exists to
- * show; a component that animates one supplies this in its coroutine context. See [WeaveMotion.countdown].
- */
-private object RealTimeMotionScale : MotionDurationScale {
-    override val scaleFactor: Float = 1f
 }
