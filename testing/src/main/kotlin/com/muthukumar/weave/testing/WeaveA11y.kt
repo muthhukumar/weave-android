@@ -101,7 +101,7 @@ private fun checkNode(node: SemanticsNode, problems: MutableList<String>, hidden
             if (!described) {
                 problems += problem(
                     RULE_IMAGE_DESCRIPTION, node, "it is an image with no content description.",
-                    "describe what it shows, or hide it from accessibility with Modifier.weaveHidden() when it is decorative.",
+                    "describe what it shows, or hide it from accessibility (Modifier.weaveHidden / invisibleToUser) when it is decorative.",
                 )
             }
         }
