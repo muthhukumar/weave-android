@@ -1557,6 +1557,8 @@ if (signedIn) item { WeaveListRow("Sign out", onClick = signOut) }
 }
 ```
 
+In a lazy list, use [weaveGroup] instead: it is the same picture, row by row, and composes only what is on screen.
+
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveGroup.kt`
 
 | Parameter | Type | Default | Description |
@@ -1657,16 +1659,24 @@ WeavePreview {
 
 ### WeavePullToRefresh
 
-Pull down at the top of [content] to refresh: a spinner follows the pull, and letting go past the
-threshold calls [onRefresh] and keeps it spinning while [refreshing].
+Pull down at the top of [content] to refresh: a spinner follows the pull, and letting go past
+the threshold calls [onRefresh] and keeps it spinning while [refreshing] is true, however the
+app got there. Pulling again while it refreshes does not call [onRefresh] again, and if the app
+never answers, the spinner goes away rather than staying up. Pushing back up before letting go
+cancels the pull.
+
+Accessibility: TalkBack offers a custom action named [refreshLabel] (it does nothing while a
+refresh runs), and "Refreshing" is announced once when a refresh starts. The spinner itself is
+hidden from accessibility so it is not announced a second time.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeavePullToRefresh.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `refreshing` | `Boolean` | — | true while the refresh runs. |
-| `onRefresh` | `() -> Unit` | — | called when the user pulls past the threshold. |
+| `onRefresh` | `() -> Unit` | — | called when the user pulls past the threshold and no refresh is running. |
 | `modifier` | `Modifier` | `Modifier` | applied to the container. |
+| `refreshLabel` | `String` | `"Refresh"` | name of the TalkBack custom action that refreshes without a pull. |
 | `content` | `@Composable () -> Unit` | — | the scrolling content (a lazy list or a vertically scrolling column). |
 
 ```kotlin
@@ -1697,6 +1707,16 @@ WeavePreview { WeaveReorderableList(listOf("One", "Two"), key = { it }, onMove =
 The heading above a group or section, with an optional action on the right: capitals in the overline
 style, or as written in the label style when the theme says so (`style.headerCase`).
 
+Give it a [count] to say how many things it holds ("Recent 12"), and [collapsed] with [onCollapsedChange] to let it
+close and open its section: a chevron then turns, the whole row is one button, and a reader says "Expanded" or
+"Collapsed" after the title. Keep the caller's state in `rememberSaveable`, so a closed section stays closed when
+the screen is rebuilt.
+
+```
+var closed by rememberSaveable { mutableStateOf(false) }
+WeaveSectionHeader("Today", collapsed = closed, onCollapsedChange = { closed = it }, count = tasks.size)
+```
+
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSectionHeader.kt`
 
 | Parameter | Type | Default | Description |
@@ -1708,7 +1728,10 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `leading` | `(@Composable () -> Unit)?` | `null` | a slot before the heading: a project's colour dot, a small icon. |
 | `trailing` | `(@Composable () -> Unit)?` | `null` | a slot at the end, before any action: a count ("12"), a short note. Text in it is small and quiet. |
 | `color` | `Color` | `Color.Unspecified` | the heading's colour when it carries a meaning (overdue in `danger`); the secondary text colour by default. |
-| `onClick` | `(() -> Unit)?` | `null` | makes the whole heading tappable: it opens what it names (an area, a project). |
+| `onClick` | `(() -> Unit)?` | `null` | makes the whole heading tappable: it opens what it names (an area, a project). Not used while the header collapses its section: the tap does that. |
+| `collapsed` | `Boolean?` | `null` | null (the default) is a plain heading with no chevron; true or false shows the chevron turned for a closed or an open section. A closed section's title stops after one line. |
+| `onCollapsedChange` | `((Boolean) -> Unit)?` | `null` | called with the state the header asks for when tapped; null (with [collapsed] set) shows the chevron and says the state without taking a tap. |
+| `count` | `Int?` | `null` | how many things the section holds, shown after the title in `textTertiary` and formatted by [WeaveFormat] ("1,234"). It rolls when it changes and is never cut: a long title gives way to it, and while it is shown the title stays on one line and ends in an ellipsis. |
 
 ```kotlin
 WeavePreview { WeaveSectionHeader("Recent", actionText = "See all", onAction = {}) }
@@ -1716,21 +1739,49 @@ WeavePreview { WeaveSectionHeader("Recent", actionText = "See all", onAction = {
 
 ### WeaveSwipeActions
 
-A row that reveals an action when swiped: crossing the threshold blends the action's colour in with a
-haptic tick; letting go past it slides the row off and triggers the action (remove the item in
-[WeaveSwipeAction.onTrigger] and the list closes the gap). Letting go before it springs the row back.
+A row that reveals actions when swiped: crossing the threshold blends the first action's colour in
+with a haptic tick; letting go past it slides the row off and triggers the action (remove the item
+in [WeaveSwipeAction.onTrigger] and the list closes the gap). Letting go before it springs the row
+back. The row can be caught again at any moment while it springs back, slides off or returns;
+catching it on the way off stops that trigger, and the row then follows the finger.
+
+Up to two actions per side. The first in the list is the near one: it arms at the swipe threshold.
+The second arms at the second-stage distance, and the ground and icon blend to it; going back to
+the first distance arms the first again. Actions past the first two are ignored. Letting go
+triggers the action armed where the finger let go, even on a fling. In right-to-left layouts
+"start" is on the right and the whole row mirrors. Every action is also offered as a TalkBack
+custom action on the row, calling the same callback; give actions on one row different labels.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSwipeActions.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `modifier` | `Modifier` | `Modifier` | applied to the row. |
-| `startAction` | `WeaveSwipeAction?` | `null` | revealed by swiping towards the end (e.g. archive). |
-| `endAction` | `WeaveSwipeAction?` | `null` | revealed by swiping towards the start (e.g. delete). |
+| `startActions` | `List<WeaveSwipeAction>` | `emptyList()` | revealed by swiping towards the end (e.g. archive, then schedule), at most two. |
+| `endActions` | `List<WeaveSwipeAction>` | `emptyList()` | revealed by swiping towards the start (e.g. schedule, then delete), at most two. |
 | `content` | `@Composable () -> Unit` | — | the row. |
 
 ```kotlin
-WeavePreview { WeaveSwipeActions(endAction = WeaveSwipeAction(Weave.icons.delete, "Delete") {}) { WeaveListRow("Swipe me") } }
+WeavePreview {
+    WeaveSwipeActions(endActions = listOf(WeaveSwipeAction(Weave.icons.delete, "Delete") {})) { WeaveListRow("Swipe me") }
+}
+```
+
+### WeaveSwipeActions
+
+A row with no swipe actions: the plain row, for call sites that always show a row the same way.
+
+Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSwipeActions.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `modifier` | `Modifier` | `Modifier` | applied to the row. |
+| `content` | `@Composable () -> Unit` | — | the row. |
+
+```kotlin
+WeavePreview {
+    WeaveSwipeActions(endActions = listOf(WeaveSwipeAction(Weave.icons.delete, "Delete") {})) { WeaveListRow("Swipe me") }
+}
 ```
 
 ### WeaveThemeReveal
