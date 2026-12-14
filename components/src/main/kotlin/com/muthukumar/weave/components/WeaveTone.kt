@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveStatus
 
 /** The tone of a [WeaveBanner] or [WeaveBadge]. */
 public enum class WeaveTone { Neutral, Accent, Info, Success, Warning, Danger }
@@ -33,6 +34,23 @@ public fun WeaveTone.colors(): WeaveToneColors {
         WeaveTone.Danger -> WeaveToneColors(c.dangerSubtle, c.dangerText)
     }
 }
+
+/**
+ * The status's tone: idle and cancelled are neutral, pending and running informational, done a success, warning
+ * and blocked a warning, failed a danger. Word, icon and tone always agree, so a status row never says "Failed"
+ * in grey.
+ *
+ * It lives here rather than beside [WeaveStatus] because a tone is a component colour pair and foundation cannot
+ * depend on components.
+ */
+public val WeaveStatus.tone: WeaveTone
+    get() = when (this) {
+        WeaveStatus.Idle, WeaveStatus.Cancelled -> WeaveTone.Neutral
+        WeaveStatus.Pending, WeaveStatus.Running -> WeaveTone.Info
+        WeaveStatus.Success -> WeaveTone.Success
+        WeaveStatus.Warning, WeaveStatus.Blocked -> WeaveTone.Warning
+        WeaveStatus.Failed -> WeaveTone.Danger
+    }
 
 /** The tone's strong fill: the status colour itself (neutral fills with `text`, accent with `accent`). */
 @Composable
