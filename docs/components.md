@@ -1762,14 +1762,21 @@ WeavePreview { WeaveVisible("Shown while the value is set") { WeaveText(it) } }
 
 ### WeaveBanner
 
-A short message across the top of a screen or section ("You're offline"). Tinted by [tone], with an
-optional action and close button.
+A short message across the top of a screen or section ("You're offline"). Tinted by [tone], with an optional
+action and close button.
+
+The title and the message are drawn in the tone's own ink, which reads at 4.5:1 on its ground in every theme and
+mode; the message is a polite live region, so a screen reader says it once when the banner appears or its words
+change, and never just because the screen recomposed. The leading icon sits on the message's first line, so a
+wrapped message still starts beside it; an action or a close button opening or closing opens its place sideways
+instead of jumping. When an action and a close button would leave the words too narrow a column, the action moves
+under the message, where it keeps the banner's whole width.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveBanner.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `message` | `String` | — | the message, one or two sentences. |
+| `message` | `String` | — | the message, one or two sentences; it is announced when it appears or changes. |
 | `modifier` | `Modifier` | `Modifier` | applied to the banner. |
 | `tone` | `WeaveTone` | `WeaveTone.Info` | the colour of the message. |
 | `title` | `String?` | `null` | an optional bold first line. |
@@ -1862,14 +1869,27 @@ WeavePreview { WeaveSkeleton(loading = true) { WeaveText("Loading title") } }
 The snackbar itself: a short message with an optional action ("Undo"). Usually shown through
 [WeaveSnackbarHost]; use it directly only in custom hosts.
 
+The ground is the inverted page and the message is its ink, so the snackbar reads as a message arriving over the
+app. A [tone] leaves that ground alone and colours the leading icon instead; the icon is moved from the status
+colour toward the message's ink until it reads at 3:1 on the inverted ground, so every tone is legible in light and
+dark. An [actionLabel] stays beside the message while it is short; a long one moves under the message rather than
+squeezing it. [countdownProgress] draws a hairline along the bottom edge that shrinks from its end toward its start,
+inside the surface's rounded corners.
+
+The message is a polite live region, so a screen reader says it once when the snackbar appears. It is announced
+again for a new snackbar even when the words are the same, because the host contains each snackbar separately.
+
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSnackbar.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `message` | `String` | — | what just happened ("Task deleted"). |
+| `message` | `String` | — | what just happened ("Task deleted"); three lines at most, then an ellipsis. |
 | `modifier` | `Modifier` | `Modifier` | applied to the snackbar. |
 | `actionLabel` | `String?` | `null` | an optional action, shown with [onAction]. |
 | `onAction` | `() -> Unit` | `{}` | called when the action is tapped. |
+| `tone` | `WeaveTone` | `WeaveTone.Neutral` | the colour of the leading icon; [WeaveTone.Neutral] keeps the snackbar's own ink. |
+| `icon` | `ImageVector?` | `null` | an optional leading icon from `Weave.icons`, drawn in [tone]'s colour. |
+| `countdownProgress` | `(() -> Float)?` | `null` | how much time is left, 1 = all of it, 0 = none; read while drawing, so the line follows a running countdown without recomposing. Null draws no line. |
 
 ```kotlin
 WeavePreview { WeaveSnackbar("Task deleted", actionLabel = "Undo") }
@@ -1877,7 +1897,11 @@ WeavePreview { WeaveSnackbar("Task deleted", actionLabel = "Undo") }
 
 ### WeaveSnackbarHost
 
-Where snackbars appear, usually at the bottom of a [WeaveScaffold]. Each slides up and out.
+Where snackbars appear, usually at the bottom of a [WeaveScaffold]. Each slides up and out, and the newest replaces
+the one showing.
+
+A snackbar can be swiped sideways away (or dismissed from a screen reader's actions menu), and its time stops
+while a finger rests on it or a control in it holds keyboard focus. `Indefinite` snackbars never time out.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSnackbarHost.kt`
 

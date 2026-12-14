@@ -336,15 +336,21 @@
         "category": "Feedback",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A short message across the top of a screen or section (\"You're offline\"). Tinted by [tone], with an\noptional action and close button.",
-        "keywords": [],
+        "summary": "A short message across the top of a screen or section (\"You're offline\"). Tinted by [tone], with an optional\naction and close button.\n\nThe title and the message are drawn in the tone's own ink, which reads at 4.5:1 on its ground in every theme and\nmode; the message is a polite live region, so a screen reader says it once when the banner appears or its words\nchange, and never just because the screen recomposed. The leading icon sits on the message's first line, so a\nwrapped message still starts beside it; an action or a close button opening or closing opens its place sideways\ninstead of jumping. When an action and a close button would leave the words too narrow a column, the action moves\nunder the message, where it keeps the banner's whole width.",
+        "keywords": [
+            "banner",
+            "notice",
+            "offline",
+            "inline message",
+            "alert"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveBanner.kt",
         "parameters": [
             {
                 "name": "message",
                 "type": "String",
                 "default": null,
-                "description": "the message, one or two sentences."
+                "description": "the message, one or two sentences; it is announced when it appears or changes."
             },
             {
                 "name": "modifier",
@@ -3602,15 +3608,21 @@
         "category": "Feedback",
         "kind": null,
         "since": "0.1.0",
-        "summary": "The snackbar itself: a short message with an optional action (\"Undo\"). Usually shown through\n[WeaveSnackbarHost]; use it directly only in custom hosts.",
-        "keywords": [],
+        "summary": "The snackbar itself: a short message with an optional action (\"Undo\"). Usually shown through\n[WeaveSnackbarHost]; use it directly only in custom hosts.\n\nThe ground is the inverted page and the message is its ink, so the snackbar reads as a message arriving over the\napp. A [tone] leaves that ground alone and colours the leading icon instead; the icon is moved from the status\ncolour toward the message's ink until it reads at 3:1 on the inverted ground, so every tone is legible in light and\ndark. An [actionLabel] stays beside the message while it is short; a long one moves under the message rather than\nsqueezing it. [countdownProgress] draws a hairline along the bottom edge that shrinks from its end toward its start,\ninside the surface's rounded corners.\n\nThe message is a polite live region, so a screen reader says it once when the snackbar appears. It is announced\nagain for a new snackbar even when the words are the same, because the host contains each snackbar separately.",
+        "keywords": [
+            "snackbar",
+            "toast",
+            "undo",
+            "message",
+            "confirmation"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveSnackbar.kt",
         "parameters": [
             {
                 "name": "message",
                 "type": "String",
                 "default": null,
-                "description": "what just happened (\"Task deleted\")."
+                "description": "what just happened (\"Task deleted\"); three lines at most, then an ellipsis."
             },
             {
                 "name": "modifier",
@@ -3629,6 +3641,24 @@
                 "type": "() -> Unit",
                 "default": "{}",
                 "description": "called when the action is tapped."
+            },
+            {
+                "name": "tone",
+                "type": "WeaveTone",
+                "default": "WeaveTone.Neutral",
+                "description": "the colour of the leading icon; [WeaveTone.Neutral] keeps the snackbar's own ink."
+            },
+            {
+                "name": "icon",
+                "type": "ImageVector?",
+                "default": "null",
+                "description": "an optional leading icon from `Weave.icons`, drawn in [tone]'s colour."
+            },
+            {
+                "name": "countdownProgress",
+                "type": "(() -> Float)?",
+                "default": "null",
+                "description": "how much time is left, 1 = all of it, 0 = none; read while drawing, so the line follows a\nrunning countdown without recomposing. Null draws no line."
             }
         ],
         "example": "WeavePreview { WeaveSnackbar(\"Task deleted\", actionLabel = \"Undo\") }"
@@ -3638,8 +3668,14 @@
         "category": "Feedback",
         "kind": null,
         "since": "0.1.0",
-        "summary": "Where snackbars appear, usually at the bottom of a [WeaveScaffold]. Each slides up and out.",
-        "keywords": [],
+        "summary": "Where snackbars appear, usually at the bottom of a [WeaveScaffold]. Each slides up and out, and the newest replaces\nthe one showing.\n\nA snackbar can be swiped sideways away (or dismissed from a screen reader's actions menu), and its time stops\nwhile a finger rests on it or a control in it holds keyboard focus. `Indefinite` snackbars never time out.",
+        "keywords": [
+            "snackbar",
+            "toast",
+            "host",
+            "undo",
+            "dismiss"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveSnackbarHost.kt",
         "parameters": [
             {
