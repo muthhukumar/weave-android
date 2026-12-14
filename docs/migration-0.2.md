@@ -77,3 +77,8 @@
 - `WeaveSegmented` has `icon` and `enabled`. `WeaveTab` has an icon, a badge and `enabled`; `scrollable = true` is for more than four tabs or long words.
 - Tabs over a `HorizontalPager` of your own → `WeaveTabPager`. It calls `onSelect` once, when the page has arrived, and waits 0.4 s for `selected` to
   follow; without an answer it goes back.
+
+## Chips
+
+- Nothing breaks. New: `enabled`, and `onRemove` for a value that can be taken away: a × with its own 48 dp target, and Backspace or Delete with a keyboard.
+- In a `WeaveChipRow` the chips that stay glide when one leaves. Give each chip a key: `WeaveForEach(items, key = { it.id }) { WeaveChip(…) }`.

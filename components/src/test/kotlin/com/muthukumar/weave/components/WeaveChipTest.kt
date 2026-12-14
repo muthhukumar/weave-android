@@ -1,16 +1,25 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -29,8 +38,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
@@ -218,6 +227,81 @@ class WeaveChipTest {
         compose.onNodeWithTag("chip").performKeyInput { pressKey(Key.Delete) }
         compose.waitForIdle()
         assertEquals("Delete removed it too", 2, removals)
+    }
+
+    /** A row gives a chip its share of the width, with and without a ×: the caller's modifier is the chip's own. */
+    @Test
+    fun aRowCanGiveAChipItsShare() {
+        compose.setWeaveContent {
+            Column(Modifier.width(300.dp)) {
+                Row { WeaveChip("One", false, {}, Modifier.weight(1f)); WeaveChip("Two", false, {}, Modifier.weight(1f)) }
+                Row { WeaveChip("Three", false, {}, Modifier.weight(1f), onRemove = {}); WeaveChip("Four", false, {}, Modifier.weight(1f), onRemove = {}) }
+            }
+        }
+        for (label in listOf("One", "Two", "Three", "Four")) assertEquals(label, 150f, compose.onNodeWithText(label).getBoundsInRoot().width.value, 2f)
+    }
+
+    /** Right to left the × is at the left end, and the label keeps clear of it. */
+    @Test
+    fun rightToLeftTheCrossIsAtTheOtherEnd() {
+        compose.setWeaveContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { WeaveChip("Design", false, {}, onRemove = {}) }
+        }
+        val cross = compose.onNodeWithContentDescription("Remove Design").getBoundsInRoot()
+        val word = compose.onNodeWithText("Design", useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("the × ($cross) is left of the word ($word)", (cross.left + cross.right) / 2 + 8.dp <= word.left + 0.5.dp)
+    }
+
+    /** A label that is too long is cut before the ×, not under it. */
+    @Test
+    fun aLongLabelEndsBeforeTheCross() {
+        val label = "A value nobody expected to be this long when the form was drawn"
+        compose.setWeaveContent { WeaveChip(label, false, {}, Modifier.widthIn(max = 200.dp), onRemove = {}) }
+        val cross = compose.onNodeWithContentDescription("Remove $label").getBoundsInRoot()
+        val word = compose.onNodeWithText(label, useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("the word ($word) runs under the × ($cross)", word.right <= (cross.left + cross.right) / 2 - 8.dp + 0.5.dp)
+    }
+
+    /** The target reaches as far above the pill as below it. */
+    @Test
+    fun theBodysTargetIsCentredOnThePill() {
+        compose.setWeaveContent { Box(Modifier.padding(30.dp)) { WeaveChip("Design", false, {}, onRemove = {}) } }
+        val target = compose.onNodeWithText("Design").getBoundsInRoot()
+        val word = compose.onNodeWithText("Design", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals((word.top + word.bottom).value / 2, (target.top + target.bottom).value / 2, 1.5f)
+    }
+
+    /** The × has the label's ink: grey when nothing can be removed, the accent's on a chosen chip. */
+    @Test
+    fun theCrossHasTheLabelsInk() {
+        var off = Color.Unspecified
+        var strong = Color.Unspecified
+        compose.setWeaveContent {
+            off = Weave.colors.textDisabled
+            strong = Weave.colors.text
+            WeaveChip("Design", false, {}, Modifier.testTag("chip"), enabled = false, onRemove = {})
+        }
+        val image = compose.onNodeWithTag("chip").captureToImage()
+        val pixels = image.toPixelMap()
+        val seen = (pixels.width * 2 / 3 until pixels.width - 8).flatMap { x -> (12 until pixels.height - 12).map { y -> pixels[x, y] } }
+        val darkest = seen.filter { it.alpha > 0.5f }.minBy { it.luminance() }
+        assertTrue("$darkest is nearer to $strong than to $off", darkest.luminance() > (strong.luminance() + off.compositeOver(Color.White).luminance()) / 2)
+    }
+
+    /** A held key doesn't empty the row: one press takes one chip. */
+    @Test
+    fun aHeldBackspaceRemovesOne() {
+        var removals = 0
+        compose.setWeaveContent { AsKeyboard { WeaveChip("Design", false, {}, Modifier.testTag("chip"), onRemove = { removals++ }) } }
+        compose.onNodeWithTag("chip").requestFocus()
+        compose.waitForIdle()
+        compose.onNodeWithTag("chip").performKeyInput {
+            keyDown(Key.Backspace)
+            advanceEventTime(1_500)
+            keyUp(Key.Backspace)
+        }
+        compose.waitForIdle()
+        assertEquals(1, removals)
     }
 
     /** A chip with no × stays put on Backspace, and so does a disabled one. */
