@@ -35,6 +35,7 @@ weave/
 ├── components/           Tier 1 CORE (~25 everyday components) + packages lintPublish
 ├── components-extended/  Tier 2 opt-in widgets (pickers, accordion, stepper, composer, gestures)
 ├── components-data/      Tier 3 opt-in content & data viz (charts, calendar, markdown, code)
+├── templates/            Tier 4 opt-in screen templates (slot-based screens); their recipes live in catalog/
 ├── lint/                 Android Lint checks for consuming apps
 ├── testing/              Roborazzi screenshot harness + theme matrix
 ├── themes/<app>/         generated tokens + fonts + icons + extras for one app
@@ -47,7 +48,8 @@ weave/
 - `themes/* → foundation`
 - `components → foundation` (and `lintPublish(project(":lint"))`)
 - `components-extended → components`
-- `components-data → components`
+- `components-data → components, components-extended` (one way: `components-extended` never uses `components-data`)
+- `templates → components, components-extended, components-data`; nothing in the library uses `templates`
 - Components **never** depend on a theme. Apps depend on `components` (+ optional `extended`/`data`)
   and exactly one `themes/<app>`.
 
@@ -292,6 +294,12 @@ One meaning, one haptic. Core plays these by default through `Weave.haptics`, wh
 ### Tier 3 — `:components-data` (Opt-in, fixed/rebuilt after Tier 2)
 `WeaveInlineCode`, `WeaveLink`, `WeaveMarkdown`, `WeaveCodeBlock`, `WeaveLineChart`,
 `WeaveBarChart`, `WeaveStackedBar`, `WeaveSparkline`, `WeaveHeatmap`.
+
+### Tier 4 — `:templates` (Opt-in screen templates)
+Slot-based whole screens an app fills with data (list, detail, form, settings, search, feed, dashboard, calendar,
+board, session, auth, status, chat). Each ships with a catalog recipe in `catalog/…/recipes` and a page in
+`docs/patterns/templates/<Name>.md`. Templates may use all three component tiers; **no library module depends on
+templates** (they are the top of the stack, so a shared piece moves down into a component instead).
 
 ## Guardrails (`./gradlew weaveCheck`)
 

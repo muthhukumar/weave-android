@@ -7,9 +7,9 @@ orchestrator (spec Part 6): dispatch, review, integrate; never write component, 
 **Done:** branch `weave-0.2` from b07ad0f (local, not pushed), migration guide stub, and `../weave-program/`:
 `STATUS.md` (the board, all 133 `queued`), `owned/<ID>.txt` (all 133), `NOTES.md` (ownership judgement calls), `check_owned.sh`.
 
-P0-01 merged (files split, demos extracted; `weaveCheck` green).
+P0-01 merged (files split, demos extracted) and P0-02 merged (templates module, annotations, docs index, catalog tabs); `weaveCheck` green.
 
-**In progress:** P0-02 (branch `pkg/P0-02`, worktree `../wt/P0-02`). Live state is in `../weave-program/STATUS.md`.
+**In progress:** nothing dispatched; P0-03 (testing helpers) is next. Live state is in `../weave-program/STATUS.md`.
 
 **Next:**
 1. `cat ../weave-program/STATUS.md`, then review the package in flight with spec §6.5 (`../weave-program/check_owned.sh <ID>`).
