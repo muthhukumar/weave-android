@@ -1,26 +1,51 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import com.muthukumar.weave.LocalWeaveTextStyle
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveA11yAction
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.weaveA11yActions
 import com.muthukumar.weave.weaveItemShape
+import kotlin.math.roundToInt
 
 /**
  * One row of a list or settings screen: optional leading icon or avatar, a title and subtitle, and a
@@ -28,22 +53,64 @@ import com.muthukumar.weave.weaveItemShape
  * a [WeaveGroup], whose outer corners clip it; rounded on its own. Inside a group rows sit on the group's
  * surface.
  *
+ * The row is one of three kinds, and has one gesture of its own. A plain row clicks ([onClick], [onLongClick]); a
+ * choice row takes it from [selected] ("Must"/"Should") and reads as a radio button; a selection-mode row takes it
+ * from a non-null [checked], which wins over the other two: the whole row becomes one checkbox and a tap anywhere on
+ * it toggles, through [onClick] — there is no second callback, the caller flips its own state:
+ *
+ * ```
+ * val selection = rememberWeaveSelectionState<Long>()
+ * WeaveListRow(
+ *     title = "Invoice 204",
+ *     checked = if (selection.active) selection.isSelected(204L) else null,
+ *     onClick = { if (selection.active) selection.toggle(204L) },
+ *     onLongClick = { selection.enter(); selection.select(204L) },
+ * )
+ * ```
+ *
+ * Use it for every line of a list. Don't use it for a card the person reads — use [WeaveCard] for that.
+ *
  * @param title the main text.
  * @param modifier applied to the row.
- * @param subtitle a second line in the secondary colour.
- * @param value a trailing value ("On", "3 items") in the secondary colour.
+ * @param subtitle a second line in the caption style.
+ * @param value a trailing value ("On", "3 items", an amount) in the secondary colour. It never takes more than half
+ *   of what the row has left, so a long amount ends in an ellipsis instead of squeezing the title out.
  * @param chevron true shows a trailing chevron: the row opens another screen.
- * @param leading an optional leading slot (a [WeaveIcon], [WeaveIconTile] or [WeaveAvatar]).
- * @param trailing an optional trailing slot (a [WeaveSwitch], [WeaveBadge], [WeaveProgressRing]).
+ * @param leading an optional leading slot (a [WeaveIcon], [WeaveIconTile] or [WeaveAvatar]); in selection mode it
+ *   sits after the checkbox.
+ * @param trailing an optional trailing slot (a [WeaveSwitch], [WeaveBadge], [WeaveProgressRing]). A control with a
+ *   tap of its own keeps it; a long press on it never reaches the row.
+ * @param onClick makes the row tappable; in selection mode it is the toggle.
+ * @param enabled false greys the text and the checkbox and ignores taps.
  * @param control an optional control for this setting on a line of its own, as wide as the row's content (a slider).
  *   The row spaces it: do not pad it.
- * @param onClick makes the row tappable.
- * @param enabled false greys the text and ignores taps.
  * @param quiet true writes the title in the secondary colour: a value that isn't set yet ("Add deadline").
  * @param selected makes the row one choice of several: true shows a check at the end, false is a choice not taken,
  *   null (the default) is an ordinary row.
+ * @param onLongClick adds a long press (and a secondary, right click on a pointer) that opens something for this row:
+ *   a menu, a dragged copy. It plays the long-press haptic once and never also clicks. A row with only this and no
+ *   [onClick] still works by long press, and a screen reader offers the gesture from its actions menu.
+ * @param checked selection mode: null (the default) is a row outside it. True or false slides the checkbox in at the
+ *   start and makes the whole row one checkbox — tapping anywhere toggles through [onClick], the checkbox itself
+ *   takes no tap and is not a second thing for a screen reader to stop on — and a long press does nothing more.
+ * @param emphasis true marks the row unread: a dot in the accent colour before the title and the title in
+ *   `bodyStrong`, announced as "Unread". Reading it clears the dot with a fade and keeps the row's height.
+ * @param subtitleMaxLines how many lines the subtitle may take, 1 or 2 (the default: two lines, as rows have today).
+ * @param meta an optional third line under the subtitle in the caption style: emit meta chips directly and they wrap
+ *   onto as many lines as they need. It arrives and leaves with the theme's motion.
+ * @param a11yActions extra actions for the screen reader's menu, for something only a gesture can do here (a swipe,
+ *   a drag); they are added to the row's own node.
  */
-@WeaveComponent(WeaveCategory.Layout, since = "0.1.0")
+@WeaveComponent(
+    WeaveCategory.Layout,
+    since = "0.1.0",
+    keywords = ["list row", "settings row", "menu row", "selection mode", "unread", "metadata", "long press"],
+)
+@WeaveChanged(
+    "0.2.0",
+    "Adds a long press, selection mode with a checkbox that slides in, an unread dot and a strong title, a meta " +
+        "line, a subtitle line limit and forwarded accessibility actions",
+)
 @Composable
 public fun WeaveListRow(
     title: String,
@@ -58,54 +125,261 @@ public fun WeaveListRow(
     control: (@Composable () -> Unit)? = null,
     quiet: Boolean = false,
     selected: Boolean? = null,
+    onLongClick: (() -> Unit)? = null,
+    checked: Boolean? = null,
+    emphasis: Boolean = false,
+    subtitleMaxLines: Int = 2,
+    meta: (@Composable () -> Unit)? = null,
+    a11yActions: List<WeaveA11yAction> = emptyList(),
 ) {
+    val colors = Weave.colors
     val titleColor = when {
-        !enabled -> Weave.colors.textDisabled
-        quiet -> Weave.colors.textSecondary
-        else -> Weave.colors.text
+        !enabled -> colors.textDisabled
+        quiet -> colors.textSecondary
+        else -> colors.text
+    }
+    // One meaning per gesture: Layer 0 owns it, plays the hold's haptic itself, and a long press never also clicks.
+    val action: WeaveAction? = when {
+        // Selection mode wins: the row is one checkbox, whatever it was before.
+        checked != null && onClick != null -> WeaveAction.Toggle(checked, { onClick() }, Role.Checkbox)
+        selected != null && onClick != null -> WeaveAction.Select(selected, onClick, Role.RadioButton)
+        onClick != null || onLongClick != null -> WeaveAction.Click(onClick = onClick ?: {}, onLongClick = onLongClick)
+        else -> null
     }
     val shape = weaveItemShape()
-    val rowModifier = modifier.fillMaxWidth().heightIn(min = Weave.size.rowHeight)
+    val rowModifier = modifier.fillMaxWidth().heightIn(min = Weave.size.rowHeight).weaveA11yActions(a11yActions)
     val row: @Composable BoxScope.() -> Unit = {
         val inset = Weave.space.space2
         Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.space4)) {
+            // Only a row marked unread says so, and it says it before its own words. It takes no room: nothing moves.
+            if (emphasis) UnreadWord()
             Row(
                 // With a control below, the title keeps the place it has in every other row; the control's own touch
                 // area brings the space between them.
                 Modifier.fillMaxWidth().heightIn(min = if (control == null) Dp(0f) else Weave.size.rowHeight - inset),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Weave.space.space3),
             ) {
-                val text = Modifier.padding(top = inset, bottom = if (control == null) inset else Dp(0f))
-                WeaveVisible(leading, text) { it() }
-                Column(text.weight(1f)) {
-                    WeaveText(title, color = titleColor, maxLines = 2)
-                    WeaveVisible(subtitle) { WeaveText(it, style = Weave.type.caption, color = Weave.colors.textSecondary, maxLines = 2) }
+                // The checkbox opens the room it needs itself, gap included, so nothing jumps when selection mode
+                // starts. A row outside selection mode has no slot at all.
+                SelectionSlot(checked, enabled)
+                Row(
+                    Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Weave.space.space3),
+                ) {
+                    val text = Modifier.padding(top = inset, bottom = if (control == null) inset else Dp(0f))
+                    WeaveVisible(leading, text) { it() }
+                    Column(text.weight(1f)) {
+                        val titleStyle = if (emphasis) Weave.type.bodyStrong else Weave.textStyle
+                        // A row that has never been unread draws no dot and keeps nothing to animate.
+                        val dot = rememberUnreadDot(emphasis)
+                        WeaveText(
+                            title,
+                            modifier = if (dot == null) Modifier else Modifier.unreadDot(dot, titleStyle),
+                            style = titleStyle,
+                            color = titleColor,
+                            maxLines = 2,
+                        )
+                        WeaveVisible(subtitle) {
+                            WeaveText(
+                                it,
+                                style = Weave.type.caption,
+                                color = colors.textSecondary,
+                                maxLines = subtitleMaxLines.coerceIn(1, 2),
+                            )
+                        }
+                        MetaLine(meta)
+                    }
+                    WeaveVisible(value) {
+                        WeaveText(it, Modifier.halfTheRoomLeft(), style = Weave.type.callout, color = colors.textSecondary, maxLines = 1)
+                    }
+                    // A switch is already as tall as a finger: the text's inset on top of it would make its row taller
+                    // than the rows around it.
+                    WeaveVisible(trailing, Modifier.padding(vertical = Weave.space.space1)) { it() }
+                    WeaveVisible(Weave.icons.chevron.takeIf { chevron }) { WeaveIcon(it, contentDescription = null, tint = colors.textTertiary, size = Weave.size.iconSm) }
+                    WeaveVisible(Weave.icons.check.takeIf { selected == true }) { WeaveIcon(it, contentDescription = null, tint = colors.accentText) }
                 }
-                WeaveVisible(value) { WeaveText(it, style = Weave.type.callout, color = Weave.colors.textSecondary, maxLines = 1) }
-                // A switch is already as tall as a finger: the text's inset on top of it would make its row taller than
-                // the rows around it.
-                WeaveVisible(trailing, Modifier.padding(vertical = Weave.space.space1)) { it() }
-                WeaveVisible(Weave.icons.chevron.takeIf { chevron }) { WeaveIcon(it, contentDescription = null, tint = Weave.colors.textTertiary, size = Weave.size.iconSm) }
-                WeaveVisible(Weave.icons.check.takeIf { selected == true }) { WeaveIcon(it, contentDescription = null, tint = Weave.colors.accentText) }
             }
             // As much room under the control as the title has above it, so it never touches the next row.
             WeaveVisible(control, Modifier.padding(bottom = Weave.space.space3)) { it() }
         }
     }
-    if (onClick != null) {
+    if (action != null) {
         WeaveSurface(
-            if (selected == null) WeaveAction.Click(onClick) else WeaveAction.Select(selected, onClick, Role.RadioButton),
-            WeaveIndication.TonalRipple, rowModifier,
-            enabled = enabled, shape = shape, contentColor = Weave.colors.text, contentAlignment = Alignment.CenterStart, content = row,
+            action,
+            // A row that only answers a long press does not ripple at a plain tap: there is nothing to open.
+            if (onClick != null) WeaveIndication.TonalRipple else WeaveIndication.NoRipple,
+            rowModifier,
+            enabled = enabled,
+            shape = shape,
+            contentColor = colors.text,
+            contentAlignment = Alignment.CenterStart,
+            content = row,
         )
     } else {
-        WeaveSurface(rowModifier, shape = shape, contentColor = Weave.colors.text, contentAlignment = Alignment.CenterStart, content = row)
+        WeaveSurface(rowModifier, shape = shape, contentColor = colors.text, contentAlignment = Alignment.CenterStart, content = row)
     }
+}
+
+/**
+ * The checkbox of selection mode at the start of the row, with the gap that follows it. It opens from nothing — the
+ * title gliding right as it does — and closes the same way, keeping the tick it had while it leaves; a row composed
+ * already in selection mode (scrolled into view) shows it at once.
+ *
+ * It takes no tap of its own: the row is the checkbox, so there is one node to stop on, not two.
+ */
+@Composable
+private fun SelectionSlot(checked: Boolean?, enabled: Boolean) {
+    val slot = remember { SelectionSlotMotion(checked) }
+    if (checked != null) slot.checked = checked
+    // Never in selection mode: no checkbox, no gap, no animation.
+    if (checked == null && slot.checked == null) return
+    val motion = Weave.motion
+    // Movement opens the width; the fade is an effect and takes its own spec, so reduce motion still shows the change.
+    LaunchedEffect(checked != null, motion) { slot.width.animateTo(if (checked != null) 1f else 0f, motion.snappy()) }
+    LaunchedEffect(checked != null, motion) { slot.fade.animateTo(if (checked != null) 1f else 0f, motion.color()) }
+    val gap = Weave.space.space3
+    Layout(
+        content = { SelectionBox(checked = slot.checked == true, enabled = enabled) },
+        modifier = Modifier.graphicsLayer {
+            alpha = slot.fade.value
+            // The box is wiped in from the start as the room opens, never drawn outside its own width.
+            clip = true
+        },
+    ) { measurables, constraints ->
+        val box = measurables.first().measure(constraints)
+        val open = box.width + gap.roundToPx()
+        layout((open * slot.width.value).roundToInt(), box.height) { box.place(0, 0) }
+    }
+}
+
+/** What a [SelectionSlot] keeps between compositions: the width and fade it animates, and the tick it last showed. */
+private class SelectionSlotMotion(checked: Boolean?) {
+    val width = Animatable(if (checked != null) 1f else 0f)
+    val fade = Animatable(if (checked != null) 1f else 0f)
+    var checked: Boolean? = checked
+}
+
+/** The checkbox itself: the same 20dp box [WeaveCheckbox] draws, without a tap or a node of its own. */
+@Composable
+private fun SelectionBox(checked: Boolean, enabled: Boolean) {
+    val colors = Weave.colors
+    val on = if (enabled) colors.accent else colors.textDisabled
+    WeaveSurface(
+        Modifier.size(Weave.size.iconMd),
+        shape = Weave.shapes.indicator,
+        ground = if (checked) on else Color.Transparent,
+        border = if (checked) on else colors.borderStrong,
+        borderWidth = Weave.space.space05,
+        contentAlignment = Alignment.Center,
+    ) {
+        WeaveIcon(Weave.icons.check, contentDescription = null, tint = if (checked) colors.onAccent else Color.Transparent, size = Weave.size.iconSm)
+    }
+}
+
+/**
+ * "Unread", said before the title and taking no room: the dot is only visible meaning, so the words travel with it.
+ * A zero-size node with one text in it merges into the row's own node ahead of what the row reads.
+ */
+@Composable
+private fun UnreadWord() {
+    Box(Modifier.clearAndSetSemantics { this[SemanticsProperties.Text] = listOf(AnnotatedString(UNREAD)) })
+}
+
+/** What the dot and the screen reader call a row that has not been read. */
+private const val UNREAD = "Unread"
+
+/**
+ * How far the unread dot is on, 0 to 1, or null while the row has never been unread (nothing to draw, nothing to
+ * animate). A row composed already unread starts at 1, so it does not fade in when it scrolls into view.
+ */
+@Composable
+private fun rememberUnreadDot(unread: Boolean): State<Float>? {
+    val dot = remember { UnreadDotMotion(if (unread) 1f else 0f) }
+    if (!dot.everUnread && !unread) return null
+    dot.everUnread = true
+    val motion = Weave.motion
+    LaunchedEffect(unread, motion) { dot.progress.animateTo(if (unread) 1f else 0f, motion.color()) }
+    return dot.progress.asState()
+}
+
+/** The unread dot's fade, kept across compositions; [everUnread] keeps a read row from paying for it at all. */
+private class UnreadDotMotion(fraction: Float) {
+    val progress = Animatable(fraction)
+    var everUnread: Boolean = fraction > 0f
+}
+
+/**
+ * Draws the unread dot where a title says nothing: the space the row already leaves before the text. It takes no
+ * layout at all, so a read row's title starts where an unread row's does, and the dot fading away changes nothing but
+ * the dot. Its middle sits on the title's first line, not on the block of lines.
+ */
+@Composable
+private fun Modifier.unreadDot(progress: State<Float>, style: TextStyle): Modifier {
+    val dotColor = Weave.colors.accent
+    val diameter = Weave.space.space2
+    val before = Weave.space.space3
+    val density = LocalDensity.current
+    val line = with(density) { if (style.lineHeight.isSp) style.lineHeight.toPx() else 0f }
+    return drawBehind {
+        val dot = diameter.toPx()
+        val firstLine = if (line > 0f) minOf(size.height, line) else size.height
+        val at = Offset(-before.toPx() + dot / 2, firstLine / 2)
+        drawCircle(dotColor.copy(alpha = dotColor.alpha * progress.value), dot / 2, at)
+    }
+}
+
+/**
+ * The optional third line of a row: caption-size items that wrap. It arrives and leaves with the theme's motion, and
+ * keeps the last content while it leaves, like every other optional part of the row.
+ */
+@Composable
+private fun MetaLine(meta: (@Composable () -> Unit)?) {
+    val last = remember { MetaSlotContent() }
+    if (meta != null) last.content = meta
+    if (meta == null && last.content == null) return
+    val (enter, exit) = Weave.motion.expandCollapse()
+    AnimatedVisibility(visible = meta != null, enter = enter, exit = exit, label = "weave-row-meta") {
+        CompositionLocalProvider(LocalWeaveTextStyle provides Weave.type.caption) {
+            FlowRow(
+                Modifier.fillMaxWidth().padding(top = Weave.space.space1),
+                horizontalArrangement = Arrangement.spacedBy(Weave.space.space2),
+                verticalArrangement = Arrangement.spacedBy(Weave.space.space1),
+            ) {
+                last.content?.invoke()
+            }
+        }
+    }
+}
+
+/** The meta line's last content, so it is still drawn while the line collapses away. */
+private class MetaSlotContent {
+    var content: (@Composable () -> Unit)? = null
+}
+
+/**
+ * Caps a trailing value at half of the room the row has left, so a long value ellipsizes instead of pushing the title
+ * out of the row. A short value keeps its natural width and stays flush with the row's end.
+ */
+private fun Modifier.halfTheRoomLeft(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth / 2))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
 
 @Preview
 @Composable
 private fun WeaveListRowPreview() {
     WeavePreview { WeaveListRow("Notifications", subtitle = "Daily summary at 9:00", chevron = true, onClick = {}) }
+}
+
+@Preview
+@Composable
+private fun WeaveListRowStatesPreview() {
+    WeavePreview {
+        Column {
+            WeaveListRow("Inbox", subtitle = "3 unread", emphasis = true, onClick = {})
+            WeaveListRow("Weekly review", subtitle = "Every Sunday", checked = true, onClick = {})
+            WeaveListRow("Design review", subtitle = "Notes from Thursday", meta = { WeaveText("12 Oct"); WeaveText("Home") }, onLongClick = {})
+        }
+    }
 }
