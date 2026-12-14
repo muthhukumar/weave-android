@@ -2609,8 +2609,15 @@
         "category": "Overlays",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A popover menu anchored to the element it sits next to: put it in the same `Box` as its trigger. It\ngrows out of the corner next to its trigger and shrinks back into it when it closes. Fill it with [WeaveMenuItem]s and [WeaveDivider]s.",
-        "keywords": [],
+        "summary": "A popover menu anchored to the element it sits next to: put it in the same `Box` as its trigger. It\ngrows out of the corner next to its trigger and shrinks back into it when it closes. Fill it with [WeaveMenuItem]s,\n[WeaveMenuSection]s, [WeaveMenuDivider]s and [WeaveSubmenuItem]s.\n\nThe keyboard works it: Down and Up move through the enabled rows (disabled rows, dividers and titles are skipped,\nand it stops at the ends), Home and End jump, Enter and Space choose, Escape closes and the focus goes back to the\ntrigger. Typing letters jumps to the row that starts with them: several letters quickly search the whole beginning\n(\"no\" finds \"Notes\", not \"Open\"), the same letter again goes to the next match, and case does not matter. A long\nmenu scrolls inside the card, and it opens with the selected row in view.\n\nA choice acts once: the app closes the menu from `onClick` (as it always has), and a second tap, or Enter, while\nit closes does nothing. Right goes into a submenu and Left comes out, back on the row that opened it.",
+        "keywords": [
+            "menu",
+            "dropdown",
+            "popup",
+            "context menu",
+            "options",
+            "submenu"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveMenu.kt",
         "parameters": [
             {
@@ -2623,7 +2630,7 @@
                 "name": "onDismiss",
                 "type": "() -> Unit",
                 "default": null,
-                "description": "called on outside tap or back."
+                "description": "called on outside tap or back from the top level (Back in a submenu goes one level up first)."
             },
             {
                 "name": "modifier",
@@ -2638,21 +2645,57 @@
                 "description": "true makes the card exactly as wide as its anchor: for the choices of a field\n(`WeaveDropdownField`), which should read as one control. False: as wide as its widest item."
             },
             {
+                "name": "position",
+                "type": "WeavePopupPosition",
+                "default": "WeavePopupPosition.Auto",
+                "description": "where it sits beside its anchor: below or above it, or at a point inside it for a context menu."
+            },
+            {
                 "name": "content",
                 "type": "@Composable ColumnScope.() -> Unit",
                 "default": null,
                 "description": "the items."
             }
         ],
-        "example": "WeavePreview { WeaveMenu(expanded = true, onDismiss = {}) { WeaveMenuItem(\"Rename\", onClick = {}, icon = Weave.icons.edit) } }"
+        "example": "WeavePreview {\n    WeaveMenu(expanded = true, onDismiss = {}) {\n        WeaveMenuItem(\"Rename\", onClick = {}, icon = Weave.icons.edit)\n        WeaveMenuDivider()\n        WeaveMenuItem(\"Delete\", onClick = {}, icon = Weave.icons.delete, danger = true)\n    }\n}"
+    },
+    {
+        "name": "WeaveMenuDivider",
+        "category": "Overlays",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "A hairline between groups of menu rows, with a small gap above and below.\n\nA divider at the top or the bottom of a menu, or two in a row, is the caller's mistake: it is a separator between\nthings, so leave it out where there is nothing on one side.",
+        "keywords": [
+            "menu divider",
+            "separator",
+            "line",
+            "menu"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveMenuDivider.kt",
+        "parameters": [
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the line."
+            }
+        ],
+        "example": "WeavePreview { WeaveMenuDivider() }"
     },
     {
         "name": "WeaveMenuItem",
         "category": "Overlays",
         "kind": null,
         "since": "0.1.0",
-        "summary": "One row of a [WeaveMenu]: an optional icon, the label and subtitle, and a check when selected.\nSelected rows get a soft accent tint; danger rows are red.",
-        "keywords": [],
+        "summary": "One row of a [WeaveMenu]: an optional icon, the label and subtitle, an optional shortcut and a check when selected.\nSelected rows get a soft accent tint; danger rows are red.\n\nA long label wraps to two lines at most. The shortcut is never cut and never covers the label: it gives way\n(disappears) before the label would have less than half the row. A screen reader hears the shortcut not at all: it\nis a hint for people typing on a keyboard, and \"Ctrl+D\" read letter by letter is noise. A disabled row is greyed,\nstill reachable by a screen reader (which says \"disabled\"), and takes no tap or ripple.",
+        "keywords": [
+            "menu item",
+            "option",
+            "shortcut",
+            "disabled",
+            "selected",
+            "check"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveMenuItem.kt",
         "parameters": [
             {
@@ -2665,7 +2708,7 @@
                 "name": "onClick",
                 "type": "() -> Unit",
                 "default": null,
-                "description": "called on tap."
+                "description": "called on tap; the app closes the menu here, or leaves it open for a setting that can be changed again."
             },
             {
                 "name": "modifier",
@@ -2696,9 +2739,57 @@
                 "type": "Boolean",
                 "default": "false",
                 "description": "a destructive item (\"Delete\")."
+            },
+            {
+                "name": "enabled",
+                "type": "Boolean",
+                "default": "true",
+                "description": "false greys it out and ignores taps."
+            },
+            {
+                "name": "shortcut",
+                "type": "String?",
+                "default": "null",
+                "description": "a keyboard shortcut shown at the end (\"Ctrl+D\"); it hides when the label needs the room."
             }
         ],
-        "example": "WeavePreview { WeaveMenuItem(\"Sort by date\", onClick = {}, icon = Weave.icons.sort, selected = true) }"
+        "example": "WeavePreview {\n    WeaveMenuItem(\"Sort by date\", onClick = {}, icon = Weave.icons.sort, selected = true, shortcut = \"Ctrl+D\")\n}"
+    },
+    {
+        "name": "WeaveMenuSection",
+        "category": "Overlays",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "A titled group of menu rows: the title in the theme's section style (capitals in the overline style when the theme\ncapitalises headers, as written in the label style otherwise) and the rows under it.\n\nA section with no visible rows shows nothing at all, not a lone title: put rows in it conditionally and the title\nfollows them.",
+        "keywords": [
+            "menu section",
+            "group",
+            "title",
+            "heading",
+            "menu"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveMenuSection.kt",
+        "parameters": [
+            {
+                "name": "title",
+                "type": "String?",
+                "default": null,
+                "description": "the group's name; null draws no title."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the group."
+            },
+            {
+                "name": "content",
+                "type": "@Composable ColumnScope.() -> Unit",
+                "default": null,
+                "description": "the rows, usually [WeaveMenuItem]s and [WeaveSubmenuItem]s."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveMenuSection(\"Sort\") {\n        WeaveMenuItem(\"Newest first\", {})\n        WeaveMenuItem(\"Oldest first\", {})\n    }\n}"
     },
     {
         "name": "WeaveMetaChip",
@@ -4018,6 +4109,54 @@
         "example": "WeavePreview { WeaveStepper(3, {}) }"
     },
     {
+        "name": "WeaveSubmenuItem",
+        "category": "Overlays",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "A menu row that opens a submenu: the label, an optional icon, and a chevron at the end.\n\nWith a finger, tapping swaps the menu's content for the submenu, with a \"Back\" row first that names where it goes\nback to; system Back goes one level up. With a pointer, staying on the row opens the submenu beside it (on the end\nside, staying inside the window), and moving diagonally into it keeps it open. The Right and Left arrow keys go into\nit and out again. On a device with both, the one used last decides. Choosing inside a submenu closes the whole menu,\nlike any other row. Closing the menu and opening it again starts at the top level.\n\nIt is announced as a row that expands and collapses, with those actions offered by a screen reader.",
+        "keywords": [
+            "submenu",
+            "menu",
+            "nested",
+            "expand",
+            "chevron"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveSubmenuItem.kt",
+        "parameters": [
+            {
+                "name": "text",
+                "type": "String",
+                "default": null,
+                "description": "the label."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the row."
+            },
+            {
+                "name": "icon",
+                "type": "ImageVector?",
+                "default": "null",
+                "description": "an optional leading icon."
+            },
+            {
+                "name": "enabled",
+                "type": "Boolean",
+                "default": "true",
+                "description": "false greys it out and ignores taps and hovers."
+            },
+            {
+                "name": "content",
+                "type": "@Composable ColumnScope.() -> Unit",
+                "default": null,
+                "description": "the submenu's rows."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveMenu(expanded = true, onDismiss = {}) {\n        WeaveSubmenuItem(\"Sort by\", icon = Weave.icons.sort) {\n            WeaveMenuItem(\"Newest first\", {})\n            WeaveMenuItem(\"Oldest first\", {})\n        }\n    }\n}"
+    },
+    {
         "name": "WeaveSwatchPicker",
         "category": "Inputs",
         "kind": null,
@@ -4835,8 +4974,17 @@
         "category": "Navigation",
         "kind": null,
         "since": "0.1.0",
-        "summary": "The top of a screen: a round back button, the title (with an optional subtitle) and an action cluster.\nWith [largeTitle] the title is set large under the bar instead, for a screen's top level; it stays put\nwhile the content scrolls (no collapsing). An optional [search] slot sits under it.",
-        "keywords": [],
+        "summary": "The top of a screen: a round back button, the title (with an optional subtitle) and an action cluster.\nWith [largeTitle] the title is set large under the bar instead, for a screen's top level. An optional\n[search] slot sits under it.\n\nWith a [scrollBehavior] the large title collapses into the compact one as the content scrolls: it travels\nup under the compact row and fades while the small title fades in, and the bar's ground changes once\ncontent is under it. With a [selection] the bar swaps to the selection's count, actions and a close\nbutton, and the large title closes with it.",
+        "keywords": [
+            "top bar",
+            "app bar",
+            "header",
+            "title",
+            "back",
+            "actions",
+            "collapse",
+            "selection"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveTopBar.kt",
         "parameters": [
             {
@@ -4867,7 +5015,7 @@
                 "name": "largeTitle",
                 "type": "Boolean",
                 "default": "false",
-                "description": "shows the title large under the bar."
+                "description": "shows the title large under the bar; with a [scrollBehavior] it collapses on scroll."
             },
             {
                 "name": "actions",
@@ -4879,7 +5027,7 @@
                 "name": "search",
                 "type": "(@Composable () -> Unit)?",
                 "default": "null",
-                "description": "a slot under the title, usually a [WeaveSearchField]."
+                "description": "a slot under the title, usually a [WeaveSearchField]; it closes with a collapsing title\nunless it is focused or has text."
             },
             {
                 "name": "leading",
@@ -4892,6 +5040,18 @@
                 "type": "(@Composable () -> Unit)?",
                 "default": "null",
                 "description": "a slot on the title's own line, right before its text: a project's colour dot, a small icon."
+            },
+            {
+                "name": "scrollBehavior",
+                "type": "WeaveScrollBehavior?",
+                "default": "null",
+                "description": "the scroll state of the content below, for the collapsing title and the scrolled-under\nground; null keeps the bar still."
+            },
+            {
+                "name": "selection",
+                "type": "WeaveTopBarSelection?",
+                "default": "null",
+                "description": "the selection mode to show; null shows the title as usual."
             }
         ],
         "example": "WeavePreview { WeaveTopBar(\"Inbox\", subtitle = \"12 tasks\", onBack = {}) }"

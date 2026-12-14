@@ -132,11 +132,14 @@ Nothing fits: compose the screen from smaller components, and report the missing
 |---|---|
 | dialog, alert, confirm, delete, prompt, modal | [`WeaveDialog`](components.md#weavedialog) |
 | A modal task over the whole screen: creating or editing something | [`WeaveFullScreenSheet`](components.md#weavefullscreensheet) |
-| A popover menu anchored to the element it sits next to: put it in the same `Box` as its trigger | [`WeaveMenu`](components.md#weavemenu) |
-| One row of a WeaveMenu: an optional icon, the label and subtitle, and a check when selected | [`WeaveMenuItem`](components.md#weavemenuitem) |
+| menu, dropdown, popup, context menu, options, submenu | [`WeaveMenu`](components.md#weavemenu) |
+| menu divider, separator, line, menu | [`WeaveMenuDivider`](components.md#weavemenudivider) |
+| menu item, option, shortcut, disabled, selected, check | [`WeaveMenuItem`](components.md#weavemenuitem) |
+| menu section, group, title, heading, menu | [`WeaveMenuSection`](components.md#weavemenusection) |
 | A sheet listing many single-choice options (languages, time zones): scrolls, and marks the chosen one | [`WeaveOptionSheet`](components.md#weaveoptionsheet) |
 | A bottom sheet over a scrim: a handle, a header with title, close or back and an optional action, then the content | [`WeaveSheet`](components.md#weavesheet) |
 | Drill-in pages inside one sheet: pushing a page slides it in from the side while the sheet stays put; popping slides back | [`WeaveSheetPages`](components.md#weavesheetpages) |
+| submenu, menu, nested, expand, chevron | [`WeaveSubmenuItem`](components.md#weavesubmenuitem) |
 
 ## Navigation
 
@@ -150,4 +153,4 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | tab pager, swipeable tabs, pages, view pager, sections, category tabs | [`WeaveTabPager`](components.md#weavetabpager) |
 | The screens behind a bottom nav bar: one per tab, switched in place | [`WeaveTabScreens`](components.md#weavetabscreens) |
 | tabs, tab row, segmented pages, sections, switcher | [`WeaveTabs`](components.md#weavetabs) |
-| The top of a screen: a round back button, the title (with an optional subtitle) and an action cluster | [`WeaveTopBar`](components.md#weavetopbar) |
+| top bar, app bar, header, title, back, actions, collapse, selection | [`WeaveTopBar`](components.md#weavetopbar) |
