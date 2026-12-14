@@ -252,9 +252,9 @@ class WeaveAvatarStackTest {
                 }
             }
         }
-        // Md is 40dp: centres 20 and 48 (step 28). The gap point sits 21dp from the first centre, inside the cut.
-        val onPage = at(pixels("page"), 41f, 20f, 68f, 40f)
-        val onCard = at(pixels("card"), 41f, 20f, 68f, 40f)
+        // Md is 40dp: centres 20 and 52 (step 32). The gap point sits 21dp from the first centre, inside the cut.
+        val onPage = at(pixels("page"), 41f, 20f, 72f, 40f)
+        val onCard = at(pixels("card"), 41f, 20f, 72f, 40f)
         assertNotEquals("the gap follows the ground: $onPage and $onCard", onPage, onCard)
     }
 
@@ -272,13 +272,13 @@ class WeaveAvatarStackTest {
             }
         }
         // Near the top of a face the colour is the face ground, clear of the initials and the overlap.
-        val leftTop = at(pixels("stack"), 20f, 4f, 68f, 40f)
-        val rightTop = at(pixels("stack"), 48f, 36f, 68f, 40f)
+        val leftTop = at(pixels("stack"), 20f, 4f, 72f, 40f)
+        val rightTop = at(pixels("stack"), 52f, 36f, 72f, 40f)
         assertTrue("in LTR the first face is at the left: $leftTop vs $first", closeTo(leftTop, first))
         assertTrue("in LTR the second face shows at the right-bottom: $rightTop vs $second", closeTo(rightTop, second))
         direction = LayoutDirection.Rtl
         compose.waitForIdle()
-        val rightTopRtl = at(pixels("stack"), 48f, 4f, 68f, 40f)
+        val rightTopRtl = at(pixels("stack"), 52f, 4f, 72f, 40f)
         assertTrue("in RTL the first face mirrors to the right: $rightTopRtl vs $first", closeTo(rightTopRtl, first))
     }
 
@@ -299,7 +299,7 @@ class WeaveAvatarStackTest {
             growing += compose.onNodeWithTag("stack").getBoundsInRoot().width.value
         }
         assertTrue("the width grows through several frames: $growing", growing.filter { it > settled + 0.5f }.size > 1 && growing.toSet().size > 4)
-        assertEquals("and ends one step wider", settled + 28f, growing.last(), 1f)
+        assertEquals("and ends one step wider", settled + 32f, growing.last(), 1f)
         compose.runOnIdle { names = listOf("Ana Kapoor", "Cid Menon") }
         val shrinking = mutableListOf<Float>()
         repeat(30) {
@@ -330,7 +330,7 @@ class WeaveAvatarStackTest {
         compose.waitForIdle()
         val width = compose.onNodeWithTag("stack").getBoundsInRoot().width.value
         assertTrue("no glide is sampled under reduce motion: $widths", widths.toSet().size <= 2)
-        assertEquals("the end width is reached at once and stays there", settled + 28f, width, 1f)
+        assertEquals("the end width is reached at once and stays there", settled + 32f, width, 1f)
     }
 
     /** A change in the middle of the glide retargets cleanly and lands on the new count. */
