@@ -79,7 +79,7 @@ class WeaveIconButtonTest {
 
     /** The keyboard's ring, on the whole touch target's circle, in every theme and mode. */
     @Test
-    fun focus() = compose.weaveKeyboardFocusSnapshot("WeaveIconButton_focus", "icon-button") {
+    fun focus() = compose.weaveKeyboardFocusSnapshot("WeaveIconButton", "icon-button") {
         WeaveIconButton(Weave.icons.close, "Close", {}, Modifier.testTag("icon-button"))
     }
 

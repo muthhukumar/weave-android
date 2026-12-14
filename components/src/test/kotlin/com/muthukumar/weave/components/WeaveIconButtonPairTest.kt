@@ -96,7 +96,7 @@ class WeaveIconButtonPairTest {
         compose.assertWeaveA11y()
     }
 
-    /** The keyboard's ring on the second half, in every theme and mode, recorded into `snapshots/WeaveIconButtonPair_focus`. */
+    /** The keyboard's ring on the second half, in every theme and mode, recorded into `snapshots/WeaveIconButtonPair`. */
     @Test
     fun focusedHalf() {
         var theme by mutableStateOf(TestThemes.all.first())
@@ -121,7 +121,7 @@ class WeaveIconButtonPairTest {
             compose.onAllNodes(hasClickAction())[1].requestFocus()
             compose.waitForIdle()
             compose.onNodeWithTag("root").captureRoboImage(
-                "src/test/snapshots/WeaveIconButtonPair_focus/${t.name}_${m.key}_keyboard.png",
+                "src/test/snapshots/WeaveIconButtonPair/${t.name}_${m.key}_keyboard.png",
                 roborazziOptions = WeaveRoborazziOptions,
             )
         }
