@@ -39,7 +39,7 @@ public fun WeaveSpinner(
 ) {
     val clock = rememberInfiniteTransition(label = "weave-spinner")
         .animateFloat(0f, 1f, Weave.motion.spin(), label = "weave-spinner-turn")
-    val track = color.copy(alpha = color.alpha * 0.18f)
+    val track = color.copy(alpha = color.alpha * Weave.opacity.track)
     Canvas(modifier.size(size).semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate }) {
         val turn = clock.value
         val stroke = this.size.minDimension / 9f

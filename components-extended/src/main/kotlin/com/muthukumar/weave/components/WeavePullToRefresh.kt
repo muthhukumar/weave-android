@@ -68,7 +68,7 @@ public fun WeavePullToRefresh(
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
                 if (available.y > 0 && source == NestedScrollSource.UserInput) {
                     val before = pull
-                    pull = (pull + available.y * 0.5f).coerceAtMost(threshold * 1.5f)
+                    pull = (pull + available.y * Weave.metrics.pullResistance).coerceAtMost(threshold * Weave.metrics.pullMaxOvershoot)
                     if (before < threshold && pull >= threshold) haptics.threshold()
                     return Offset(0f, available.y)
                 }

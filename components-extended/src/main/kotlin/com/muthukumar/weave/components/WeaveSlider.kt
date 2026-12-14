@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -81,6 +82,8 @@ public fun WeaveSlider(
     val track = weaveTrackColor()
     val thumbColor = c.background
     val edge = c.border
+    // The ring around the thumb: one pixel, from the stroke token.
+    val hairline = with(LocalDensity.current) { Weave.stroke.hairline.toPx() }
     Canvas(
         modifier
             .fillMaxWidth()
@@ -102,14 +105,14 @@ public fun WeaveSlider(
                 }
             },
     ) {
-        val r = size.height / 5f
+        val r = size.height * Weave.metrics.sliderThumbRatio
         val y = size.height / 2
         val x = r + (size.width - 2 * r) * thumb.value
         val line = r / 2.5f
         // The track's round ends touch the slider's edges, so it lines up with the content around it.
         drawLine(track, Offset(line, y), Offset(size.width - line, y), line * 2, StrokeCap.Round)
         drawLine(fill, Offset(line, y), Offset(x, y), line * 2, StrokeCap.Round)
-        drawCircle(edge, r + 1f, Offset(x, y))
+        drawCircle(edge, r + hairline, Offset(x, y))
         drawCircle(thumbColor, r, Offset(x, y))
     }
 }

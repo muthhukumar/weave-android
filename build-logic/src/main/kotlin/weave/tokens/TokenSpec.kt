@@ -135,8 +135,24 @@ object TokenSpec {
 
     val requiredTypeRoles = listOf(
         "display", "headline", "title", "titleSmall", "body", "bodyStrong",
-        "callout", "label", "caption", "overline", "mono", "code", "numeral",
+        "callout", "label", "caption", "overline", "mono", "code", "numeral", "figure",
     )
+
+    /**
+     * Type roles that show figures (counts, totals, timers, IDs, code). Their digits must be tabular, or a
+     * number "jumps" sideways as it changes and columns of figures do not line up.
+     */
+    val tabularTypeRoles = listOf("figure", "numeral", "mono", "code")
+
+    /**
+     * A role in one theme that still sets proportional figures, as "theme/role". Turning `tnum` on moves every
+     * digit, which changes that theme's recorded screenshots: the role is switched on with the package that
+     * records them again. Remove the entry in the same commit that sets `"tabular": true`.
+     *
+     * - `northstar/numeral`: Northstar's big numbers keep proportional digits until WeaveRollingNumber's
+     *   screenshots are re-recorded with tabular figures.
+     */
+    val tabularExceptions: Set<String> = setOf("northstar/numeral")
 
     /** Optional type roles and the role each copies when a theme leaves it out. */
     val derivedTypeRoles: List<Pair<String, String>> = listOf(
@@ -154,7 +170,7 @@ object TokenSpec {
 
     val shapeRoles: List<String> = requiredShapeRoles + derivedShapeRoles.map { it.first }
 
-    val spaceRoles = listOf("screenGutter", "sectionGap", "rowGap", "sheetInset")
+    val spaceRoles = listOf("screenGutter", "sectionGap", "rowGap", "sheetInset", "cardInset")
 
     val sizeRoles = listOf("touchMin", "rowComfortable", "rowCompact", "iconSm", "iconMd", "iconLg")
 

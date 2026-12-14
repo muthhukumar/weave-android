@@ -339,6 +339,67 @@ class TokenParserTest {
 
     // endregion
 
+    // region type and space additions (P0-05)
+
+    @Test
+    fun figureIsTheKpiRoleOfEveryTheme() {
+        val expected = mapOf(
+            "northstar" to TypeStyle("sans", 24.0, 30.0, 600, -0.4, false, true),
+            "tide" to TypeStyle("serif", 28.0, 32.0, 400, 0.0, false, true),
+            "quill" to TypeStyle("sans", 24.0, 30.0, 600, -0.3, false, true),
+            "template" to TypeStyle("sans", 24.0, 30.0, 600, 0.0, false, true),
+        )
+        for ((name, style) in expected) {
+            assertEquals("$name figure", style, theme(name).type.getValue("figure"))
+        }
+    }
+
+    @Test
+    fun everyThemeSetsCardInset() {
+        val expected = mapOf("northstar" to 16.0, "tide" to 20.0, "quill" to 16.0, "template" to 16.0)
+        for ((name, dp) in expected) assertEquals("$name space.cardInset", dp, theme(name).space.getValue("cardInset"), 1e-9)
+    }
+
+    @Test
+    fun figureLinesAreInTheGeneratedTheme() {
+        val code = KotlinGenerator(theme("template"), "com.example", "tokens/template.tokens.json").generate()
+        assertTrue(code, code.contains("figure = TextStyle("))
+        assertTrue(code, code.contains("cardInset = 16.dp"))
+    }
+
+    @Test
+    fun tabularFiguresAreRequiredOnFiguresNumbersAndCode() {
+        // figure, numeral, mono and code are read as numbers and IDs: proportional digits make them jump.
+        for (role in TokenSpec.tabularTypeRoles) {
+            val failing = errorsFor { it.obj("type").obj(role).remove("tabular") }
+            assertTrue(
+                "$role: " + failing.joinToString(),
+                failing.any { "type.$role.tabular" in it && "tabular figures" in it && "Fix:" in it },
+            )
+            val passing = errorsFor { it.obj("type").obj(role)["tabular"] = true }
+            assertTrue("$role was reported with tabular on: " + passing.joinToString(), passing.isEmpty())
+        }
+    }
+
+    @Test
+    fun everyThemeButProportionalNorthstarNumeralsEnablesTabularFigures() {
+        // The exception is one role in one theme, and it says why; every other role/theme pair is tabular.
+        for (file in tokensDir.listFiles { f -> f.name.endsWith(".tokens.json") }!!.sorted()) {
+            val m = TokenParser("tokens/${file.name}").parse(file.readText())
+            for (role in TokenSpec.tabularTypeRoles) {
+                val on = m.type.getValue(role).tabular
+                val excepted = "${m.name}/$role" in TokenSpec.tabularExceptions
+                assertTrue("${file.name} $role: tabular=$on, excepted=$excepted", on != excepted)
+            }
+        }
+        assertEquals(setOf("northstar/numeral"), TokenSpec.tabularExceptions)
+        // …and a theme that is not excepted is reported even when it is the only one breaking the rule.
+        val e = errorsFor { it.obj("type").obj("numeral").remove("tabular") }
+        assertTrue(e.joinToString(), e.any { "type.numeral.tabular" in it })
+    }
+
+    // endregion
+
     @Test
     fun instantDurationCannotBeACut() {
         val errors = errorsFor { it.obj("motion").obj("durations")["instant"] = 0 }

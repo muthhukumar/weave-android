@@ -47,7 +47,7 @@ public fun WeaveTooltip(text: String, modifier: Modifier = Modifier, content: @C
     val haptics = Weave.haptics
     LaunchedEffect(state.targetState) {
         if (state.targetState) {
-            delay(TOOLTIP_MS)
+            delay(Weave.timing.tooltipHold)
             state.targetState = false
         }
     }
@@ -103,9 +103,6 @@ public fun WeaveTooltip(text: String, modifier: Modifier = Modifier, content: @C
         }
     }
 }
-
-/** How long a tooltip stays: reading time, not motion. */
-private const val TOOLTIP_MS = 1_500L
 
 /** Centred above the anchor, or below it when there is no room above. */
 internal object AboveAnchor : PopupPositionProvider {

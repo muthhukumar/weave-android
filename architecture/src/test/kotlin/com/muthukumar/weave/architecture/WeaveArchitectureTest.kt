@@ -156,6 +156,25 @@ class DrawAllocationRuleTest {
     }
 }
 
+/** Fixture test of the alpha rule: a literal alpha is reported in every form, state and 0/1 are not. */
+class AlphaLiteralRuleTest {
+    @Test fun `alpha rule reports each literal form and accepts state, 0f, 1f, comments and strings`() {
+        val v = ComponentRules.alphaLiteralViolations(
+            Konsist.scopeFromDirectory("architecture/src/test/resources/fixtures/alpha"),
+        )
+        fun has(s: String) = assertTrue("missing \"$s\" in\n${v.joinToString("\n")}", v.any { s in it })
+        has("Alpha.kt:9: `alpha = 0.5f`") // graphicsLayer { alpha = … }
+        has("Alpha.kt:11: `alpha = 0.25f`") // color.copy(alpha = …)
+        has("Alpha.kt:13: `alpha(0.3f`") // Modifier.alpha(…)
+        has("Alpha.kt:15: `alpha = 1f - 0.4f * x`") // inside an expression: 0.4f is still a literal alpha
+        has("Alpha.kt:17: `alpha( 0.4f`") // a multi-line call
+        assertEquals(v.joinToString("\n"), 5, v.size)
+        assertTrue(v.joinToString("\n"), v.all { "Fix:" in it && "Weave.opacity" in it })
+        // A comment, a string, a state-driven value and 0f / 1f on their own are fine.
+        assertTrue(v.joinToString("\n"), v.none { ":21:" in it || ":22:" in it || ":24:" in it || ":26:" in it || ":28:" in it })
+    }
+}
+
 /** Fixture test of the drag rule. */
 class DragRaceRuleTest {
     @Test fun `drag rule reports a queued snapTo and accepts an immediate one`() {

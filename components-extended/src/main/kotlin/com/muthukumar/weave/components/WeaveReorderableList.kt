@@ -28,6 +28,7 @@ import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.WeaveZ
 import com.muthukumar.weave.animateWeaveItem
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -112,15 +113,15 @@ public fun <T : Any> WeaveReorderableList(
     ) {
         itemsIndexed(items, key = { _, item -> key(item) }) { _, item ->
             val dragging = key(item) == draggedKey
-            val layer = if (dragging) 1f else 0f // drawing order only, nothing visible changes
+            val layer = if (dragging) WeaveZ.dragging else WeaveZ.content // drawing order only, nothing visible changes
             Box(
                 Modifier
                     .zIndex(layer)
                     .graphicsLayer {
                         translationY = if (dragging) dragOffset else 0f
                         val l = if (dragging) lift.value else 0f
-                        scaleX = 1f + 0.02f * l
-                        scaleY = 1f + 0.02f * l
+                        scaleX = 1f + (Weave.metrics.reorderLiftScale - 1f) * l
+                        scaleY = 1f + (Weave.metrics.reorderLiftScale - 1f) * l
                         shadowElevation = liftPx * l
                         this.shape = shape
                     }

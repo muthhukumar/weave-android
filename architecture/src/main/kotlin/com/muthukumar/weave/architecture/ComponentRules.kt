@@ -116,6 +116,7 @@ object ComponentRules {
                 add("no catalog entry", "add $name to the catalog app's component list")
             }
         }
+        out += alphaLiteralViolations(scope)
         for (file in scope.files) {
             val rel = file.path.substringAfter("/src/")
             file.text.lines().forEachIndexed { i, line ->
@@ -202,6 +203,59 @@ object ComponentRules {
             }
         }
         return out
+    }
+
+    /**
+     * An `alpha = …` assignment, or an `alpha(…)` call: the alpha of a layer, a copy of a colour, `Modifier.alpha`.
+     * A value computed from state (`alpha = cover.value`) is fine; a literal is not.
+     */
+    private val ALPHA = Regex("""(?<![\w])alpha\s*(=\s*|\()""")
+
+    /** A float literal in alpha position: `0.4f`, `1f`, `.5f`. */
+    private val ALPHA_LITERAL = Regex("""(?<![\w.])(\d*\.\d+|\d+)(f?)""")
+
+    /**
+     * One line per literal alpha in an `alpha = …` assignment and an `alpha(…)` call (`Modifier.alpha`,
+     * `graphicsLayer { alpha = … }`, `color.copy(alpha = …)`), each with its `Fix:`. `0f` and `1f` on their own are
+     * allowed (fully transparent, fully opaque); any other literal freezes a theme value into the component.
+     */
+    fun alphaLiteralViolations(scope: KoScope): List<String> {
+        val out = mutableListOf<String>()
+        for (file in scope.files) {
+            val rel = file.path.substringAfter("/src/")
+            val code = blankCommentsAndStrings(file.text)
+            for (hit in ALPHA.findAll(code)) {
+                val text = code.substring(hit.range.first, alphaExpressionEnd(code, hit.range.last + 1))
+                    .replace(Regex("""\s+"""), " ").trim()
+                val literal = ALPHA_LITERAL.findAll(text)
+                    .filter { it.groupValues[2].isNotEmpty() || it.groupValues[1].contains('.') }
+                    .map { it.value }
+                    .firstOrNull { it.trimEnd('f').toDoubleOrNull() !in setOf(0.0, 1.0) } ?: continue
+                val line = code.substring(0, hit.range.first).count { it == '\n' } + 1
+                out += "${rel}:$line: `$text` sets a literal alpha (`$literal`). Fix: read a token instead — " +
+                    "`Weave.opacity.hover`, `pressed`, `dragged`, `dimmed`, `track`, `tileGround`, `skeletonHighlightLight/Dark`, `thinkingMin`"
+            }
+        }
+        return out
+    }
+
+    /** Where an alpha expression ends: the closing bracket, comma or line end; a line that ends on an operator runs on. */
+    private fun alphaExpressionEnd(code: String, from: Int): Int {
+        var depth = 0
+        var i = from
+        while (i < code.length) {
+            when (code[i]) {
+                '(', '[', '{' -> depth++
+                ')', ']', '}' -> if (depth == 0) return i else depth--
+                ',' -> if (depth == 0) return i
+                '\n' -> {
+                    val sofar = code.substring(from, i).trimEnd()
+                    if (sofar.isNotEmpty() && sofar.last() !in "=+-*/%?:.") return i
+                }
+            }
+            i++
+        }
+        return code.length
     }
 
     /** Where a drag's steps arrive, one callback per pointer move. */

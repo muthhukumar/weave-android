@@ -65,10 +65,11 @@
     "overline": {"font": "mono", "size": 10.5, "lineHeight": 14, "weight": 500, "tracking": 1.68, "tabular": true},
     "mono": {"font": "mono", "size": 15, "lineHeight": 20, "weight": 400, "tabular": true},
     "code": {"font": "mono", "size": 22, "lineHeight": 28, "weight": 500, "tabular": true},
+    "figure": {"font": "serif", "size": 28, "lineHeight": 32, "weight": 400, "tabular": true},
     "numeral": {"font": "serif", "size": 48, "lineHeight": 52, "weight": 400, "tabular": true}
   },
   "shape": {"control": 4, "container": 4, "sheet": 4, "dialog": 4, "pill": 4, "indicator": 2},
-  "space": {"screenGutter": 20, "sectionGap": 24, "rowGap": 8, "sheetInset": 24},
+  "space": {"screenGutter": 20, "sectionGap": 24, "rowGap": 8, "sheetInset": 24, "cardInset": 20},
   "size": {"touchMin": 48, "rowComfortable": 56, "rowCompact": 48, "iconSm": 16, "iconMd": 20, "iconLg": 24},
   "motion": {
     "durations": {"instant": 80, "fast": 120, "base": 220, "slow": 320, "deliberate": 480},
