@@ -1,5 +1,6 @@
 package com.muthukumar.weave
 
+import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -30,6 +31,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -195,6 +197,72 @@ public class WeaveMotion internal constructor(
 
     /** What effects become under reduce motion: a short fade, never an instant cut. */
     private fun <T> shortFade(): FiniteAnimationSpec<T> = tween(t.instantMs)
+
+    /**
+     * A card turning to its other face. Animate one 0→1 progress value with it: the card turns
+     * `progress * 180` on its Y axis, and the second face is the one drawn once the card passes 0.5.
+     * The value is a progress and not an angle, so the same value can drive a cross-fade when rotation is off.
+     *
+     * Under reduce motion the value still travels 0→1, but over the theme's `instant` fade instead of the
+     * spring: do not rotate the card, and cross-fade the two faces with the value (the first face's alpha is
+     * `1 - progress`, the second's `progress`), so the swap is seen rather than cut. Reading the value in a
+     * `graphicsLayer` block keeps that fade off the composition.
+     *
+     * ```kotlin
+     * val turn = remember { Animatable(0f) }
+     * // on tap: scope.launch { turn.animateTo(if (back) 0f else 1f, Weave.motion.flip()) }
+     * WeaveCard(Modifier.graphicsLayer { if (!Weave.motion.reduced) rotationY = turn.value * 180f })
+     * ```
+     *
+     * Use it for a card with two faces: a term and its definition, a question and its answer. Don't use it to
+     * move between screens — that is [screenPush].
+     */
+    public fun flip(): FiniteAnimationSpec<Float> = if (reduced) shortFade() else grow()
+
+    /**
+     * A countdown's progress: 0 → 1 over exactly [durationMillis], on a straight line, so a ring or bar that
+     * reads it never lags the number beside it (at half the time the value is exactly 0.5). Pass a duration the
+     * theme already has where one fits, such as [WeaveTiming.undoWindow]; a zero or negative duration completes at
+     * once instead of throwing.
+     *
+     * It runs under reduce motion as it is. A countdown says something — how long is left — so it is never
+     * replaced by a snap.
+     *
+     * A spec cannot keep a countdown going when the system animator duration scale is 0: Compose then gives every
+     * animation a single frame (the frame's play time jumps to the end), so this value reaches 1 at once. A screen
+     * that shows a countdown runs the animation in a coroutine context whose `MotionDurationScale` is 1; the
+     * catalog's countdown demo carries the three-line override to copy.
+     *
+     * ```kotlin
+     * LaunchedEffect(restart) {
+     *     remaining.snapTo(1f)
+     *     withContext(realTimeMotion) { remaining.animateTo(0f, Weave.motion.countdown(seconds * 1_000L)) }
+     * }
+     * ```
+     */
+    public fun countdown(durationMillis: Long): FiniteAnimationSpec<Float> =
+        tween(durationMillis.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(), easing = LinearEasing)
+
+    /**
+     * A card growing into its detail, and back: the container transform of a `SharedTransitionLayout`, its bounds
+     * travelling on the theme's gentle spring without the bounce. The fades are the `enter` and `exit` of the
+     * `Modifier.sharedBounds` call itself, so when the content changes too, give the two surfaces the pair from
+     * [crossDissolve] (`targetContentEnter` and `initialContentExit`).
+     *
+     * Under reduce motion the bounds jump straight to their target and nothing moves, leaving the cross-fade.
+     *
+     * ```kotlin
+     * SharedTransitionLayout {
+     *     AnimatedContent(open, transitionSpec = { Weave.motion.crossDissolve() }) { shown ->
+     *         with(this@SharedTransitionLayout) {
+     *             WeaveCard(Modifier.sharedBounds(rememberSharedContentState("card"), this@AnimatedContent, boundsTransform = Weave.motion.sharedBounds())) …
+     *         }
+     *     }
+     * }
+     * ```
+     */
+    public fun sharedBounds(): BoundsTransform =
+        BoundsTransform { _, _ -> if (reduced) snap() else spring<Rect>(1f, t.gentle.stiffness) }
 
     // endregion
     // region loops (for rememberInfiniteTransition; under reduce motion they hold still at the start value)
