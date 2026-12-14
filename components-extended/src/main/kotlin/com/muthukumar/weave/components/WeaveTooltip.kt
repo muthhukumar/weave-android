@@ -1,33 +1,25 @@
 package com.muthukumar.weave.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
+import com.muthukumar.weave.WeavePopup
+import com.muthukumar.weave.WeavePopupPanel
+import com.muthukumar.weave.WeavePopupPosition
 import com.muthukumar.weave.WeavePreview
-import com.muthukumar.weave.WeaveSurface
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -43,7 +35,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 @Composable
 public fun WeaveTooltip(text: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val state = remember { MutableTransitionState(false) }
-    val motion = Weave.motion
     val haptics = Weave.haptics
     LaunchedEffect(state.targetState) {
         if (state.targetState) {
@@ -77,39 +68,26 @@ public fun WeaveTooltip(text: String, modifier: Modifier = Modifier, content: @C
         },
     ) {
         content()
-        val density = LocalDensity.current
-        if (!state.isIdle || state.targetState) {
-            Popup(popupPositionProvider = AboveAnchor, properties = PopupProperties(focusable = false)) {
-              CompositionLocalProvider(LocalDensity provides density) {
-                // Grows up out of the bottom edge, which points at the anchor.
-                val (enter, exit) = motion.popover(TransformOrigin(0.5f, 1f))
-                AnimatedVisibility(
-                    state,
-                    enter = enter,
-                    exit = exit,
-                    label = "weave-tooltip",
-                ) {
-                    WeaveSurface(
-                        Modifier.padding(bottom = Weave.space.space1),
-                        shape = Weave.shapes.indicator,
-                        ground = Weave.colors.text,
-                        contentColor = Weave.colors.background,
-                    ) {
-                        WeaveText(text, Modifier.padding(horizontal = Weave.space.space2, vertical = Weave.space.space1), style = Weave.type.caption)
-                    }
-                }
-              }
+        WeavePopup(
+            expanded = state.targetState,
+            // A tooltip never takes the press it explains: no focus, no outside dismissal.
+            onDismissRequest = {},
+            position = WeavePopupPosition.Above,
+            alignment = Alignment.CenterHorizontally,
+            focusable = false,
+        ) { transition ->
+            // Grows up out of the bottom edge, which points at the anchor.
+            WeavePopupPanel(
+                transition,
+                shape = Weave.shapes.indicator,
+                ground = Weave.colors.text,
+                contentColor = Weave.colors.background,
+                margin = PaddingValues(bottom = Weave.space.space1),
+                contentPadding = PaddingValues(horizontal = Weave.space.space2, vertical = Weave.space.space1),
+            ) {
+                WeaveText(text, style = Weave.type.caption)
             }
         }
-    }
-}
-
-/** Centred above the anchor, or below it when there is no room above. */
-internal object AboveAnchor : PopupPositionProvider {
-    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
-        val x = (anchorBounds.center.x - popupContentSize.width / 2).coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
-        val above = anchorBounds.top - popupContentSize.height
-        return IntOffset(x, if (above >= 0) above else anchorBounds.bottom)
     }
 }
 

@@ -271,8 +271,40 @@ class WeaveLintTest {
             }
         """))
             .expectContains("screenPush(forward = true).targetContentEnter")
-            .expectContains("WeaveDialog or WeaveSheet")
+            .expectContains("WeaveOverlayWindow, WeaveDialog or WeaveSheet")
             .expectErrorCount(2)
+    }
+
+    @Test fun `foundation text fields, window dialogs and popups point to the Weave primitives`() {
+        val textField = kotlin("""
+            package androidx.compose.foundation.text
+            @androidx.compose.runtime.Composable fun BasicTextField(text: String, onValueChange: (String) -> Unit) {}
+        """).indented()
+        val popup = kotlin("""
+            package androidx.compose.ui.window
+            @androidx.compose.runtime.Composable fun Popup(onDismissRequest: () -> Unit, content: () -> Unit) {}
+        """).indented()
+        lint()
+            .files(
+                *Stubs.all,
+                textField,
+                popup,
+                kotlin(app("""
+                    @Composable fun s() {
+                        androidx.compose.foundation.text.BasicTextField("x", {})
+                        Dialog({}) {}
+                        androidx.compose.ui.window.Popup({}) {}
+                    }
+                """)).indented(),
+            )
+            .issues(*WeaveIssueRegistry.ISSUES.toTypedArray())
+            .allowMissingSdk()
+            .skipTestModes(TestMode.SUPPRESSIBLE)
+            .run()
+            .expectContains("WeaveTextField or WeaveBasicField")
+            .expectContains("WeaveOverlayWindow, WeaveDialog or WeaveSheet")
+            .expectContains("Use WeavePopup (it animates in and out) instead")
+            .expectErrorCount(3)
     }
 
     @Test fun `NavDisplay names each transition it leaves to Navigation 3`() {

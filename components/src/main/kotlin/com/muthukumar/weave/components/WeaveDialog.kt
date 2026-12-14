@@ -16,8 +16,8 @@ import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveLift
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
-import com.muthukumar.weave.components.internal.OverlayWindow
-import com.muthukumar.weave.components.internal.ScrimAndPanel
+import com.muthukumar.weave.WeaveOverlayWindow
+import com.muthukumar.weave.WeaveScrimAndPanel
 import com.muthukumar.weave.components.internal.keepTaps
 
 /**
@@ -61,8 +61,8 @@ public fun WeaveDialog(
 ) {
     val motion = Weave.motion.dialog()
     val haptics = Weave.haptics
-    OverlayWindow(visible, onDismiss) { state ->
-        ScrimAndPanel(state, onDismiss, Alignment.Center, motion) {
+    WeaveOverlayWindow(visible, onDismiss) { transition ->
+        WeaveScrimAndPanel(transition, onDismiss, Alignment.Center, motion) {
             WeaveSurface(
                 modifier
                     .padding(Weave.space.screenGutter)
