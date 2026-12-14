@@ -38,11 +38,13 @@ def uncommitted():
 def gradle(*tasks):
     cmd = ["./gradlew", *tasks, "--console=plain"]
     if sys.platform == "win32":
-        cmd[0] = "gradlew.bat"
+        # One build at a time on a PC too: its memory fits only one. Wait for as long as it takes.
+        cmd = [sys.executable, str(pathlib.Path(__file__).with_name("oneatatime.py")), "gradlew.bat", *cmd[1:]]
     elif shutil.which("buildq"):
         cmd = ["buildq", *cmd]  # take turns with other agents' builds on this machine
     print("gate: " + " ".join(cmd), flush=True)
-    r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", shell=sys.platform == "win32")
+    env = {**os.environ, "ONEATATIME_WAIT": "7200"}
+    r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env=env)
     if r.returncode:
         print("\n".join(r.stdout.splitlines()[-60:]))
     return r.returncode == 0
