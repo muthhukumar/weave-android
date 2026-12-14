@@ -3293,7 +3293,12 @@
         "kind": null,
         "since": "0.1.0",
         "summary": "An on/off switch. The thumb slides with a spring and the track takes its colour as the thumb crosses it; turning it gives a\ntoggle haptic. No ripple. A disabled switch keeps showing its state, muted.",
-        "keywords": [],
+        "keywords": [
+            "switch",
+            "toggle",
+            "on off",
+            "setting"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveSwitch.kt",
         "parameters": [
             {

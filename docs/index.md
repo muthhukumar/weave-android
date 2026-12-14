@@ -50,7 +50,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | A slider for a value in a range | [`WeaveSlider`](components.md#weaveslider) |
 | A number with minus and plus buttons; as it changes each digit rolls on its own (up when it grows, down when it shrinks), clipped to the number's line | [`WeaveStepper`](components.md#weavestepper) |
 | Cards that preview colour choices (themes, modes, accents): each shows its colours and name; the chosen one gets an accent ring | [`WeaveSwatchPicker`](components.md#weaveswatchpicker) |
-| An on/off switch | [`WeaveSwitch`](components.md#weaveswitch) |
+| switch, toggle, on off, setting | [`WeaveSwitch`](components.md#weaveswitch) |
 | A text field: optional label above, the field on a control ground, and a helper or error line below | [`WeaveTextField`](components.md#weavetextfield) |
 | A time picker in a WeaveDialog (Material 3's clock, themed by Weave) | [`WeaveTimePicker`](components.md#weavetimepicker) |
 

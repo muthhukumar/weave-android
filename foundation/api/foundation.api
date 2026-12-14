@@ -21,22 +21,56 @@ public final class com/muthukumar/weave/Weave {
 	public final fun getWindow (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/WeaveWindow;
 }
 
+public final class com/muthukumar/weave/WeaveA11yAction {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Lcom/muthukumar/weave/WeaveA11yAction;
+	public static synthetic fun copy$default (Lcom/muthukumar/weave/WeaveA11yAction;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lcom/muthukumar/weave/WeaveA11yAction;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getOnAction ()Lkotlin/jvm/functions/Function0;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/muthukumar/weave/WeaveA11yKt {
+	public static final fun weaveA11yActions (Landroidx/compose/ui/Modifier;Ljava/util/List;)Landroidx/compose/ui/Modifier;
+	public static final fun weaveHeading (Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
+	public static final fun weaveHidden (Landroidx/compose/ui/Modifier;Z)Landroidx/compose/ui/Modifier;
+	public static synthetic fun weaveHidden$default (Landroidx/compose/ui/Modifier;ZILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+	public static final fun weaveLiveRegion (Landroidx/compose/ui/Modifier;Z)Landroidx/compose/ui/Modifier;
+	public static synthetic fun weaveLiveRegion$default (Landroidx/compose/ui/Modifier;ZILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+	public static final fun weaveStateDescription (Landroidx/compose/ui/Modifier;Ljava/lang/String;)Landroidx/compose/ui/Modifier;
+}
+
 public abstract interface class com/muthukumar/weave/WeaveAction {
 }
 
 public final class com/muthukumar/weave/WeaveAction$Click : com/muthukumar/weave/WeaveAction {
 	public static final field $stable I
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/semantics/Role;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/semantics/Role;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/semantics/Role;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/semantics/Role;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getLabel ()Ljava/lang/String;
 	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+	public final fun getOnDoubleClick ()Lkotlin/jvm/functions/Function0;
 	public final fun getOnLongClick ()Lkotlin/jvm/functions/Function0;
 	public final fun getRole-RLKlGQI ()Landroidx/compose/ui/semantics/Role;
+}
+
+public final class com/muthukumar/weave/WeaveAction$Expand : com/muthukumar/weave/WeaveAction {
+	public static final field $stable I
+	public fun <init> (ZLkotlin/jvm/functions/Function1;)V
+	public final fun getExpanded ()Z
+	public final fun getOnExpandedChange ()Lkotlin/jvm/functions/Function1;
 }
 
 public final class com/muthukumar/weave/WeaveAction$Select : com/muthukumar/weave/WeaveAction {
 	public static final field $stable I
 	public synthetic fun <init> (ZLkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ZLkotlin/jvm/functions/Function0;Lcom/muthukumar/weave/WeaveSelectRole;)V
+	public synthetic fun <init> (ZLkotlin/jvm/functions/Function0;Lcom/muthukumar/weave/WeaveSelectRole;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
 	public final fun getRole-o7Vup1c ()I
 	public final fun getSelected ()Z
@@ -48,6 +82,13 @@ public final class com/muthukumar/weave/WeaveAction$Toggle : com/muthukumar/weav
 	public final fun getOnValueChange ()Lkotlin/jvm/functions/Function1;
 	public final fun getRole-o7Vup1c ()I
 	public final fun getValue ()Z
+}
+
+public final class com/muthukumar/weave/WeaveAction$TriState : com/muthukumar/weave/WeaveAction {
+	public static final field $stable I
+	public fun <init> (Landroidx/compose/ui/state/ToggleableState;Lkotlin/jvm/functions/Function0;)V
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+	public final fun getState ()Landroidx/compose/ui/state/ToggleableState;
 }
 
 public final class com/muthukumar/weave/WeaveAxis : java/lang/Enum {
@@ -619,11 +660,11 @@ public final class com/muthukumar/weave/WeaveInteraction {
 }
 
 public final class com/muthukumar/weave/WeaveInteractiveKt {
-	public static final fun weaveInteractive (Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/WeaveAction;Landroidx/compose/foundation/interaction/MutableInteractionSource;Z)Landroidx/compose/ui/Modifier;
-	public static synthetic fun weaveInteractive$default (Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/WeaveAction;Landroidx/compose/foundation/interaction/MutableInteractionSource;ZILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+	public static final fun weaveInteractive (Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/WeaveAction;Landroidx/compose/foundation/interaction/MutableInteractionSource;ZLandroidx/compose/ui/graphics/Shape;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
 }
 
 public final class com/muthukumar/weave/WeaveLift : java/lang/Enum {
+	public static final field Dragging Lcom/muthukumar/weave/WeaveLift;
 	public static final field Floating Lcom/muthukumar/weave/WeaveLift;
 	public static final field None Lcom/muthukumar/weave/WeaveLift;
 	public static final field Overlay Lcom/muthukumar/weave/WeaveLift;
@@ -853,6 +894,15 @@ public final class com/muthukumar/weave/WeaveRealTimeMotion : androidx/compose/u
 	public fun getScaleFactor ()F
 	public fun minusKey (Lkotlin/coroutines/CoroutineContext$Key;)Lkotlin/coroutines/CoroutineContext;
 	public fun plus (Lkotlin/coroutines/CoroutineContext;)Lkotlin/coroutines/CoroutineContext;
+}
+
+public final class com/muthukumar/weave/WeaveSelectRole : java/lang/Enum {
+	public static final field Option Lcom/muthukumar/weave/WeaveSelectRole;
+	public static final field Radio Lcom/muthukumar/weave/WeaveSelectRole;
+	public static final field Tab Lcom/muthukumar/weave/WeaveSelectRole;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/WeaveSelectRole;
+	public static fun values ()[Lcom/muthukumar/weave/WeaveSelectRole;
 }
 
 public final class com/muthukumar/weave/WeaveSelection {
