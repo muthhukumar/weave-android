@@ -1101,7 +1101,6 @@ public enum class WeaveSign { Negative, Always, Never }          // Negative: "�
 public enum class WeaveDurationStyle { Short, Long, Clock }      // "1h 20m" / "1 hour 20 minutes" / "1:20:00"
 ```
 Currency symbols and grouping come from `java.util.Currency` and `NumberFormat` for the locale (Indian grouping for `en-IN`).
-Compact form (owner, 2026-12-14): rupee amounts use K, L, Cr in every locale (`₹15K`, `₹1.5L`, `₹2.3Cr`); so does `number` when the locale's country is India. Everything else uses K, M, B.
 
 ### F-MODELS — Shared models (foundation)
 
