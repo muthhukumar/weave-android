@@ -4,7 +4,19 @@ public final class com/muthukumar/weave/components/WeaveAmountTextKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveAvatarKt {
-	public static final fun WeaveAvatar-i2-NWbI (Ljava/lang/String;Landroidx/compose/ui/Modifier;FLandroidx/compose/ui/graphics/painter/Painter;JLandroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveAvatar-3f6hBDE (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/components/WeaveAvatarSize;Landroidx/compose/ui/graphics/painter/Painter;JLcom/muthukumar/weave/components/WeavePresence;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveAvatar-VqL2Dr0 (Ljava/lang/String;Landroidx/compose/ui/Modifier;FLandroidx/compose/ui/graphics/painter/Painter;JLcom/muthukumar/weave/components/WeavePresence;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/muthukumar/weave/components/WeaveAvatarSize : java/lang/Enum {
+	public static final field Lg Lcom/muthukumar/weave/components/WeaveAvatarSize;
+	public static final field Md Lcom/muthukumar/weave/components/WeaveAvatarSize;
+	public static final field Sm Lcom/muthukumar/weave/components/WeaveAvatarSize;
+	public static final field Xl Lcom/muthukumar/weave/components/WeaveAvatarSize;
+	public static final field Xs Lcom/muthukumar/weave/components/WeaveAvatarSize;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/components/WeaveAvatarSize;
+	public static fun values ()[Lcom/muthukumar/weave/components/WeaveAvatarSize;
 }
 
 public final class com/muthukumar/weave/components/WeaveBadgeKt {
@@ -202,6 +214,17 @@ public final class com/muthukumar/weave/components/WeaveNavItem {
 	public final fun getLabel ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/muthukumar/weave/components/WeavePresence : java/lang/Enum {
+	public static final field Away Lcom/muthukumar/weave/components/WeavePresence;
+	public static final field Busy Lcom/muthukumar/weave/components/WeavePresence;
+	public static final field None Lcom/muthukumar/weave/components/WeavePresence;
+	public static final field Offline Lcom/muthukumar/weave/components/WeavePresence;
+	public static final field Online Lcom/muthukumar/weave/components/WeavePresence;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/components/WeavePresence;
+	public static fun values ()[Lcom/muthukumar/weave/components/WeavePresence;
 }
 
 public final class com/muthukumar/weave/components/WeaveProgressBarKt {

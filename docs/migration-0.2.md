@@ -53,3 +53,11 @@
 
 - Nothing breaks. New: `icon`, `confirmEnabled` and `confirmLoading` (Back, the scrim and the dismiss button wait too). Long
   content scrolls, long button labels stack, and a second quick tap on a closing dialog does nothing.
+
+## Avatar and meta chip
+
+- `WeaveAvatar(size = 40.dp)` → `WeaveAvatar(size = WeaveAvatarSize.Md)`: Xs 24, Sm 32, Md 40, Lg 56, Xl 80. The `Dp` overload
+  still compiles, with a warning. Without a `size` an avatar is 40 dp, not 44.
+- An avatar is a circle in every theme. Initials come from the first and the last word and don't grow with the text size.
+- New: `presence` (online, away, busy, offline) and `onEdit` (change photo).
+- `WeaveMetaChip` has no ground and no padding any more. For a pill, use `WeaveBadge`.

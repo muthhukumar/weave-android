@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -35,6 +34,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
@@ -43,6 +43,8 @@ import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
+import kotlin.math.abs
+import kotlin.math.hypot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -50,7 +52,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.math.abs
 
 /** WeaveAvatar: its monogram, its sizes, the picture, the presence dot and the change-photo button. */
 @RunWith(RobolectricTestRunner::class)
@@ -136,6 +137,51 @@ class WeaveAvatarTest {
         assertEquals("e\u0301".uppercase(), weaveAvatarInitials("e\u0301clair"))
     }
 
+    /** A vowel sign belongs to its own letter: only a joining mark takes the next letter with it. */
+    @Test
+    fun aVowelSignDoesNotTakeTheNextLetter() {
+        assertEquals("மீ", weaveAvatarInitials("மீனா"))
+        assertEquals("சுர", weaveAvatarInitials("சுந்தர் ரவி"))
+        assertEquals("सु", weaveAvatarInitials("सुनील"))
+        assertEquals("ஸ்ரீ", weaveAvatarInitials("ஸ்ரீதர்"))
+        assertEquals("प्रि", weaveAvatarInitials("प्रिया"))
+    }
+
+    /** Brackets and quotes are not initials, and a phone number is nobody's monogram. */
+    @Test
+    fun onlyLettersMakeInitials() {
+        assertEquals("PW", weaveAvatarInitials("Priya (Work)"))
+        assertEquals("P", weaveAvatarInitials("Priya -"))
+        assertEquals("T7", weaveAvatarInitials("Team 7"))
+        assertEquals("", weaveAvatarInitials("+91 98765 43210"))
+        assertEquals("", weaveAvatarInitials("..."))
+    }
+
+    /** Wide initials are drawn smaller, inside the circle: never an ellipsis, never over the edge. */
+    @Test
+    fun wideInitialsFitTheCircle() {
+        for (name in listOf("க்ஷ", "W M", "👨‍👩‍👧 👨‍👩‍👧", "ஸ்ரீதர் ஸ்ரீ")) assertTrue("$name has initials", weaveAvatarInitials(name).isNotEmpty())
+        var name by mutableStateOf("W M")
+        compose.setWeaveContent(reduceMotion = true) { WeaveAvatar(name, Modifier.testTag("avatar"), color = Weave.colors.background) }
+        for (next in listOf("W M", "க்ஷ", "ஸ்ரீதர் ஸ்ரீ")) {
+            name = next
+            compose.waitForIdle()
+            val image = pixels("avatar")
+            val ground = image[image.width / 2, 2]
+            val inked = (0 until image.width).filter { x -> (0 until image.height).any { y -> !closeTo(image[x, y], ground) && inside(x, y, image.width) } }
+            assertTrue("$next draws something", inked.isNotEmpty())
+            val left = inked.first().toFloat() / image.width
+            val right = 1f - (inked.last() + 1f) / image.width
+            assertTrue("$next is in the middle of its circle: $left and $right", left > 0.1f && abs(left - right) < 0.08f)
+        }
+    }
+
+    /** Well inside the circle, away from its soft edge. */
+    private fun inside(x: Int, y: Int, size: Int): Boolean {
+        val r = size / 2f
+        return hypot(x + 0.5f - r, y + 0.5f - r) < r - 2f
+    }
+
     /** A name with no words has no initials, which is what draws the person icon instead. */
     @Test
     fun aNameWithNoWordsHasNoInitials() {
@@ -144,16 +190,16 @@ class WeaveAvatarTest {
         assertEquals("", weaveAvatarInitials("\n\t "))
     }
 
-    /** The letters are a fraction of the circle: a capital fills about 40% of the diameter. */
+    /** The text size is 40% of the diameter, so a capital (0.7 of its text size) is about 28% of the circle. */
     @Test
-    fun theInitialsFillFortyPercentOfTheDiameter() {
+    fun theInitialsAreSizedByTheDiameter() {
         compose.setWeaveContent(reduceMotion = true) {
             WeaveAvatar("Ada Lovelace", Modifier.testTag("avatar"), color = Weave.colors.background)
         }
         val image = pixels("avatar")
         val rows = inkRows(image)
         val ratio = (rows.last - rows.first + 1).toFloat() / image.height
-        assertTrue("the capitals are ${"%.2f".format(ratio)} of the diameter, not 0.40", abs(ratio - 0.40f) <= 0.05f)
+        assertTrue("the capitals are ${"%.2f".format(ratio)} of the diameter, not 0.28", abs(ratio - 0.28f) <= 0.04f)
     }
 
     /** A reader's 2.0 text size grows the words beside the avatar and leaves the monogram exactly as it was. */

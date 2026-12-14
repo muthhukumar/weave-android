@@ -29,12 +29,12 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -245,7 +245,8 @@ private fun Avatar(
             if (onEdit != null) EditButton(onEdit)
         },
     ) { measurables, constraints ->
-        val diameterPx = constraints.maxWidth
+        // A caller that stretches one side still gets a circle.
+        val diameterPx = minOf(constraints.maxWidth, constraints.maxHeight)
         val face = measurables[0].measure(Constraints.fixed(diameterPx, diameterPx))
         // The dot is always composed; the camera button only when there is one to show.
         val presencePx = measurables[1].measure(Constraints())
@@ -312,7 +313,7 @@ private fun AvatarFace(
  *
  * The density of these two letters is scaled so the role's own size lands at [INITIALS_SCALE] of the diameter, and
  * the font scale is set to 1, so a reader who enlarges text enlarges the words around the avatar and never pushes the
- * monogram out of its circle.
+ * monogram out of its circle. Letters that are still too wide (a Tamil conjunct, two emoji) are scaled down to fit.
  */
 @Composable
 private fun Initials(text: String, role: TextStyle, diameter: Dp) {
@@ -320,7 +321,21 @@ private fun Initials(text: String, role: TextStyle, diameter: Dp) {
     // A role's size in sp is its height in dp at font scale 1, so this is pure token arithmetic.
     val scale = if (role.fontSize.value > 0f) diameter.value * INITIALS_SCALE / role.fontSize.value else 1f
     CompositionLocalProvider(LocalDensity provides Density(density.density * scale, fontScale = 1f)) {
-        WeaveText(text, style = role, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        WeaveText(text, Modifier.fitInitials(diameter), style = role, maxLines = 1)
+    }
+}
+
+/** Measures the monogram at its full width, never cut, and draws it smaller when that is too wide for [diameter]. */
+private fun Modifier.fitInitials(diameter: Dp): Modifier = this.layout { measurable, constraints ->
+    val letters = measurable.measure(Constraints())
+    // Measured against the circle it is in: the density in here is the letters' own.
+    val room = minOf(constraints.maxWidth.toFloat(), diameter.toPx()) * INITIALS_MAX_WIDTH
+    val fit = if (letters.width > room) room / letters.width else 1f
+    layout(minOf(letters.width, constraints.maxWidth), minOf(letters.height, constraints.maxHeight)) {
+        letters.placeWithLayer((minOf(letters.width, constraints.maxWidth) - letters.width) / 2, (minOf(letters.height, constraints.maxHeight) - letters.height) / 2) {
+            scaleX = fit
+            scaleY = fit
+        }
     }
 }
 
@@ -418,11 +433,14 @@ internal val WeavePresence.label: String
 
 /**
  * The initials of [name]: the first grapheme of its first and its last word, uppercased ("Ada Byron Lovelace" -> AL).
- * Empty when the name has no words at all, which draws a person icon instead.
+ * Brackets and other punctuation before a word are skipped. Empty when the name has no letters at all (nothing, "...",
+ * a phone number), which draws a person icon instead.
  */
 internal fun weaveAvatarInitials(name: String): String {
-    val words = name.trim().split(WHITESPACE).filter { it.isNotEmpty() }
-    val first = words.firstOrNull()?.firstGrapheme() ?: return ""
+    val words = name.split(WHITESPACE).map { word -> word.trimStart { it.category in PUNCTUATION } }.filter { it.isNotEmpty() }
+    // An emoji is a pair of surrogates or a symbol; digits and a "+" alone are a number, not a name.
+    if (words.none { word -> word.any { it.isLetter() || it.isSurrogate() || it.category == CharCategory.OTHER_SYMBOL } }) return ""
+    val first = words.first().firstGrapheme()
     if (words.size == 1) return first.uppercase()
     return (first + words.last().firstGrapheme()).uppercase()
 }
@@ -446,13 +464,18 @@ private fun String.firstGrapheme(): String {
 }
 
 /**
- * A mark that joins the letter after it (a virama, a coeng, a pangkon). A diacritic in the combining-marks blocks is
- * not one: it belongs to the letter before it, so a decomposed "é" stays one letter.
+ * A mark that joins the letter after it: the virama of each Indic script ("்", "्"). A vowel sign or an accent belongs to
+ * the letter before it, so "மீனா" starts with "மீ" and a decomposed "é" stays one letter.
  */
-private fun joinsForward(c: Char): Boolean =
-    c.category == CharCategory.NON_SPACING_MARK && ACCENT_BLOCKS.none { c in it }
+private fun joinsForward(c: Char): Boolean = c in VIRAMAS
 
-private val ACCENT_BLOCKS = listOf('\u0300'..'\u036F', '\u1AB0'..'\u1AFF', '\u1DC0'..'\u1DFF', '\u20D0'..'\u20FF')
+private const val VIRAMAS: String = "\u094D\u09CD\u0A4D\u0ACD\u0B4D\u0BCD\u0C4D\u0CCD\u0D4D\u0DCA"
+
+private val PUNCTUATION = setOf(
+    CharCategory.START_PUNCTUATION, CharCategory.END_PUNCTUATION, CharCategory.INITIAL_QUOTE_PUNCTUATION,
+    CharCategory.FINAL_QUOTE_PUNCTUATION, CharCategory.DASH_PUNCTUATION, CharCategory.CONNECTOR_PUNCTUATION,
+    CharCategory.OTHER_PUNCTUATION,
+)
 
 private val WHITESPACE = Regex("\\s+")
 
@@ -474,22 +497,24 @@ private fun avatarDiameter(size: WeaveAvatarSize): Dp = when (size) {
     WeaveAvatarSize.Xl -> Weave.size.avatarXl
 }
 
-/** The type role of the monogram at a diameter: the smallest faces set it in the label role, the largest in title. */
+/** The type role of the monogram: the largest face sets it in title, the others in titleSmall. */
 @Composable
 @ReadOnlyComposable
 private fun avatarInitialsRole(size: WeaveAvatarSize): TextStyle = avatarInitialsRole(avatarDiameter(size))
 
-/** The type role of the monogram at [diameter], so the dp overload draws what its nearest enum size draws. */
+/** The type role of the monogram at [diameter] (never `label`: Tide spaces it out, "A L"), so the dp overload draws what its nearest enum size draws. */
 @Composable
 @ReadOnlyComposable
 private fun avatarInitialsRole(diameter: Dp): TextStyle = when {
-    diameter < Weave.size.avatarMd -> Weave.type.label
     diameter < Weave.size.avatarXl -> Weave.type.titleSmall
     else -> Weave.type.title
 }
 
-/** The monogram's size as a fraction of the diameter: a capital then fills about 40% of the circle. */
-private const val INITIALS_SCALE: Float = 0.56f
+/** The monogram's text size as a fraction of the diameter: two letters stay clear of the presence dot. */
+private const val INITIALS_SCALE: Float = 0.4f
+
+/** The widest the monogram may be, as a fraction of the diameter: wider letters are drawn smaller. */
+private const val INITIALS_MAX_WIDTH: Float = 0.72f
 
 /** The person icon that stands in for a name with no words, as a fraction of the diameter. */
 private const val FALLBACK_ICON_FILL: Float = 0.5f

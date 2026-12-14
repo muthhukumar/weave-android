@@ -68,8 +68,8 @@ class WeaveBadgedBoxTest {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space8), verticalAlignment = Alignment.CenterVertically) {
                 // Large avatars, because the initials grow with the font and the avatar does not.
-                WeaveBadgedBox(WeaveBadgeValue.Count(12)) { WeaveAvatar("Ada Lovelace", size = Weave.size.avatarLg) }
-                WeaveBadgedBox(WeaveBadgeValue.Dot) { WeaveAvatar("Grace Hopper", size = Weave.size.avatarLg) }
+                WeaveBadgedBox(WeaveBadgeValue.Count(12)) { WeaveAvatar("Ada Lovelace", size = WeaveAvatarSize.Lg) }
+                WeaveBadgedBox(WeaveBadgeValue.Dot) { WeaveAvatar("Grace Hopper", size = WeaveAvatarSize.Lg) }
             }
         }
     }
@@ -163,7 +163,7 @@ class WeaveBadgedBoxTest {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 WeaveBadgedBox(WeaveBadgeValue.Count(4)) { WeaveIcon(Weave.icons.mail, "Inbox") }
                 WeaveBadgedBox(null) { WeaveIcon(Weave.icons.check, "Today") }
-                WeaveBadgedBox(WeaveBadgeValue.Dot) { WeaveAvatar("Ada Lovelace", size = Weave.size.avatarSm) }
+                WeaveBadgedBox(WeaveBadgeValue.Dot) { WeaveAvatar("Ada Lovelace", size = WeaveAvatarSize.Sm) }
             }
         }
         compose.assertWeaveA11y()
@@ -255,7 +255,7 @@ class WeaveBadgedBoxTest {
     fun aDotOnAnAvatarSitsOnItsRim() {
         compose.setWeaveContent {
             WeaveBadgedBox(WeaveBadgeValue.Dot) {
-                WeaveAvatar("Ada Lovelace", Modifier.testTag("avatar"), size = Weave.size.avatarMd)
+                WeaveAvatar("Ada Lovelace", Modifier.testTag("avatar"), size = WeaveAvatarSize.Md)
             }
         }
         val avatar = compose.onNodeWithTag("avatar", useUnmergedTree = true).getBoundsInRoot()
