@@ -65,6 +65,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | amount, money, currency, price, transaction, balance | [`WeaveAmountText`](components.md#weaveamounttext) |
 | amount, money, decimal, balance, total | [`WeaveAmountText`](components.md#weaveamounttext) |
 | avatar, profile photo, initials, monogram, presence, online, user picture | [`WeaveAvatar`](components.md#weaveavatar) |
+| avatar, stack, group, members, people, overflow, followers | [`WeaveAvatarStack`](components.md#weaveavatarstack) |
 | A small pill label: "Pro", "Beta", "Recommended", a count | [`WeaveBadge`](components.md#weavebadge) |
 | badge, count, unread, notification dot | [`WeaveBadgedBox`](components.md#weavebadgedbox) |
 | A bar chart: one bar per value with a label under it | [`WeaveBarChart`](components.md#weavebarchart) |
@@ -100,6 +101,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | A one-pixel horizontal line between rows or sections, full width | [`WeaveDivider`](components.md#weavedivider) |
 | Small explanatory text under a group ("Notifications are delivered at most once an hour.") | [`WeaveFootnote`](components.md#weavefootnote) |
 | A grouped stack of rows on the theme's surface: only the outer corners are rounded, and the rows are separated by a hairline gap (each row its own card,… | [`WeaveGroup`](components.md#weavegroup) |
+| hero, header, profile, cover, stats, follow, detail | [`WeaveHeroHeader`](components.md#weaveheroheader) |
 | list row, settings row, menu row, selection mode, unread, metadata, long press | [`WeaveListRow`](components.md#weavelistrow) |
 | A full-screen onboarding or "what's new" page: an illustration, a large title, a few icon bullets and a full-width call to action at the bottom | [`WeaveOnboardingPage`](components.md#weaveonboardingpage) |
 | pull to refresh, refresh list, reload, overscroll | [`WeavePullToRefresh`](components.md#weavepulltorefresh) |
@@ -117,12 +119,12 @@ Nothing fits: compose the screen from smaller components, and report the missing
 |---|---|
 | banner, notice, offline, inline message, alert | [`WeaveBanner`](components.md#weavebanner) |
 | The message shown where a list or screen has nothing yet: an icon, a title, a line of help and an optional action ("No tasks yet · Add a task") | [`WeaveEmptyState`](components.md#weaveemptystate) |
-| A horizontal progress bar on a track | [`WeaveProgressBar`](components.md#weaveprogressbar) |
-| A progress ring with the percentage, or a center of your own, inside | [`WeaveProgressRing`](components.md#weaveprogressring) |
-| A loading placeholder that keeps the final layout: content is laid out underneath and covered by a shimmering block while loading; when loading ends the block… | [`WeaveSkeleton`](components.md#weaveskeleton) |
+| progress bar, loading, upload, download, percent, buffered, indeterminate | [`WeaveProgressBar`](components.md#weaveprogressbar) |
+| progress ring, circular progress, loading, percent, indeterminate | [`WeaveProgressRing`](components.md#weaveprogressring) |
+| skeleton, loading, placeholder, shimmer, loading state | [`WeaveSkeleton`](components.md#weaveskeleton) |
 | snackbar, toast, undo, message, confirmation | [`WeaveSnackbar`](components.md#weavesnackbar) |
 | snackbar, toast, host, undo, dismiss | [`WeaveSnackbarHost`](components.md#weavesnackbarhost) |
-| An indeterminate spinner for work of unknown length: an arc that turns while its tail chases its head, growing and shrinking each turn | [`WeaveSpinner`](components.md#weavespinner) |
+| spinner, loading, indeterminate, busy indicator, please wait | [`WeaveSpinner`](components.md#weavespinner) |
 | The "working on it" indicator for an assistant: a soft wave passes through three dots in the brand colour (each rises a few dp and brightens, then settles level… | [`WeaveThinking`](components.md#weavethinking) |
 | A small label that appears above content on long-press and hides again after a moment | [`WeaveTooltip`](components.md#weavetooltip) |
 

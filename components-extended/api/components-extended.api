@@ -77,7 +77,7 @@ public final class com/muthukumar/weave/components/WeavePageDotsKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveProgressRingKt {
-	public static final fun WeaveProgressRing-1WOgKVk (FLandroidx/compose/ui/Modifier;FJZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveProgressRing-1WOgKVk (Ljava/lang/Float;Landroidx/compose/ui/Modifier;FJZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeavePullToRefreshKt {

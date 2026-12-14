@@ -19,6 +19,10 @@ public final class com/muthukumar/weave/components/WeaveAvatarSize : java/lang/E
 	public static fun values ()[Lcom/muthukumar/weave/components/WeaveAvatarSize;
 }
 
+public final class com/muthukumar/weave/components/WeaveAvatarStackKt {
+	public static final fun WeaveAvatarStack (Ljava/util/List;Landroidx/compose/ui/Modifier;Ljava/util/List;Lcom/muthukumar/weave/components/WeaveAvatarSize;IILkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class com/muthukumar/weave/components/WeaveBadgeKt {
 	public static final fun WeaveBadge (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/components/WeaveTone;ZLandroidx/compose/runtime/Composer;II)V
 }
@@ -134,6 +138,35 @@ public final class com/muthukumar/weave/components/WeaveGroupKt {
 	public static final fun WeaveGroup-942rkJo (Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/WeaveGroupSeparator;FLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/muthukumar/weave/components/WeaveHeroAlignment : java/lang/Enum {
+	public static final field Center Lcom/muthukumar/weave/components/WeaveHeroAlignment;
+	public static final field Start Lcom/muthukumar/weave/components/WeaveHeroAlignment;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/components/WeaveHeroAlignment;
+	public static fun values ()[Lcom/muthukumar/weave/components/WeaveHeroAlignment;
+}
+
+public final class com/muthukumar/weave/components/WeaveHeroHeaderKt {
+	public static final fun WeaveHeroHeader (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ljava/util/List;Lkotlin/jvm/functions/Function3;Lcom/muthukumar/weave/components/WeaveHeroAlignment;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/muthukumar/weave/components/WeaveHeroStat {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Lcom/muthukumar/weave/components/WeaveHeroStat;
+	public static synthetic fun copy$default (Lcom/muthukumar/weave/components/WeaveHeroStat;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lcom/muthukumar/weave/components/WeaveHeroStat;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/muthukumar/weave/components/WeaveHighlightedTextKt {
 	public static final fun WeaveHighlightedText-NpZTi58 (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;JIZZLandroidx/compose/runtime/Composer;II)V
 }
@@ -247,7 +280,7 @@ public final class com/muthukumar/weave/components/WeavePresence : java/lang/Enu
 }
 
 public final class com/muthukumar/weave/components/WeaveProgressBarKt {
-	public static final fun WeaveProgressBar-FNF3uiM (FLandroidx/compose/ui/Modifier;JLandroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveProgressBar-FU0evQE (Ljava/lang/Float;Landroidx/compose/ui/Modifier;JLjava/lang/Float;Ljava/lang/String;ZLandroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveRadioListKt {
@@ -303,7 +336,7 @@ public final class com/muthukumar/weave/components/WeaveSheetPagesKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveSkeletonKt {
-	public static final fun WeaveSkeleton (ZLandroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveSkeleton (ZLandroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveSnackbarDuration : java/lang/Enum {
