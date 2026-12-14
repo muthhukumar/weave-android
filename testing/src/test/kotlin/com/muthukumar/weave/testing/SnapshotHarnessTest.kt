@@ -11,7 +11,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -90,6 +98,34 @@ class SnapshotHarnessTest {
     }
 
     @Test
+    fun everyWidthWaitsForContentThatSettlesAfterFrames() {
+        val variants = weaveVariants(
+            listOf(NorthstarTheme.definition),
+            fontScales = listOf(1f),
+            widths = listOf(WeaveTestWidth.Phone, WeaveTestWidth.Tablet),
+        )
+        val images = compose.cellImages(variants) { SettlingBox() }
+        for ((variant, image) in images) {
+            assertEquals(
+                "${variant.id} should be captured after the frames it waits for",
+                SETTLED,
+                image.getPixel(image.width / 2, image.height / 2),
+            )
+        }
+    }
+
+    @Test
+    fun aTabletDialogWaitsForContentThatSettlesAfterFrames() {
+        val variant = weaveVariants(listOf(NorthstarTheme.definition), fontScales = listOf(1f), widths = listOf(WeaveTestWidth.Tablet)).first()
+        val image = compose.realWindowWindowImage(
+            variant = variant,
+            window = isDialog(),
+            content = { Dialog(onDismissRequest = {}) { SettlingBox() } },
+        )
+        assertEquals(SETTLED, image.getPixel(image.width / 2, image.height / 2))
+    }
+
+    @Test
     fun aDialogInATabletCellSeesATabletWindow() {
         val variant = weaveVariants(listOf(NorthstarTheme.definition), fontScales = listOf(1f), widths = listOf(WeaveTestWidth.Tablet)).first()
         var screenWidthDp = 0
@@ -164,6 +200,22 @@ class SnapshotHarnessTest {
 
     @Test
     fun tokenSwatch() = compose.weaveSnapshot("TokenSwatch", weaveVariants(themes)) { Swatch() }
+}
+
+/** Red for the first five frames, then green: a cell captured too early keeps the red. */
+private val SETTLED = Color(0xFF00CC00).toArgb()
+private val UNSETTLED = Color(0xFFCC0000).toArgb()
+
+@Composable
+private fun SettlingBox() {
+    var settled by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        repeat(5) { withFrameNanos {} }
+        settled = true
+    }
+    Box(
+        Modifier.fillMaxSize().background(Color(if (settled) SETTLED else UNSETTLED)),
+    )
 }
 
 @Composable
