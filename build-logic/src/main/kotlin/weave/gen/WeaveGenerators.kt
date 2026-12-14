@@ -73,7 +73,7 @@ object WeaveGenerators {
         // A template also gets its page under docs/patterns/templates (C2's ST file set); a component has none.
         val docsPage = File(root, "$TEMPLATE_DOCS/$name.md").takeIf { templates }
         for (f in listOf(main, test, recipe, recipeTest) + listOfNotNull(docsPage)) {
-            if (f.exists()) throw GeneratorException("${f.relativeTo(root).path} already exists. Pick another name or edit that file.")
+            if (f.exists()) throw GeneratorException("${f.relativeTo(root).invariantSeparatorsPath} already exists. Pick another name or edit that file.")
         }
         // Check every marker before writing anything, so a failure leaves no half-made component.
         val registry = File(root, if (templates) TEMPLATE_ENTRIES else CATALOG_ENTRIES)
@@ -99,7 +99,7 @@ object WeaveGenerators {
             insertAbove(registry, "weave:catalog-imports", "import com.muthukumar.weave.catalog.demos.${name}Demo")
             insertAbove(registry, "weave:catalog-entries", "CatalogEntry(\"$name\", WeaveCategory.$category) { ${name}Demo() },")
         }
-        return (listOf(main, test, recipe, recipeTest, registry) + listOfNotNull(docsPage)).map { it.relativeTo(root).path }
+        return (listOf(main, test, recipe, recipeTest, registry) + listOfNotNull(docsPage)).map { it.relativeTo(root).invariantSeparatorsPath }
     }
 
     /** @return the paths created or changed, relative to [root]. */
@@ -170,7 +170,7 @@ object WeaveGenerators {
         insertAbove(catalogApp, "weave:catalog-theme-list", "${app}Theme.definition,")
         insertAbove(toml, "weave:toml-themes", "weave-theme-$name = { group = \"com.muthukumar.weave\", name = \"weave-theme-$name\", version.ref = \"weave\" }")
         return (listOf(tokens, File(module, "build.gradle.kts"), File(module, "consumer-rules.pro"), settings, catalogBuild) + componentBuilds + testThemeFiles + listOf(catalogApp, toml))
-            .map { it.relativeTo(root).path }
+            .map { it.relativeTo(root).invariantSeparatorsPath }
     }
 
     /** Where a module's test sources live in its own package: `components` is shared by the three component tiers. */
@@ -178,7 +178,7 @@ object WeaveGenerators {
 
     private fun requireMarker(file: File, marker: String) {
         if (!file.exists() || file.readLines().none { isMarker(it, marker) }) {
-            throw GeneratorException("${file.path} has no `// $marker` line. Fix: restore that marker line (generated lines go above it).")
+            throw GeneratorException("${file.invariantSeparatorsPath} has no `// $marker` line. Fix: restore that marker line (generated lines go above it).")
         }
     }
 
@@ -188,7 +188,7 @@ object WeaveGenerators {
     internal fun insertAbove(file: File, marker: String, line: String) {
         val lines = file.readLines()
         val i = lines.indexOfFirst { isMarker(it, marker) }
-        require(i >= 0) { "${file.path}: marker $marker missing" }
+        require(i >= 0) { "${file.invariantSeparatorsPath}: marker $marker missing" }
         val indent = lines[i].takeWhile { it == ' ' }
         file.writeText((lines.subList(0, i) + (indent + line) + lines.subList(i, lines.size)).joinToString("\n") + "\n")
     }
