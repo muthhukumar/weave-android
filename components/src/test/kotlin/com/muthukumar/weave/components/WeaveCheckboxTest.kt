@@ -288,6 +288,18 @@ class WeaveCheckboxTest {
         assertEquals(emptyList<HapticFeedbackType>(), played.toList())
     }
 
+    /** A refused tap is over: a state that changes much later, by something else, is not felt as that tap. */
+    @Test
+    fun aRefusedTapDoesNotMakeALaterChangeVibrate() {
+        var state by mutableStateOf(ToggleableState.Off)
+        show { WeaveCheckbox(state, {}, Modifier.testTag("box"), label = "Select all") }
+        compose.onNodeWithTag("box").performClick()
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.runOnIdle { state = ToggleableState.On }
+        compose.waitForIdle()
+        assertEquals(emptyList<HapticFeedbackType>(), played.toList())
+    }
+
     private var methodCalls = 0
     private fun onBoolean(v: Boolean) { methodCalls++ }
     private fun onTri() { methodCalls++ }

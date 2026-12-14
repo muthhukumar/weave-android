@@ -1,7 +1,6 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -19,12 +18,10 @@ import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveIndication
-import com.muthukumar.weave.WeaveInteraction
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSelectRole
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.animateWeaveColor
-import com.muthukumar.weave.weaveInteractive
 
 /**
  * A single-choice radio button: a 20dp circle in a 48dp touch target. The outline is 2dp; when selected the
@@ -52,23 +49,17 @@ public fun WeaveRadio(
     enabled: Boolean = true,
 ) {
     val haptics = Weave.haptics
-    val source = remember { MutableInteractionSource() }
-    Box(
-        modifier
-            .size(Weave.size.touchMin)
-            .weaveInteractive(
-                WeaveAction.Select(selected, { if (!selected) haptics.tick(); onClick() }, WeaveSelectRole.Radio),
-                source,
-                enabled,
-            ),
+    // NoRipple: the dot growing is the feedback. The keyboard ring goes around the touch target: on the circle itself it
+    // would take the place of the outline that says whether this option is chosen.
+    WeaveSurface(
+        WeaveAction.Select(selected, { if (!selected) haptics.tick(); onClick() }, WeaveSelectRole.Radio),
+        WeaveIndication.NoRipple,
+        modifier.size(Weave.size.touchMin),
+        enabled = enabled,
+        shape = Weave.shapes.round,
         contentAlignment = Alignment.Center,
     ) {
-        WeaveRadioMark(
-            selected = selected,
-            enabled = enabled,
-            modifier = Modifier.size(Weave.size.iconMd),
-            interaction = remember(source) { WeaveInteraction(source, WeaveIndication.NoRipple) },
-        )
+        WeaveRadioMark(selected = selected, enabled = enabled, modifier = Modifier.size(Weave.size.iconMd))
     }
 }
 
@@ -80,7 +71,6 @@ public fun WeaveRadio(
  * @param selected whether the outline takes the accent colour and the dot belongs to this option.
  * @param enabled false uses the disabled colour for the outline and dot.
  * @param modifier applied to the 20dp circle.
- * @param interaction the press source whose focus ring and hover layer the circle draws; null for a drawn mark.
  * @param fraction the dot's 0..1 share, read while drawing; null animates the dot from [selected] on `snappy()`.
  */
 @Composable
@@ -88,7 +78,6 @@ internal fun WeaveRadioMark(
     selected: Boolean,
     enabled: Boolean,
     modifier: Modifier = Modifier,
-    interaction: WeaveInteraction? = null,
     fraction: (() -> Float)? = null,
 ) {
     val c = Weave.colors
@@ -114,7 +103,6 @@ internal fun WeaveRadioMark(
         border = outline,
         borderWidth = Weave.stroke.emphasis,
         contentAlignment = Alignment.Center,
-        interaction = interaction,
     ) {
         Box(
             Modifier.size(dotSize).drawWithCache {

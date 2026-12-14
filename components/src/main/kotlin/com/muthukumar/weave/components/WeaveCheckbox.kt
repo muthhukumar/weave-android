@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.vector.VectorGroup
 import androidx.compose.ui.graphics.vector.VectorPath
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
@@ -39,6 +41,7 @@ import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -114,6 +117,14 @@ public fun WeaveCheckbox(
     val haptics = Weave.haptics
     // The caller decides what a tap does, so the haptic follows the state that actually arrived, not an assumption.
     var armed by remember { mutableStateOf(false) }
+    var taps by remember { mutableIntStateOf(0) }
+    val answerTime = LocalViewConfiguration.current.longPressTimeoutMillis
+    // A caller may answer a little late, or refuse. After as long as a press needs to be a long one the tap is over: a
+    // change that comes later has another cause and is not felt.
+    LaunchedEffect(taps) {
+        delay(answerTime)
+        armed = false
+    }
     var lastState by remember { mutableStateOf(state) }
     LaunchedEffect(state) {
         if (state != lastState) {
@@ -128,6 +139,7 @@ public fun WeaveCheckbox(
         state = state,
         action = WeaveAction.TriState(state, {
             armed = true
+            taps++
             onClick()
         }),
         modifier = modifier,
