@@ -11,6 +11,8 @@ Checks: right branch, nothing uncommitted, only owned files changed (the list in
 import fnmatch, os, pathlib, re, shutil, subprocess, sys
 
 GENERATED = ["docs/components.md", "docs/components.json", "docs/index.md", "*/api/*.api"]
+# Lists every package may add its own line to: the catalog test needs a new component's entry. Only added lines are allowed.
+ADD_ONLY = [f"catalog/src/main/kotlin/com/muthukumar/weave/catalog/{n}Entries.kt" for n in ("Catalog", "Template", "Flow")]
 
 
 def git(*a, check=True):
@@ -74,7 +76,11 @@ def main(argv):
         problems.append("uncommitted files: " + ", ".join(uncommitted()[:8]) + ". Fix: commit or delete them")
     changed = git("diff", "--name-only", "--no-renames", base, "HEAD").splitlines()
     for path in changed:
-        if not owned_by(path, patterns):
+        if path in ADD_ONLY and not owned_by(path, patterns):
+            removed = git("diff", "--numstat", base, "HEAD", "--", path).split()[1]
+            if removed != "0":
+                problems.append(f"{path} changes or removes {removed} lines. Fix: only add your own import and entry lines")
+        elif not owned_by(path, patterns):
             problems.append(f"{path} is not owned by {pid}. Fix: git restore --source={base[:9]} -- '{path}', and put it in the report as a shared-file request")
         if re.search(r"Probe\w*\.(kt|md)$", path) and pathlib.Path(path).exists():
             problems.append(f"{path} looks like a probe. Fix: delete it and its registry line")
