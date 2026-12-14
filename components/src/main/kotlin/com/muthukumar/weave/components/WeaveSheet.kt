@@ -40,7 +40,6 @@ import com.muthukumar.weave.components.internal.keepTaps
 import com.muthukumar.weave.components.internal.ownImePadding
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**

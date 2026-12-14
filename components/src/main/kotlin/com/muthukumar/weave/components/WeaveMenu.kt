@@ -2,7 +2,6 @@ package com.muthukumar.weave.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -37,7 +36,6 @@ import com.muthukumar.weave.WeaveLift
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.components.internal.LocalMenuSelection
-import kotlinx.coroutines.flow.first
 
 /**
  * Below the anchor, end-aligned when there is no room to the right; above it when there is no room below.

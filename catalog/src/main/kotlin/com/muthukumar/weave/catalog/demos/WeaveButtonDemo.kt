@@ -2,7 +2,6 @@ package com.muthukumar.weave.catalog.demos
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import com.muthukumar.weave.Weave
