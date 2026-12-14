@@ -151,8 +151,9 @@ public fun WeaveDialog(
                         confirmEnabled = shown.confirmEnabled,
                         loading = shown.loading,
                         danger = shown.danger,
-                        onDismiss = onDismiss,
-                        onConfirm = onConfirm,
+                        // A second quick tap lands on a dialog that is already leaving: it must not delete twice.
+                        onDismiss = { if (visible) onDismiss() },
+                        onConfirm = { if (visible) onConfirm() },
                         modifier = Modifier.padding(top = Weave.space.space3 + Weave.space.space2),
                     )
                 }
@@ -225,7 +226,8 @@ private fun DialogButtons(
             }
             else -> {
                 val height = if (constraints.maxHeight == Constraints.Infinity) 0 else constraints.maxHeight
-                val natural = measurables.sumOf { it.maxIntrinsicWidth(height) } + gapPx
+                // Each gets half: the longer label decides for both.
+                val natural = measurables.maxOf { it.maxIntrinsicWidth(height) } * 2 + gapPx
                 if (natural <= width) {
                     val cell = (width - gapPx) / 2
                     val both = measurables.map { it.measure(Constraints.fixedWidth(cell)) }

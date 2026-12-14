@@ -536,6 +536,30 @@ class WeaveDialogTest {
         assertFalse("the dismiss label is cut", isCut("Keep everything"))
     }
 
+    /** Each button gets half the width: one long label beside a short one must fit its half, not only the sum. */
+    @Test
+    fun oneLongLabelBesideAShortOneIsNotCut() {
+        compose.setContent { NorthstarTheme(reduceMotion = true) { WeaveDialog(true, {}, "Delete?", confirmText = "Delete all my projects", dismissText = "No") } }
+        compose.waitForIdle()
+        assertFalse("the long label is cut", isCut("Delete all my projects"))
+    }
+
+    /** Two quick taps confirm once: the second lands on a dialog that is already on its way out. */
+    @Test
+    fun aSecondTapWhileItClosesDoesNothing() {
+        var open by mutableStateOf(true)
+        var confirmed = 0
+        compose.setContent { NorthstarTheme(reduceMotion = false) { WeaveDialog(open, { open = false }, "Delete?", confirmText = "Delete", onConfirm = { confirmed++; open = false }) } }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Delete").performClick()
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithText("Delete").performClick()
+        compose.mainClock.advanceTimeBy(2_000)
+        assertEquals(1, confirmed)
+    }
+
     /** At the default font scale the two buttons sit side by side, each half the width, exactly as they always have. */
     @Test
     fun normalLabelsSitSideBySideAtEqualWidth() {
