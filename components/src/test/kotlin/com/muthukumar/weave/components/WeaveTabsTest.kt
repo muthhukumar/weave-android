@@ -11,24 +11,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.advanceEventTime
-import androidx.compose.ui.test.down
-import androidx.compose.ui.test.moveBy
-import androidx.compose.ui.test.up
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.down
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.moveBy
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.up
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -271,6 +273,80 @@ class WeaveTabsTest {
         assertTrue("the count is drawn", (badge.right - badge.left) > 4.dp)
         assertTrue("the badge is inside the row ($badge in $strip)", badge.top >= strip.top - 0.5.dp && badge.bottom <= strip.bottom + 0.5.dp)
         assertTrue("and inside it sideways too", badge.left >= strip.left - 0.5.dp && badge.right <= strip.right + 0.5.dp)
+    }
+
+    /** A count stands after the word it belongs to: it covers no letter and stays out of the next tab. */
+    @Test
+    fun aCountCoversNoWord() {
+        var font by mutableStateOf(1f)
+        var scrolls by mutableStateOf(false)
+        compose.setWeaveContent(reduceMotion = true) {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, font)) {
+                WeaveTabs(
+                    listOf("Today", "Tomorrow", "This week", "Later"), "Today", {},
+                    tab = { WeaveTab(it, badge = if (it == "Today") WeaveBadgeValue.Count(12) else null) },
+                    scrollable = scrolls,
+                )
+            }
+        }
+        for (scrollable in listOf(false, true)) for (scale in listOf(1f, 2f)) {
+            scrolls = scrollable
+            font = scale
+            compose.waitForIdle()
+            val badge = compose.onNodeWithContentDescription("12 new", useUnmergedTree = true).getBoundsInRoot()
+            val word = textBounds("Today")
+            assertTrue("scrollable $scrollable, font $scale: $badge covers $word", badge.left >= word.right - 0.5.dp)
+            assertTrue("$badge reaches the next tab", badge.right <= cellBounds("Tomorrow").left + 0.5.dp)
+        }
+    }
+
+    /** With an icon above it, the word still stands clear of the underline. */
+    @Test
+    fun aWordUnderAnIconIsClearOfTheUnderline() {
+        compose.setWeaveContent(reduceMotion = true) {
+            val calendar = Weave.icons.calendar
+            WeaveTabs(listOf("Today", "Week"), "Today", {}, tab = { WeaveTab(it, icon = calendar) })
+        }
+        val gap = tagBounds(SELECTION_MARK_TAG).top - textBounds("Today").bottom
+        assertTrue("only $gap between the word and the line", gap >= 4.dp)
+    }
+
+    /** The open tab stands clear of the faded edge, with a piece of the tab before it showing. */
+    @Test
+    fun theOpenTabIsClearOfTheFade() {
+        compose.setWeaveContent(reduceMotion = true) {
+            WeaveTabs(sections, "Drafts", {}, tab = { WeaveTab(it) }, scrollable = true, modifier = Modifier.testTag("strip"))
+        }
+        val strip = tagBounds("strip")
+        val mark = tagBounds(SELECTION_MARK_TAG)
+        assertTrue("$mark starts in the fade of $strip", mark.left >= strip.left + 16.dp)
+        assertTrue("$mark ends in the fade of $strip", mark.right <= strip.right - 16.dp)
+    }
+
+    /** Larger text moves every tab: the open one is still in view afterwards. */
+    @Test
+    fun theOpenTabStaysInViewWhenTheTextGrows() {
+        var font by mutableStateOf(1f)
+        compose.setWeaveContent(reduceMotion = true) {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, font)) {
+                WeaveTabs(sections, "Archive", {}, tab = { WeaveTab(it) }, scrollable = true, modifier = Modifier.testTag("strip"))
+            }
+        }
+        font = 2f
+        compose.waitForIdle()
+        val strip = tagBounds("strip")
+        val mark = tagBounds(SELECTION_MARK_TAG)
+        assertTrue("$mark in $strip", mark.left >= strip.left - 0.5.dp && mark.right <= strip.right + 0.5.dp)
+        assertTrue("the mark is whole", mark.width > 60.dp)
+    }
+
+    /** Android counts the tabs from their row: one list of eight, not eight lists of one. */
+    @Test
+    fun theRowIsOneListOfTabs() {
+        compose.setWeaveContent(reduceMotion = true) { WeaveTabs(listOf("One", "Two"), "One", {}, tab = { WeaveTab(it) }) }
+        val lists = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.CollectionInfo)).fetchSemanticsNodes()
+        assertEquals(1, lists.size)
+        assertEquals(2, lists.single().children.count { androidx.compose.ui.semantics.SemanticsProperties.CollectionItemInfo in it.config })
     }
 
     /** An icon sits above its label in a fixed row and before it in a scrollable one. */

@@ -61,6 +61,21 @@ class WeaveIndexTest {
         assertEquals(listOf("inbox", "task list"), keywords["WeaveListScreen"])
     }
 
+    @Test fun `a generic component is found by its own name, not its preview's`() {
+        root = tmp.root
+        source(
+            "components/src/main/kotlin/p/WeavePager.kt",
+            """
+            @WeaveComponent(WeaveCategory.Navigation, since = "0.2.0", keywords = ["pages"])
+            @Composable
+            public fun <T : Comparable<T>> WeavePager(pages: List<T>) { }
+
+            private fun WeavePagerPreview() { }
+            """.trimIndent(),
+        )
+        assertEquals(mapOf("WeavePager" to listOf("pages")), WeaveIndex.keywords(root))
+    }
+
     @Test fun `the generated file is Kotlin with only the components that have keywords, in name order`() {
         root = tmp.root
         component(

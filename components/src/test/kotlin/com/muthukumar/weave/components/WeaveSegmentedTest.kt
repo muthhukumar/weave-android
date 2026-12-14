@@ -3,6 +3,7 @@ package com.muthukumar.weave.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -425,6 +426,35 @@ class WeaveSegmentedTest {
             "the cut label stays inside its own cell (${long.left}..${long.right} in ${cellStart}..${cellEnd})",
             long.left >= cellStart && long.right <= cellEnd,
         )
+    }
+
+    /** Tapping what is chosen already is not a choice. */
+    @Test
+    fun theChosenOptionIsNotChosenAgain() {
+        val calls = mutableListOf<String>()
+        compose.setWeaveContent(reduceMotion = true) { WeaveSegmented(listOf("Day", "Week"), "Week", { calls += it }, label = { it }) }
+        compose.onNodeWithText("Week").performClick()
+        assertEquals(emptyList<String>(), calls)
+    }
+
+    /** Where a label has room only without the icons, the icons go, all of them, and every label stays whole. */
+    @Test
+    fun theIconsGoBeforeALabelIsCut() {
+        val words = listOf("Messages", "Sent", "Drafts")
+        fun cut(text: String): Boolean {
+            val out = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!(out)
+            return out.single().isLineEllipsized(0)
+        }
+        var icons by mutableStateOf(false)
+        compose.setWeaveContent(reduceMotion = true) {
+            val mail = Weave.icons.mail
+            WeaveSegmented(words, "Sent", {}, label = { it }, icon = { if (icons) mail else null }, modifier = Modifier.width(234.dp))
+        }
+        words.forEach { assertTrue("$it fits without icons", !cut(it)) }
+        icons = true
+        compose.waitForIdle()
+        words.forEach { assertTrue("$it is cut for an icon", !cut(it)) }
     }
 
     /** How far [text]'s glyphs are along the off → on line, in this theme's light mode: 0 = unlit, 1 = lit. */

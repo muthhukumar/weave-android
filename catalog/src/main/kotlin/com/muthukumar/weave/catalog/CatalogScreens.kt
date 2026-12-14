@@ -59,9 +59,10 @@ internal fun SettingsSheet(visible: Boolean, onDismiss: () -> Unit, settings: Ca
             }
             SettingsSection("Font scale") {
                 WeaveSegmented(
-                    fontScales.map { "${it}×" },
-                    fontScales.indexOf(settings.fontScale).coerceAtLeast(0),
-                    { settings.fontScale = fontScales[it] },
+                    fontScales,
+                    settings.fontScale,
+                    { settings.fontScale = it },
+                    label = { "${it}×" },
                 )
             }
             SettingsSection("Feel") {

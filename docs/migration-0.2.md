@@ -68,3 +68,12 @@
   sideways, and its time stops while it is held. People who set Android's "time to take action" get that time.
 - `show` also returns when no `WeaveSnackbarHost` is on the screen, after the plain time.
 - A banner's words and close button are in the tone's ink. Where an action would squeeze the words it goes under them.
+
+## Segments and tabs
+
+- Both choose by value, not by position. The old calls still compile, with a warning and a quick fix.
+  `WeaveSegmented(listOf("Day", "Week"), index, { index = it })` → `WeaveSegmented(Range.entries, range, { range = it }, label = { it.title })`.
+  `WeaveTabs(labels, index, { index = it })` → `WeaveTabs(sections, open, { open = it }, tab = { WeaveTab(it.title) })`.
+- `WeaveSegmented` has `icon` and `enabled`. `WeaveTab` has an icon, a badge and `enabled`; `scrollable = true` is for more than four tabs or long words.
+- Tabs over a `HorizontalPager` of your own → `WeaveTabPager`. It calls `onSelect` once, when the page has arrived, and waits 0.4 s for `selected` to
+  follow; without an answer it goes back.

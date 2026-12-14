@@ -16,7 +16,7 @@ object WeaveIndex {
 
     /** `@WeaveComponent(…)` or `@WeaveTemplate(…)`; a `)` inside a quoted keyword ("code (otp)") does not end it. */
     private val ANNOTATION = Regex("""@(?:WeaveComponent|WeaveTemplate)\s*\(((?:"[^"]*"|[^)"]*)*)\)""", RegexOption.DOT_MATCHES_ALL)
-    private val FUNCTION = Regex("""\bfun\s+(Weave\w+)\s*\(""")
+    private val FUNCTION = Regex("""\bfun\s+(?:<.*>\s*)?(Weave\w+)\s*\(""")
     private val KEYWORDS = Regex("""keywords\s*=\s*\[([^\]]*)]""", RegexOption.DOT_MATCHES_ALL)
     private val WORD = Regex("\"([^\"]*)\"")
 

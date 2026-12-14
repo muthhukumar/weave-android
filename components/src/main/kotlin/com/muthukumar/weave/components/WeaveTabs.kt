@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CollectionInfo
@@ -48,8 +49,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.takeOrElse
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.takeOrElse
 import androidx.compose.ui.util.lerp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
@@ -61,11 +62,11 @@ import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.contentOn
 import com.muthukumar.weave.weaveInteractive
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /**
  * One tab of [WeaveTabs] or [WeaveTabPager]: its words, an optional icon and badge, and whether it can be opened.
@@ -341,7 +342,7 @@ private fun <T : Any> TabLayout(
     // A badge hangs over its tab's top-end corner, so the row takes its height above the content — only when the row
     // has a badge at all, and no more than it needs, so a row without one looks exactly as it always has.
     val badge = badgeHeight()
-    val badgeHeight = if (infos.any { it.badge != null }) badge else Weave.space.space0
+    val badgeHeight = if (!scrollable && infos.any { it.badge != null && it.icon != null }) badge else Weave.space.space0
     val badgeRoom = (badgeHeight / 2 - Weave.space.space1 / 2).coerceAtLeast(Weave.space.space0)
     // A scrollable tab is padded around its label; a fixed one shares the width, so it takes none.
     val contentPadding = if (scrollable) Weave.space.space3 else Weave.space.space0
@@ -355,7 +356,6 @@ private fun <T : Any> TabLayout(
                     TabCell(
                         info = info,
                         index = i,
-                        count = tabs.size,
                         selected = i == selectedIndex,
                         enabled = alwaysEnabled || info.enabled,
                         lit = { geometry.lit(i, position(), shown(), scrollable) },
@@ -374,6 +374,7 @@ private fun <T : Any> TabLayout(
             // The mark is the last child, so it is drawn over the labels and over the divider under it.
             WeaveSurface(Modifier.testTag(SELECTION_MARK_TAG).height(markHeight), ground = markGround) {}
         },
+        modifier = Modifier.semantics { collectionInfo = CollectionInfo(rowCount = 1, columnCount = tabs.size) },
     ) { measurables, constraints ->
         val count = tabs.size
         if (count == 0) {
@@ -429,7 +430,6 @@ private fun badgeHeight(): Dp {
 private fun TabCell(
     info: WeaveTab,
     index: Int,
-    count: Int,
     selected: Boolean,
     enabled: Boolean,
     lit: () -> Float,
@@ -457,40 +457,47 @@ private fun TabCell(
                 focusShape = Weave.shapes.control,
             )
             .semantics {
-                // What makes a tab read "Tab, 2 of 4": the row it belongs to and its place in it.
-                collectionInfo = CollectionInfo(rowCount = 1, columnCount = count)
+                // Its place in the row, which says how many there are: a reader hears "2 of 4".
                 collectionItemInfo = CollectionItemInfo(rowIndex = 0, rowSpan = 1, columnIndex = index, columnSpan = 1)
             },
         contentAlignment = Alignment.Center,
     ) {
-        // The badge hangs over this box's top-end corner, so the room it needs is taken above the content: it never
-        // leaves the row, grows the tab the least, and keeps the icon and the label on one centre line.
-        Box(Modifier.padding(top = badgeRoom, start = contentPadding, end = contentPadding)) {
-            if (above) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Weave.space.space05),
-                ) {
-                    if (icon != null) {
-                        WeaveIcon(icon, contentDescription = null, tint = ink, size = Weave.size.iconMd)
-                    }
-                    WeaveText(info.label, ink, style = Weave.type.label, maxLines = 1)
+        val label = @Composable { modifier: Modifier -> WeaveText(info.label, ink, modifier, style = Weave.type.label, maxLines = 1) }
+        // On an icon above the label the badge hangs on the icon, with the room it needs taken above. Everywhere else
+        // it stands after the word: hanging on a word, it would cover its last letters and reach into the next tab.
+        if (above && icon != null) {
+            Column(
+                // Clear of the underline below, and as much above, so the pair stays in the middle.
+                Modifier.padding(top = maxOf(badgeRoom, Weave.space.space2), bottom = Weave.space.space2),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Weave.space.space05),
+            ) {
+                Box {
+                    WeaveIcon(icon, contentDescription = null, tint = ink, size = Weave.size.iconMd)
+                    WeaveContentBadge(info.badge, badgeGround, badgeInk, announce = true)
                 }
-            } else {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
-                ) {
-                    if (icon != null) {
-                        WeaveIcon(icon, contentDescription = null, tint = ink, size = Weave.size.iconSm)
-                    }
-                    WeaveText(info.label, ink, style = Weave.type.label, maxLines = 1)
-                }
+                label(Modifier)
             }
-            WeaveContentBadge(info.badge, badgeGround, badgeInk, announce = true)
+        } else {
+            Row(Modifier.padding(horizontal = contentPadding), verticalAlignment = Alignment.CenterVertically) {
+                if (icon != null) {
+                    WeaveIcon(icon, contentDescription = null, modifier = Modifier.padding(end = Weave.space.space1), tint = ink, size = Weave.size.iconSm)
+                }
+                // In a fixed tab the word gives way to its badge; a scrollable one is as wide as it needs to be.
+                label(if (above) Modifier.weight(1f, fill = false) else Modifier)
+                WeaveBadgeLayer(info.badge, Modifier.afterWord(Weave.space.space1), badgeGround, badgeInk, announce = true)
+            }
         }
     }
 }
+
+/** [gap] on both sides of a badge that is there; nothing at all where there is none. */
+private fun Modifier.afterWord(gap: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val space = if (placeable.width > 0) gap.roundToPx() else 0
+    layout(placeable.width + space * 2, placeable.height) { placeable.placeRelative(space, 0) }
+}
+
 /**
  * Where each tab sits in its row and where the mark is: written while measuring, read while drawing. Nothing here is
  * observed by composition, so a mark that glides redraws without recomposing.
@@ -520,10 +527,10 @@ private class TabGeometry {
         return covered.coerceIn(0f, 1f) * shown
     }
 
-    /** Where the row must scroll so tab [index] is whole, with the tab after it peeking where there is one. */
-    fun intoView(index: Int, maxScroll: Int): Int {
+    /** Where the row must scroll so tab [index] is whole, [peek] clear of the edge, with a piece of the tab before it. */
+    fun intoView(index: Int, maxScroll: Int, peek: Int): Int {
         val start = starts.getOrNull(index) ?: return 0
-        return start.coerceIn(0, maxScroll.coerceAtLeast(0))
+        return (start - peek).coerceIn(0, maxScroll.coerceAtLeast(0))
     }
 }
 
@@ -538,11 +545,15 @@ private fun BringTabIntoView(scroll: ScrollState, index: Int, geometry: TabGeome
     val motion = rememberUpdatedState(Weave.motion)
     val first = remember { BooleanArray(1) }
     first[0] = true
-    LaunchedEffect(scroll, index, count) {
+    val density = LocalDensity.current
+    // Twice the faded edge: the tab stands clear of it, and the one before it still shows.
+    val peek = with(density) { (Weave.space.space4 * 2).roundToPx() }
+    // A new text size or window width moves every tab, so it looks again then too.
+    LaunchedEffect(scroll, index, count, density, scroll.viewportSize) {
         // The row is measured before its first frame; until then there is no place to go and no finger to wait for.
         withFrameNanos { }
         snapshotFlow { scroll.isScrollInProgress }.first { !it }
-        val target = geometry.intoView(index, scroll.maxValue)
+        val target = geometry.intoView(index, scroll.maxValue, peek)
         if (first[0]) {
             first[0] = false
             scroll.scrollTo(target)
