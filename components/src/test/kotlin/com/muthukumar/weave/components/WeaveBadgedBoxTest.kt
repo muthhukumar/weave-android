@@ -1,6 +1,8 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
@@ -42,24 +44,26 @@ import org.robolectric.RobolectricTestRunner
 class WeaveBadgedBoxTest {
     @get:Rule val compose = createComposeRule()
 
+    /**
+     * The badge sheet: no badge, a dot, one, three, more than ninety-nine, and a count on an avatar-sized
+     * content — one cell per theme, mode and font scale.
+     */
     @Test
     fun badgedBox() = compose.weaveSnapshot("WeaveBadgedBox", weaveVariants(TestThemes.all)) {
-        WeaveBadgedBox(WeaveBadgeValue.Count(3)) { WeaveIcon(Weave.icons.bell, "Alerts") }
-    }
-
-    @Test
-    fun dot() = compose.weaveSnapshot("WeaveBadgedBox_dot", weaveVariants(TestThemes.all)) {
-        WeaveBadgedBox(WeaveBadgeValue.Dot) { WeaveIcon(Weave.icons.bell, "Alerts") }
-    }
-
-    @Test
-    fun max() = compose.weaveSnapshot("WeaveBadgedBox_max", weaveVariants(TestThemes.all)) {
-        WeaveBadgedBox(WeaveBadgeValue.Count(128)) { WeaveIcon(Weave.icons.bell, "Alerts") }
-    }
-
-    @Test
-    fun avatar() = compose.weaveSnapshot("WeaveBadgedBox_avatar", weaveVariants(TestThemes.all)) {
-        WeaveBadgedBox(WeaveBadgeValue.Count(12)) { WeaveAvatar("Ada Lovelace", size = Weave.size.avatarMd) }
+        Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space4)) {
+            // Generous gaps: at font scale 2 the pills grow, and a badge hangs past its icon.
+            Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space14), verticalAlignment = Alignment.CenterVertically) {
+                WeaveBadgedBox(null) { WeaveIcon(Weave.icons.bell, "Nothing new") }
+                WeaveBadgedBox(WeaveBadgeValue.Dot) { WeaveIcon(Weave.icons.bell, "Something new") }
+                WeaveBadgedBox(WeaveBadgeValue.Count(1)) { WeaveIcon(Weave.icons.bell, "One new") }
+                WeaveBadgedBox(WeaveBadgeValue.Count(3)) { WeaveIcon(Weave.icons.bell, "Three new") }
+                WeaveBadgedBox(WeaveBadgeValue.Count(128)) { WeaveIcon(Weave.icons.bell, "More than ninety-nine new") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space14), verticalAlignment = Alignment.CenterVertically) {
+                WeaveBadgedBox(WeaveBadgeValue.Count(12)) { WeaveAvatar("Ada Lovelace", size = Weave.size.avatarMd) }
+                WeaveBadgedBox(WeaveBadgeValue.Dot) { WeaveAvatar("Grace Hopper", size = Weave.size.avatarLg) }
+            }
+        }
     }
 
     /** A badge appearing or leaving never moves the icon it marks. */
