@@ -89,11 +89,14 @@ public fun WeaveDateHeader(
             }
         },
     ) { measurables, incoming ->
-        val width = incoming.maxWidth
-        val loose = Constraints(0, width, 0, incoming.maxHeight)
+        val loose = incoming.copy(minWidth = 0, minHeight = 0)
         // The trailing slot is measured first and keeps all its width: a total is never cut, the date gives way.
         val trailingPlaceable = measurables.getOrNull(1)?.measure(loose)
-        val textPlaceable = measurables[0].measure(loose.copy(maxWidth = (width - (trailingPlaceable?.width ?: 0)).coerceAtLeast(0)))
+        val total = trailingPlaceable?.width ?: 0
+        val room = if (incoming.hasBoundedWidth) (incoming.maxWidth - total).coerceAtLeast(0) else Constraints.Infinity
+        val textPlaceable = measurables[0].measure(loose.copy(maxWidth = room))
+        // Inside something that scrolls sideways there is no width to fill: it takes what its words need.
+        val width = if (incoming.hasBoundedWidth) incoming.maxWidth else maxOf(incoming.minWidth, textPlaceable.width + total)
         val textBaseline = textPlaceable[FirstBaseline]
         val trailingBaseline = trailingPlaceable?.get(FirstBaseline) ?: AlignmentLine.Unspecified
         // One baseline, at any font scale: the date and the total sit on the same line of writing.

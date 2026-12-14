@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
@@ -30,13 +33,13 @@ import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.math.abs
 
 /** WeaveMetaChip: fine print with no ground, no padding of its own, and its icon on the caption's centre line. */
 @RunWith(RobolectricTestRunner::class)
@@ -112,6 +115,20 @@ class WeaveMetaChipTest {
     }
 
     /** A chip is a label, not a control: it says its text and takes no tap. */
+    @Test
+    fun theWordGlidesAllTheWayWhenTheIconLeaves() {
+        var icon by mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent { WeaveMetaChip("Dec 11", icon = if (icon) Weave.icons.calendar else null) }
+        compose.mainClock.advanceTimeBy(500)
+        icon = false
+        fun word() = compose.onNodeWithText("Dec 11", useUnmergedTree = true).getBoundsInRoot().left.value
+        val places = List(60) { compose.mainClock.advanceTimeByFrame(); word() }
+        assertEquals(0f, places.last(), 0.5f)
+        val lastStep = places.zipWithNext { a, b -> a - b }.last { it > 0.1f }
+        assertTrue("it jumps $lastStep dp at the end: $places", lastStep < 3f)
+    }
+
     @Test
     fun theChipPassesTheAccessibilityCheck() {
         compose.setWeaveContent(reduceMotion = true) {

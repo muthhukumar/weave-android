@@ -968,8 +968,9 @@ WeavePreview { WeaveBadge("Beta", tone = WeaveTone.Accent) }
 
 ### WeaveBadgedBox
 
-Marks its content with a badge: a dot for "something is there", or a count of what is waiting. Use it on a
-bell, an inbox tab, an avatar or an icon button.
+Marks its content with a badge: a dot for "something is there", or a count of what is waiting. Use it on an icon or
+an avatar. A button has its own `badge` ([WeaveIconButton]): wrapped in this box, a screen reader would stop twice,
+first on the count and then on the button.
 
 The badge hangs on the content's top-end corner and takes no room, so nothing beside it moves when the count
 changes or the badge comes and goes; a screen reader hears the content and then the badge ("3 new", and only

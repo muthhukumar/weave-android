@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -47,18 +48,15 @@ public fun WeaveMetaChip(
     // The last icon stays drawn while the space round it closes.
     val shown = remember { LastIcon() }
     if (icon != null) shown.value = icon
-    Row(
-        modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
-    ) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         // The icon opens and closes across as well as down: a row has to give up the width it took.
         AnimatedVisibility(
             visible = icon != null,
             enter = fadeIn(Weave.motion.enter()) + expandHorizontally(Weave.motion.snappy()),
             exit = fadeOut(Weave.motion.enter()) + shrinkHorizontally(Weave.motion.snappy()),
         ) {
-            shown.value?.let { WeaveIcon(it, contentDescription = null, tint = color, size = Weave.size.iconSm) }
+            // Its gap goes with it, or the word would jump the last 4dp.
+            shown.value?.let { WeaveIcon(it, contentDescription = null, modifier = Modifier.padding(end = Weave.space.space1), tint = color, size = Weave.size.iconSm) }
         }
         WeaveText(text, style = Weave.type.caption, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

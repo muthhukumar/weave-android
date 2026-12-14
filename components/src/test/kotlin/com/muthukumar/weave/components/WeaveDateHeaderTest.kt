@@ -1,11 +1,14 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -16,6 +19,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -71,6 +75,16 @@ class WeaveDateHeaderTest {
         }
         assertOneBaseline("TODAY", total(120050))
         assertOneBaseline("LONG DAY", "12")
+    }
+
+    /** In a board that scrolls sideways there is no width to fill: the header is as wide as its words. */
+    @Test
+    fun aHeaderInARowThatScrollsSidewaysIsAsWideAsItsWords() {
+        compose.setWeaveContent {
+            Row(Modifier.horizontalScroll(rememberScrollState())) { WeaveDateHeader("Long day", Modifier.testTag("header"), trailing = { WeaveText("12") }) }
+        }
+        val header = compose.onNodeWithTag("header").getBoundsInRoot()
+        assertTrue("$header", (header.right - header.left).value in 40f..200f)
     }
 
     /** A total is a number: it is never cut. When the row is too narrow for both, the date gives way instead. */
