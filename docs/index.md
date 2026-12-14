@@ -135,14 +135,14 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | I need… | Use |
 |---|---|
 | dialog, alert, confirm, delete, prompt, modal | [`WeaveDialog`](components.md#weavedialog) |
-| A modal task over the whole screen: creating or editing something | [`WeaveFullScreenSheet`](components.md#weavefullscreensheet) |
+| full screen sheet, form, create, edit, task, modal | [`WeaveFullScreenSheet`](components.md#weavefullscreensheet) |
 | menu, dropdown, popup, context menu, options, submenu | [`WeaveMenu`](components.md#weavemenu) |
 | menu divider, separator, line, menu | [`WeaveMenuDivider`](components.md#weavemenudivider) |
 | menu item, option, shortcut, disabled, selected, check | [`WeaveMenuItem`](components.md#weavemenuitem) |
 | menu section, group, title, heading, menu | [`WeaveMenuSection`](components.md#weavemenusection) |
-| A sheet listing many single-choice options (languages, time zones): scrolls, and marks the chosen one | [`WeaveOptionSheet`](components.md#weaveoptionsheet) |
-| A bottom sheet over a scrim: a handle, a header with title, close or back and an optional action, then the content | [`WeaveSheet`](components.md#weavesheet) |
-| Drill-in pages inside one sheet: pushing a page slides it in from the side while the sheet stays put; popping slides back | [`WeaveSheetPages`](components.md#weavesheetpages) |
+| option sheet, picker, single choice, select, search, language, time zone | [`WeaveOptionSheet`](components.md#weaveoptionsheet) |
+| sheet, bottom sheet, panel, drawer, detent, persistent, overlay | [`WeaveSheet`](components.md#weavesheet) |
+| sheet pages, drill in, wizard, steps, back stack, bottom sheet | [`WeaveSheetPages`](components.md#weavesheetpages) |
 | submenu, menu, nested, expand, chevron | [`WeaveSubmenuItem`](components.md#weavesubmenuitem) |
 
 ## Navigation

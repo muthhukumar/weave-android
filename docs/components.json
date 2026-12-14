@@ -1696,8 +1696,15 @@
         "category": "Overlays",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A modal task over the whole screen: creating or editing something. It rises from the bottom edge over a\ndimming scrim and drops back down when it closes. The top bar has a close button (an X, never a back arrow: the\nuser leaves the task, they do not go up a level), the title, and the one action that finishes the task.\n\nThe body scrolls, stays clear of the keyboard and the system bars, and brings the focused field into view. Menus,\n[WeaveDialog]s, [WeaveSheet]s and pickers open over it: put them in [content], or beside the sheet.\n\nUse it for every creation or editing flow, for more than one field, for content that would overflow a\n[WeaveSheet], and for flows that open pickers of their own. [onDismiss] is also where unsaved work is\nprotected: show a [WeaveDialog] there instead of closing. Like a [WeaveSheet], it takes the focus from a field\nunderneath as it opens.",
-        "keywords": [],
+        "summary": "A modal task over the whole screen: creating or editing something. It rises from the bottom edge over a\ndimming scrim and drops back down when it closes. The top bar has a close button (an X, never a back arrow: the\nuser leaves the task, they do not go up a level), the title, and the one action that finishes the task.\n\nThe body scrolls, stays clear of the keyboard and the system bars, and brings the focused field into view. Menus,\n[WeaveDialog]s, [WeaveSheet]s and pickers open over it: put them in [content], or beside the sheet.\n\nOn an Expanded window the same task is a centred panel [Weave.size.contentMaxWidth] wide and 92% of the available\nheight with the dialog shape, over the scrim; status-bar icons are chosen for the scrim behind it, not the panel.\nUnfolding or resizing across the width while it is open keeps the typed text and scroll position, because the\ncontent is never rebuilt. The keyboard does not jump the panel: its height follows the keyboard smoothly and the\nfocused field scrolls into view. A tap on the scrim is deliberately inert — it never calls [onDismiss], so typed\nwork cannot be thrown away by a stray tap; close with the X or system Back.\n\nUse it for every creation or editing flow, for more than one field, for content that would overflow a\n[WeaveSheet], and for flows that open pickers of their own. [onDismiss] is also where unsaved work is\nprotected: show a [WeaveDialog] there instead of closing. Like a [WeaveSheet], it takes the focus from a field\nunderneath as it opens. Close and the action act once on two quick taps, and taps during the exit animation do\nnothing.",
+        "keywords": [
+            "full screen sheet",
+            "form",
+            "create",
+            "edit",
+            "task",
+            "modal"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveFullScreenSheet.kt",
         "parameters": [
             {
@@ -1710,13 +1717,13 @@
                 "name": "onDismiss",
                 "type": "() -> Unit",
                 "default": null,
-                "description": "called by the close button and system back."
+                "description": "called by the close button and system back; never by a tap on the scrim."
             },
             {
                 "name": "title",
                 "type": "String",
                 "default": null,
-                "description": "what the task is (\"New task\")."
+                "description": "what the task is (\"New task\"); also the sheet's heading and pane title."
             },
             {
                 "name": "actionText",
@@ -1734,7 +1741,7 @@
                 "name": "modifier",
                 "type": "Modifier",
                 "default": "Modifier",
-                "description": "applied to the sheet."
+                "description": "applied to the sheet panel."
             },
             {
                 "name": "actionEnabled",
@@ -3144,8 +3151,16 @@
         "category": "Overlays",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A sheet listing many single-choice options (languages, time zones): scrolls, and marks the chosen one.",
-        "keywords": [],
+        "summary": "A sheet listing many single-choice options (languages, time zones): scrolls, and marks the chosen one.\nEach option is one selectable row (`Select(Option)`): its role and selected state are read once, while the check\nkeeps its place and moves between options in one hand-over, like every other single choice. There is no radio dot.\n\nWith more than 12 options a search field appears above the list and stays put while the sheet keeps its full\nheight, so filtering never changes the sheet's height. Filtering ignores case, surrounding spaces and Unicode\ncomposition form, matches anywhere in the label, keeps the list's order and keeps the chosen mark. When nothing\nmatches, one quiet line shows [emptyText]. Opening the sheet clears the search text, does not open the keyboard by\nitself, and scrolls a chosen option that is far down into view. Tapping an option calls [onSelect] and leaves the\nsheet open; dismiss it there if a pick should close it.",
+        "keywords": [
+            "option sheet",
+            "picker",
+            "single choice",
+            "select",
+            "search",
+            "language",
+            "time zone"
+        ],
         "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveOptionSheet.kt",
         "parameters": [
             {
@@ -3195,6 +3210,12 @@
                 "type": "Modifier",
                 "default": "Modifier",
                 "description": "applied to the sheet panel."
+            },
+            {
+                "name": "emptyText",
+                "type": "String",
+                "default": "\"No matches\"",
+                "description": "the quiet line shown when the search has no matches; `No matches` by default."
             }
         ],
         "example": "WeavePreview { WeaveOptionSheet(true, {}, \"Language\", listOf(\"English\", \"Tamil\"), \"English\", {}, { it }) }"
@@ -3928,8 +3949,16 @@
         "category": "Overlays",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A bottom sheet over a scrim: a handle, a header with title, close or back and an optional action, then\nthe content. It slides up, follows a downward drag, and dismisses past a threshold or springs back.\nFor drill-in steps inside one sheet, put a [WeaveSheetPages] in the content.\n\nFor quick, light choices: a few options, toggles, filters. Anything with a keyboard form, more than one field,\nlong scrolling content or pickers opening over it is a [WeaveFullScreenSheet]; a short confirmation is a\n[WeaveDialog].\n\nOpening it takes the focus from a field underneath, wherever the sheet is called from: the keyboard drops away\nbehind it and the sheet rises to its place without moving for it. Do not hide the keyboard by hand first.",
-        "keywords": [],
+        "summary": "A bottom sheet over a scrim: a handle, a header with title, close or back and an optional action, then\nthe content. It slides up, follows a downward drag, and dismisses past a threshold or springs back.\nFor drill-in steps inside one sheet, put a [WeaveSheetPages] in the content.\n\nFor quick, light choices: a few options, toggles, filters. Anything with a keyboard form, more than one field,\nlong scrolling content or pickers opening over it is a [WeaveFullScreenSheet]; a short confirmation is a\n[WeaveDialog].\n\n**Detents.** [detents] are ordered by height, never by the set's order; an empty set means\n`setOf(WeaveSheetDetent.Content)`. [WeaveSheetDetent.Content] is as tall as the content (up to the full height);\n[WeaveSheetDetent.Half] is half the available window; [WeaveSheetDetent.Full] is [Weave.metrics]'s 92% limit.\nStops less than 8dp apart collapse to the taller one, so content as tall as the full height leaves a single\nfull stop and content within 8dp of half leaves one stop rather than two nearly equal ones. The sheet opens at\nits smallest stop and remembers which stop it is on when the window or the content changes size, rather than\nremembering pixels. With several stops the handle offers \"Expand\" to the next larger stop and \"Collapse\" to\nthe next smaller one, each only while it does something; Collapse on the smallest stop is not a dismiss.\nA downward fling settles toward a lower stop rather than dismissing unless the sheet was dragged below its\nsmallest stop — past [Weave.metrics]'s dismiss distance, or with a fast downward fling.\n\n**One gesture.** On the largest stop a scrolling list scrolls; pulling down at the top of the list lowers the\nsheet in the same gesture, and a fling that reaches the top never throws the sheet away. Below the largest\nstop an upward drag on the list raises the sheet first. Horizontal scrolling, sliders and text fields keep\ntheir own gestures.\n\n**Not modal.** `modal = false` is a persistent panel in the app's own layout, not in an overlay window: put it\nas the last child of a `Box` the size of the page. It draws over what comes before it, swallows taps on its\nown surface (its empty areas included), leaves the page behind scrollable, clickable, readable and focusable\nright up to its edge, does not take Back and does not take focus from a field on the page. It cannot be\ndismissed by a tap outside; drag it below its smallest stop or use a close action. Switching `modal` while open\nis not supported.\n\n**Windows and insets.** On Medium and Expanded windows the panel is centred, at most [Weave.size.sheetMaxWidth]\nwide, still at the bottom edge, with the scrim over the whole window; dragging works beside the content.\nContent stays clear of side navigation bars and display cutouts. While the keyboard is up the available height\nexcludes it, so a field at Half stays visible above the keyboard.\n\nOpening it takes the focus from a field underneath, wherever the sheet is called from: the keyboard drops away\nbehind it and the sheet rises to its place without moving for it. Do not hide the keyboard by hand first.\nPressing close, Back or the scrim twice quickly dismisses once, and taps during the exit animation do nothing.\nIf the caller keeps the sheet open in [onDismiss] (for example to ask \"Discard?\"), the sheet returns to the stop\nit was at instead of staying half out.",
+        "keywords": [
+            "sheet",
+            "bottom sheet",
+            "panel",
+            "drawer",
+            "detent",
+            "persistent",
+            "overlay"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveSheet.kt",
         "parameters": [
             {
@@ -3942,7 +3971,7 @@
                 "name": "onDismiss",
                 "type": "() -> Unit",
                 "default": null,
-                "description": "called on scrim tap, drag down, close, or system Back when there is no [onBack]."
+                "description": "called on scrim tap, drag down past the dismiss threshold, close, or system Back when there is no\n[onBack]. Called at most once per dismissal; if the sheet stays visible it returns to its stop."
             },
             {
                 "name": "modifier",
@@ -3954,7 +3983,7 @@
                 "name": "title",
                 "type": "String?",
                 "default": "null",
-                "description": "the header title."
+                "description": "the header title; also the window's pane title, and a heading for a screen reader."
             },
             {
                 "name": "onBack",
@@ -3967,6 +3996,18 @@
                 "type": "(@Composable () -> Unit)?",
                 "default": "null",
                 "description": "an optional header action (a small [WeaveButton] of kind Text)."
+            },
+            {
+                "name": "detents",
+                "type": "Set<WeaveSheetDetent>",
+                "default": "setOf(WeaveSheetDetent.Content)",
+                "description": "the heights the sheet can rest at; empty means [WeaveSheetDetent.Content]."
+            },
+            {
+                "name": "modal",
+                "type": "Boolean",
+                "default": "true",
+                "description": "true shows a modal sheet over a scrim in its own window; false leaves it as a persistent panel in the\ncaller's layout (see above)."
             },
             {
                 "name": "content",
@@ -3982,8 +4023,15 @@
         "category": "Overlays",
         "kind": null,
         "since": "0.1.0",
-        "summary": "Drill-in pages inside one sheet: pushing a page slides it in from the side while the sheet stays put;\npopping slides back. Keep the stack in state and show its last page. Pass the sheet's `onBack` while there is more\nthan one page (`{ pages = pages.dropLast(1) }.takeIf { pages.size > 1 }`): its back button and system Back then pop\none page.",
-        "keywords": [],
+        "summary": "Drill-in pages inside one sheet: pushing a page slides it in from the side while the sheet stays put;\npopping slides back. Keep the stack in state and show its last page. Pass the sheet's `onBack` while there is more\nthan one page (`{ pages = pages.dropLast(1) }.takeIf { pages.size > 1 }`): its back button and system Back then pop\none page.\n\nPage titles shown in the sheet's header are [WeaveSheet]'s title, marked as a heading and shown as the window's\npane title. After a page change TalkBack's and keyboard focus move to the new page container, so a step is\nannounced on the new page instead of staying on the old page as it leaves.",
+        "keywords": [
+            "sheet pages",
+            "drill in",
+            "wizard",
+            "steps",
+            "back stack",
+            "bottom sheet"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveSheetPages.kt",
         "parameters": [
             {
