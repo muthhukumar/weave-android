@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -102,6 +103,26 @@ class WeaveScrollBehaviorTest {
         drag(up = false)
         compose.waitForIdle()
         assertEquals("back at the top the title is shown again", 0f, fractions().first, 0.001f)
+    }
+
+    /** A finger that stops but stays on the screen still owns the title: it settles only when the finger leaves. */
+    @Test
+    fun aFingerRestingOnTheListHoldsTheTitleWhereItIs() {
+        startList()
+        val list = compose.onNodeWithTag(LIST)
+        list.performTouchInput {
+            down(center)
+            repeat(12) { moveBy(Offset(0f, -10f)) }
+        }
+        val held = fractions().first
+        assertTrue("part way: $held", held > 0f && held < 1f)
+        compose.mainClock.advanceTimeBy(1_000)
+        assertEquals("the title moved under a resting finger", held, fractions().first, 0.001f)
+
+        list.performTouchInput { up() }
+        compose.waitForIdle()
+        val settled = fractions().first
+        assertTrue("released, it goes to an end: $settled", settled == 0f || settled == 1f)
     }
 
     @Test
@@ -245,7 +266,7 @@ class WeaveScrollBehaviorTest {
         kotlinx.coroutines.runBlocking { behavior.nestedScrollConnection.onPostFling(Velocity.Zero, Velocity.Zero) }
     }
 
-    /** Lets the settle run to its end: the two frames it waits for, then the spring. */
+    /** Lets the settle run to its end: the spring. */
     private fun letSettle() = compose.mainClock.advanceTimeBy(2_000)
 
     @Test
@@ -263,6 +284,7 @@ class WeaveScrollBehaviorTest {
         startFake(collapsible = false)
         compose.mainClock.autoAdvance = false
         scroll(-120f)
+        fling()
         repeat(6) { compose.mainClock.advanceTimeByFrame() }
         val before = compose.runOnIdle { behavior.hiddenFraction }
         assertTrue("it was on its way", before > 0.6f)
@@ -282,6 +304,7 @@ class WeaveScrollBehaviorTest {
         startFake(collapsible = false, reduceMotion = true)
         compose.mainClock.autoAdvance = false
         scroll(-120f)
+        fling()
         repeat(4) { compose.mainClock.advanceTimeByFrame() }
         assertEquals("a snap, not a slide", 1f, compose.runOnIdle { behavior.hiddenFraction }, 0f)
     }
@@ -291,6 +314,7 @@ class WeaveScrollBehaviorTest {
         startFake(collapsible = false, reduceMotion = false)
         compose.mainClock.autoAdvance = false
         scroll(-120f)
+        fling()
         repeat(4) { compose.mainClock.advanceTimeByFrame() }
         val early = compose.runOnIdle { behavior.hiddenFraction }
         assertTrue("still travelling after four frames: $early", early > 0.6f && early < 1f)
@@ -311,6 +335,10 @@ class WeaveScrollBehaviorTest {
         }
         scroll(-120f)
         compose.runOnIdle { reduced = true }
+        // The clock is stopped, so the change is announced by hand; one frame then hands the new motion over.
+        compose.runOnIdle { Snapshot.sendApplyNotifications() }
+        compose.mainClock.advanceTimeByFrame()
+        fling()
         repeat(4) { compose.mainClock.advanceTimeByFrame() }
         assertEquals("the snap the user asked for", 1f, compose.runOnIdle { behavior.hiddenFraction }, 0f)
     }

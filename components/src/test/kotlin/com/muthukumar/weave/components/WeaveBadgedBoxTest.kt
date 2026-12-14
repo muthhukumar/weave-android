@@ -59,14 +59,14 @@ class WeaveBadgedBoxTest {
             verticalArrangement = Arrangement.spacedBy(Weave.space.space4),
         ) {
             // Generous gaps: at font scale 2 the pills grow, and a badge hangs past its icon.
-            Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space14), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space8), verticalAlignment = Alignment.CenterVertically) {
                 WeaveBadgedBox(null) { WeaveIcon(Weave.icons.bell, "Alerts") }
                 WeaveBadgedBox(WeaveBadgeValue.Dot) { WeaveIcon(Weave.icons.bell, "Alerts") }
                 WeaveBadgedBox(WeaveBadgeValue.Count(1)) { WeaveIcon(Weave.icons.bell, "Alerts") }
                 WeaveBadgedBox(WeaveBadgeValue.Count(3)) { WeaveIcon(Weave.icons.bell, "Alerts") }
                 WeaveBadgedBox(WeaveBadgeValue.Count(128)) { WeaveIcon(Weave.icons.bell, "Alerts") }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space14), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space8), verticalAlignment = Alignment.CenterVertically) {
                 // Large avatars, because the initials grow with the font and the avatar does not.
                 WeaveBadgedBox(WeaveBadgeValue.Count(12)) { WeaveAvatar("Ada Lovelace", size = Weave.size.avatarLg) }
                 WeaveBadgedBox(WeaveBadgeValue.Dot) { WeaveAvatar("Grace Hopper", size = Weave.size.avatarLg) }

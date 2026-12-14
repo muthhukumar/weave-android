@@ -14,7 +14,6 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -153,24 +152,21 @@ public class WeaveScrollBehavior internal constructor(
                 if (collapsible) taken = (taken - available.y).coerceAtLeast(0f)
             }
             under = scrolled > 0f
-            requestSettle(FRAMES_AFTER_A_SCROLL)
             return Offset.Zero
         }
 
         override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-            // The fling is over: settle now, in this behaviour's own job, so a new drag can stop it.
-            requestSettle(0)
+            // Compose calls this when the finger leaves, with or without a fling. Never sooner: a finger that rests on
+            // the screen still owns the bars. In this behaviour's own job, so a new drag can stop it.
+            requestSettle()
             return Velocity.Zero
         }
     }
 
-    /** A frame later the fingers are still moving and this job is replaced; two frames later the scroll has stopped. */
-    private fun requestSettle(frames: Int) {
+    private fun requestSettle() {
         if (!partWay()) return
-        settling = scope.launch {
-            repeat(frames) { withFrameNanos { } }
-            settle()
-        }
+        stopSettling()
+        settling = scope.launch { settle() }
     }
 
     private fun stopSettling() {
@@ -221,9 +217,6 @@ public class WeaveScrollBehavior internal constructor(
     private companion object {
         /** A distance is never zero: a bar that has not measured itself yet still works. */
         const val ONE_PIXEL: Float = 1f
-
-        /** How many frames a scroll must be quiet before it counts as stopped (a drag delivers one per frame). */
-        const val FRAMES_AFTER_A_SCROLL: Int = 2
     }
 }
 

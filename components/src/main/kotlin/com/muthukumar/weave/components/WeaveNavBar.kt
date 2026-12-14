@@ -98,11 +98,11 @@ public fun WeaveNavBar(items: List<WeaveNavItem>, selected: Int, onSelect: (Int)
                     WeaveForEach(items.withIndex().toList(), key = { it.index }) { (i, item) ->
                         val source = remember { MutableInteractionSource() }
                         val badge = item.badge?.description?.takeIf { it.isNotEmpty() }
-                        // NoRipple: the pill moving is the feedback; the ink hands over single-owner.
+                        // NoRipple: the pill moving is the feedback; the ink hands over single-owner. The item draws its keyboard ring and hover.
                         Column(
                             Modifier
                                 .fillMaxHeight()
-                                .weaveInteractive(WeaveAction.Select(i == selected, { if (i != selected) haptics.tick(); onSelect(i) }, Role.Tab), source)
+                                .weaveInteractive(WeaveAction.Select(i == selected, { if (i != selected) haptics.tick(); onSelect(i) }, Role.Tab), source, focusShape = pillShape)
                                 .semantics {
                                     contentDescription = item.label
                                     badge?.let { stateDescription = it }
