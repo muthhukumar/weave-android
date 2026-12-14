@@ -132,6 +132,41 @@
         "example": "WeavePreview { WeaveBadge(\"Beta\", tone = WeaveTone.Accent) }"
     },
     {
+        "name": "WeaveBadgedBox",
+        "category": "Display",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "Marks its content with a badge: a dot for \"something is there\", or a count of what is waiting. Use it on a\nbell, an inbox tab, an avatar or an icon button.\n\nThe badge hangs on the content's top-end corner and takes no room, so nothing beside it moves when the count\nchanges or the badge comes and goes; a screen reader hears the content and then the badge (\"3 new\", and only\nthe content once the badge is on its way out). A count of zero or less shows nothing. Larger content such as an\navatar or an icon button hangs it on the 45° point of its inscribed circle, so a dot touches the rim of a\nround picture instead of floating in the empty corner of its box.\n\nDon't use it for a label that sits in the flow — that is [WeaveBadge]. Don't use it for a number a person\nneeds to read exactly on a crowded row: a count above 99 reads \"99+\".",
+        "keywords": [
+            "badge",
+            "count",
+            "unread",
+            "notification dot"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveBadgedBox.kt",
+        "parameters": [
+            {
+                "name": "badge",
+                "type": "WeaveBadgeValue?",
+                "default": null,
+                "description": "what to show: a dot, a count, or null for none (the badge animates out, keeping its last count\nwhile it leaves)."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the box; the content decides its size."
+            },
+            {
+                "name": "content",
+                "type": "@Composable () -> Unit",
+                "default": null,
+                "description": "the icon, avatar or button being marked."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveBadgedBox(WeaveBadgeValue.Count(3)) { WeaveIcon(Weave.icons.bell, \"Alerts\") }\n}"
+    },
+    {
         "name": "WeaveBanner",
         "category": "Feedback",
         "kind": null,
@@ -1498,7 +1533,7 @@
         "category": "Actions",
         "kind": null,
         "since": "0.1.0",
-        "summary": "Two icon actions joined on one pill ground with a thin divider between them (e.g. undo / redo,\nthumbs up / down). Each half is a full touch target.",
+        "summary": "Two icon actions joined on one pill ground with a thin divider between them (e.g. undo / redo,\nthumbs up / down). Each half is a full touch target, and a disabled half stays in place, greyed, so the pair\nnever changes width.",
         "keywords": [],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveIconButtonPair.kt",
         "parameters": [
@@ -1521,7 +1556,7 @@
                 "description": "applied to the pair."
             }
         ],
-        "example": "WeavePreview {\n    WeaveIconButtonPair(\n        WeaveIconAction(Weave.icons.thumbsUp, \"Good response\") {},\n        WeaveIconAction(Weave.icons.thumbsDown, \"Bad response\") {},\n    )\n}"
+        "example": "WeavePreview {\n    WeaveIconButtonPair(\n        WeaveIconAction(Weave.icons.thumbsUp, \"Good response\", onClick = {}),\n        WeaveIconAction(Weave.icons.thumbsDown, \"Bad response\", onClick = {}),\n    )\n}"
     },
     {
         "name": "WeaveIconTile",
@@ -2124,7 +2159,7 @@
                 "name": "items",
                 "type": "List<WeaveNavItem>",
                 "default": null,
-                "description": "the destinations, three to five, each with an optional [WeaveNavBadge]."
+                "description": "the destinations, three to five, each with an optional [WeaveBadgeValue]."
             },
             {
                 "name": "selected",
