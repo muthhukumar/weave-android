@@ -66,15 +66,19 @@ public fun WeavePullToRefresh(
     var pull by remember { mutableFloatStateOf(0f) }
     val refresh by rememberUpdatedState(onRefresh)
     val isRefreshing by rememberUpdatedState(refreshing)
-    LaunchedEffect(refreshing) {
-        val target = if (refreshing) threshold else 0f
-        animate(pull, target, animationSpec = motion.gentle()) { v, _ -> pull = v }
+    // Counts the moves of the finger. A glide that began before the latest one has lost the list to the finger.
+    val moves = remember { object { var count = 0 } }
+    suspend fun glideTo(target: Float) {
+        val began = moves.count
+        animate(pull, target, animationSpec = motion.gentle()) { v, _ -> if (moves.count == began) pull = v }
     }
+    LaunchedEffect(refreshing) { glideTo(if (refreshing) threshold else 0f) }
     val connection = remember(threshold) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 if (available.y < 0 && pull > 0f && source == NestedScrollSource.UserInput) {
                     val before = pull
+                    moves.count++
                     pull = (pull + available.y).coerceAtLeast(0f)
                     return Offset(0f, pull - before)
                 }
@@ -84,6 +88,7 @@ public fun WeavePullToRefresh(
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
                 if (available.y > 0 && source == NestedScrollSource.UserInput) {
                     val before = pull
+                    moves.count++
                     pull = (pull + available.y * Weave.metrics.pullResistance).coerceAtMost(threshold * Weave.metrics.pullMaxOvershoot)
                     if (before < threshold && pull >= threshold) haptics.threshold()
                     return Offset(0f, available.y)
@@ -100,17 +105,20 @@ public fun WeavePullToRefresh(
                         // frame, and the spinner holds at the threshold meanwhile instead of bouncing down
                         // and back up. If it never answers within the pause, the spinner goes away.
                         // Frame timestamps, not a timer: the wait ends on the same clock as the pull.
+                        // A finger that is back on the list ends the wait too: it decides from here.
+                        val began = moves.count
                         var startNanos = 0L
                         var waited = false
-                        while (!isRefreshing) {
+                        while (!isRefreshing && moves.count == began) {
                             val now = withFrameNanos { it }
                             if (!waited) { startNanos = now; waited = true }
                             if (now - startNanos >= Weave.timing.searchDebounce * 1_000_000L) break
                         }
+                        if (moves.count != began) return available
                     }
-                    animate(pull, if (isRefreshing) threshold else 0f, animationSpec = motion.gentle()) { v, _ -> pull = v }
+                    glideTo(if (isRefreshing) threshold else 0f)
                 } else {
-                    animate(pull, 0f, animationSpec = motion.gentle()) { v, _ -> pull = v }
+                    glideTo(0f)
                 }
                 return available
             }

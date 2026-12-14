@@ -90,3 +90,10 @@
 - `weaveSection(key, title, sticky, collapsed, onCollapsedChange, count) { … }` is a header with its rows. Give a sticky section that can close the list's
   `state` too, or closing it from the middle of its rows loses the reader's place.
 - `WeaveSectionHeader`: nothing breaks. New: `count`, `collapsed`, `onCollapsedChange`; screen readers hear it as a heading.
+
+## Swipe actions and pull to refresh
+
+- `WeaveSwipeActions(startAction = a, endAction = b)` → `WeaveSwipeActions(startActions = listOf(a), endActions = listOf(b))`. The old call still compiles, with a
+  warning. Two actions on a side: a short swipe runs the first, a long one the second.
+- Screen readers offer every swipe action, and "Refresh" for `WeavePullToRefresh` (`refreshLabel`), without the gesture. Remove your own buttons for that.
+- Right to left: "start" is on the right now.
