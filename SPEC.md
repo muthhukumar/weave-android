@@ -340,7 +340,7 @@ One meaning, one haptic. Core plays these by default through `Weave.haptics`, wh
 ### Tier 1 — `:components` (Core, ~25 components — 100% Harmony Gate)
 - **Base:** `WeaveText`, `WeaveRollingNumber`, `WeaveIcon`, `WeaveDivider`, `WeaveImage`, `WeaveVisible`, `WeaveHighlightedText`, `WeaveLinkifiedText`
 - **Actions:** `WeaveButton`, `WeaveToggleButton`, `WeaveIconButton`, `WeaveIconToggleButton`, `WeaveIconButtonPair`, `WeaveFab`
-- **Inputs:** `WeaveTextField`, `WeaveSearchField`, `WeaveSwitch`, `WeaveCheckbox`, `WeaveRadio`, `WeaveRadioList`,
+- **Inputs:** `WeaveTextField`, `WeavePasswordField`, `WeaveSearchField`, `WeaveSwitch`, `WeaveCheckbox`, `WeaveRadio`, `WeaveRadioList`,
   `WeaveChip`, `WeaveChipRow`, `WeaveSegmented`
 - **Lists & Layout:** `WeaveListRow`, `WeaveGroup`, `weaveGroup` and `weaveSection` (lazy lists), `WeaveSectionHeader`, `WeaveDateHeader`, `WeaveFootnote`, `WeaveCard`,
   `WeaveDetailGroup`, `WeaveDetailRow`, `WeaveHeroHeader`

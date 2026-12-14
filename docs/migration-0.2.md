@@ -139,3 +139,9 @@
 - In wide windows `WeaveSheet` is centred, and `WeaveFullScreenSheet` becomes a centred panel over a scrim. A tap on that scrim does nothing, so typed work isn't lost.
 - `WeaveOptionSheet` shows a search field over 12 options. Remove a search of your own; `emptyText` translates "No matches".
 - `WeaveSheetPages` moves the focus to the new page. A page that focuses a field of its own keeps it.
+
+## Text and password fields
+
+- Calls keep compiling. The look changes: the label is in the caption style, an error has an icon, focus and error borders are 2dp.
+- A password: `WeaveTextField(visualTransformation = PasswordVisualTransformation())` → `WeavePasswordField`. It has the eye button, the password keyboard and autofill, and hides the text again when the app leaves the screen.
+- New on `WeaveTextField`: `prefix`, `suffix`, `clearable`, `success`, `readOnly`, `maxLength`, `maxLines`, `contentType`. `maxLength` counts letters as a person sees them. Remove your own counter and clear button.
