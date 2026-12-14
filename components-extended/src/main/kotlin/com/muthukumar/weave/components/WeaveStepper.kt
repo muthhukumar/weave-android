@@ -32,7 +32,6 @@ public fun WeaveStepper(
     range: IntRange = 0..99,
     step: Int = 1,
 ) {
-    val motion = Weave.motion
     val haptics = Weave.haptics
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         WeaveIconButton(Weave.icons.minus, "Decrease", onClick = {
