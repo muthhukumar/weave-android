@@ -949,6 +949,43 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 WeavePreview { WeaveAvatar("Ada Lovelace") }
 ```
 
+### WeaveAvatarStack
+
+A group of people as overlapping faces: the first person first (at the right in right-to-left) and on
+top, so their face is whole, each next face tucked under the one before it. The gap between faces is
+not a painted ring — the rim of the face underneath is cut away where the face over it sits, so the
+gap shows whatever the stack sits on: the page, a card or a picture. Each face takes a palette
+colour from its name, so people can be told apart inside the overlap; a picture in [pictures]
+covers the initials.
+
+[max] counts faces; the "+N" tile comes after them and counts the people of [total] the faces do not
+show, never "+0". When only one more person has a name, their face takes the tile's place. Adding or removing a person
+glides the others with the theme's motion; nothing moves when the stack first appears.
+
+TalkBack reads one node for the whole stack — two names at most, then the count against [total]
+("Ana, Ben and 5 others"); blank names count among the others. With [onClick] the stack is one
+button with a 48dp target; without it, it is not tappable.
+
+Don't use it for one person — that is [WeaveAvatar].
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveAvatarStack.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `names` | `List<String>` | — | the people shown, first person first; their initials and pictures are theirs. |
+| `modifier` | `Modifier` | `Modifier` | applied to the stack. |
+| `pictures` | `List<Painter?>` | `emptyList()` | a picture per name, by position; a missing or null entry draws the initials. |
+| `size` | `WeaveAvatarSize` | `WeaveAvatarSize.Sm` | the diameter of every face and of the tile, from `Weave.size.avatar`. |
+| `max` | `Int` | `4` | the most faces drawn before the overflow tile; zero or less is read as one. |
+| `total` | `Int` | `names.size` | how many people there are in all; by default the names given. A total smaller than the names counts as the names. |
+| `onClick` | `(() -> Unit)?` | `null` | makes the whole stack one button; null leaves it untappable. |
+
+```kotlin
+WeavePreview {
+    WeaveAvatarStack(listOf("Priya Raman", "Anil Sharma", "Meera Nair", "Kiran Rao"), total = 9)
+}
+```
+
 ### WeaveBadge
 
 A small pill label: "Pro", "Beta", "Recommended", a count. Tinted by [tone].
@@ -1577,6 +1614,58 @@ WeavePreview {
 }
 ```
 
+### WeaveHeroHeader
+
+The top of a detail or profile screen: an optional cover band, a leading avatar or tile overlapping it,
+a title, supporting words, figures and actions. Every slot is optional and a missing slot takes no
+room; a slot that arrives or leaves later opens and closes with the theme's motion.
+
+With [media], [leading] overlaps the cover's bottom edge by half, with the gap between them cut out of
+the cover — never a painted ring — so it shows whatever the cover is. Without [media], [leading]
+simply stands at the top. The title is a heading in the headline style and wraps to at most three
+lines; it never pushes [leading] out. Stats are figures over captions, said as one node each
+("Followers, 1,24,500") and buttons only when they are tappable; at double text size or on a narrow
+window they wrap, whole, to their own rows. Actions wrap under each other rather than shrinking.
+
+[alignment] `Start` lines everything from the start edge and, on Medium and wider windows, puts the
+stats at the end of the title block (beside a wide leading where there is room); `Center` centres the
+leading, the words, the stats and the actions on every window. The leading and the title share a row
+on Medium and wider only when there is no cover and the title still has room to breathe.
+
+The header adds no status-bar padding and no connection to a top bar: an app that runs the cover under
+the status bar insets its own scrolling content (for example with the scaffold's top insets), and an
+app that wants the collapse puts the header in the scrolling content under its `WeaveTopBar` with a
+scroll behaviour, so the bar picks the title up as the header scrolls away.
+
+TalkBack reads, in order: the title (a heading), the subtitle, the meta line, each stat as
+"label, value", then the actions. The cover is not announced unless the app describes its picture.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveHeroHeader.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `title` | `String` | — | the heading, in the headline style, at most three lines. |
+| `modifier` | `Modifier` | `Modifier` | applied to the header. |
+| `subtitle` | `String?` | `null` | supporting words under the title, in the callout style; null shows nothing. |
+| `meta` | `(@Composable () -> Unit)?` | `null` | a small line under the subtitle (chips, a status dot, an amount); null shows nothing. |
+| `leading` | `(@Composable () -> Unit)?` | `null` | an avatar, icon tile or logo. With [media] it overlaps the cover's bottom edge by half; without, it stands at the top (or beside the title on Medium and wider windows). |
+| `media` | `(@Composable () -> Unit)?` | `null` | a cover band across the top, at the `mediaRatio` shape; describe its picture yourself if it should be announced, or pass a decorative picture that says nothing. |
+| `stats` | `List<WeaveHeroStat>` | `emptyList()` | the figures under the meta line, two to four usual; empty leaves no row. |
+| `actions` | `(@Composable RowScope.() -> Unit)?` | `null` | a row of actions under the stats (a follow toggle, a message button); they wrap. |
+| `alignment` | `WeaveHeroAlignment` | `WeaveHeroAlignment.Start` | how the leading, the words, the stats and the actions line up. |
+
+```kotlin
+WeavePreview {
+    WeaveHeroHeader(
+        "Priya Raman",
+        subtitle = "Illustrator in Chennai",
+        leading = { WeaveAvatar("Priya Raman", size = WeaveAvatarSize.Xl) },
+        stats = listOf(WeaveHeroStat("Followers", "1,24,500", onClick = {}), WeaveHeroStat("Following", "312")),
+        actions = { WeaveButton("Message", {}, kind = WeaveButtonKind.Secondary) },
+    )
+}
+```
+
 ### WeaveListRow
 
 One row of a list or settings screen: optional leading icon or avatar, a title and subtitle, and a
@@ -1892,16 +1981,34 @@ WeavePreview { WeaveEmptyState("No tasks yet", message = "Tasks you add show up 
 
 ### WeaveProgressBar
 
-A horizontal progress bar on a track. It fills from empty when it first appears, then follows
-[progress] smoothly.
+A horizontal progress bar on a track, optionally labelled and valued above it.
+
+It fills from empty when it first appears (at once under reduce motion), then follows [progress]
+smoothly. A `null` [progress] is indeterminate: a segment sweeps the track while the length is
+unknown, and passing from unknown to known — or back — hands over without a frame where the bar
+is empty or full. Values outside 0–1 clamp (infinity is full, a negative is empty) and `NaN`
+counts as unknown, so no value a calculation can produce crashes the bar.
+
+The whole bar is one accessibility node: a screen reader hears the [label] and then the
+percentage once, or "<label>, in progress" while the length is unknown. It is not a live region
+and never announces every step: announce the end yourself where it happens, with a live region
+on the status text that changes then (`Modifier.weaveLiveRegion()`).
+
+Use it for a known or unknown amount of work in a row of its own. Don't use it for work of
+unknown length *inside* a button or a small space — use [WeaveSpinner] there — and don't use
+it to show a share of a whole with a number of its own beside a ring: use [WeaveProgressRing]
+(in the extended tier) when the space is square.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveProgressBar.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `progress` | `Float` | — | 0 to 1. |
-| `modifier` | `Modifier` | `Modifier` | applied to the bar; it fills the width it is given. |
-| `color` | `Color` | `Weave.colors.accent` | the fill colour. |
+| `progress` | `Float?` | — | the share done, 0 to 1; null means the length is not known yet. `NaN` is treated as null, anything else is clamped into 0–1. |
+| `modifier` | `Modifier` | `Modifier` | applied to the whole bar, label included; the bar fills the width it is given. |
+| `color` | `Color` | `Weave.colors.accent` | the fill colour; changing it fades to the new colour. |
+| `buffer` | `Float?` | `null` | a second fill behind [progress], for work already received but not yet applied (a download's buffered share), drawn in the strong border colour so it reads against the track in every mode. Clamped like [progress]; a buffer at or below progress draws nothing extra, and null draws none. |
+| `label` | `String?` | `null` | words above the start of the bar, in the caption role; the label gives way to the value when both are tight and takes at most two lines. A blank label is no label. Adding or removing it animates. |
+| `showValue` | `Boolean` | `false` | true shows the percentage above the end of the bar, in equal-width digits. It says 100% only when the work is done — 99.4% reads "99%" — and shows nothing while the length is unknown. |
 
 ```kotlin
 WeavePreview { WeaveProgressBar(0.6f) }
@@ -1912,14 +2019,21 @@ WeavePreview { WeaveProgressBar(0.6f) }
 A progress ring with the percentage, or a [center] of your own, inside. The ring fills from empty when it first appears; the number
 rolls when it changes.
 
+A `null` [progress] is indeterminate: a three-quarter arc turns clockwise over the track and the
+centre number is hidden (a [center] of your own still shows). Passing between known and unknown
+hands over at the arc's end without a jump. Values outside 0–1 clamp and `NaN` counts as
+unknown, so no value a calculation can produce crashes the ring. The percentage says 100% only
+at the very end — 99.4% reads "99%" — and a screen reader hears it once, from the ring's own
+progress node; the printed number beside it is not read again.
+
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveProgressRing.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `progress` | `Float` | — | 0 to 1. |
+| `progress` | `Float?` | — | the share done, 0 to 1; null means the length is not known yet. `NaN` is treated as null, anything else is clamped into 0–1. |
 | `modifier` | `Modifier` | `Modifier` | applied to the ring. |
 | `size` | `Dp` | `Weave.space.space14` | the ring's diameter. |
-| `color` | `Color` | `Weave.colors.accent` | the fill colour. |
+| `color` | `Color` | `Weave.colors.accent` | the fill colour; changing it fades to the new colour. |
 | `showNumber` | `Boolean` | `true` | false hides the percentage (small rings in rows). |
 | `center` | `(@Composable () -> Unit)?` | `null` | shown inside the ring instead of the percentage: an icon, a short count ("3/5"). Keep it well inside [size]; the ring's line takes a tenth of it. |
 
@@ -1933,6 +2047,15 @@ A loading placeholder that keeps the final layout: [content] is laid out underne
 shimmering block while [loading]; when loading ends the block fades away to reveal it. Inside a [WeaveGroup] the
 block is square and the group rounds its corners, so it fills the row to its edges.
 
+While the cover is opaque the covered content is taken out of the accessibility tree — a screen reader
+or keyboard cannot reach it — it cannot be tapped, and it comes back in the frame the cover starts to
+fade. The skeleton itself then says [loadingLabel] once: a skeleton nested inside a loading one is
+silent, because the outermost already said it.
+
+A list looks best under one skeleton: wrap the whole loading region in a single `WeaveSkeleton` and
+put the rows (each in its own, silent, skeleton or plain) inside it, so "Loading" is said once for
+the list. Ten sibling skeletons side by side are ten outermost skeletons and say it ten times.
+
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSkeleton.kt`
 
 | Parameter | Type | Default | Description |
@@ -1940,6 +2063,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `loading` | `Boolean` | — | true covers the content with the shimmer. |
 | `modifier` | `Modifier` | `Modifier` | applied to the box. |
 | `shape` | `Shape` | `weaveItemShape()` | the placeholder's corners, from `Weave.shapes`. |
+| `loadingLabel` | `String` | `"Loading"` | what a screen reader hears while this skeleton covers its content, said by the outermost loading skeleton only. |
 | `content` | `@Composable () -> Unit` | — | the real content (render it with placeholder data while loading). |
 
 ```kotlin
@@ -1999,8 +2123,13 @@ WeavePreview { WeaveSnackbarHost(remember { WeaveSnackbarHostState() }) }
 ### WeaveSpinner
 
 An indeterminate spinner for work of unknown length: an arc that turns while its tail chases its
-head, growing and shrinking each turn. Prefer [WeaveSkeleton] for content that is loading into a
-known layout. Holds still under reduce motion.
+head, growing and shrinking each turn, over a track in the arc colour at the theme's track opacity.
+Prefer [WeaveSkeleton] for content that is loading into a known layout. Holds still under reduce
+motion, and turns the same clockwise way right to left.
+
+A screen reader hears this as a progress indicator that is in progress, and nothing else: if the
+work already has a spoken status nearby, this stays silent beside it rather than saying "Loading"
+a second time.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSpinner.kt`
 

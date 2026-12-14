@@ -261,6 +261,68 @@
         "example": "WeavePreview { WeaveAvatar(\"Ada Lovelace\") }"
     },
     {
+        "name": "WeaveAvatarStack",
+        "category": "Display",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "A group of people as overlapping faces: the first person first (at the right in right-to-left) and on\ntop, so their face is whole, each next face tucked under the one before it. The gap between faces is\nnot a painted ring — the rim of the face underneath is cut away where the face over it sits, so the\ngap shows whatever the stack sits on: the page, a card or a picture. Each face takes a palette\ncolour from its name, so people can be told apart inside the overlap; a picture in [pictures]\ncovers the initials.\n\n[max] counts faces; the \"+N\" tile comes after them and counts the people of [total] the faces do not\nshow, never \"+0\". When only one more person has a name, their face takes the tile's place. Adding or removing a person\nglides the others with the theme's motion; nothing moves when the stack first appears.\n\nTalkBack reads one node for the whole stack — two names at most, then the count against [total]\n(\"Ana, Ben and 5 others\"); blank names count among the others. With [onClick] the stack is one\nbutton with a 48dp target; without it, it is not tappable.\n\nDon't use it for one person — that is [WeaveAvatar].",
+        "keywords": [
+            "avatar",
+            "stack",
+            "group",
+            "members",
+            "people",
+            "overflow",
+            "followers"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveAvatarStack.kt",
+        "parameters": [
+            {
+                "name": "names",
+                "type": "List<String>",
+                "default": null,
+                "description": "the people shown, first person first; their initials and pictures are theirs."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the stack."
+            },
+            {
+                "name": "pictures",
+                "type": "List<Painter?>",
+                "default": "emptyList()",
+                "description": "a picture per name, by position; a missing or null entry draws the initials."
+            },
+            {
+                "name": "size",
+                "type": "WeaveAvatarSize",
+                "default": "WeaveAvatarSize.Sm",
+                "description": "the diameter of every face and of the tile, from `Weave.size.avatar`."
+            },
+            {
+                "name": "max",
+                "type": "Int",
+                "default": "4",
+                "description": "the most faces drawn before the overflow tile; zero or less is read as one."
+            },
+            {
+                "name": "total",
+                "type": "Int",
+                "default": "names.size",
+                "description": "how many people there are in all; by default the names given. A total smaller than\nthe names counts as the names."
+            },
+            {
+                "name": "onClick",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "makes the whole stack one button; null leaves it untappable."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveAvatarStack(listOf(\"Priya Raman\", \"Anil Sharma\", \"Meera Nair\", \"Kiran Rao\"), total = 9)\n}"
+    },
+    {
         "name": "WeaveBadge",
         "category": "Display",
         "kind": null,
@@ -1707,6 +1769,80 @@
         "example": "WeavePreview { WeaveHeatmap(List(28) { (it % 5) / 4f }, columns = 7) }"
     },
     {
+        "name": "WeaveHeroHeader",
+        "category": "Layout",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "The top of a detail or profile screen: an optional cover band, a leading avatar or tile overlapping it,\na title, supporting words, figures and actions. Every slot is optional and a missing slot takes no\nroom; a slot that arrives or leaves later opens and closes with the theme's motion.\n\nWith [media], [leading] overlaps the cover's bottom edge by half, with the gap between them cut out of\nthe cover — never a painted ring — so it shows whatever the cover is. Without [media], [leading]\nsimply stands at the top. The title is a heading in the headline style and wraps to at most three\nlines; it never pushes [leading] out. Stats are figures over captions, said as one node each\n(\"Followers, 1,24,500\") and buttons only when they are tappable; at double text size or on a narrow\nwindow they wrap, whole, to their own rows. Actions wrap under each other rather than shrinking.\n\n[alignment] `Start` lines everything from the start edge and, on Medium and wider windows, puts the\nstats at the end of the title block (beside a wide leading where there is room); `Center` centres the\nleading, the words, the stats and the actions on every window. The leading and the title share a row\non Medium and wider only when there is no cover and the title still has room to breathe.\n\nThe header adds no status-bar padding and no connection to a top bar: an app that runs the cover under\nthe status bar insets its own scrolling content (for example with the scaffold's top insets), and an\napp that wants the collapse puts the header in the scrolling content under its `WeaveTopBar` with a\nscroll behaviour, so the bar picks the title up as the header scrolls away.\n\nTalkBack reads, in order: the title (a heading), the subtitle, the meta line, each stat as\n\"label, value\", then the actions. The cover is not announced unless the app describes its picture.",
+        "keywords": [
+            "hero",
+            "header",
+            "profile",
+            "cover",
+            "stats",
+            "follow",
+            "detail"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveHeroHeader.kt",
+        "parameters": [
+            {
+                "name": "title",
+                "type": "String",
+                "default": null,
+                "description": "the heading, in the headline style, at most three lines."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the header."
+            },
+            {
+                "name": "subtitle",
+                "type": "String?",
+                "default": "null",
+                "description": "supporting words under the title, in the callout style; null shows nothing."
+            },
+            {
+                "name": "meta",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "a small line under the subtitle (chips, a status dot, an amount); null shows nothing."
+            },
+            {
+                "name": "leading",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "an avatar, icon tile or logo. With [media] it overlaps the cover's bottom edge by half;\nwithout, it stands at the top (or beside the title on Medium and wider windows)."
+            },
+            {
+                "name": "media",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "a cover band across the top, at the `mediaRatio` shape; describe its picture yourself if\nit should be announced, or pass a decorative picture that says nothing."
+            },
+            {
+                "name": "stats",
+                "type": "List<WeaveHeroStat>",
+                "default": "emptyList()",
+                "description": "the figures under the meta line, two to four usual; empty leaves no row."
+            },
+            {
+                "name": "actions",
+                "type": "(@Composable RowScope.() -> Unit)?",
+                "default": "null",
+                "description": "a row of actions under the stats (a follow toggle, a message button); they wrap."
+            },
+            {
+                "name": "alignment",
+                "type": "WeaveHeroAlignment",
+                "default": "WeaveHeroAlignment.Start",
+                "description": "how the leading, the words, the stats and the actions line up."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveHeroHeader(\n        \"Priya Raman\",\n        subtitle = \"Illustrator in Chennai\",\n        leading = { WeaveAvatar(\"Priya Raman\", size = WeaveAvatarSize.Xl) },\n        stats = listOf(WeaveHeroStat(\"Followers\", \"1,24,500\", onClick = {}), WeaveHeroStat(\"Following\", \"312\")),\n        actions = { WeaveButton(\"Message\", {}, kind = WeaveButtonKind.Secondary) },\n    )\n}"
+    },
+    {
         "name": "WeaveHighlightedText",
         "category": "Text",
         "kind": null,
@@ -3025,27 +3161,53 @@
         "category": "Feedback",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A horizontal progress bar on a track. It fills from empty when it first appears, then follows\n[progress] smoothly.",
-        "keywords": [],
+        "summary": "A horizontal progress bar on a track, optionally labelled and valued above it.\n\nIt fills from empty when it first appears (at once under reduce motion), then follows [progress]\nsmoothly. A `null` [progress] is indeterminate: a segment sweeps the track while the length is\nunknown, and passing from unknown to known — or back — hands over without a frame where the bar\nis empty or full. Values outside 0–1 clamp (infinity is full, a negative is empty) and `NaN`\ncounts as unknown, so no value a calculation can produce crashes the bar.\n\nThe whole bar is one accessibility node: a screen reader hears the [label] and then the\npercentage once, or \"<label>, in progress\" while the length is unknown. It is not a live region\nand never announces every step: announce the end yourself where it happens, with a live region\non the status text that changes then (`Modifier.weaveLiveRegion()`).\n\nUse it for a known or unknown amount of work in a row of its own. Don't use it for work of\nunknown length *inside* a button or a small space — use [WeaveSpinner] there — and don't use\nit to show a share of a whole with a number of its own beside a ring: use [WeaveProgressRing]\n(in the extended tier) when the space is square.",
+        "keywords": [
+            "progress bar",
+            "loading",
+            "upload",
+            "download",
+            "percent",
+            "buffered",
+            "indeterminate"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveProgressBar.kt",
         "parameters": [
             {
                 "name": "progress",
-                "type": "Float",
+                "type": "Float?",
                 "default": null,
-                "description": "0 to 1."
+                "description": "the share done, 0 to 1; null means the length is not known yet. `NaN` is treated\nas null, anything else is clamped into 0–1."
             },
             {
                 "name": "modifier",
                 "type": "Modifier",
                 "default": "Modifier",
-                "description": "applied to the bar; it fills the width it is given."
+                "description": "applied to the whole bar, label included; the bar fills the width it is given."
             },
             {
                 "name": "color",
                 "type": "Color",
                 "default": "Weave.colors.accent",
-                "description": "the fill colour."
+                "description": "the fill colour; changing it fades to the new colour."
+            },
+            {
+                "name": "buffer",
+                "type": "Float?",
+                "default": "null",
+                "description": "a second fill behind [progress], for work already received but not yet applied\n(a download's buffered share), drawn in the strong border colour so it reads against the\ntrack in every mode. Clamped like [progress]; a buffer at or below progress draws nothing\nextra, and null draws none."
+            },
+            {
+                "name": "label",
+                "type": "String?",
+                "default": "null",
+                "description": "words above the start of the bar, in the caption role; the label gives way to the\nvalue when both are tight and takes at most two lines. A blank label is no label. Adding or\nremoving it animates."
+            },
+            {
+                "name": "showValue",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true shows the percentage above the end of the bar, in equal-width digits. It\nsays 100% only when the work is done — 99.4% reads \"99%\" — and shows nothing while the length\nis unknown."
             }
         ],
         "example": "WeavePreview { WeaveProgressBar(0.6f) }"
@@ -3055,15 +3217,21 @@
         "category": "Feedback",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A progress ring with the percentage, or a [center] of your own, inside. The ring fills from empty when it first appears; the number\nrolls when it changes.",
-        "keywords": [],
+        "summary": "A progress ring with the percentage, or a [center] of your own, inside. The ring fills from empty when it first appears; the number\nrolls when it changes.\n\nA `null` [progress] is indeterminate: a three-quarter arc turns clockwise over the track and the\ncentre number is hidden (a [center] of your own still shows). Passing between known and unknown\nhands over at the arc's end without a jump. Values outside 0–1 clamp and `NaN` counts as\nunknown, so no value a calculation can produce crashes the ring. The percentage says 100% only\nat the very end — 99.4% reads \"99%\" — and a screen reader hears it once, from the ring's own\nprogress node; the printed number beside it is not read again.",
+        "keywords": [
+            "progress ring",
+            "circular progress",
+            "loading",
+            "percent",
+            "indeterminate"
+        ],
         "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveProgressRing.kt",
         "parameters": [
             {
                 "name": "progress",
-                "type": "Float",
+                "type": "Float?",
                 "default": null,
-                "description": "0 to 1."
+                "description": "the share done, 0 to 1; null means the length is not known yet. `NaN` is treated\nas null, anything else is clamped into 0–1."
             },
             {
                 "name": "modifier",
@@ -3081,7 +3249,7 @@
                 "name": "color",
                 "type": "Color",
                 "default": "Weave.colors.accent",
-                "description": "the fill colour."
+                "description": "the fill colour; changing it fades to the new colour."
             },
             {
                 "name": "showNumber",
@@ -3705,8 +3873,14 @@
         "category": "Feedback",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A loading placeholder that keeps the final layout: [content] is laid out underneath and covered by a\nshimmering block while [loading]; when loading ends the block fades away to reveal it. Inside a [WeaveGroup] the\nblock is square and the group rounds its corners, so it fills the row to its edges.",
-        "keywords": [],
+        "summary": "A loading placeholder that keeps the final layout: [content] is laid out underneath and covered by a\nshimmering block while [loading]; when loading ends the block fades away to reveal it. Inside a [WeaveGroup] the\nblock is square and the group rounds its corners, so it fills the row to its edges.\n\nWhile the cover is opaque the covered content is taken out of the accessibility tree — a screen reader\nor keyboard cannot reach it — it cannot be tapped, and it comes back in the frame the cover starts to\nfade. The skeleton itself then says [loadingLabel] once: a skeleton nested inside a loading one is\nsilent, because the outermost already said it.\n\nA list looks best under one skeleton: wrap the whole loading region in a single `WeaveSkeleton` and\nput the rows (each in its own, silent, skeleton or plain) inside it, so \"Loading\" is said once for\nthe list. Ten sibling skeletons side by side are ten outermost skeletons and say it ten times.",
+        "keywords": [
+            "skeleton",
+            "loading",
+            "placeholder",
+            "shimmer",
+            "loading state"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveSkeleton.kt",
         "parameters": [
             {
@@ -3726,6 +3900,12 @@
                 "type": "Shape",
                 "default": "weaveItemShape()",
                 "description": "the placeholder's corners, from `Weave.shapes`."
+            },
+            {
+                "name": "loadingLabel",
+                "type": "String",
+                "default": "\"Loading\"",
+                "description": "what a screen reader hears while this skeleton covers its content, said by the\noutermost loading skeleton only."
             },
             {
                 "name": "content",
@@ -3909,8 +4089,14 @@
         "category": "Feedback",
         "kind": null,
         "since": "0.1.0",
-        "summary": "An indeterminate spinner for work of unknown length: an arc that turns while its tail chases its\nhead, growing and shrinking each turn. Prefer [WeaveSkeleton] for content that is loading into a\nknown layout. Holds still under reduce motion.",
-        "keywords": [],
+        "summary": "An indeterminate spinner for work of unknown length: an arc that turns while its tail chases its\nhead, growing and shrinking each turn, over a track in the arc colour at the theme's track opacity.\nPrefer [WeaveSkeleton] for content that is loading into a known layout. Holds still under reduce\nmotion, and turns the same clockwise way right to left.\n\nA screen reader hears this as a progress indicator that is in progress, and nothing else: if the\nwork already has a spoken status nearby, this stays silent beside it rather than saying \"Loading\"\na second time.",
+        "keywords": [
+            "spinner",
+            "loading",
+            "indeterminate",
+            "busy indicator",
+            "please wait"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveSpinner.kt",
         "parameters": [
             {
