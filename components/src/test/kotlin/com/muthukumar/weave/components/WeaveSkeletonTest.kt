@@ -25,7 +25,15 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import com.muthukumar.weave.WeaveColors
 import com.muthukumar.weave.WeaveMode
 import com.muthukumar.weave.WeaveTheme
@@ -246,5 +254,41 @@ class WeaveSkeletonTest {
         const val SHIMMER_SAMPLES = 24
         const val SHIMMER_STEP_MS = 96L
         const val CORNER = 12
+    }
+
+    /** Tab and a focus request both pass over what the cover hides, and focus that was inside leaves it. */
+    @Test
+    fun theKeyboardCannotReachCoveredContent() {
+        var loading by mutableStateOf(false)
+        val requester = FocusRequester()
+        var focused = false
+        compose.setContent {
+            CompositionLocalProvider(LocalInputModeManager provides KeyboardMode) {
+                NorthstarTheme(reduceMotion = true) {
+                    WeaveSkeleton(loading) {
+                        WeaveButton("Open", {}, Modifier.focusRequester(requester).onFocusChanged { focused = it.hasFocus })
+                    }
+                }
+            }
+        }
+        compose.runOnIdle { requester.requestFocus() }
+        compose.waitForIdle()
+        assertTrue("reachable while it shows", focused)
+        loading = true
+        compose.waitForIdle()
+        assertTrue("focus leaves as it is covered", !focused)
+        compose.runOnIdle { requester.requestFocus() }
+        compose.waitForIdle()
+        assertTrue("not reachable while covered", !focused)
+        loading = false
+        compose.waitForIdle()
+        compose.runOnIdle { requester.requestFocus() }
+        compose.waitForIdle()
+        assertTrue("reachable again", focused)
+    }
+
+    private object KeyboardMode : InputModeManager {
+        override val inputMode: InputMode = InputMode.Keyboard
+        override fun requestInputMode(inputMode: InputMode): Boolean = true
     }
 }

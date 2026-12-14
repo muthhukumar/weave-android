@@ -28,6 +28,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveChanged
@@ -85,6 +91,10 @@ public fun WeaveSkeleton(
     val fullyCovered by remember { derivedStateOf { cover.value >= 1f } }
     val insideLoading = LocalSkeletonLoading.current
     val announce = loading && !insideLoading
+    // Focus that was inside leaves as the cover closes: a key press must not act on what nobody sees.
+    val focus = LocalFocusManager.current
+    var focusInside by remember { mutableStateOf(false) }
+    LaunchedEffect(fullyCovered) { if (fullyCovered && focusInside) focus.clearFocus(force = true) }
     Box(
         if (announce) {
             modifier.semantics { contentDescription = loadingLabel }
@@ -96,10 +106,13 @@ public fun WeaveSkeleton(
         Box(
             Modifier
                 .weaveHidden(fullyCovered)
+                .onFocusChanged { focusInside = it.hasFocus }
+                .focusProperties { onEnter = { if (fullyCovered) cancelFocusChange() } }
+                .focusGroup()
                 .drawWithContent { if (cover.value < 1f) drawContent() },
             propagateMinConstraints = true,
         ) {
-            CompositionLocalProvider(LocalSkeletonLoading provides loading) { content() }
+            CompositionLocalProvider(LocalSkeletonLoading provides (loading || insideLoading)) { content() }
         }
         // The shimmer only exists, and only costs frames, while there is something to cover. Opaque, it
         // also takes the taps: nothing under a full cover can be pressed.
