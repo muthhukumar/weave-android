@@ -168,6 +168,15 @@ root, so components never read `LocalConfiguration` widths or listen for pointer
 - `Modifier.weaveContentWidth(max = Weave.size.contentMaxWidth)` fills the width it is given up to 640dp and centres
   its content; it is `@Composable` because its default comes from the theme.
 
+### Shared State, Formatting & Models (`foundation`)
+- **`WeaveFormat`:** the only way Weave prints amounts, numbers, percentages, file sizes, durations, dates and times.
+  Minus is U+2212; amounts round half up; compact rupees use K, L, Cr, everything else K, M, B.
+- **`WeaveSelectionState`:** multi-select mode. **`WeaveScrollBehavior`:** what the content's scroll does to bars:
+  a large title collapses before the content moves and expands only at the top; a hiding bar floats and takes no scroll;
+  both settle when the finger leaves, never under a resting finger.
+- **Models:** `WeaveStatus` (label, icon, tone), `WeaveLoadState`, `WeaveDateRange`, `WeaveBadgeValue`, `WeaveIconAction`,
+  `WeaveSortDirection`.
+
 ### Theme DNA (Visual Personality Flags)
 Allows themes (Northstar, Tide, Quill, future apps) to look genuinely distinct without component
 forks:
@@ -329,7 +338,7 @@ One meaning, one haptic. Core plays these by default through `Weave.haptics`, wh
   `WeaveChip`, `WeaveChipRow`, `WeaveSegmented`
 - **Lists & Layout:** `WeaveListRow`, `WeaveGroup`, `WeaveSectionHeader`, `WeaveFootnote`, `WeaveCard`,
   `WeaveDetailGroup`, `WeaveDetailRow`
-- **Display & Feedback:** `WeaveBadge`, `WeaveAvatar`, `WeaveProgressBar`, `WeaveSpinner`,
+- **Display & Feedback:** `WeaveBadge`, `WeaveBadgedBox`, `WeaveAvatar`, `WeaveProgressBar`, `WeaveSpinner`,
   `WeaveSkeleton`, `WeaveEmptyState`, `WeaveSnackbar`, `WeaveSnackbarHost`, `WeaveBanner`
 - **Overlays & Nav:** `WeaveSheet`, `WeaveFullScreenSheet`, `WeaveSheetPages`, `WeaveDialog`, `WeaveMenu`, `WeaveTopBar`, `WeaveNavBar`,
   `WeaveTabs`, `WeaveScaffold`, `WeaveScreens`

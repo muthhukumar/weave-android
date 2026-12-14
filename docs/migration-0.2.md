@@ -26,3 +26,12 @@
 - `WeaveLift.Dragging` is new, for a row picked up by a drag.
 - `weaveHeading()`, `weaveLiveRegion()`, `weaveStateDescription()`, `weaveHidden()` and `weaveA11yActions()`
   replace hand-written `semantics { }` for those five jobs.
+
+## Badges and icon actions
+
+- `WeaveNavBadge.Dot` → `WeaveBadgeValue.Dot`, and `WeaveNavBadge.Count(value = n)` → `WeaveBadgeValue.Count(count = n)`,
+  both in `com.muthukumar.weave`.
+- `com.muthukumar.weave.components.WeaveIconAction` → `com.muthukumar.weave.WeaveIconAction`. The old name stays as a
+  deprecated typealias for one release.
+- `WeaveIconAction(icon, "Close") { … }` → `WeaveIconAction(icon, "Close", onClick = { … })`: `enabled` is now the last
+  parameter, so a trailing lambda no longer means `onClick`.
