@@ -1551,22 +1551,45 @@ trailing value, chevron or control. A tap ripples across the row (no scale) in i
 a [WeaveGroup], whose outer corners clip it; rounded on its own. Inside a group rows sit on the group's
 surface.
 
+The row is one of three kinds, and has one gesture of its own. A plain row clicks ([onClick], [onLongClick]); a
+choice row takes it from [selected] ("Must"/"Should") and reads as a radio button; a selection-mode row takes it
+from a non-null [checked], which wins over the other two: the whole row becomes one checkbox and a tap anywhere on
+it toggles, through [onClick] — there is no second callback, the caller flips its own state:
+
+```
+val selection = rememberWeaveSelectionState<Long>()
+WeaveListRow(
+title = "Invoice 204",
+checked = if (selection.active) selection.isSelected(204L) else null,
+onClick = { if (selection.active) selection.toggle(204L) },
+onLongClick = { selection.enter(); selection.select(204L) },
+)
+```
+
+Use it for every line of a list. Don't use it for a card the person reads — use [WeaveCard] for that.
+
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveListRow.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `title` | `String` | — | the main text. |
 | `modifier` | `Modifier` | `Modifier` | applied to the row. |
-| `subtitle` | `String?` | `null` | a second line in the secondary colour. |
-| `value` | `String?` | `null` | a trailing value ("On", "3 items") in the secondary colour. |
+| `subtitle` | `String?` | `null` | a second line in the caption style. |
+| `value` | `String?` | `null` | a trailing value ("On", "3 items", an amount) in the secondary colour. It gets the room the title doesn't need, and at least half: only beside a long title does a long value end in an ellipsis. |
 | `chevron` | `Boolean` | `false` | true shows a trailing chevron: the row opens another screen. |
-| `leading` | `(@Composable () -> Unit)?` | `null` | an optional leading slot (a [WeaveIcon], [WeaveIconTile] or [WeaveAvatar]). |
-| `trailing` | `(@Composable () -> Unit)?` | `null` | an optional trailing slot (a [WeaveSwitch], [WeaveBadge], [WeaveProgressRing]). |
-| `onClick` | `(() -> Unit)?` | `null` | makes the row tappable. |
-| `enabled` | `Boolean` | `true` | false greys the text and ignores taps. |
+| `leading` | `(@Composable () -> Unit)?` | `null` | an optional leading slot (a [WeaveIcon], [WeaveIconTile] or [WeaveAvatar]); in selection mode it sits after the checkbox. |
+| `trailing` | `(@Composable () -> Unit)?` | `null` | an optional trailing slot (a [WeaveSwitch], [WeaveBadge], [WeaveProgressRing]). A control with a tap of its own keeps it; a long press on it never reaches the row. |
+| `onClick` | `(() -> Unit)?` | `null` | makes the row tappable; in selection mode it is the toggle. |
+| `enabled` | `Boolean` | `true` | false greys the text and the checkbox and ignores taps. |
 | `control` | `(@Composable () -> Unit)?` | `null` | an optional control for this setting on a line of its own, as wide as the row's content (a slider). The row spaces it: do not pad it. |
 | `quiet` | `Boolean` | `false` | true writes the title in the secondary colour: a value that isn't set yet ("Add deadline"). |
 | `selected` | `Boolean?` | `null` | makes the row one choice of several: true shows a check at the end, false is a choice not taken, null (the default) is an ordinary row. |
+| `onLongClick` | `(() -> Unit)?` | `null` | adds a long press (and a secondary, right click on a pointer) that opens something for this row: a menu, a dragged copy. It plays the long-press haptic once and never also clicks. A row with only this and no [onClick] still works by long press, and a screen reader offers the gesture from its actions menu. |
+| `checked` | `Boolean?` | `null` | selection mode: null (the default) is a row outside it. True or false slides the checkbox in at the start and makes the whole row one checkbox — tapping anywhere toggles through [onClick], the checkbox itself takes no tap and is not a second thing for a screen reader to stop on — and a long press does nothing more. |
+| `emphasis` | `Boolean` | `false` | true marks the row unread: a dot in the accent colour before the title and the title in `bodyStrong`, announced as "Unread". Reading it clears the dot with a fade and keeps the row's height. |
+| `subtitleMaxLines` | `Int` | `2` | how many lines the subtitle may take, 1 or 2 (the default: two lines, as rows have today). |
+| `meta` | `(@Composable () -> Unit)?` | `null` | an optional third line under the subtitle in the caption style: emit meta chips directly and they wrap onto as many lines as they need. It arrives and leaves with the theme's motion. |
+| `a11yActions` | `List<WeaveA11yAction>` | `emptyList()` | extra actions for the screen reader's menu, for something only a gesture can do here (a swipe, a drag); they are added to the row's own node. |
 
 ```kotlin
 WeavePreview { WeaveListRow("Notifications", subtitle = "Daily summary at 9:00", chevron = true, onClick = {}) }
