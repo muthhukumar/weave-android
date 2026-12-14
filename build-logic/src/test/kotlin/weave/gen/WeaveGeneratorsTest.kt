@@ -31,6 +31,7 @@ class WeaveGeneratorsTest {
             "components-extended/src/test/kotlin/com/muthukumar/weave/components/TestThemes.kt",
             "components-data/src/test/kotlin/com/muthukumar/weave/components/TestThemes.kt",
             "templates/src/test/kotlin/com/muthukumar/weave/templates/TestThemes.kt",
+            "catalog/src/test/kotlin/com/muthukumar/weave/catalog/TestThemes.kt",
             "components-extended/build.gradle.kts",
             "components-data/build.gradle.kts",
             "templates/build.gradle.kts",
@@ -144,6 +145,10 @@ class WeaveGeneratorsTest {
         val templateThemes = read("templates/src/test/kotlin/com/muthukumar/weave/templates/TestThemes.kt")
         assertTrue(templateThemes.contains("import com.muthukumar.weave.theme.atlas.AtlasTheme"))
         assertTrue(templateThemes.contains("        AtlasTheme.definition,\n        // weave:themes"))
+        // A generated demo or recipe test renders in TestThemes.all, so the catalog's copy gets the theme too.
+        val catalogThemes = read("catalog/src/test/kotlin/com/muthukumar/weave/catalog/TestThemes.kt")
+        assertTrue(catalogThemes.contains("import com.muthukumar.weave.theme.atlas.AtlasTheme"))
+        assertTrue(catalogThemes.contains("        AtlasTheme.definition,\n        // weave:themes"))
         val app = read("catalog/src/main/kotlin/com/muthukumar/weave/catalog/CatalogApp.kt")
         assertTrue(app.contains("import com.muthukumar.weave.theme.atlas.AtlasTheme\n// weave:catalog-theme-imports"))
         assertTrue(app.contains("    AtlasTheme.definition,\n    // weave:catalog-theme-list"))
