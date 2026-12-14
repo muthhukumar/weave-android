@@ -60,7 +60,7 @@ public fun WeaveAmountText(
     val locale = LocalConfiguration.current.locales[0]
     val text = WeaveFormat.amount(minor, currency, sign, compact, locale)
     val spoken = spokenAmount(WeaveFormat.amount(minor, currency, sign, compact = false, locale), pending)
-    AmountText(text, spoken, tint(minor.compareTo(0), colored, pending), style, rolling, modifier)
+    AmountText(text, spoken, tint(minor.compareTo(0), colored, pending), style, minor.toDouble().takeIf { rolling }, modifier)
 }
 
 /**
@@ -94,7 +94,9 @@ public fun WeaveAmountText(
     val locale = LocalConfiguration.current.locales[0]
     val text = WeaveFormat.amount(value, currency, sign, compact, locale)
     val spoken = spokenAmount(WeaveFormat.amount(value, currency, sign, compact = false, locale), pending)
-    AmountText(text, spoken, tint(value.signum(), colored, pending), style, rolling, modifier)
+    // Less than the smallest unit prints as zero, and a zero has no colour.
+    val signum = if (text.any { it.isDigit() && Character.digit(it, 10) != 0 }) value.signum() else 0
+    AmountText(text, spoken, tint(signum, colored, pending), style, value.toDouble().takeIf { rolling }, modifier)
 }
 
 @Composable
@@ -115,13 +117,13 @@ private fun AmountText(
     spoken: String,
     color: Color,
     style: TextStyle,
-    rolling: Boolean,
+    rollingValue: Double?,
     modifier: Modifier,
 ) {
     val figures = style.withTabularFigures()
     val described = modifier.clearAndSetSemantics { contentDescription = spoken }
-    if (rolling) {
-        WeaveRollingNumber(text, described, style = figures, color = color)
+    if (rollingValue != null) {
+        RollingDigits(text, rollingValue, described, figures, color)
         return
     }
     val animated = animateWeaveColor(color)

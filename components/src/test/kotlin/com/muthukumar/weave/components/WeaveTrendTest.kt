@@ -181,15 +181,9 @@ class WeaveTrendTest {
         }
     }
 
-    /**
-     * On a raised surface, every trend ink but one reaches 4.5:1. Quill light's `dangerText` (which `trendDown`
-     * is derived from) reaches 4.43:1 on its `surfaceRaised`, because the derivation in F-COL mixes toward
-     * `text` until 4.5 against `background`, `surface` and `surfaceOverlay` only. The token needs an explicit
-     * value; this test keeps naming the exact gap until P0-04 gives it one, and then fails so the exception is
-     * removed.
-     */
+    /** The same on a raised card: the derived status inks are picked against it too. */
     @Test
-    fun trendInkOnSurfaceRaisedIsMeasuredAndNamesItsGap() {
+    fun trendInkReaches4Point5OnSurfaceRaised() {
         var theme by mutableStateOf(TestThemes.all.first())
         var mode by mutableStateOf(theme.defaultLight)
         var up = Color.Unspecified
@@ -214,7 +208,7 @@ class WeaveTrendTest {
                 }
             }
         }
-        assertEquals("only the F-COL derivation gap reported for P0-04", listOf("quill light trendDown"), gaps)
+        assertEquals("readable on a raised card in every theme", emptyList<String>(), gaps)
     }
 
     private fun spoken(tag: String): String =
