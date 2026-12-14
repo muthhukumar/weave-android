@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -477,6 +478,33 @@ class WeaveLazyGroupTest {
         var rowsUnderIt = 0
         for (x in 0 until image.width) for (y in 0 until height) if (image[x, y] != ground) rowsUnderIt++
         assertEquals("no row shows through the pinned header", 0, rowsUnderIt)
+    }
+
+    /** Someone reads the middle of a long section and taps its pinned header: they stay at that header. */
+    @Test
+    fun aHeaderPinnedOverItsOwnRowsStaysWhenItIsClosed() {
+        var closed by mutableStateOf(false)
+        val state = LazyListState()
+        compose.setContent {
+            NorthstarTheme {
+                LazyColumn(Modifier.testTag("list").fillMaxWidth().height(288.dp), state) {
+                    weaveSection(key = "a", title = "Today", sticky = true, collapsed = closed, onCollapsedChange = { closed = it }, state = state) {
+                        weaveGroup(key = "a", items = (0 until 40).toList(), itemKey = { it }) { WeaveListRow("Today $it", onClick = {}) }
+                    }
+                    weaveSection(key = "b", title = "Next", sticky = true) {
+                        weaveGroup(key = "b", items = (0 until 100).toList(), itemKey = { it }) { WeaveListRow("Next $it", onClick = {}) }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("list").performScrollToIndex(25)
+        compose.waitForIdle()
+        val top = compose.onNodeWithText("TODAY").getBoundsInRoot().top
+        compose.onNodeWithText("TODAY").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("TODAY").assertIsDisplayed()
+        assertEquals("the header the finger is on stays under it", top, compose.onNodeWithText("TODAY").getBoundsInRoot().top)
+        compose.onNodeWithText("Next 0").assertIsDisplayed()
     }
 
     @Test

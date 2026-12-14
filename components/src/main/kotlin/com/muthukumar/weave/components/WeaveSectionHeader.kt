@@ -23,6 +23,8 @@ import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
@@ -58,7 +60,8 @@ import com.muthukumar.weave.weaveHeading
  * @param leading a slot before the heading: a project's colour dot, a small icon.
  * @param trailing a slot at the end, before any action: a count ("12"), a short note. Text in it is small and quiet.
  * @param color the heading's colour when it carries a meaning (overdue in `danger`); the secondary text colour by default.
- * @param onClick makes the whole heading tappable: it opens what it names (an area, a project).
+ * @param onClick makes the whole heading tappable: it opens what it names (an area, a project). Not used while the header
+ *   collapses its section: the tap does that.
  * @param collapsed null (the default) is a plain heading with no chevron; true or false shows the chevron turned for a
  *   closed or an open section. A closed section's title stops after one line.
  * @param onCollapsedChange called with the state the header asks for when tapped; null (with [collapsed] set) shows the
@@ -116,7 +119,9 @@ public fun WeaveSectionHeader(
             heading(if (collapse != null) Modifier.heightIn(min = Weave.size.touchMin) else Modifier, false)
         }
     } else {
-        heading(modifier, true)
+        // A section that can't be opened still says that it is closed.
+        val state = if (collapsed == null) Modifier else Modifier.semantics(mergeDescendants = true) { stateDescription = if (collapsed) "Collapsed" else "Expanded" }
+        heading(modifier.then(state), true)
     }
 }
 
@@ -179,7 +184,6 @@ private fun SectionHeaderRow(
 private fun SectionCount(count: Int?) {
     val last = remember { LastCount() }
     if (count != null) last.value = count
-    if (count == null && last.value == null) return
     val motion = Weave.motion
     AnimatedVisibility(
         visible = count != null,

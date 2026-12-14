@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -79,8 +80,7 @@ private const val SECTION_HEADER_TYPE = "weave-section-header"
  * @param itemKey a key for one element, unique inside this group and stable across updates (an id, never the index).
  * @param separator a gap between rows, or hairline dividers, exactly as in [WeaveGroup].
  * @param dividerInset start inset of dividers, to line up with text after a leading icon; full width by default.
- * @param itemContent one row, composed inside [LazyItemScope] so it can animate its own place with
- *   `Modifier.animateWeaveItem`.
+ * @param itemContent one row. The group animates its place already: don't add `Modifier.animateWeaveItem`.
  */
 @WeaveComponent(WeaveCategory.Layout, since = "0.2.0", keywords = ["grouped list", "lazy list", "group", "rows", "sections"])
 public fun <T> LazyListScope.weaveGroup(
@@ -173,8 +173,9 @@ private class GroupCorners(position: WeaveGroupPosition) {
  * Collapsing is the caller's state: keep [collapsed] in `rememberSaveable` (or in the screen's state) and pass the
  * value the header asks for back in [onCollapsedChange]. Rows are removed from the list, not hidden, so a closed
  * section of a long list costs nothing; the rows leaving fade and what is below them moves up into their place. A
- * sticky header stays at the top of the list while its rows scroll under it, and is still there to be tapped while the
- * section closes.
+ * sticky header stays at the top of the list while its rows scroll under it. Pass the list's [state] with it: closing a
+ * section from the middle of its rows then leaves the reader at its header. Without it Compose keeps the place by
+ * number, which is now somewhere in a later section.
  *
  * A sticky header has the page's ground (`background`) and covers the rows under it completely; the next section's
  * header pushes it away. Keep the list's horizontal gutter in `contentPadding`, so the header and the rows share one
@@ -182,7 +183,8 @@ private class GroupCorners(position: WeaveGroupPosition) {
  *
  * ```
  * var closed by rememberSaveable { mutableStateOf(false) }
- * LazyColumn(contentPadding = PaddingValues(horizontal = Weave.space.screenGutter)) {
+ * val list = rememberLazyListState()
+ * LazyColumn(state = list, contentPadding = PaddingValues(horizontal = Weave.space.screenGutter)) {
  *     weaveSection(
  *         key = "today",
  *         title = "Today",
@@ -190,6 +192,7 @@ private class GroupCorners(position: WeaveGroupPosition) {
  *         collapsed = closed,
  *         onCollapsedChange = { closed = it },
  *         count = tasks.size,
+ *         state = list,
  *     ) {
  *         weaveGroup("today", tasks, { it.id }) { row -> WeaveListRow(row.title) }
  *     }
@@ -209,6 +212,7 @@ private class GroupCorners(position: WeaveGroupPosition) {
  * @param count how many rows the section holds, shown after the title and formatted with
  *   [com.muthukumar.weave.WeaveFormat] ("1,234"); it rolls when it changes.
  * @param trailing a slot at the end of the header, before its chevron: a total, a short action label's neighbour.
+ * @param state the list's own state, for a [sticky] section that closes: see above. Null for any other section.
  * @param content the section's rows, composed only while it is open. Give each one a stable key and
  *   `Modifier.animateWeaveItem` ([weaveGroup] does both).
  */
@@ -221,8 +225,17 @@ public fun LazyListScope.weaveSection(
     onCollapsedChange: ((Boolean) -> Unit)? = null,
     count: Int? = null,
     trailing: (@Composable () -> Unit)? = null,
+    state: LazyListState? = null,
     content: LazyListScope.() -> Unit,
 ) {
+    // Closing takes the rows out from under a pinned header, and the header with them: the list goes to it first.
+    val change = onCollapsedChange?.let { tell ->
+        { close: Boolean ->
+            val header = state?.layoutInfo?.visibleItemsInfo?.firstOrNull { it.key == headerKey(key) }?.index
+            if (close && sticky && header != null && header < state.firstVisibleItemIndex) state.requestScrollToItem(header)
+            tell(close)
+        }
+    }
     // A sticky header needs a ground of its own: the rows under it would otherwise be read through it.
     val header: @Composable () -> Unit = {
         WeaveSurface(
@@ -232,7 +245,7 @@ public fun LazyListScope.weaveSection(
             WeaveSectionHeader(
                 title,
                 collapsed = collapsed,
-                onCollapsedChange = onCollapsedChange,
+                onCollapsedChange = change,
                 count = count,
                 trailing = trailing,
             )
