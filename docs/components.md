@@ -426,7 +426,17 @@ WeavePreview { WeaveCheckbox(checked = true, onCheckedChange = {}, label = "Don'
 
 ### WeaveChip
 
-A selectable chip for filters and tags. Selected chips take the accent's soft fill; a tap gives a haptic tick.
+A chip: one filter or tag the person can turn on and off. Selected it takes the accent's soft fill; a tap gives a
+haptic tick. With [onRemove] it becomes an input chip — a value that is in a field or a list and can be taken
+away — and grows a × at its end with its own target and its own name ("Remove Design").
+
+Use it for a filter row ([WeaveChipRow] with `singleChoice`) or for the values that were chosen. Don't use it for a
+setting (that is [WeaveSwitch]) or for a label nobody can tap (that is [WeaveBadge]).
+
+A removable chip takes its taps on a 48dp target that reaches above, below and past the end of the pill it draws;
+the pill itself keeps the size it has always had. The × has a 48dp target of its own, centred on its glyph. A tap on
+the pill is only the chip, a tap on the × only the removal, and Backspace or Delete with a keyboard removes a focused
+chip too.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveChip.kt`
 
@@ -434,10 +444,12 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 |---|---|---|---|
 | `text` | `String` | — | the label. |
 | `selected` | `Boolean` | — | whether it is on. |
-| `onClick` | `() -> Unit` | — | called on tap (toggle it). |
+| `onClick` | `() -> Unit` | — | called on tap (toggle it). A tap on the × never calls it. |
 | `modifier` | `Modifier` | `Modifier` | applied to the chip. |
 | `icon` | `ImageVector?` | `null` | an optional leading icon, in the label's colour. |
 | `leading` | `(@Composable () -> Unit)?` | `null` | an optional slot before the label for something with its own colour: a project's dot, a small avatar. For a plain icon use [icon], which follows the selection. |
+| `enabled` | `Boolean` | `true` | false greys it out and ignores taps, on the chip and on its ×. A disabled chip that is selected still shows the selected fill. |
+| `onRemove` | `(() -> Unit)?` | `null` | called when the × is tapped, or when a focused chip gets Backspace or Delete; null for a chip that stays. |
 
 ```kotlin
 WeavePreview { WeaveChip("Today", selected = true, onClick = {}) }
@@ -448,13 +460,24 @@ WeavePreview { WeaveChip("Today", selected = true, onClick = {}) }
 A row of chips that scrolls sideways, padded to the screen gutter (filter rows). With [singleChoice] the
 chips are one-of-many: the old chip clears before the new one lights, so two never look selected at once.
 
+Chips that come and go move rather than jump: a chip that leaves takes its width and the gap after it with it at
+once, and the chips after it glide into the space on `gentle()` while the row's own width closes with them, so
+nothing under it lurches and the scroll offset stays where it was. A row that is first shown is already settled:
+nothing animates on arrival.
+
+**Give each chip a key.** The row tells its chips apart by the key each chip remembers, and Compose hands a chip
+its neighbour's state when it is composed in a new place. Wrap each one in `key(item.id) { … }` — or render the
+list with `WeaveForEach(items, key = { it.id }) { … }`, which does it — so the chips that stayed keep their own
+state and the row knows which one left. A chip that is removed is gone at once, so it takes no taps; `WeaveForEach`
+also fades and collapses the chip itself while the row glides the others.
+
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveChipRow.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `modifier` | `Modifier` | `Modifier` | applied to the row. |
 | `singleChoice` | `Boolean` | `false` | true when exactly one chip is selected at a time. |
-| `content` | `@Composable RowScope.() -> Unit` | — | the chips. |
+| `content` | `@Composable RowScope.() -> Unit` | — | the chips, in the order they are read. |
 
 ```kotlin
 WeavePreview { WeaveChipRow(singleChoice = true) { WeaveChip("All", true, {}); WeaveChip("Open", false, {}) } }

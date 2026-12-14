@@ -39,8 +39,8 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | I need… | Use |
 |---|---|
 | A checkbox, optionally with a label that is part of the touch target | [`WeaveCheckbox`](components.md#weavecheckbox) |
-| A selectable chip for filters and tags | [`WeaveChip`](components.md#weavechip) |
-| A row of chips that scrolls sideways, padded to the screen gutter (filter rows) | [`WeaveChipRow`](components.md#weavechiprow) |
+| chip, filter, tag, removable, input chip, facet, selected | [`WeaveChip`](components.md#weavechip) |
+| chip row, filters, chips, scrolling row, tags, removable, single choice | [`WeaveChipRow`](components.md#weavechiprow) |
 | The message composer of a chat screen: a rounded field that grows with its lines, a leading add button, an optional context chip above the text, and a primary… | [`WeaveComposer`](components.md#weavecomposer) |
 | A date picker in a WeaveDialog: the month name between previous / next buttons over a WeaveCalendarMonth; months slide sideways and the chosen day fills in | [`WeaveDatePicker`](components.md#weavedatepicker) |
 | Pick days of the week: a row of seven round toggles (S M T W T F S) | [`WeaveDayPicker`](components.md#weavedaypicker) |
