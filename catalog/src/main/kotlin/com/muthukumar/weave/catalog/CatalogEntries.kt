@@ -79,6 +79,7 @@ import com.muthukumar.weave.catalog.demos.WeaveSwitchDemo
 import com.muthukumar.weave.catalog.demos.WeaveTabsDemo
 import com.muthukumar.weave.catalog.demos.WeaveTextDemo
 import com.muthukumar.weave.catalog.demos.WeaveTextFieldDemo
+import com.muthukumar.weave.catalog.demos.WeaveToggleButtonDemo
 import com.muthukumar.weave.catalog.demos.WeaveThemeRevealDemo
 import com.muthukumar.weave.catalog.demos.WeaveThinkingDemo
 import com.muthukumar.weave.catalog.demos.WeaveThumbnailCardDemo
@@ -101,6 +102,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveVisible", WeaveCategory.Layout) { WeaveVisibleDemo() },
     // Actions
     CatalogEntry("WeaveButton", WeaveCategory.Actions) { WeaveButtonDemo() },
+    CatalogEntry("WeaveToggleButton", WeaveCategory.Actions) { WeaveToggleButtonDemo() },
     CatalogEntry("WeaveIconButton", WeaveCategory.Actions) { WeaveIconButtonDemo() },
     CatalogEntry("WeaveIconButtonPair", WeaveCategory.Actions) { WeaveIconButtonPairDemo() },
     CatalogEntry("WeaveFab", WeaveCategory.Actions) { WeaveFabDemo() },
