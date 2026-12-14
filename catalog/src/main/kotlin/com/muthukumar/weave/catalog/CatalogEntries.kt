@@ -57,6 +57,7 @@ import com.muthukumar.weave.catalog.demos.WeavePageDotsDemo
 import com.muthukumar.weave.catalog.demos.WeaveProgressBarDemo
 import com.muthukumar.weave.catalog.demos.WeaveProgressRingDemo
 import com.muthukumar.weave.catalog.demos.WeavePullToRefreshDemo
+import com.muthukumar.weave.catalog.demos.WeaveRadioDemo
 import com.muthukumar.weave.catalog.demos.WeaveRadioListDemo
 import com.muthukumar.weave.catalog.demos.WeaveReorderableListDemo
 import com.muthukumar.weave.catalog.demos.WeaveRollingNumberDemo
@@ -165,6 +166,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveSwitch", WeaveCategory.Inputs) { WeaveSwitchDemo() },
     CatalogEntry("WeaveCheckbox", WeaveCategory.Inputs) { WeaveCheckboxDemo() },
     CatalogEntry("WeaveRadioList", WeaveCategory.Inputs) { WeaveRadioListDemo() },
+    CatalogEntry("WeaveRadio", WeaveCategory.Inputs) { WeaveRadioDemo() },
     CatalogEntry("WeaveChip", WeaveCategory.Inputs) { WeaveChipDemo() },
     CatalogEntry("WeaveChipRow", WeaveCategory.Inputs) { WeaveChipRowDemo() },
     CatalogEntry("WeaveSegmented", WeaveCategory.Inputs) { WeaveSegmentedDemo() },

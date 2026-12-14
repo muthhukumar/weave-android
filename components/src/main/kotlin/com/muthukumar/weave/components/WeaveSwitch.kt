@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.util.lerp
@@ -31,12 +33,15 @@ import kotlin.math.roundToInt
 
 /**
  * An on/off switch. The thumb slides with a spring and the track takes its colour as the thumb crosses it; turning it gives a
- * toggle haptic. No ripple. A disabled switch keeps showing its state, muted.
+ * toggle haptic. No ripple. A disabled switch keeps showing its state, muted. In a right-to-left layout the thumb
+ * starts at the right and slides left when turned on.
  *
  * @param checked whether it is on.
  * @param onCheckedChange called with the new state.
  * @param modifier applied to the switch (a full touch target).
  * @param enabled false mutes it and ignores taps.
+ * @param label accessibility-only name for a switch that stands alone ("Notifications"); nothing is drawn. Leave it
+ *   null inside a row whose own text already names the setting.
  */
 @WeaveComponent(WeaveCategory.Inputs, since = "0.1.0", keywords = ["switch", "toggle", "on off", "setting"])
 @Composable
@@ -45,6 +50,7 @@ public fun WeaveSwitch(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    label: String? = null,
 ) {
     val c = Weave.colors
     val motion = Weave.motion
@@ -71,7 +77,12 @@ public fun WeaveSwitch(
         // The track is the shape a person presses, so it draws the keyboard ring and the pointer's layer: the tap stays on
         // the whole touch target above, and both draw in the track's own pill rather than in the air around it.
         WeaveSurface(
-            Modifier.size(trackW, trackH).drawWithCache {
+            Modifier
+                .size(trackW, trackH)
+                // The label lives on the child the way a button's text does, so Android's accessibility tree
+                // and Compose's merged node both carry it once; nothing is drawn.
+                .then(if (label == null) Modifier else Modifier.semantics { contentDescription = label })
+                .drawWithCache {
                 val track = shape.createOutline(size, layoutDirection, this)
                 onDrawBehind { drawOutline(track, lerp(off, on.value, position.value.coerceIn(0f, 1f))) }
             },
