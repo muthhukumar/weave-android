@@ -122,8 +122,10 @@ public fun WeaveSurface(
         else -> Dp(0f)
     }
     val explicit = border != Color.Unspecified
-    // Picked up on a tonal theme: the ground steps up a tier, so it reads above the rows it is moving over.
-    val lifted = if (lift == WeaveLift.Dragging && elevation == WeaveElevation.Tonal && ground == Color.Transparent) colors.surfaceOverlay else ground
+    // Picked up on a tonal theme: a plain ground (or none) steps up a tier, so it reads above the rows it is moving over;
+    // a ground the caller chose for meaning (an accent, a status tint) keeps it.
+    val plain = ground == Color.Transparent || ground == colors.background || ground == colors.surface || ground == colors.surfaceRaised
+    val lifted = if (lift == WeaveLift.Dragging && elevation == WeaveElevation.Tonal && plain) colors.surfaceOverlay else ground
     val groundColor = animateWeaveColor(lifted)
     val borderColor = animateWeaveColor(if (explicit) border else resting)
     val width = animateBorderWidth(if (explicit) borderWidth else Dp.Hairline)

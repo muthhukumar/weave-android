@@ -53,8 +53,9 @@ public fun WeaveTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit,
                         .heightIn(min = Weave.size.touchMin)
                         .weaveInteractive(
                             WeaveAction.Select(i == selected, { if (i != selected) haptics.tick(); onSelect(i) }, Role.Tab), source,
-                            // The tab cell is the shape a person aims at: the ring is drawn by it, over the underline.
-                            focusShape = Weave.shapes.pill,
+                            // The tab cell is the shape a person aims at: the ring is drawn by it, in the control's corners so
+                            // its curve never cuts into the underline.
+                            focusShape = Weave.shapes.control,
                         ),
                     contentAlignment = Alignment.Center,
                 ) {

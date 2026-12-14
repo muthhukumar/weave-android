@@ -1,9 +1,11 @@
 package com.muthukumar.weave
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -234,6 +236,35 @@ class WeaveHoverFocusTest {
         compose.waitForIdle()
         // Its own layer, taken from the pointer now: not one left over from the surface that went away.
         assertTrue("the new surface stacked a stale hover layer", close(over(c.text, c.surface, Weave.opacity.hover), pixels("s")[60, 60]))
+    }
+
+    /**
+     * The interaction source has no replay: an effect that restarts for a pointer or a theme change loses the event
+     * that arrives with it, and a layer can stay for good. It is collected once, for the source, and the rest is read
+     * as it is now.
+     */
+    @Test
+    fun theInteractionCollectorSurvivesAPointerAndAThemeChange() {
+        val device = Device()
+        var reduce by androidx.compose.runtime.mutableStateOf(false)
+        lateinit var visuals: FocusVisuals
+        compose.setContent {
+            WeaveTheme(theme, mode = theme.defaultLight, reduceMotion = reduce) {
+                CompositionLocalProvider(LocalInputModeManager provides device) {
+                    visuals = rememberFocusVisuals(remember { MutableInteractionSource() })
+                    WeaveSurface(WeaveAction.Click({}), WeaveIndication.TonalRipple, Modifier.size(120.dp).testTag("s"), ground = c.surface) {}
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("s").performMouseInput { moveTo(center) }
+        compose.waitForIdle()
+        assertEquals("the mouse started the collection again", 1, visuals.collections)
+        reduce = true
+        compose.waitForIdle()
+        compose.runOnIdle { device.keyboard() }
+        compose.waitForIdle()
+        assertEquals("a theme or input change started it again", 1, visuals.collections)
     }
 
     /** Nothing the pointer or the keyboard does may recompose what a surface holds. */

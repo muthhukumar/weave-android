@@ -122,6 +122,33 @@ class WeaveSurfaceTest {
         assertClose("the ground is not raised", c.surfaceOverlay, pixels("s")[3, 60])
     }
 
+    /** A row in a group has the plain `surface` ground: picked up, it steps up to the raised tier (dark, where they differ). */
+    @Test
+    fun draggingOnATonalThemeRaisesAPlainSurfaceGround() {
+        val t = theme.copy(style = theme.style.copy(elevation = WeaveElevation.Tonal))
+        val c = t.defaultDark.colors
+        compose.setContent {
+            WeaveTheme(t, mode = t.defaultDark, reduceMotion = true) {
+                WeaveSurface(Modifier.size(120.dp).testTag("s"), ground = c.surface, lift = WeaveLift.Dragging) {}
+            }
+        }
+        compose.waitForIdle()
+        assertClose("a dragged surface row", c.surfaceOverlay, pixels("s")[60, 60])
+    }
+
+    @Test
+    fun draggingOnATonalThemeKeepsAGroundThatIsNotPlain() {
+        val t = theme.copy(style = theme.style.copy(elevation = WeaveElevation.Tonal))
+        val c = t.defaultDark.colors
+        compose.setContent {
+            WeaveTheme(t, mode = t.defaultDark, reduceMotion = true) {
+                WeaveSurface(Modifier.size(120.dp).testTag("a"), ground = c.accentSubtle, lift = WeaveLift.Dragging) {}
+            }
+        }
+        compose.waitForIdle()
+        assertClose("a ground of its own", c.accentSubtle, pixels("a")[60, 60])
+    }
+
     @Test
     fun draggingOnAShadowsThemeDrawsNoLine() {
         val t = theme.copy(style = theme.style.copy(elevation = WeaveElevation.Shadows))
