@@ -3,6 +3,7 @@ package com.muthukumar.weave
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -11,6 +12,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.MouseButton
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -35,6 +39,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.preview.TemplateTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -153,6 +158,118 @@ class WeaveInteractiveTest {
         assertEquals(1, doubles)
     }
 
+    /** A focus shape adds drawing, never a second copy of the caller's own modifiers. */
+    @Test
+    fun aFocusShapeDoesNotApplyTheCallersModifiersTwice() {
+        var shape by mutableStateOf<androidx.compose.ui.graphics.Shape?>(null)
+        var measured = 0
+        compose.setContent {
+            Themed {
+                Box(Modifier.testTag("outer").onSizeChanged { measured = it.width }) {
+                    val source = remember { MutableInteractionSource() }
+                    Box(Modifier.padding(10.dp).weaveInteractive(WeaveAction.Click({}), source, focusShape = shape).size(50.dp)) {}
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals("without a focus shape", 70, measured)
+        shape = androidx.compose.ui.graphics.RectangleShape
+        compose.waitForIdle()
+        assertEquals("with a focus shape", 70, measured)
+    }
+
+    /**
+     * The secondary click covers exactly the area of the tap, whatever the caller's own modifiers do: a point the tap
+     * answers opens a menu, and a point outside the surface does neither.
+     */
+    @Test
+    fun aSecondaryClickCoversTheSameAreaAsTheTap() {
+        var longs = 0
+        var clicks = 0
+        compose.setContent {
+            Themed {
+                val source = remember { MutableInteractionSource() }
+                Box(Modifier.padding(20.dp).weaveInteractive(WeaveAction.Click({ clicks++ }, onLongClick = { longs++ }), source).size(60.dp).testTag("t")) {}
+            }
+        }
+        fun tapsOn(point: Offset): Boolean {
+            val before = clicks
+            compose.onNodeWithTag("t").performTouchInput { click(point) }
+            compose.waitForIdle()
+            return clicks > before
+        }
+        fun opensOn(point: Offset): Boolean {
+            val before = longs
+            compose.onNodeWithTag("t").performMouseInput { rightClick(point) }
+            compose.waitForIdle()
+            return longs > before
+        }
+        val middle = Offset(30f, 30f)
+        assertTrue("the tap answers nothing on the target", tapsOn(middle))
+        for (point in listOf(Offset(2f, 2f), middle, Offset(58f, 58f))) {
+            assertEquals("the tap and the right click differ at $point", tapsOn(point), opensOn(point))
+        }
+    }
+
+    /** The action under the pointer wins, as it does for a tap: the inner one, once, and the outer one not at all. */
+    @Test
+    fun theInnermostActionTakesTheSecondaryClick() {
+        var inner = 0
+        var outer = 0
+        var outerClicks = 0
+        compose.setContent {
+            Themed {
+                val outside = remember { MutableInteractionSource() }
+                val inside = remember { MutableInteractionSource() }
+                Box(Modifier.size(120.dp).weaveInteractive(WeaveAction.Click({ outerClicks++ }, onLongClick = { outer++ }), outside)) {
+                    Box(Modifier.size(60.dp).weaveInteractive(WeaveAction.Click({}, onLongClick = { inner++ }), inside).testTag("inner")) {}
+                }
+            }
+        }
+        compose.onNodeWithTag("inner").performMouseInput { rightClick(center) }
+        compose.waitForIdle()
+        assertEquals("the inner action's long press", 1, inner)
+        assertEquals("the outer action fired too", 0, outer)
+        assertEquals("the outer button clicked", 0, outerClicks)
+    }
+
+    @Test
+    fun anOuterClickWithoutALongClickLeavesTheSecondaryClickToTheInner() {
+        var inner = 0
+        var outerClicks = 0
+        compose.setContent {
+            Themed {
+                val outside = remember { MutableInteractionSource() }
+                val inside = remember { MutableInteractionSource() }
+                Box(Modifier.size(120.dp).weaveInteractive(WeaveAction.Click({ outerClicks++ }), outside)) {
+                    Box(Modifier.size(60.dp).weaveInteractive(WeaveAction.Click({}, onLongClick = { inner++ }), inside).testTag("inner")) {}
+                }
+            }
+        }
+        compose.onNodeWithTag("inner").performMouseInput { rightClick(center) }
+        compose.waitForIdle()
+        assertEquals("the inner action's long press", 1, inner)
+        assertEquals("the outer button clicked", 0, outerClicks)
+    }
+
+    @Test
+    fun aSecondaryClickReleasedOutsideDoesNothing() {
+        var longs = 0
+        compose.setContent {
+            Themed {
+                val source = remember { MutableInteractionSource() }
+                Box(Modifier.size(80.dp).weaveInteractive(WeaveAction.Click({}, onLongClick = { longs++ }), source).testTag("t")) {}
+            }
+        }
+        compose.onNodeWithTag("t").performMouseInput {
+            press(MouseButton.Secondary)
+            moveTo(Offset(-40f, -40f))
+            release(MouseButton.Secondary)
+        }
+        compose.waitForIdle()
+        assertEquals("a press released outside opened the menu", 0, longs)
+    }
+
     @Test
     fun aTriStateIsACheckboxWithItsMixedState() {
         var clicks = 0
@@ -211,6 +328,21 @@ class WeaveInteractiveTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
             .assertIsSelected()
         compose.onNodeWithTag("role").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+    }
+
+    /** Disabled, an Expand says whether it is open but offers nothing that could open it. */
+    @Test
+    fun aDisabledExpandOffersNoExpandAction() {
+        var opens = 0
+        compose.setContent {
+            Themed { Tappable(WeaveAction.Expand(false, { opens++; }), Modifier.testTag("t"), enabled = false) }
+        }
+        compose.onNodeWithTag("t")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.Expand))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.Collapse))
+        compose.onNodeWithTag("t").assertIsNotEnabled()
+        assertEquals("a disabled control opened", 0, opens)
     }
 
     @Test

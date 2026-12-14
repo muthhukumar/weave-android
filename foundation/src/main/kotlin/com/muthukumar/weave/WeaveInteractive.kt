@@ -23,6 +23,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
@@ -142,15 +143,17 @@ public fun Modifier.weaveInteractive(
     enabled: Boolean = true,
     focusShape: Shape? = null,
 ): Modifier {
+    // Every piece starts from an empty Modifier: the caller's modifiers are added exactly once, at the end, so a padding
+    // or a clip of the caller's cannot be applied twice (which would change the node's size).
     val gesture = when (action) {
-        is WeaveAction.Click -> click(action, source, enabled)
-        is WeaveAction.Toggle -> toggleable(action.value, source, indication = null, enabled = enabled, role = action.role, onValueChange = action.onValueChange)
-        is WeaveAction.TriState -> triStateToggleable(action.state, source, indication = null, enabled = enabled, role = Role.Checkbox, onClick = action.onClick)
-        is WeaveAction.Select -> selectable(action.selected, source, indication = null, enabled = enabled, role = action.role, onClick = action.onClick)
-        is WeaveAction.Expand -> expandGesture(action, source, enabled)
+        is WeaveAction.Click -> Modifier.click(action, source, enabled)
+        is WeaveAction.Toggle -> Modifier.toggleable(action.value, source, indication = null, enabled = enabled, role = action.role, onValueChange = action.onValueChange)
+        is WeaveAction.TriState -> Modifier.triStateToggleable(action.state, source, indication = null, enabled = enabled, role = Role.Checkbox, onClick = action.onClick)
+        is WeaveAction.Select -> Modifier.selectable(action.selected, source, indication = null, enabled = enabled, role = action.role, onClick = action.onClick)
+        is WeaveAction.Expand -> Modifier.expandGesture(action, source, enabled)
     }
-    if (focusShape == null) return gesture
-    return weaveFocusRing(focusShape, source).then(gesture)
+    val ring = if (focusShape == null) Modifier else Modifier.weaveFocusRing(focusShape, source)
+    return then(ring).then(gesture)
 }
 
 /** A click, with a long press, a double tap or a secondary (right) click when the action has them. */
@@ -161,51 +164,63 @@ private fun Modifier.click(action: WeaveAction.Click, source: MutableInteraction
     // Kept out of the pointer input's keys: a new lambda on every recomposition must not restart the gesture.
     val longNow = rememberUpdatedState(long)
     val gesture = if (long != null || twice != null) {
-        combinedClickable(
+        this.combinedClickable(
             interactionSource = source, indication = null, enabled = enabled,
             onClickLabel = action.label, role = action.role,
             onLongClick = long, onDoubleClick = twice, onClick = action.onClick,
         )
     } else {
-        clickable(source, indication = null, enabled = enabled, onClickLabel = action.label, role = action.role, onClick = action.onClick)
+        this.clickable(source, indication = null, enabled = enabled, onClickLabel = action.label, role = action.role, onClick = action.onClick)
     }
     // A secondary click is the pointer's long press. It is always taken here, or it would arrive as a click; the action
-    // only has something to open when it has a long press. A finger never reports one, so a scroll over a row is safe.
-    return Modifier.secondaryClick(enabled) { longNow.value?.invoke() }.then(gesture)
+    // only has something to open when it has a long press. It sits inside the tap, at the end of this node's chain, so
+    // it runs after a child's own action (which wins) and before this node's click sees the press.
+    return gesture.then(Modifier.secondaryClick(enabled) { longNow.value?.invoke() })
 }
 
-/** Takes a secondary (right) click and calls [onLongClick] once, so the same press can never also click. */
+/**
+ * Takes a secondary (right) click and calls [onLongClick] once, so the same press can never also click. It works in the
+ * main pass, innermost first, like a tap: an event a child already took is left alone, and a press released outside
+ * the surface opens nothing.
+ */
 private fun Modifier.secondaryClick(enabled: Boolean, onLongClick: () -> Unit): Modifier = pointerInput(enabled) {
     if (!enabled) return@pointerInput
     awaitPointerEventScope {
+        val inside = Rect(Offset.Zero, Size(size.width.toFloat(), size.height.toFloat()))
         while (true) {
-            val press = awaitPointerEvent(PointerEventPass.Initial)
+            val press = awaitPointerEvent(PointerEventPass.Main)
             if (press.type != PointerEventType.Press || !press.buttons.isSecondaryPressed) continue
-            // Consumed at the initial pass, before the gesture underneath sees a press it could click on.
+            if (press.changes.any { it.isConsumed }) continue
             press.changes.forEach { it.consume() }
-            var buttons = press.buttons
-            while (buttons.isSecondaryPressed) {
-                val next = awaitPointerEvent(PointerEventPass.Initial)
+            var at = press.changes.first().position
+            var taken = true
+            while (true) {
+                val next = awaitPointerEvent(PointerEventPass.Main)
+                if (next.changes.any { it.isConsumed }) taken = false
                 next.changes.forEach { it.consume() }
-                buttons = next.buttons
+                next.changes.firstOrNull()?.let { at = it.position }
+                if (next.changes.none { it.pressed }) break
             }
-            onLongClick()
+            if (taken && at in inside) onLongClick()
         }
     }
 }
 
 /** A button that opens and closes: button semantics plus the expand and collapse actions a screen reader offers. */
 private fun Modifier.expandGesture(action: WeaveAction.Expand, source: MutableInteractionSource, enabled: Boolean): Modifier =
-    clickable(
+    this.clickable(
         interactionSource = source, indication = null, enabled = enabled,
         onClickLabel = if (action.expanded) "Collapse" else "Expand", role = Role.Button,
     ) { action.onExpandedChange(!action.expanded) }
         .semantics {
+            // The state is read either way; the actions are not offered while there is nothing to open.
             stateDescription = if (action.expanded) "Expanded" else "Collapsed"
-            if (action.expanded) {
-                collapse { action.onExpandedChange(false); true }
-            } else {
-                expand { action.onExpandedChange(true); true }
+            if (enabled) {
+                if (action.expanded) {
+                    collapse { action.onExpandedChange(false); true }
+                } else {
+                    expand { action.onExpandedChange(true); true }
+                }
             }
         }
 
@@ -233,7 +248,7 @@ private fun Modifier.weaveFocusRing(shape: Shape, source: InteractionSource): Mo
                 translate(width / 2, width / 2) { drawOutline(inner, ring.copy(alpha = ring.alpha * lit), style = Stroke(width)) }
             }
         }
-    },
+        },
     )
 }
 
@@ -249,6 +264,9 @@ internal class FocusVisuals {
     val color = Animatable(0f)
     val width = Animatable(0f)
     val hover = Animatable(0f)
+
+    /** How many times the source was collected; more than once means an effect restarted and could lose an event. */
+    internal var collections = 0
 }
 
 /** What everything without an action draws: no state, no coroutine, nothing. */
@@ -266,16 +284,18 @@ private fun keyboardVisible(inputMode: InputMode): Boolean = inputMode == InputM
 internal fun rememberFocusVisuals(source: InteractionSource?): FocusVisuals {
     if (source == null) return NoFocus
     val visuals = remember { FocusVisuals() }
-    val motion = Weave.motion
-    val pointer = Weave.window.pointer
-    val inputMode = LocalInputModeManager.current
-    val hoverAlpha = Weave.opacity.hover
-    // Kept across a restart of the effect (a theme or pointer change): what is focused does not change with them.
+    // Read as they are when a layer changes, never keys of the effect: a source has no replay, so restarting the
+    // collector for a theme or a pointer change would lose the event that came with it and leave its layer on screen.
+    val motion by rememberUpdatedState(Weave.motion)
+    val pointer by rememberUpdatedState(Weave.window.pointer)
+    val inputMode by rememberUpdatedState(LocalInputModeManager.current)
+    val hoverAlpha by rememberUpdatedState(Weave.opacity.hover)
     val focused = remember { mutableStateOf(false) }
     val hovered = remember { mutableStateOf(false) }
-    LaunchedEffect(source, motion, pointer, inputMode) {
+    LaunchedEffect(source) {
         coroutineScope {
             launch {
+                visuals.collections++
                 source.interactions.collect { i ->
                     when (i) {
                         is FocusInteraction.Focus -> focused.value = true
