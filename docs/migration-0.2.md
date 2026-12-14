@@ -48,3 +48,8 @@
   `WeaveIconButton` has `size`, `loading` and `badge`.
 - A Follow/Following button made of two `WeaveButton`s → `WeaveToggleButton`. A favourite or bookmark made of a
   `WeaveIconButton` with a changing icon → `WeaveIconToggleButton`: name the thing ("Favourite"), never the state.
+
+## Dialog
+
+- Nothing breaks. New: `icon`, `confirmEnabled` and `confirmLoading` (Back, the scrim and the dismiss button wait too). Long
+  content scrolls, long button labels stack, and a second quick tap on a closing dialog does nothing.
