@@ -195,6 +195,7 @@ public fun WeaveFullScreenSheet(
                                 .fillMaxWidth()
                                 .heightIn(min = Weave.size.touchMin + Weave.space.space2)
                                 .padding(start = Weave.space.space2, end = Weave.space.screenGutter),
+                            contentAlignment = Alignment.CenterStart,
                         ) {
                             val actionCap = ((maxWidth - Weave.size.touchMin - Weave.space.space4) * 0.5f)
                                 .coerceAtLeast(Weave.size.touchMin)

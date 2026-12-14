@@ -197,6 +197,19 @@ class WeaveSheetEdgesTest {
         assertEquals("the bar moves with the other keyboard: $gaps", gaps.last(), gaps.max(), 1f)
     }
 
+    /** The header is 56dp with its row in the middle, as it always was: 4dp over the close button's 48. */
+    @Test
+    fun theHeaderRowIsInTheMiddleOfItsBar() {
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                WeaveFullScreenSheet(true, {}, "New task", "Create", {}, Modifier.testTag("panel")) { WeaveText("Form") }
+            }
+        }
+        compose.waitForIdle()
+        val close = compose.onNodeWithContentDescription("Close").fetchSemanticsNode().boundsInRoot
+        assertEquals(28f, close.center.y - bounds("panel").top, 0.5f)
+    }
+
     /** A real double tap (the second one 100 ms later) on the action of a task that stays open acts once. */
     @Test
     fun aDoubleTapOnTheActionActsOnceAndALaterTapActsAgain() {
