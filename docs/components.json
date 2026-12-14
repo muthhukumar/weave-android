@@ -690,8 +690,16 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A selectable chip for filters and tags. Selected chips take the accent's soft fill; a tap gives a haptic tick.",
-        "keywords": [],
+        "summary": "A chip: one filter or tag the person can turn on and off. Selected it takes the accent's soft fill; a tap gives a\nhaptic tick. With [onRemove] it becomes an input chip — a value that is in a field or a list and can be taken\naway — and grows a × at its end with its own target and its own name (\"Remove Design\").\n\nUse it for a filter row ([WeaveChipRow] with `singleChoice`) or for the values that were chosen. Don't use it for a\nsetting (that is [WeaveSwitch]) or for a label nobody can tap (that is [WeaveBadge]).\n\nA removable chip takes its taps on a 48dp target that reaches above, below and past the end of the pill it draws;\nthe pill itself keeps the size it has always had. The × has a 48dp target of its own, centred on its glyph. A tap on\nthe pill is only the chip, a tap on the × only the removal, and Backspace or Delete with a keyboard removes a focused\nchip too.",
+        "keywords": [
+            "chip",
+            "filter",
+            "tag",
+            "removable",
+            "input chip",
+            "facet",
+            "selected"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveChip.kt",
         "parameters": [
             {
@@ -710,7 +718,7 @@
                 "name": "onClick",
                 "type": "() -> Unit",
                 "default": null,
-                "description": "called on tap (toggle it)."
+                "description": "called on tap (toggle it). A tap on the × never calls it."
             },
             {
                 "name": "modifier",
@@ -728,7 +736,19 @@
                 "name": "leading",
                 "type": "(@Composable () -> Unit)?",
                 "default": "null",
-                "description": "an optional slot before the label for something with its own colour: a project's dot, a small avatar.\nFor a plain icon use [icon], which follows the selection."
+                "description": "an optional slot before the label for something with its own colour: a project's dot, a small\navatar. For a plain icon use [icon], which follows the selection."
+            },
+            {
+                "name": "enabled",
+                "type": "Boolean",
+                "default": "true",
+                "description": "false greys it out and ignores taps, on the chip and on its ×. A disabled chip that is selected\nstill shows the selected fill."
+            },
+            {
+                "name": "onRemove",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "called when the × is tapped, or when a focused chip gets Backspace or Delete; null for a chip that\nstays."
             }
         ],
         "example": "WeavePreview { WeaveChip(\"Today\", selected = true, onClick = {}) }"
@@ -738,8 +758,16 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A row of chips that scrolls sideways, padded to the screen gutter (filter rows). With [singleChoice] the\nchips are one-of-many: the old chip clears before the new one lights, so two never look selected at once.",
-        "keywords": [],
+        "summary": "A row of chips that scrolls sideways, padded to the screen gutter (filter rows). With [singleChoice] the\nchips are one-of-many: the old chip clears before the new one lights, so two never look selected at once.\n\nChips that come and go move rather than jump: a chip that leaves takes its width and the gap after it with it at\nonce, and the chips after it glide into the space on `gentle()` while the row's own width closes with them, so\nnothing under it lurches and the scroll offset stays where it was. A row that is first shown is already settled:\nnothing animates on arrival.\n\n**Give each chip a key.** The row tells its chips apart by the key each chip remembers, and Compose hands a chip\nits neighbour's state when it is composed in a new place. Wrap each one in `key(item.id) { … }` — or render the\nlist with `WeaveForEach(items, key = { it.id }) { … }`, which does it — so the chips that stayed keep their own\nstate and the row knows which one left. A chip that is removed is gone at once, so it takes no taps; `WeaveForEach`\nalso fades and collapses the chip itself while the row glides the others.",
+        "keywords": [
+            "chip row",
+            "filters",
+            "chips",
+            "scrolling row",
+            "tags",
+            "removable",
+            "single choice"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveChipRow.kt",
         "parameters": [
             {
@@ -758,7 +786,7 @@
                 "name": "content",
                 "type": "@Composable RowScope.() -> Unit",
                 "default": null,
-                "description": "the chips."
+                "description": "the chips, in the order they are read."
             }
         ],
         "example": "WeavePreview { WeaveChipRow(singleChoice = true) { WeaveChip(\"All\", true, {}); WeaveChip(\"Open\", false, {}) } }"
