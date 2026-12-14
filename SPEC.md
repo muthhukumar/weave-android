@@ -108,10 +108,14 @@ Source of truth: `tokens/<theme>.tokens.json` (flat JSON). Generated into `build
   `surface` rows. Quill dark overrides it to `#151515`, between the `#0B0B0A` page and `#20201E` rows.)
 - **Lines:** `divider`, `border`, `borderStrong`
 - **Content:** `text`, `textSecondary`, `textTertiary`, `textDisabled`
-- **Brand & Action:** `brand`, `primary`, `onPrimary`, `accent`, `accentPressed`, `accentSubtle`,
-  `onAccent`, `accentText`, `navSelected`, `onNavSelected`
-- **Status:** `danger`, `dangerSubtle`, `onDanger`, `success`, `successSubtle`, `warning`,
-  `warningSubtle`, `info`, `infoSubtle`
+- **Brand & Action:** `brand`, `primary`, `onPrimary`, `accent`, `accentSubtle`, `onAccent`, `accentText`,
+  `navSelected`, `onNavSelected`
+- **Status:** `danger`, `dangerSubtle`, `dangerText`, `onDanger`, `success`, `successSubtle`, `successText`,
+  `warning`, `warningSubtle`, `warningText`, `info`, `infoSubtle`, `infoText` (`*Text` is status ink that reads
+  on its own tinted ground and on every surface)
+- **Code, charts & trends:** `highlight`, `chartGrid`, `chartAxis`, `codeInline`, `codeInlineGround`,
+  `diffAddedGround`, `diffRemovedGround`, `syntaxKeyword`, `syntaxString`, `syntaxNumber`, `syntaxComment`,
+  `syntaxType`, `syntaxFunction`, `trendUp`, `trendDown`
 - **Interaction & Categorical:** `focusRing`, `selection`, `palette[8]`
 - **Loading:** `skeleton` (optional; derived as 17% `text` over `surface`; validated against `background` and
   `surface`; `WeaveSkeleton` fills with it)
