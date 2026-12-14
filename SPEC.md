@@ -344,7 +344,7 @@ One meaning, one haptic. Core plays these by default through `Weave.haptics`, wh
   `WeaveChip`, `WeaveChipRow`, `WeaveSegmented`
 - **Lists & Layout:** `WeaveListRow`, `WeaveGroup`, `WeaveSectionHeader`, `WeaveFootnote`, `WeaveCard`,
   `WeaveDetailGroup`, `WeaveDetailRow`
-- **Display & Feedback:** `WeaveBadge`, `WeaveBadgedBox`, `WeaveAvatar`, `WeaveProgressBar`, `WeaveSpinner`,
+- **Display & Feedback:** `WeaveBadge`, `WeaveBadgedBox`, `WeaveStatusDot`, `WeaveAmountText`, `WeaveTrend`, `WeaveAvatar`, `WeaveProgressBar`, `WeaveSpinner`,
   `WeaveSkeleton`, `WeaveEmptyState`, `WeaveSnackbar`, `WeaveSnackbarHost`, `WeaveBanner`
 - **Overlays & Nav:** `WeaveSheet`, `WeaveFullScreenSheet`, `WeaveSheetPages`, `WeaveDialog`, `WeaveMenu`, `WeaveTopBar`, `WeaveNavBar`,
   `WeaveTabs`, `WeaveScaffold`, `WeaveScreens`

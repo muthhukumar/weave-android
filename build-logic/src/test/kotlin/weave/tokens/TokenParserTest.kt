@@ -256,7 +256,7 @@ class TokenParserTest {
                     // A theme may set the role explicitly (Quill's light mode does, to reach surfaceRaised).
                     if (role in setInTheme) continue
                     val from = c.getValue(status).over(bg)
-                    val grounds = listOf("${status}Subtle", "background", "surface", "surfaceOverlay").map { c.getValue(it).over(bg) }
+                    val grounds = listOf("${status}Subtle", "background", "surface", "surfaceRaised", "surfaceOverlay").map { c.getValue(it).over(bg) }
                     val steps = (0..20).map { from.mix(toward, it * 0.05) }
                     val value = c.getValue(role)
                     val at = steps.indexOfFirst { it == value }

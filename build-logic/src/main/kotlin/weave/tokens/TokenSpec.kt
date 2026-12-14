@@ -18,7 +18,7 @@ object TokenSpec {
     )
 
     /** The grounds a status ink must read on: the status's own tinted ground and every surface text sits on. */
-    private fun statusInkGrounds(status: String) = listOf("${status}Subtle", "background", "surface", "surfaceOverlay")
+    private fun statusInkGrounds(status: String) = listOf("${status}Subtle", "background", "surface", "surfaceRaised", "surfaceOverlay")
 
     /** Colour roles every mode must set. */
     val requiredColors = listOf(
