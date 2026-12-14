@@ -36,6 +36,7 @@ import com.muthukumar.weave.catalog.demos.WeaveGroupDemo
 import com.muthukumar.weave.catalog.demos.WeaveHeatmapDemo
 import com.muthukumar.weave.catalog.demos.WeaveIconButtonDemo
 import com.muthukumar.weave.catalog.demos.WeaveIconButtonPairDemo
+import com.muthukumar.weave.catalog.demos.WeaveIconToggleButtonDemo
 import com.muthukumar.weave.catalog.demos.WeaveIconDemo
 import com.muthukumar.weave.catalog.demos.WeaveIconTileDemo
 import com.muthukumar.weave.catalog.demos.WeaveImageDemo
@@ -103,6 +104,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveButton", WeaveCategory.Actions) { WeaveButtonDemo() },
     CatalogEntry("WeaveIconButton", WeaveCategory.Actions) { WeaveIconButtonDemo() },
     CatalogEntry("WeaveIconButtonPair", WeaveCategory.Actions) { WeaveIconButtonPairDemo() },
+    CatalogEntry("WeaveIconToggleButton", WeaveCategory.Actions) { WeaveIconToggleButtonDemo() },
     CatalogEntry("WeaveFab", WeaveCategory.Actions) { WeaveFabDemo() },
     CatalogEntry("WeaveCopyButton", WeaveCategory.Actions) { WeaveCopyButtonDemo() },
     // Feedback
