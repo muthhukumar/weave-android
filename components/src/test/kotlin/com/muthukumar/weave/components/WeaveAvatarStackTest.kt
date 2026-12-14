@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.testing.assertWeaveA11y
@@ -111,20 +112,20 @@ class WeaveAvatarStackTest {
             Triple(3, 3, 4) to (3 to 0),
             Triple(3, 4, 4) to (3 to 1),
             Triple(4, 4, 4) to (4 to 0),
-            Triple(5, 5, 4) to (3 to 2),
-            Triple(5, 9, 4) to (3 to 6),
-            Triple(4, 5, 4) to (3 to 2),
+            Triple(5, 5, 4) to (5 to 0),
+            Triple(5, 9, 4) to (4 to 5),
+            Triple(4, 5, 4) to (4 to 1),
             Triple(2, 10, 4) to (2 to 8),
             Triple(2, 1000, 4) to (2 to 998),
-            Triple(5, 2, 4) to (4 to 0),
-            Triple(5, 0, 4) to (4 to 0),
+            Triple(5, 2, 4) to (5 to 0),
+            Triple(5, 0, 4) to (5 to 0),
             Triple(3, -1, 4) to (3 to 0),
-            Triple(3, 9, 0) to (0 to 9),
-            Triple(3, 9, -2) to (0 to 9),
+            Triple(3, 9, 0) to (1 to 8),
+            Triple(3, 9, -2) to (1 to 8),
             Triple(1, 1, 0) to (1 to 0),
-            Triple(4, 4, 1) to (0 to 4),
-            Triple(4, 9, 1) to (0 to 9),
-            Triple(2, 2, 1) to (0 to 2),
+            Triple(4, 4, 1) to (1 to 3),
+            Triple(4, 9, 1) to (1 to 8),
+            Triple(2, 2, 1) to (2 to 0),
         )
         for ((input, expected) in cases) {
             val (names, total, max) = input
@@ -161,7 +162,8 @@ class WeaveAvatarStackTest {
         assertEquals("1 other", avatarStackDescription(emptyList(), 1))
         assertEquals("Ben and 1 other", avatarStackDescription(listOf("", "Ben"), 2))
         assertEquals("Ben, Cara and 1 other", avatarStackDescription(listOf("  ", "Ben", "Cara"), 3))
-        assertEquals("Ana and Ben", avatarStackDescription(listOf("Ana", "Ben", "Cid"), 1))
+        // Three faces are shown, so three people are told, whatever the total says.
+        assertEquals("Ana, Ben and 1 other", avatarStackDescription(listOf("Ana", "Ben", "Cid"), 1))
         assertEquals("Ana and 998 others", avatarStackDescription(listOf("Ana"), 999))
         assertEquals("1 other", avatarStackDescription(listOf(" "), 1))
     }
@@ -396,4 +398,42 @@ class WeaveAvatarStackTest {
 
     private fun closeTo(a: Color, b: Color): Boolean =
         abs(a.red - b.red) < 0.04f && abs(a.green - b.green) < 0.04f && abs(a.blue - b.blue) < 0.04f && abs(a.alpha - b.alpha) < 0.04f
+
+    /** `max` is faces; the tile comes after them, and gives its room to the last person rather than say "+1". */
+    @Test
+    fun maxCountsFacesNotTheTile() {
+        assertEquals(AvatarStackCount(4, 5), avatarStackCount(namesSize = 9, total = 9, max = 4))
+        assertEquals(AvatarStackCount(5, 0), avatarStackCount(namesSize = 5, total = 5, max = 4))
+        assertEquals(AvatarStackCount(1, 8), avatarStackCount(namesSize = 9, total = 9, max = 0))
+    }
+
+    /** Someone in the middle leaves: the next face slides into that place in sight, never cut away under them. */
+    @Test
+    fun theNextFaceStaysInSightWhileTheOneBeforeItLeaves() {
+        var names by mutableStateOf(listOf("Ana Kapoor", "Ben Rao", "Ben Rao"))
+        var ground = Color.Unspecified
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent(reduceMotion = false) {
+            ground = Weave.colors.background
+            // Someone with the colour of the one who leaves: then what is seen of both is one number.
+            val like = Weave.colors.paletteColor("Ben Rao".hashCode())
+            val twin = (0..999).map { "Cid $it" }.first { Weave.colors.paletteColor(it.hashCode()) == like }
+            Box(Modifier.testTag("ground").size(120.dp, 40.dp)) {
+                WeaveAvatarStack(names.mapIndexed { index, name -> if (index == names.lastIndex) twin else name }, size = WeaveAvatarSize.Md)
+            }
+        }
+        fun seen(): Float {
+            val pixels = compose.onNodeWithTag("ground").captureToImage().toPixelMap()
+            var sum = 0f
+            for (x in 0 until pixels.width) for (y in 0 until pixels.height) {
+                val p = pixels[x, y]
+                sum += maxOf(abs(p.red - ground.red), abs(p.green - ground.green), abs(p.blue - ground.blue))
+            }
+            return sum
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.runOnIdle { names = listOf("Ana Kapoor", "Ben Rao") }
+        val frames = (0 until 60).map { compose.mainClock.advanceTimeByFrame(); seen() }
+        assertTrue("a hole opens: $frames", frames.min() > frames.last() * 0.85f)
+    }
 }

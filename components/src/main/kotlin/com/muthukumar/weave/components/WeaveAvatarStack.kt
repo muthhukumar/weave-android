@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.offset
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
@@ -49,33 +50,14 @@ import com.muthukumar.weave.weaveInteractive
 internal data class AvatarStackCount(val facesShown: Int, val overflow: Int)
 
 /**
- * The counting of a [WeaveAvatarStack]: [max] faces at most, tile included, and the tile counts whoever the
- * faces do not. A total smaller than the names, a max of zero or less, and an empty list are all read
- * as something sensible — never a negative tile and never "+0". When exactly one person would hide
- * behind the tile, that person's face takes the tile's place instead of a lonely "+1".
+ * The counting of a [WeaveAvatarStack]: [max] faces at most, then a tile for everyone the faces do not show. A total
+ * smaller than the names counts as the names, a max of zero or less as one. The tile never says "+0", and never "+1"
+ * for someone with a name: that face fits in the tile's room.
  */
 internal fun avatarStackCount(namesSize: Int, total: Int, max: Int): AvatarStackCount {
-    val named = namesSize.coerceAtLeast(0)
-    val effectiveTotal = if (total < 0) named else total
-    val slots = max.coerceAtLeast(1)
-    if (named == 0) {
-        return if (effectiveTotal <= 0) AvatarStackCount(0, 0) else AvatarStackCount(0, effectiveTotal)
-    }
-    if (effectiveTotal > slots) {
-        // A tile is needed, and it counts everyone the faces do not show. Reserving its slot leaves at
-        // least two for it, so a "+1" tile never stands where a named face could have stood.
-        return if (named >= slots) {
-            val faces = slots - 1
-            AvatarStackCount(faces, effectiveTotal - faces)
-        } else {
-            AvatarStackCount(named, effectiveTotal - named)
-        }
-    }
-    if (named > slots) {
-        // More names than the total admits: show the faces that fit and no tile.
-        return AvatarStackCount(slots, 0)
-    }
-    return AvatarStackCount(named, (effectiveTotal - named).coerceAtLeast(0))
+    val everyone = maxOf(total, namesSize, 0)
+    val faces = minOf(namesSize, max.coerceAtLeast(1))
+    return if (everyone - faces == 1 && namesSize > faces) AvatarStackCount(faces + 1, 0) else AvatarStackCount(faces, everyone - faces)
 }
 
 /** The overflow tile's words: "+999" fits one tile, and anything larger reads "999+". */
@@ -92,7 +74,7 @@ internal fun avatarStackOverflowText(count: Int): String = when {
  */
 internal fun avatarStackDescription(names: List<String>, total: Int): String {
     val spoken = names.map { it.trim() }.filter { it.isNotEmpty() }.take(MAX_SPOKEN_NAMES)
-    val effectiveTotal = if (total < 0) names.size else total
+    val effectiveTotal = maxOf(total, names.size)
     val others = (effectiveTotal - spoken.size).coerceAtLeast(0)
     if (spoken.isEmpty()) {
         return when (others) {
@@ -122,9 +104,8 @@ internal fun avatarStackDescription(names: List<String>, total: Int): String {
  * colour from its name, so people can be told apart inside the overlap; a picture in [pictures]
  * covers the initials.
  *
- * [max] counts every face including the "+N" tile. The tile reads the people the faces do not show
- * against [total], never "+0"; when the tile is needed beyond [max] it holds at least two people, so
- * it never reads "+1" where a named face could have stood in its slot. Adding or removing a person
+ * [max] counts faces; the "+N" tile comes after them and counts the people of [total] the faces do not
+ * show, never "+0". When only one more person has a name, their face takes the tile's place. Adding or removing a person
  * glides the others with the theme's motion; nothing moves when the stack first appears.
  *
  * TalkBack reads one node for the whole stack — two names at most, then the count against [total]
@@ -137,9 +118,9 @@ internal fun avatarStackDescription(names: List<String>, total: Int): String {
  * @param modifier applied to the stack.
  * @param pictures a picture per name, by position; a missing or null entry draws the initials.
  * @param size the diameter of every face and of the tile, from `Weave.size.avatar`.
- * @param max the most faces drawn, the overflow tile included; zero or less is read as one.
- * @param total how many people there are in all; by default the names given. A total smaller than the
- *   names, or a negative one, never produces a negative tile.
+ * @param max the most faces drawn before the overflow tile; zero or less is read as one.
+ * @param total how many people there are in all; by default the names given. A total smaller than
+ *   the names counts as the names.
  * @param onClick makes the whole stack one button; null leaves it untappable.
  */
 @WeaveComponent(
@@ -167,8 +148,9 @@ public fun WeaveAvatarStack(
 
     // Faces that just left stay composed while they fade, at the place they left from.
     val holder = remember { ExitingHolder(current) }
+    // Read here, so that a face that has finished leaving recomposes the stack without it.
     var pruneTick by remember { mutableStateOf(0) }
-    val tick = pruneTick
+    pruneTick.let { }
     val currentKeys = current.map { it.key }.toSet()
     for ((index, entry) in holder.previous.withIndex()) {
         if (entry.key !in currentKeys && holder.exiting.none { it.entry.key == entry.key }) {
@@ -206,7 +188,6 @@ public fun WeaveAvatarStack(
     val widthState = animateFloatAsState(targetWidth, Weave.motion.snappy(), label = "weave-avatar-stack-width")
     val gap = Weave.stroke.emphasis
     val mask = Weave.colors.background
-    @Suppress("UNUSED_EXPRESSION") tick
 
     var root = modifier.semantics(mergeDescendants = true) {
         if (description.isNotEmpty()) this[SemanticsProperties.ContentDescription] = listOf(description)
@@ -241,7 +222,7 @@ public fun WeaveAvatarStack(
                 val entry = display[display.size - 1 - index]
                 val anim = anims[entry.key] ?: StackAnim(0f, 1f)
                 val at = anim.alpha.value.coerceIn(0f, 1f)
-                val scale = ENTER_START_SCALE + at * (1f - ENTER_START_SCALE)
+                val scale = stackScale(at)
                 placeable.placeRelativeWithLayer(startPad + anim.x.value.dp.roundToPx(), topPad) {
                     this.alpha = at
                     scaleX = scale
@@ -261,11 +242,11 @@ public fun WeaveAvatarStack(
                 androidx.compose.runtime.key(entry.key) {
                     val target = targetX[entry.key] ?: 0f
                     val anim = anims[entry.key] ?: StackAnim(target, 1f)
-                    val neighbour = if (index > 0) anims[display[index - 1].key] else null
+                    val above = display.take(index).mapNotNull { anims[it.key] }
                     StackFace(
                         entry = entry,
                         anim = anim,
-                        neighbour = neighbour,
+                        above = above,
                         targetX = target,
                         leaving = entry.key !in currentKeys,
                         diameter = diameter,
@@ -289,7 +270,7 @@ public fun WeaveAvatarStack(
 private fun StackFace(
     entry: StackEntry,
     anim: StackAnim,
-    neighbour: StackAnim?,
+    above: List<StackAnim>,
     targetX: Float,
     leaving: Boolean,
     diameter: Dp,
@@ -309,9 +290,9 @@ private fun StackFace(
             anim.alpha.animateTo(1f, motion.enter())
         }
     }
-    val cut = Modifier.clearAndSetSemantics { }.stackCut(anim, neighbour, diameter, gap, mask)
+    val cut = Modifier.clearAndSetSemantics { }.stackCut(anim, above, diameter, gap, mask)
     if (entry.overflowText != null) {
-        OverflowTile(entry.overflowText, diameter, size, cut)
+        OverflowTile(entry.overflowText, diameter, size, if (above.isEmpty()) 0.dp else (diameter * OVERLAP_FRACTION + gap) / 2, cut)
     } else {
         WeaveAvatar(
             entry.name,
@@ -323,9 +304,9 @@ private fun StackFace(
     }
 }
 
-/** The "+N" tile: the same circle as a face, in a quiet ground, its words fitted inside like initials. */
+/** The "+N" tile: the same circle as a face, in a quiet ground, its words in the middle of the part that shows: [covered] is half of what the face over it hides. */
 @Composable
-private fun OverflowTile(text: String, diameter: Dp, size: WeaveAvatarSize, modifier: Modifier) {
+private fun OverflowTile(text: String, diameter: Dp, size: WeaveAvatarSize, covered: Dp, modifier: Modifier) {
     val role = stackInitialsRole(size)
     WeaveSurface(
         modifier.size(diameter),
@@ -339,7 +320,7 @@ private fun OverflowTile(text: String, diameter: Dp, size: WeaveAvatarSize, modi
         CompositionLocalProvider(LocalDensity provides Density(density.density * scale, fontScale = 1f)) {
             WeaveText(
                 text,
-                Modifier.clearAndSetSemantics { }.fitTileText(diameter),
+                Modifier.clearAndSetSemantics { }.offset(x = covered / scale).fitTileText(diameter - covered * 2),
                 style = role,
                 maxLines = 1,
             )
@@ -348,30 +329,35 @@ private fun OverflowTile(text: String, diameter: Dp, size: WeaveAvatarSize, modi
 }
 
 /**
- * Cuts the rim of the face under [neighbour] out of this face, so the gap between faces shows whatever
+ * Cuts the faces that lie over this one, [above], out of it, so the gap between faces shows whatever
  * the stack sits on rather than a painted ring — the way an avatar cuts the gap round its presence dot.
- * The cut follows both faces while they glide, and mirrors in right-to-left.
+ * The cut follows the faces while they glide, and mirrors in right-to-left. A face that arrives or leaves cuts as much
+ * as it shows: this one comes to light under it as it fades.
  */
 private fun Modifier.stackCut(
     ownX: StackAnim,
-    neighbourX: StackAnim?,
+    above: List<StackAnim>,
     diameter: Dp,
     gap: Dp,
     mask: Color,
 ): Modifier {
-    if (neighbourX == null) return this
+    if (above.isEmpty()) return this
     return graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()
-            val deltaPx = (ownX.x.value - neighbourX.x.value).dp.toPx()
-            val logicalCentre = diameter.toPx() * 0.5f - deltaPx
-            val centreX = if (layoutDirection == LayoutDirection.Rtl) size.width - logicalCentre else logicalCentre
-            drawCircle(
-                color = mask,
-                radius = (diameter * 0.5f + gap).toPx(),
-                center = Offset(centreX, size.height * 0.5f),
-                blendMode = BlendMode.Clear,
-            )
+            for (face in above) {
+                val shown = face.alpha.value.coerceIn(0f, 1f)
+                val deltaPx = (ownX.x.value - face.x.value).dp.toPx()
+                val logicalCentre = diameter.toPx() * 0.5f - deltaPx
+                val centreX = if (layoutDirection == LayoutDirection.Rtl) size.width - logicalCentre else logicalCentre
+                drawCircle(
+                    color = mask,
+                    radius = diameter.toPx() * 0.5f * stackScale(shown) + gap.toPx(),
+                    center = Offset(centreX, size.height * 0.5f),
+                    alpha = shown,
+                    blendMode = BlendMode.DstOut,
+                )
+            }
         }
 }
 
@@ -483,6 +469,9 @@ private const val TILE_MAX_WIDTH: Float = 0.72f
 
 /** A face starts this much smaller when it arrives: a small pop, not a zoom. */
 private const val ENTER_START_SCALE: Float = 0.8f
+
+/** A face's size while it is [shown] this much. */
+private fun stackScale(shown: Float): Float = ENTER_START_SCALE + shown * (1f - ENTER_START_SCALE)
 
 @Preview
 @Composable

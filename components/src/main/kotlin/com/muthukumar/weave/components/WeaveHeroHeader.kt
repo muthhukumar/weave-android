@@ -16,11 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
@@ -38,6 +34,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.geometry.toRect
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
@@ -126,7 +132,6 @@ public fun WeaveHeroHeader(
     val minTitleWidth = Weave.space.space18 * 3
     val cutGap = Weave.stroke.emphasis
     val mediaRatio = Weave.metrics.mediaRatio
-    val mask = Weave.colors.background
 
     // The last slot of each kind stays drawn while it closes, so nothing changes to nothing mid-motion.
     val mediaHolder = remember { SlotHolder() }
@@ -139,6 +144,7 @@ public fun WeaveHeroHeader(
     if (actions != null) actionsHolder.current = actions
 
     val cut = remember { MediaCut() }
+    val leadingDrawing = rememberGraphicsLayer()
     val (enter, exit) = Weave.motion.expandCollapse()
 
     val policy = MeasurePolicy { measurables, constraints ->
@@ -192,14 +198,17 @@ public fun WeaveHeroHeader(
         val mediaHeight = mediaPlaceable.height
         val leadingWidth = leadingPlaceable.width
         val leadingHeight = leadingPlaceable.height
+        // A gap is never taller than what it belongs to, so a slot that opens or closes brings its gap along smoothly.
+        fun gapFor(gap: Dp, slot: Int) = minOf(gap.roundToPx(), slot)
+        val leadingOverlap = minOf(leadingHeight / 2, mediaHeight)
         var leadingX = gutterPx
         var leadingY = mediaHeight
         var titleX = gutterPx
         var titleY: Int
         if (hasMedia && hasLeading) {
             leadingX = if (centered) (available - leadingWidth) / 2 else gutterPx
-            leadingY = mediaHeight - leadingHeight / 2
-            titleY = mediaHeight + leadingHeight / 2 + gapAfterLeading.roundToPx()
+            leadingY = mediaHeight - leadingOverlap
+            titleY = leadingY + leadingHeight + gapFor(gapAfterLeading, leadingHeight)
         } else if (leadingBeside) {
             leadingX = gutterPx
             leadingY = 0
@@ -207,9 +216,9 @@ public fun WeaveHeroHeader(
             titleY = 0
         } else if (hasLeading) {
             leadingX = if (centered) (available - leadingWidth) / 2 else gutterPx
-            titleY = mediaHeight + leadingHeight + gapAfterLeading.roundToPx()
+            titleY = mediaHeight + leadingHeight + gapFor(gapAfterLeading, leadingHeight)
         } else {
-            titleY = mediaHeight + if (hasMedia) gapAfterMedia.roundToPx() else 0
+            titleY = mediaHeight + gapFor(gapAfterMedia, mediaHeight)
         }
 
         var bottom = 0
@@ -223,11 +232,8 @@ public fun WeaveHeroHeader(
 
         cut.active = hasMedia && hasLeading
         if (cut.active) {
-            val centreLogical = leadingX + leadingWidth / 2
-            cut.centreX = if (layoutDirection == LayoutDirection.Rtl) (available - centreLogical).toFloat() else centreLogical.toFloat()
-            cut.centreY = (leadingY + leadingHeight / 2).toFloat()
-            cut.width = leadingWidth.toFloat()
-            cut.height = leadingHeight.toFloat()
+            cut.x = (if (layoutDirection == LayoutDirection.Rtl) available - leadingX - leadingWidth else leadingX).toFloat()
+            cut.y = leadingY.toFloat()
             cut.gap = cutGap.roundToPx().toFloat()
         }
 
@@ -242,14 +248,14 @@ public fun WeaveHeroHeader(
             statsY = titleY
         } else {
             statsX = gutterPx
-            statsY = if (statsPlaceable.height > 0) besideBottom + gapBeforeStats.roundToPx() else besideBottom
+            statsY = besideBottom + gapFor(gapBeforeStats, statsPlaceable.height)
         }
         if (statsPlaceable.height > 0) place(statsPlaceable, statsX, statsY)
         val statsBottom = if (statsPlaceable.height > 0) statsY + statsPlaceable.height else besideBottom
 
         if (actionsPlaceable.height > 0) {
             val base = if (statsPlaceable.height > 0) statsBottom else besideBottom
-            place(actionsPlaceable, gutterPx, base + gapBeforeActions.roundToPx())
+            place(actionsPlaceable, gutterPx, base + gapFor(gapBeforeActions, actionsPlaceable.height))
         }
 
         val width = available.coerceIn(constraints.minWidth, if (constraints.maxWidth == Constraints.Infinity) available else constraints.maxWidth)
@@ -267,10 +273,15 @@ public fun WeaveHeroHeader(
             // a settled-invisible AnimatedVisibility emits no measurable of its own.
             Box {
                 AnimatedVisibility(media != null, enter = enter, exit = exit, label = "weave-hero-media") {
-                    Box(Modifier.fillMaxSize().heroMediaCut(cut, mask)) { mediaHolder.current?.invoke() }
+                    Box(Modifier.fillMaxSize().heroMediaCut(cut, leadingDrawing)) { mediaHolder.current?.invoke() }
                 }
             }
-            Box {
+            Box(
+                Modifier.drawWithContent {
+                    leadingDrawing.record { this@drawWithContent.drawContent() }
+                    drawLayer(leadingDrawing)
+                },
+            ) {
                 AnimatedVisibility(leading != null, enter = enter, exit = exit, label = "weave-hero-leading") {
                     leadingHolder.current?.invoke()
                 }
@@ -514,27 +525,27 @@ private fun HeroActions(actions: @Composable RowScope.() -> Unit, centered: Bool
 }
 
 /**
- * Cuts the leading's silhouette, grown by the gap, out of the cover under it: the same cut-out the
- * avatar stack makes between faces, so the gap shows the cover rather than a painted ring. The
- * leading's place is written by the header's layout and read here while drawing.
+ * Cuts the leading's silhouette, grown by the gap, out of the cover under it, so the gap shows what lies under the
+ * header rather than a painted ring. The silhouette is the leading's own drawing, moved by the gap in every direction:
+ * round for an avatar, square for a tile. Its place is written by the header's layout and read here while drawing.
  */
-private fun Modifier.heroMediaCut(cut: MediaCut, mask: Color): Modifier =
+private fun Modifier.heroMediaCut(cut: MediaCut, leading: GraphicsLayer): Modifier =
     graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()
             if (cut.active) {
-                val expandedWidth = cut.width + cut.gap * 2f
-                val expandedHeight = cut.height + cut.gap * 2f
-                val corner = minOf(expandedWidth, expandedHeight) / 2f
-                drawRoundRect(
-                    color = mask,
-                    topLeft = Offset(cut.centreX - expandedWidth / 2f, cut.centreY - expandedHeight / 2f),
-                    size = Size(expandedWidth, expandedHeight),
-                    cornerRadius = CornerRadius(corner, corner),
-                    blendMode = BlendMode.Clear,
-                )
+                val canvas = drawContext.canvas
+                canvas.saveLayer(size.toRect(), Paint().apply { blendMode = BlendMode.DstOut })
+                for (step in 0 until CUT_STEPS) {
+                    val angle = 2f * PI.toFloat() * step / CUT_STEPS
+                    translate(cut.x + cut.gap * cos(angle), cut.y + cut.gap * sin(angle)) { drawLayer(leading) }
+                }
+                canvas.restore()
             }
         }
+
+/** Directions the silhouette is moved in: enough for a smooth edge at the width of the gap. */
+private const val CUT_STEPS: Int = 24
 
 /** The last slot lambda drawn while a slot closes. */
 private class SlotHolder {
@@ -554,10 +565,8 @@ private class StatsHolder(initial: List<WeaveHeroStat>) {
 /** Where the leading stands over the cover, written in layout and read while the cover draws. */
 private class MediaCut {
     var active: Boolean = false
-    var centreX: Float = 0f
-    var centreY: Float = 0f
-    var width: Float = 0f
-    var height: Float = 0f
+    var x: Float = 0f
+    var y: Float = 0f
     var gap: Float = 0f
 }
 
