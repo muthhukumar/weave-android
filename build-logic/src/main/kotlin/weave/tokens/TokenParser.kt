@@ -142,6 +142,18 @@ class TokenParser(private val source: String) {
             val on = c.getValue(d.on).getValue(mode)
             if (Rgba.contrast(Rgba.White, on) >= Rgba.contrast(Rgba.Black, on)) Rgba.White else Rgba.Black
         }
+        is Derivation.ContrastMix -> {
+            val bg = c.getValue("background").getValue(mode)
+            fun on(role: String) = c.getValue(role).getValue(mode).over(bg)
+            val from = on(d.base)
+            val toward = on(d.toward)
+            val grounds = d.grounds.map { on(it) }
+            // 0, 0.05 … 1.0: the last step is `toward` itself. If nothing passes, the role keeps the last
+            // step and the contrast rule reports it (the theme then sets the role explicitly).
+            (0..20).map { it * 0.05 }.map { from.mix(toward, it) }
+                .firstOrNull { candidate -> grounds.all { Rgba.contrast(candidate, it) >= d.min - 1e-9 } }
+                ?: from.mix(toward, 1.0)
+        }
     }
 
     private fun parsePalette(root: Map<*, *>, modes: List<String>): List<Map<String, Rgba>> {
@@ -307,10 +319,12 @@ class TokenParser(private val source: String) {
                 val f = colors.getValue(fg).getValue(mode.key).over(g)
                 val ratio = Rgba.contrast(f, g)
                 if (ratio < min - 1e-9) {
+                    val optional = TokenSpec.derivedColors.any { it.first == fg }
                     err(
                         "color.$fg (${mode.key})",
                         "contrast ${"%.2f".format(ratio)}:1 on $ground ${g.hex()} is below $min:1 (${f.hex()})",
-                        "make $fg ${if (mode.dark) "lighter" else "darker"} in mode \"${mode.key}\" (or adjust $ground)",
+                        "make $fg ${if (mode.dark) "lighter" else "darker"} in mode \"${mode.key}\" (or adjust $ground)" +
+                            if (optional) "; $fg is derived when the theme leaves it out, so set \"$fg\" in the theme to override it" else "",
                     )
                 }
             }
