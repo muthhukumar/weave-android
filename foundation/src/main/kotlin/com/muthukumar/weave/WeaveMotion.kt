@@ -215,19 +215,21 @@ public class WeaveMotion internal constructor(
      *
      * ```kotlin
      * val turn = remember { Animatable(0f) }
-     * // on tap: scope.launch { turn.animateTo(if (back) 0f else 1f, Weave.motion.flip()) }
+     * val reduced = Weave.motion.reduced
+     * val flip = Weave.motion.flip()
+     * // on tap: scope.launch { turn.animateTo(if (back) 0f else 1f, flip) }
      * Box(
      *     Modifier.graphicsLayer {
-     *         rotationY = if (Weave.motion.reduced) 0f else turn.value * 180f
+     *         rotationY = if (reduced) 0f else turn.value * 180f
      *         cameraDistance = 12f * density
      *     },
      * ) {
      *     Face(Modifier.graphicsLayer {
-     *         alpha = if (Weave.motion.reduced) 1f - turn.value else if (turn.value < 0.5f) 1f else 0f
+     *         alpha = if (reduced) 1f - turn.value else if (turn.value < 0.5f) 1f else 0f
      *     })
      *     Face(Modifier.graphicsLayer {
-     *         if (!Weave.motion.reduced) rotationY = 180f
-     *         alpha = if (Weave.motion.reduced) turn.value else if (turn.value < 0.5f) 0f else 1f
+     *         if (!reduced) rotationY = 180f
+     *         alpha = if (reduced) turn.value else if (turn.value < 0.5f) 0f else 1f
      *     })
      * }
      * ```
@@ -251,11 +253,10 @@ public class WeaveMotion internal constructor(
      * that shows a countdown runs the animation in [WeaveRealTimeMotion].
      *
      * ```kotlin
+     * val countdown = Weave.motion.countdown(seconds * 1_000L)
      * LaunchedEffect(restart) {
      *     remaining.snapTo(1f)
-     *     withContext(WeaveRealTimeMotion) {
-     *         remaining.animateTo(0f, Weave.motion.countdown(seconds * 1_000L))
-     *     }
+     *     withContext(WeaveRealTimeMotion) { remaining.animateTo(0f, countdown) }
      * }
      * ```
      */
@@ -523,7 +524,8 @@ public class WeaveMotion internal constructor(
  * the only thing it says — how long is left. A screen that shows one runs it in this context:
  *
  * ```kotlin
- * withContext(WeaveRealTimeMotion) { remaining.animateTo(0f, Weave.motion.countdown(Weave.timing.undoWindow)) }
+ * val countdown = Weave.motion.countdown(Weave.timing.undoWindow)
+ * LaunchedEffect(restart) { withContext(WeaveRealTimeMotion) { remaining.animateTo(0f, countdown) } }
  * ```
  *
  * Allowed only where the time itself is the information: an undo window, a resend cooldown, a timer, a deadline.
