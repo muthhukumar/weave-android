@@ -2,16 +2,19 @@ package com.muthukumar.weave.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
@@ -96,13 +99,19 @@ private fun TrendRow(
     label: String?,
     style: TextStyle,
 ) {
+    // A long label wraps under itself; the arrow and the value stay on its first line, centred on that line
+    // rather than on the whole block.
+    val lineHeight = with(LocalDensity.current) { if (style.lineHeight.isSp) style.lineHeight.toDp() else 0.dp }
+    val arrowTop = ((lineHeight - Weave.size.iconSm) * 0.5f).coerceAtLeast(0.dp)
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
     ) {
         // The arrow repeats what the value and the screen reader already say, so it is decorative.
-        if (icon != null) WeaveIcon(icon, contentDescription = null, tint = tint, size = Weave.size.iconSm)
+        if (icon != null) {
+            WeaveIcon(icon, contentDescription = null, modifier = Modifier.padding(top = arrowTop), tint = tint, size = Weave.size.iconSm)
+        }
         WeaveText(value, style = style, color = tint, maxLines = 1)
         if (label != null) WeaveText(label, style = Weave.type.caption, color = Weave.colors.textSecondary)
     }
