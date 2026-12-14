@@ -116,6 +116,7 @@ public fun WeaveProgressBar(
             // Start the sweep where the fill's end is, so the hand-over does not jump.
             sweep.offset = shown.value / SWEEP
             sweep.phase = sweep.offset
+            sweep.lastLoop = 0f
             sweep.wasIndeterminate = true
         } else {
             if (sweep.wasIndeterminate) {
@@ -153,6 +154,8 @@ public fun WeaveProgressBar(
                         color = Weave.colors.textSecondary,
                         maxLines = 2,
                     )
+                } else {
+                    Spacer(Modifier.weight(1f))
                 }
                 if (value != null) {
                     WeaveText(
@@ -197,7 +200,7 @@ public fun WeaveProgressBar(
                             cornerRadius = CornerRadius(radius, radius),
                         )
                     } else {
-                        val phase = sweepPhase(loop?.value ?: 0f, sweep.offset)
+                        val phase = sweep.phaseAt(loop?.value ?: 0f)
                         sweep.phase = phase
                         val endFractions = (phase * SWEEP - INDETERMINATE_SEGMENT) to (phase * SWEEP)
                         val first = x(endFractions.first).coerceIn(0f, size.width)
@@ -223,17 +226,11 @@ public fun WeaveProgressBar(
 /** What a caller-supplied share means here: `NaN` is unknown, everything else clamps into 0–1. */
 private fun Float?.sanitised(): Float? = this?.takeUnless { it.isNaN() }?.coerceIn(0f, 1f)
 
-/** The whole percent to show and say: 99.4% is 99, and 100 only at the very end. */
-private fun percentOf(fraction: Float): Int = if (fraction >= 1f) 100 else (fraction * 100f).toInt()
-
 /**
- * The sweep's phase for a loop value and the offset captured when the fill handed over: the loop
- * runs there and back, so the phase reflects at each end instead of jumping. Read while drawing.
+ * The whole percent to show and say: 99.4% is 99, and 100 only at the very end. The hair on top is for Floats: 0.53f
+ * times 100 is 52.999996.
  */
-private fun sweepPhase(loop: Float, offset: Float): Float {
-    val travelled = offset + loop
-    return if (travelled <= 1f) travelled else 2f - travelled
-}
+private fun percentOf(fraction: Float): Int = if (fraction >= 1f) 100 else (fraction * 100f + 0.001f).toInt().coerceAtMost(99)
 
 /**
  * Where a fill starts when it takes over from the segment at [phase]: the segment's end, or its
@@ -252,8 +249,21 @@ private class SweepState {
     /** The last phase drawn, where a fill takes over when the bar turns known. */
     var phase = 0f
 
+    /** The last loop value drawn: once it falls, the first run has reached the end. */
+    var lastLoop = 0f
+
     /** True between turning unknown and the fill taking over. */
     var wasIndeterminate = false
+
+    /**
+     * The phase for a loop value. The first run goes from where the fill ended to the far end; the loop then runs back
+     * and forth over the whole track. Both meet at the far end, so nothing jumps.
+     */
+    fun phaseAt(loop: Float): Float {
+        if (loop < lastLoop) offset = 0f
+        lastLoop = loop
+        return offset + (1f - offset) * loop
+    }
 }
 
 @Preview

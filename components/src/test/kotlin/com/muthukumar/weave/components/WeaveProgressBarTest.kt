@@ -31,6 +31,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.foundation.layout.width
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveMode
 import com.muthukumar.weave.WeaveTheme
@@ -497,5 +498,55 @@ class WeaveProgressBarTest {
     private fun contrast(a: Color, b: Color): Float {
         val (light, dark) = listOf(a.luminance(), b.luminance()).sortedDescending()
         return (light + 0.05f) / (dark + 0.05f)
+    }
+
+    /** A whole percent shows as itself: 0.53 is a hair below 53 hundredths in a Float, and must not read "52%". */
+    @Test
+    fun everyWholePercentShowsAsItself() {
+        var progress by mutableStateOf(0f)
+        compose.setWeaveContent(reduceMotion = true) { WeaveProgressBar(progress, showValue = true) }
+        val wrong = (0..100).filter { percent ->
+            progress = percent / 100f
+            compose.waitForIdle()
+            compose.onAllNodesWithText("$percent%", useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
+        }
+        assertEquals(emptyList<Int>(), wrong)
+    }
+
+    /** The value stands above the end of the bar, with a label beside it or without. */
+    @Test
+    fun theValueStandsAtTheEndWithoutALabel() {
+        compose.setWeaveContent(reduceMotion = true) {
+            WeaveProgressBar(0.4f, Modifier.width(Weave.space.space18 * 3).testTag("bar"), showValue = true)
+        }
+        val value = compose.onNodeWithText("40%", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val bar = compose.onNodeWithTag("bar").fetchSemanticsNode().boundsInRoot
+        assertEquals(bar.right, value.right, 1f)
+    }
+
+    /** After a hand-over from a half-full bar the segment still crosses the whole track, not only its far part. */
+    @Test
+    fun theSegmentCrossesTheWholeTrackAfterAHandOver() {
+        var fill = Color.Unspecified
+        var progress by mutableStateOf<Float?>(0.8f)
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent {
+            fill = Weave.colors.accent
+            WeaveProgressBar(progress, Modifier.testTag("bar"))
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        progress = null
+        Snapshot.sendApplyNotifications()
+        var start = false
+        var end = false
+        repeat(120) {
+            compose.mainClock.advanceTimeBy(64)
+            val pixels = compose.onNodeWithTag("bar").captureToImage().toPixelMap()
+            val y = pixels.height / 2
+            if (pixels[pixels.width / 20, y] == fill) start = true
+            if (pixels[pixels.width * 19 / 20, y] == fill) end = true
+        }
+        assertTrue("it reaches the end", end)
+        assertTrue("it reaches the start", start)
     }
 }

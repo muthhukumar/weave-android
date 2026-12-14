@@ -135,8 +135,11 @@ public fun WeaveProgressRing(
 /** What a caller-supplied share means here: `NaN` is unknown, everything else clamps into 0–1. */
 private fun Float?.sanitised(): Float? = this?.takeUnless { it.isNaN() }?.coerceIn(0f, 1f)
 
-/** The whole percent to show and say: 99.4% is 99, and 100 only at the very end. */
-private fun percentOf(fraction: Float): Int = if (fraction >= 1f) 100 else (fraction * 100f).toInt()
+/**
+ * The whole percent to show and say: 99.4% is 99, and 100 only at the very end. The hair on top is for Floats: 0.53f
+ * times 100 is 52.999996.
+ */
+private fun percentOf(fraction: Float): Int = if (fraction >= 1f) 100 else (fraction * 100f + 0.001f).toInt().coerceAtMost(99)
 
 /** The turn at which the indeterminate arc's end sits at [end] of a full turn. */
 private fun turnForEnd(end: Float): Float = ((end - INDETERMINATE_FRACTION) % 1f + 1f) % 1f
