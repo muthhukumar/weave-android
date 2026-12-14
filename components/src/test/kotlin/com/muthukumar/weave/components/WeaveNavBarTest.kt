@@ -25,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveBadgeValue
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -48,13 +49,13 @@ class WeaveNavBarTest {
     /** A badge coming or going never nudges the icon or the label, and a screen reader hears it. */
     @Test
     fun aBadgeTakesNoRoom() {
-        var badge by mutableStateOf<WeaveNavBadge?>(null)
+        var badge by mutableStateOf<WeaveBadgeValue?>(null)
         compose.setContent {
             NorthstarTheme(reduceMotion = true) { WeaveNavBar(listOf(WeaveNavItem(Weave.icons.mail, "Inbox", badge), WeaveNavItem(Weave.icons.check, "Today")), 0, {}) }
         }
         fun label() = compose.onNodeWithText("Inbox", useUnmergedTree = true).getBoundsInRoot()
         val before = label()
-        for (b in listOf(WeaveNavBadge.Dot to "New", WeaveNavBadge.Count(3) to "3 new", WeaveNavBadge.Count(128) to "99+ new")) {
+        for (b in listOf(WeaveBadgeValue.Dot to "New", WeaveBadgeValue.Count(3) to "3 new", WeaveBadgeValue.Count(128) to "99+ new")) {
             badge = b.first
             compose.waitForIdle()
             assertEquals(before, label())
