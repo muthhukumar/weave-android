@@ -62,7 +62,7 @@ private fun CopyAction(code: String) {
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) {
         if (copied) {
-            delay(COPIED_HOLD_MS)
+            delay(Weave.timing.confirmHold)
             copied = false
         }
     }
@@ -78,9 +78,6 @@ private fun CopyAction(code: String) {
         ground = false,
     )
 }
-
-/** How long the check stays before the copy icon returns. Not motion: a reading pause. */
-private const val COPIED_HOLD_MS = 1_800L
 
 @Preview
 @Composable

@@ -60,7 +60,7 @@ public fun WeaveSwatchPicker(swatches: List<WeaveSwatch>, selected: Int, onSelec
                 modifier = Modifier.padding(Weave.space.space1),
                 shape = shape,
                 border = { selection.color(i, on = c.accent, off = c.borderStrong) },
-                borderWidth = if (isSelected) Weave.space.space05 else Dp.Hairline,
+                borderWidth = if (isSelected) Weave.stroke.emphasis else Dp.Hairline,
                 propagateMinConstraints = true,
             ) {
             Column(

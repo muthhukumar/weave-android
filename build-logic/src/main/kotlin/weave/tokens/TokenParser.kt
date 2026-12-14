@@ -36,7 +36,7 @@ class TokenParser(private val source: String) {
         val fonts = parseFonts(root)
         val colors = parseColors(root, modeKeys)
         val palette = parsePalette(root, modeKeys)
-        val type = parseType(root, name, fonts.map { it.key })
+        val type = parseType(root, fonts.map { it.key })
         val shapes = parseDpMap(root, "shape", TokenSpec.requiredShapeRoles, allowFull = true, optional = TokenSpec.derivedShapeRoles.map { it.first })
         for ((role, from) in TokenSpec.derivedShapeRoles) if (role !in shapes) shapes[role] = shapes[from] ?: 0.0
         val space = parseDpMap(root, "space", TokenSpec.spaceRoles, allowFull = false)
@@ -166,7 +166,7 @@ class TokenParser(private val source: String) {
         return p.mapIndexed { i, v -> colorByMode("palette[$i]", v, modes) }
     }
 
-    private fun parseType(root: Map<*, *>, theme: String, fontKeys: List<String>): Map<String, TypeStyle> {
+    private fun parseType(root: Map<*, *>, fontKeys: List<String>): Map<String, TypeStyle> {
         val t = obj(root, "type", "(top level)") ?: return emptyMap()
         unknownKeys("type", t, TokenSpec.typeRoles.toSet())
         val out = linkedMapOf<String, TypeStyle>()
@@ -192,7 +192,7 @@ class TokenParser(private val source: String) {
             val weight = (o["weight"] as? Number)?.toInt() ?: 400
             if (weight !in 100..900 || weight % 100 != 0) err("$p.weight", "$weight is not a font weight", "use 100, 200 … 900")
             val tabular = o["tabular"] == true
-            if (role in TokenSpec.tabularTypeRoles && !tabular && "$theme/$role" !in TokenSpec.tabularExceptions) {
+            if (role in TokenSpec.tabularTypeRoles && !tabular) {
                 err(
                     "$p.tabular",
                     "does not enable tabular figures; its digits change width as the value changes",

@@ -103,7 +103,7 @@ public fun WeaveSearchField(
             focused -> c.focusRing
             else -> c.border
         },
-        borderWidth = if (focused && open) Weave.space.space05 else Dp.Hairline,
+        borderWidth = if (focused && open) Weave.stroke.focus else Dp.Hairline,
     ) {
         Row(
             Modifier.pillContent(pill, round, touch) { width.value }.padding(start = Weave.space.space3),

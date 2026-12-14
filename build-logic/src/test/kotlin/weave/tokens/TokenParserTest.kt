@@ -382,20 +382,11 @@ class TokenParserTest {
     }
 
     @Test
-    fun everyThemeButProportionalNorthstarNumeralsEnablesTabularFigures() {
-        // The exception is one role in one theme, and it says why; every other role/theme pair is tabular.
+    fun everyThemeEnablesTabularFigures() {
         for (file in tokensDir.listFiles { f -> f.name.endsWith(".tokens.json") }!!.sorted()) {
             val m = TokenParser("tokens/${file.name}").parse(file.readText())
-            for (role in TokenSpec.tabularTypeRoles) {
-                val on = m.type.getValue(role).tabular
-                val excepted = "${m.name}/$role" in TokenSpec.tabularExceptions
-                assertTrue("${file.name} $role: tabular=$on, excepted=$excepted", on != excepted)
-            }
+            for (role in TokenSpec.tabularTypeRoles) assertTrue("${file.name} $role", m.type.getValue(role).tabular)
         }
-        assertEquals(setOf("northstar/numeral"), TokenSpec.tabularExceptions)
-        // …and a theme that is not excepted is reported even when it is the only one breaking the rule.
-        val e = errorsFor { it.obj("type").obj("numeral").remove("tabular") }
-        assertTrue(e.joinToString(), e.any { "type.numeral.tabular" in it })
     }
 
     // endregion
