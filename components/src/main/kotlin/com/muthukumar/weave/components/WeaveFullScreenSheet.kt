@@ -25,6 +25,10 @@ import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.components.internal.OverlayWindow
+import com.muthukumar.weave.components.internal.ScrimAndPanel
+import com.muthukumar.weave.components.internal.keepTaps
+import com.muthukumar.weave.components.internal.ownImePadding
 
 /**
  * A modal task over the whole screen: creating or editing something. It rises from the bottom edge over a

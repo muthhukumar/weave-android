@@ -1,0 +1,69 @@
+package com.muthukumar.weave.components
+
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.WeaveComponent
+import com.muthukumar.weave.WeavePreview
+
+/**
+ * An indeterminate spinner for work of unknown length: an arc that turns while its tail chases its
+ * head, growing and shrinking each turn. Prefer [WeaveSkeleton] for content that is loading into a
+ * known layout. Holds still under reduce motion.
+ *
+ * @param modifier applied to the spinner.
+ * @param color the arc colour.
+ * @param size the diameter, an icon size.
+ */
+@WeaveComponent(WeaveCategory.Feedback, since = "0.1.0")
+@Composable
+public fun WeaveSpinner(
+    modifier: Modifier = Modifier,
+    color: Color = Weave.colors.accent,
+    size: Dp = Weave.size.iconMd,
+) {
+    val clock = rememberInfiniteTransition(label = "weave-spinner")
+        .animateFloat(0f, 1f, Weave.motion.spin(), label = "weave-spinner-turn")
+    val track = color.copy(alpha = color.alpha * 0.18f)
+    Canvas(modifier.size(size).semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate }) {
+        val turn = clock.value
+        val stroke = this.size.minDimension / 9f
+        val inset = stroke / 2
+        val arc = this.size.copy(width = this.size.width - stroke, height = this.size.height - stroke)
+        // The head runs ahead in the first half of the loop and the tail catches up in the second, so the arc
+        // stretches then shrinks. The base turns 450° per loop: with the tail's 270°, every loop ends where
+        // the next begins, so the wrap never jumps.
+        val head = ARC * ease((turn * 2f).coerceAtMost(1f))
+        val tail = ARC * ease((turn * 2f - 1f).coerceAtLeast(0f))
+        drawArc(track, 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(stroke))
+        drawArc(color, turn * 450f + tail - 90f, head - tail + MIN_ARC, false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
+    }
+}
+
+/** How far the spinner's head runs ahead of its tail, and the shortest the arc gets (degrees). */
+private const val ARC = 270f
+private const val MIN_ARC = 14f
+
+/** Smooth in-out over 0..1, for the spinner's head and tail. */
+private fun ease(t: Float): Float = t * t * (3f - 2f * t)
+
+@Preview
+@Composable
+private fun WeaveSpinnerPreview() {
+    WeavePreview { WeaveSpinner() }
+}
