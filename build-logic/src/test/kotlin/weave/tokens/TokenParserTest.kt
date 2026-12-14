@@ -197,7 +197,7 @@ class TokenParserTest {
         TokenParser("tokens/$name.tokens.json").parse(tokensDir.resolve("$name.tokens.json").readText())
 
     @Test
-    fun everyThemeHasEveryColourRoleInEveryMode() {
+    fun everyThemeResolvesEveryColourRoleInEveryMode() {
         for (file in tokensDir.listFiles { f -> f.name.endsWith(".tokens.json") }!!.sorted()) {
             val m = TokenParser("tokens/${file.name}").parse(file.readText())
             assertEquals(TokenSpec.allColors.toSet(), m.colors.keys)
