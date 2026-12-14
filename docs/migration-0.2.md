@@ -97,3 +97,16 @@
   warning. Two actions on a side: a short swipe runs the first, a long one the second.
 - Screen readers offer every swipe action, and "Refresh" for `WeavePullToRefresh` (`refreshLabel`), without the gesture. Remove your own buttons for that.
 - Right to left: "start" is on the right now.
+
+## Top bar
+
+- Nothing breaks. For a large title that collapses and a ground that changes under scrolled content:
+  `rememberWeaveScrollBehavior(atTop = { !listState.canScrollBackward })`, its `nestedScrollConnection` on the column, and `scrollBehavior` on the bar.
+- `selection = WeaveTopBarSelection(count, onClear, actions, onSelectAll)` while a list is in selection mode. Back and Escape leave it; remove your own `BackHandler`.
+  What doesn't fit beside the count goes behind "More".
+
+## Menus
+
+- Nothing breaks. New in `WeaveMenuItem`: `enabled`, `shortcut`. New: `WeaveMenuSection`, `WeaveMenuDivider`, `WeaveSubmenuItem`, and `Modifier.weaveContextMenu { dismiss -> … }`
+  for a long press or a right click.
+- `DropdownMenu` and `DropdownMenuItem` from Material → `WeaveMenu` and `WeaveMenuItem`.

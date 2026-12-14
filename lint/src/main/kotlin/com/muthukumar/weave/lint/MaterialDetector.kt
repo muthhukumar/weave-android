@@ -104,7 +104,8 @@ class MaterialDetector : Detector(), SourceCodeScanner {
                 all("WeaveNavBar", "NavigationBar", "NavigationBarItem") +
                 all("WeaveTabs", "TabRow", "Tab", "PrimaryTabRow", "SecondaryTabRow", "ScrollableTabRow") +
                 all("WeaveDrawer", "ModalNavigationDrawer", "DismissibleNavigationDrawer", "ModalDrawerSheet") +
-                all("WeaveMenu", "DropdownMenu", "DropdownMenuItem") +
+                all("WeaveMenu", "DropdownMenu") +
+                all("WeaveMenuItem", "DropdownMenuItem") +
                 all("WeaveSlider", "Slider", "RangeSlider") +
                 all("WeaveDatePicker", "DatePicker", "DatePickerDialog") +
                 all("WeaveTimePicker", "TimePicker", "TimeInput") +

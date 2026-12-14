@@ -519,9 +519,10 @@ private fun SelectionRow(
                             action.contentDescription,
                             onClick = {
                                 open = false
-                                if (active && action.enabled) action.onClick()
+                                if (active) action.onClick()
                             },
                             icon = action.icon,
+                            enabled = action.enabled,
                         )
                     }
                 }
