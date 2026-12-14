@@ -43,6 +43,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.background
+import org.junit.Assert.assertNotEquals
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.toPixelMap
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveFormat
 import com.muthukumar.weave.testing.WeaveTestWidth
@@ -597,5 +601,57 @@ class WeaveHeroHeaderTest {
             drawRect(Color(0xFF7FB2E5))
             drawRect(Color(0xFF2D6FC4), topLeft = Offset(0f, size.height * 0.55f), size = Size(size.width, size.height * 0.45f))
         }
+    }
+
+    /** A slot that leaves takes its gap with it: the header shrinks to its end without a last jump. */
+    @Test
+    fun aSlotLeavesWithItsGap() {
+        var shown by mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent(reduceMotion = false) {
+            WeaveHeroHeader(
+                "Priya Raman",
+                Modifier.testTag("hero"),
+                leading = if (shown) ({ Box(Modifier.size(64.dp)) }) else null,
+                stats = if (shown) listOf(WeaveHeroStat("Followers", "12")) else emptyList(),
+                actions = if (shown) ({ Box(Modifier.size(48.dp)) }) else null,
+            )
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        fun frames(to: Boolean): List<Float> {
+            compose.runOnIdle { shown = to }
+            return (0 until 90).map {
+                compose.mainClock.advanceTimeByFrame()
+                compose.onNodeWithTag("hero").getBoundsInRoot().height.value
+            }
+        }
+        val leaving = frames(false)
+        val last = leaving.zipWithNext { a, b -> a - b }.last { it > 0.5f }
+        assertTrue("the last step is a jump of $last: $leaving", last < 6f)
+        val arriving = frames(true)
+        val first = arriving.zipWithNext { a, b -> b - a }.first { it > 0.5f }
+        assertTrue("the first step is a jump of $first: $arriving", first < 24f)
+    }
+
+    /** The gap follows what stands on the cover: round an avatar, square round a tile. No corner touches the cover. */
+    @Test
+    fun theGapFollowsASquareLeading() {
+        compose.setWeaveContent(reduceMotion = true) {
+            WeaveHeroHeader(
+                "Harbour",
+                Modifier.testTag("hero"),
+                leading = { Box(Modifier.testTag("tile").size(64.dp).background(Color.Red)) },
+                media = { Box(Modifier.fillMaxSize().background(Color.Blue)) },
+            )
+        }
+        val pixels = compose.onNodeWithTag("hero").captureToImage().toPixelMap()
+        val hero = compose.onNodeWithTag("hero").getBoundsInRoot()
+        val tile = compose.onNodeWithTag("tile").getBoundsInRoot()
+        val scale = pixels.width / hero.width.value
+        fun at(x: Float, y: Float) = pixels[((x - hero.left.value) * scale).toInt(), ((y - hero.top.value) * scale).toInt()]
+        assertEquals("the tile is there", Color.Red, at(tile.left.value + 2f, tile.top.value + 2f))
+        assertNotEquals("the cover touches the side", Color.Blue, at(tile.left.value - 1f, tile.top.value + 4f))
+        assertNotEquals("the cover touches the top", Color.Blue, at(tile.left.value + 4f, tile.top.value - 1f))
+        assertEquals("the cover goes on past the gap", Color.Blue, at(tile.left.value - 6f, tile.top.value + 4f))
     }
 }
