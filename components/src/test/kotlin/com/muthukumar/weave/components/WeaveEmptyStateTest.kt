@@ -1,5 +1,7 @@
 package com.muthukumar.weave.components
 
+import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -30,6 +33,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -383,6 +387,163 @@ class WeaveEmptyStateTest {
         val action = requireNotNull(node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action) { "no text layout for $text" }
         assertTrue("the text layout was read", action(layouts))
         return layouts.last()
+    }
+
+    /** Given a tall container, the block is centred vertically, not pinned to the top. */
+    @Test
+    fun centresVerticallyInATallContainer() {
+        var full by mutableStateOf(true)
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                if (full) {
+                    WeaveEmptyState(
+                        "No tasks yet",
+                        Modifier.fillMaxSize().testTag("state"),
+                        message = "Tasks you add show up here.",
+                        icon = Weave.icons.check,
+                        actionText = "Add a task",
+                        onAction = {},
+                    )
+                } else {
+                    WeaveEmptyState(
+                        "No tasks yet",
+                        Modifier.fillMaxSize().testTag("state"),
+                        message = "Tasks you add show up here.",
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        val root = compose.onNodeWithTag("state").fetchSemanticsNode().boundsInRoot
+        val title = compose.onNodeWithText("No tasks yet").fetchSemanticsNode().boundsInRoot
+        val action = compose.onNodeWithText("Add a task").fetchSemanticsNode().boundsInRoot
+        assertTrue("the block starts below the top quarter: ${title.top} in $root", title.top > root.top + root.height / 4f)
+        assertTrue("the block ends above the bottom quarter: ${action.bottom} in $root", action.bottom < root.bottom - root.height / 4f)
+        full = false
+        compose.waitForIdle()
+        val soloRoot = compose.onNodeWithTag("state").fetchSemanticsNode().boundsInRoot
+        val soloTitle = compose.onNodeWithText("No tasks yet").fetchSemanticsNode().boundsInRoot
+        val soloMessage = compose.onNodeWithText("Tasks you add show up here.").fetchSemanticsNode().boundsInRoot
+        val blockCentre = (soloTitle.top + soloMessage.bottom) / 2f
+        assertEquals("the block's centre matches the container's", soloRoot.center.y, blockCentre, 1.5f)
+        compose.assertWeaveA11y()
+    }
+
+    /** Closing an action in the middle of its opening animation reverses with motion, settles closed and opens again. */
+    @Test
+    fun anActionClosedMidOpenSettlesClosedAndReopens() {
+        var visible by mutableStateOf(false)
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent {
+            WeaveEmptyState(
+                "No tasks yet",
+                Modifier.testTag("state"),
+                message = "Tasks you add show up here.",
+                actionText = if (visible) "Add a task" else null,
+                onAction = if (visible) ({}) else null,
+            )
+        }
+        repeat(2) { compose.mainClock.advanceTimeByFrame() }
+        fun height() = compose.onNodeWithTag("state").fetchSemanticsNode().boundsInRoot.height
+        val closed = height()
+        visible = true
+        Snapshot.sendApplyNotifications()
+        repeat(5) { compose.mainClock.advanceTimeByFrame() }
+        val midway = height()
+        assertTrue("the action opened partway: $closed to $midway", midway > closed)
+        visible = false
+        Snapshot.sendApplyNotifications()
+        val closing = (0 until 40).map {
+            compose.mainClock.advanceTimeByFrame()
+            height()
+        }
+        assertTrue("closing mid-open runs through more than four heights: ${closing.distinct()}", closing.distinct().size > 4)
+        assertTrue("the reversal ends at the closed height: ${closing.last()} from $midway", closing.last() < midway)
+        compose.mainClock.advanceTimeBy(1_000)
+        assertEquals("closing mid-open settles at the closed height", closed, height(), 0.5f)
+        assertEquals("no action node is left behind", 0, compose.onAllNodesWithText("Add a task").fetchSemanticsNodes().size)
+        visible = true
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeBy(1_000)
+        assertTrue("opening again after the cancellation works", height() > closed)
+        compose.onNodeWithText("Add a task").assertExists()
+    }
+
+    /** An illustration replacing the icon, and coming back, moves the slot through more than four heights. */
+    @Test
+    fun illustrationReplacesIconWithMotionBothWays() {
+        var illustrated by mutableStateOf(false)
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent {
+            WeaveEmptyState(
+                "No photos yet",
+                Modifier.testTag("state"),
+                message = "Photos you add show up here.",
+                icon = Weave.icons.image,
+                illustration = if (illustrated) ({
+                    WeaveSurface(
+                        Modifier.height(Weave.space.space14).width(Weave.space.space14),
+                        shape = Weave.shapes.round,
+                        ground = Weave.colors.accentSubtle,
+                    ) {}
+                }) else null,
+            )
+        }
+        repeat(2) { compose.mainClock.advanceTimeByFrame() }
+        fun height() = compose.onNodeWithTag("state").fetchSemanticsNode().boundsInRoot.height
+        val iconHeight = height()
+        illustrated = true
+        Snapshot.sendApplyNotifications()
+        val opening = (0 until 40).map {
+            compose.mainClock.advanceTimeByFrame()
+            height()
+        }
+        assertTrue("the illustration opens through more than four heights: ${opening.distinct()}", opening.distinct().size > 4)
+        compose.mainClock.advanceTimeBy(1_000)
+        val artHeight = height()
+        assertTrue("the illustration is taller than the icon: $iconHeight to $artHeight", artHeight > iconHeight)
+        illustrated = false
+        Snapshot.sendApplyNotifications()
+        val closing = (0 until 40).map {
+            compose.mainClock.advanceTimeByFrame()
+            height()
+        }
+        assertTrue("coming back to the icon takes more than four heights: ${closing.distinct()}", closing.distinct().size > 4)
+        compose.mainClock.advanceTimeBy(1_000)
+        assertEquals("the icon slot returns to its old height", iconHeight, height(), 0.5f)
+        compose.assertWeaveA11y()
+    }
+
+    /** Both actions are enabled platform buttons that say their label once. */
+    @Test
+    fun actionsAreButtonsWithOneLabelOnThePlatform() {
+        var view: View? = null
+        compose.setWeaveContent(reduceMotion = true) {
+            view = LocalView.current
+            WeaveEmptyState(
+                "No tasks yet",
+                message = "Tasks you add show up here.",
+                icon = Weave.icons.check,
+                actionText = "Add a task",
+                onAction = {},
+                secondaryText = "Import",
+                onSecondary = {},
+            )
+        }
+        val provider = requireNotNull(view?.accessibilityNodeProvider) { "the window has no accessibility provider" }
+        for (label in listOf("Add a task", "Import")) {
+            val node = compose.onNodeWithText(label).fetchSemanticsNode()
+            val info = requireNotNull(provider.createAccessibilityNodeInfo(node.id))
+            assertTrue("$label is clickable on the platform", info.isClickable)
+            assertTrue("$label is enabled on the platform", info.isEnabled)
+            assertEquals("$label has no extra description", null, info.contentDescription?.toString())
+            assertTrue("$label accepts a click", info.actionList.any { it.id == AccessibilityNodeInfo.ACTION_CLICK })
+            val textNode = compose.onAllNodesWithText(label, useUnmergedTree = true).fetchSemanticsNodes().single()
+            val textInfo = requireNotNull(provider.createAccessibilityNodeInfo(textNode.id))
+            assertEquals("$label is its own platform text node", label, textInfo.text?.toString())
+            assertEquals("$label is said once", null, textInfo.contentDescription?.toString())
+        }
+        compose.assertWeaveA11y()
     }
 
     /** Right to left the column still centres every line and the actions. */

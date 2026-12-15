@@ -35,14 +35,16 @@ import kotlinx.coroutines.delay
  * The message shown where a list or screen has nothing yet: an icon or illustration, a title, a line of help and
  * up to two actions ("No tasks yet · Add a task").
  *
- * The block is a centred column capped at `Weave.size.contentMaxWidth` with `space8` padding. It does not scroll
- * itself: in a short window (a landscape phone, the keyboard up, 200 % text or a 320 dp screen) put it in a
- * scrollable container or a lazy item, which lets all of its actions be reached. Inside a `LazyColumn` item its
- * height is unbounded and it lays out in full.
+ * The block is a centred column capped at `Weave.size.contentMaxWidth` with `space8` padding. Given a tall
+ * container (for example `Modifier.fillMaxSize()`) it is centred vertically. It does not scroll itself: in a short
+ * window (a landscape phone, the keyboard up, 200 % text or a 320 dp screen) put it in a scrollable container or a
+ * lazy item, which lets all of its actions be reached. Inside a `LazyColumn` item its height is unbounded and it
+ * lays out in full.
  *
- * When both [icon] and [illustration] are given, [illustration] wins and [icon] is not drawn. A blank [message]
- * is ignored, and an action (primary or secondary) is shown only when both its text and its callback are given,
- * so half-given parameters never leave an empty gap or a dead button.
+ * When both [icon] and [illustration] are given, [illustration] wins and [icon] is not drawn; an icon and an
+ * illustration replace each other with motion. A blank [message] is ignored, and an action (primary or secondary)
+ * is shown only when its text is not blank and its callback is given, so half-given parameters never leave an
+ * empty gap or a dead button.
  *
  * @param title what is empty, in a few words; it is the heading of the state.
  * @param modifier applied to the outer layout.
@@ -70,15 +72,20 @@ public fun WeaveEmptyState(
 ) {
     val action = if (actionText != null && onAction != null && actionText.isNotBlank()) actionText to onAction else null
     val secondary = if (secondaryText != null && onSecondary != null && secondaryText.isNotBlank()) secondaryText to onSecondary else null
+    val leading = when {
+        illustration != null -> EmptyLeading(icon = null, illustration = illustration)
+        icon != null -> EmptyLeading(icon = icon, illustration = null)
+        else -> null
+    }
     WeaveStateLayout(
         modifier = modifier,
         title = title,
         leading = {
-            val art = illustration
-            if (art != null) {
-                art()
-            } else {
-                WeaveVisible(icon) { WeaveIcon(it, contentDescription = null, tint = Weave.colors.textTertiary, size = Weave.size.iconLg) }
+            WeaveVisible(leading) { current ->
+                Box(contentAlignment = Alignment.Center) {
+                    WeaveVisible(current.icon) { WeaveIcon(it, contentDescription = null, tint = Weave.colors.textTertiary, size = Weave.size.iconLg) }
+                    WeaveVisible(current.illustration) { art -> art() }
+                }
             }
         },
         message = message,
@@ -98,7 +105,9 @@ public fun WeaveEmptyState(
 /**
  * The shared anatomy of the state views: a centred column, at most `Weave.size.contentMaxWidth` wide, with
  * `space8` padding; an optional leading drawing, a heading title, an optional message, optional details and optional
- * primary and secondary actions (primary first, and the buttons stack so long labels stay whole).
+ * primary and secondary actions (primary first, and the buttons stack so long labels stay whole). It is centred
+ * vertically when the container is taller than the block (for example with `Modifier.fillMaxSize()`), and does not
+ * scroll itself in a short window.
  *
  * Optional slots are lambdas that are always called so their [WeaveVisible] wrappers remember an empty start and
  * open with motion when the caller fills them later; a slot that has nothing to show emits no layout node and takes
@@ -116,7 +125,7 @@ internal fun WeaveStateLayout(
     secondaryAction: (@Composable () -> Unit)? = null,
 ) {
     val space = Weave.space
-    Box(modifier.fillMaxWidth().padding(space.space8), contentAlignment = Alignment.TopCenter) {
+    Box(modifier.fillMaxWidth().padding(space.space8), contentAlignment = Alignment.Center) {
         Column(
             Modifier.weaveContentWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -138,6 +147,12 @@ internal fun WeaveStateLayout(
         }
     }
 }
+
+/** What the empty state shows above its title: a custom illustration wins over the icon; either appears and leaves with motion. */
+private class EmptyLeading(
+    val icon: ImageVector?,
+    val illustration: (@Composable () -> Unit)?,
+)
 
 /** A state action: the button's surface, look and 48dp target, with a label that wraps whole rather than ellipsing at 200% text. */
 @Composable

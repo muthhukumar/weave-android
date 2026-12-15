@@ -39,8 +39,9 @@ internal const val WEAVE_ERROR_DETAILS_SCROLL_TAG = "weave-error-details-scroll"
  *
  * The layout is the shared state-view anatomy: a centred column capped at `Weave.size.contentMaxWidth` with
  * `space8` padding, a 64dp round `surfaceRaised` tile with the icon in `dangerText`, a heading title, a
- * `callout` message and the primary action above the secondary one. It does not scroll itself: in a short window
- * put it in a scrollable container or a lazy item so every action can be reached.
+ * `callout` message and the primary action above the secondary one. Given a tall container (for example
+ * `Modifier.fillMaxSize()`) it is centred vertically. It does not scroll itself: in a short window put it in a
+ * scrollable container or a lazy item so every action can be reached.
  *
  * The title is a polite live region, so a screen reader hears it when the error appears or its title changes, not
  * on every recomposition or when details open. Details sit behind a "Show details" / "Hide details" text button
@@ -51,7 +52,7 @@ internal const val WEAVE_ERROR_DETAILS_SCROLL_TAG = "weave-error-details-scroll"
  * A second tap on Retry inside the system double-tap window is treated as part of the first press, so [onRetry]
  * is called once while the caller swaps the state; after that window the button is ready again even if a caller
  * never answered. A blank message or details text is ignored, and [retryText], [secondaryText] are shown only
- * with their callbacks, so no blank gaps or dead buttons appear.
+ * when their text is not blank and their callback is given, so no blank gaps or dead buttons appear.
  *
  * @param title what failed, in a few words; it is the heading and the polite live region.
  * @param modifier applied to the outer layout.
