@@ -53,6 +53,8 @@ The bottleneck is seldom the model's speed. In order: waiting for builds, many s
 | `Sheet.java` deleted the other component's overviews | seconds, twice | It clears only its own | fixed |
 | `t.py --record` failed when a catalog test was among the names | one lost run | It records only where a module has pictures | fixed |
 | A switch refused focus, a text field crashed at the test's end, the focus picture showed another field's error | 8, 5 and 6 min (W2-07) | Rule 28 | fixed |
+| A new gate step ran before the docs were generated: each package with a new component fails once | 15 min (W4-04), caught for two running workers | Order fixed, with a test. Try a change to a shared tool on a case with a NEW component before workers get it | fixed |
+| Error pictures: the fields weren't attached when the test validated | 25 min (W4-04) | Wait until `form.fields` isn't empty; in rule 28 | fixed |
 
 ## 3. Builds and queue
 
@@ -174,8 +176,9 @@ Max or default thinking (per 1,000 added lines):
 | W4-03 | default | 66 | 2.4 | 5.9 |
 | W4-02 | max | 134 | 2.4 | 2.4 |
 | W2-07 (PC) | default | 98 | 2.4 | 6.1 |
+| W4-04 | default | 59 | 3.6 | 7.2 |
 | **All OpenCode packages at max** | max | 134 to 191 | 1.9 | 2.6 |
-| **Both at default** | default | 66, 98 | 2.4 | 6.0 |
+| **All three at default** | default | 59 to 98 | 2.6 | 6.2 |
 
 Result on 15 Dec, few packages and of different kinds: serious faults are about the same, default leaves about twice as many small ones and needs clearly less time. The review finds both kinds, so default stays. Count per 1,000 lines, not per package.
 Prompt variants (friendly, strict, examples and so on): under five tasks each, so no result yet.
@@ -203,6 +206,8 @@ Uneven content: one long and one short label. Rotation while something is half s
 Indian phone numbers, rupee amounts, Tamil and Hindi vowel signs. What Android's accessibility node says, not what Compose's tree says. Old and new words both read during a cross-fade.
 The caller's own list keys against the component's. A control that is still visible but hidden from TalkBack.
 
+Ask Android what it offers (`isVisibleToUser`, or `weaveProbe`: NOT OFFERED): a property in Compose's tree proves nothing. `weaveHidden` hid one node and not its children, in the whole library, until 15 Dec.
+
 Test traps: a fake with the wrong sign hid a dead feature (P0-11); `contains(Focused)` is true for an unfocused node; "screenshots unchanged" says nothing about a state without a screenshot;
 a test run that finds no test looks like a pass (use full names); a node that isn't placed is still in Compose's test tree.
 
@@ -228,6 +233,7 @@ One line each; details in the reviews. Faults are serious + small.
 
 | W4-02 | DeepSeek 1214, max | 134 | 6 | the brief's wording ("only after Loading") made a fault: write the purpose, not only the rule; a module without a needed library can't be fixed by the worker |
 | W2-07 | DeepSeek 1214, default, PC | 98 | 7 | restore state twice in tests; the PC session's list of doubts was right in most points; check contract names against the code |
+| W4-04 | DeepSeek 1214, default | 59 | 3 | a guard that undoes changes can't tell the app's own change from an unwanted one; a helper that many trust (`weaveHidden`) had never been checked against Android |
 
 ## 11. Open ideas, best first
 

@@ -127,8 +127,8 @@ def main(argv):
     lock = open(pathlib.Path(git("rev-parse", "--absolute-git-dir")) / "weave-gate.lock", "a+")
     if not oneatatime.try_lock(lock):
         fail(["another gate runs in this worktree. Fix: wait for it. If you did not start it, a second worker is in this folder: stop and report it"])
-    # The quick rules first (unused imports and the like): they fail in half a minute, not after the long check.
-    ok = gradle(":architecture:test") and gradle("weaveDocs", "weaveAbiUpdate") and gradle("weaveCheck")
+    # The quick rules (unused imports and the like) before the long check; after the docs, because they compare them with the code.
+    ok = gradle("weaveDocs", "weaveAbiUpdate") and gradle(":architecture:test") and gradle("weaveCheck")
     stale = [p for p in uncommitted() if owned_by(p, GENERATED)]
     mine = [p for p in stale if owned_by(p, patterns)]
     theirs = [p for p in stale if p not in mine]

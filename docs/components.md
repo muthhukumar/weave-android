@@ -3709,3 +3709,87 @@ WeavePreview {
     )
 }
 ```
+
+## Templates · Form
+
+### WeaveFormScreen
+
+A full-screen form: [WeaveFullScreenSheet] with a title, one save action and a [WeaveForm] scroll body, plus a
+danger discard dialog when closing with unsaved work.
+
+Use it for creating or editing one thing in several fields, with validation and pickers of its own. The template
+puts finished parts together and adds no look of its own: the sheet owns the close button, title, save action,
+scrolling and motion, [WeaveForm] owns spacing, the error summary and validation focus, and [WeaveDialog] owns the
+discard prompt. The sheet is the only scroll container; the form adds no padding and must not be wrapped in
+another scroll in [content].
+
+**Saving.** Save first runs [WeaveFormState.validateAll] and only calls [onSave] when the form is valid; a failed
+validation opens [WeaveForm]'s summary and focuses the first invalid field without calling [onSave]. While [saving]
+is true the action shows its loading state, the close button, system Back and the discard prompt are refused, the
+fields cannot be focused or tapped but stay on screen with their text, and a screen reader hears "Saving" once and is
+not offered the fields meanwhile. Text the app itself sets while saving, also a reset, stays as the app set it.
+Two quick taps on Save call [onSave] once. The button locks for the system double-tap time after a tap, and the
+loading button ignores taps while [saving] is true; the template does not wait for [saving] to rise before
+releasing that lock, so a caller that sets [saving] 200 ms later is still protected, a caller that never sets it
+gets Save back after the same short lock, and a failed save that sets [saving] true then false can be tried again
+once it is false and the short tap lock has passed, as long as the screen is still open. [saving] is the only way
+the template tells these apart: it never infers success or failure from closing, and it never calls [onSave]
+while [saving] is true.
+
+**Closing.** The X button and system Back go through one path: with [dirty] false [onDismiss] is called at once;
+with [dirty] true the danger dialog titled [discardTitle] opens first, after hiding the keyboard, and only its
+"Discard" action calls [onDismiss], once. "Cancel", the scrim and Back inside the dialog close only the dialog and
+return to the form with its focus and text as they were. If [dirty] turns false, [saving] turns true or [visible]
+turns false while the dialog is open, the dialog leaves with its motion and nothing is called twice. A second tap
+during an exit, or on two quick taps on the close button, acts once.
+
+**Opening, closing and resetting.** Opening and closing are [WeaveFullScreenSheet]'s motion. While it closes, the
+content stays as it was: the template never resets the form, clears errors or jumps when [visible] turns false.
+Call [WeaveFormState.reset] yourself, either after the sheet has finished closing or just before the next opening;
+never inside [onDismiss] while the sheet is still animating away. With [visible] false from the start nothing is
+composed and nothing takes focus.
+
+**Saved state.** The form's text is saved by [rememberWeaveFormState]; the open discard dialog is saved by this
+template, so both survive rotation and process death. A sheet reopened after a process restore shows the restored
+dialog over the restored form.
+
+Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveFormScreen.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `visible` | `Boolean` | — | whether the sheet shows; set false in [onDismiss] to drop it away. |
+| `title` | `String` | — | the sheet's title, heading and pane title; it ellipsizes in one line when space is tight. |
+| `form` | `WeaveFormState` | — | the form state from [rememberWeaveFormState]; its fields are built in [content] with `Modifier.weaveFormField(field)`. |
+| `onSave` | `() -> Unit` | — | called by the Save action after [form] validated, once; usually starts the work and sets [saving] true. Never called while [saving] is true. |
+| `onDismiss` | `() -> Unit` | — | called when the sheet may close: immediately by X or Back when [dirty] is false, or by "Discard" in the discard dialog when it is true; never called during saving. |
+| `modifier` | `Modifier` | `Modifier` | applied to the sheet panel. |
+| `saveText` | `String` | `"Save"` | the Saving action's label, a verb ("Save", "Create"); it stays whole at large text sizes. |
+| `saving` | `Boolean` | `false` | true while the caller is saving: the action loads, dismissal is refused and the fields cannot be edited until the caller sets it false or closes the screen. |
+| `dirty` | `Boolean` | `false` | true when the form has unsaved changes: closing asks before discarding. |
+| `discardTitle` | `String` | `"Discard changes?"` | the discard dialog's question; also its heading and pane title. |
+| `content` | `@Composable ColumnScope.() -> Unit` | — | the fields, in screen order, built with `WeaveForm`'s rules: no extra scroll and no extra padding. |
+
+```kotlin
+WeavePreview {
+    val form = rememberWeaveFormState()
+    val title = form.field("title") { if (it.isBlank()) "Give the task a title" else null }
+    WeaveFormScreen(
+        visible = true,
+        title = "New task",
+        form = form,
+        onSave = {},
+        onDismiss = {},
+        dirty = true,
+    ) {
+        WeaveTextField(
+            title.value,
+            { title.value = it },
+            Modifier.weaveFormField(title),
+            label = "Title",
+            placeholder = "What needs doing?",
+            error = title.error,
+        )
+        WeaveSwitch(false, {}, label = "Remind me")
+    }
+}
+```
