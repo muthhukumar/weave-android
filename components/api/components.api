@@ -49,6 +49,10 @@ public final class com/muthukumar/weave/components/WeaveBannerKt {
 	public static final fun WeaveBanner (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/components/WeaveTone;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/muthukumar/weave/components/WeaveBottomActionBarKt {
+	public static final fun WeaveBottomActionBar (Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class com/muthukumar/weave/components/WeaveButtonKind : java/lang/Enum {
 	public static final field Danger Lcom/muthukumar/weave/components/WeaveButtonKind;
 	public static final field DangerText Lcom/muthukumar/weave/components/WeaveButtonKind;
@@ -362,6 +366,10 @@ public final class com/muthukumar/weave/components/WeaveSectionHeaderKt {
 public final class com/muthukumar/weave/components/WeaveSegmentedKt {
 	public static final fun WeaveSegmented (Ljava/util/List;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveSegmented (Ljava/util/List;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;ZLandroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/muthukumar/weave/components/WeaveSelectionBarKt {
+	public static final fun WeaveSelectionBar (ILkotlin/jvm/functions/Function0;Ljava/util/List;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Ljava/util/List;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveSheetDetent : java/lang/Enum {

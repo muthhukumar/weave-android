@@ -347,7 +347,7 @@ One meaning, one haptic. Core plays these by default through `Weave.haptics`, wh
 - **Display & Feedback:** `WeaveBadge`, `WeaveBadgedBox`, `WeaveStatusDot`, `WeaveAmountText`, `WeaveTrend`, `WeaveAvatar`, `WeaveAvatarStack`, `WeaveProgressBar`, `WeaveSpinner`,
   `WeaveSkeleton`, `WeaveEmptyState`, `WeaveSnackbar`, `WeaveSnackbarHost`, `WeaveBanner`
 - **Overlays & Nav:** `WeaveSheet`, `WeaveFullScreenSheet`, `WeaveSheetPages`, `WeaveDialog`, `WeaveMenu` (`WeaveMenuItem`, `WeaveMenuSection`, `WeaveMenuDivider`, `WeaveSubmenuItem`, `Modifier.weaveContextMenu`), `WeaveTopBar`, `WeaveNavBar`,
-  `WeaveTabs`, `WeaveTabPager`, `WeaveScaffold`, `WeaveScreens`
+  `WeaveTabs`, `WeaveTabPager`, `WeaveScaffold`, `WeaveScreens`, `WeaveBottomActionBar`, `WeaveSelectionBar`
 
 ### Tier 2 — `:components-extended` (Opt-in, fixed/rebuilt after Core is rock-solid)
 `WeaveCopyButton`, `WeaveSlider`, `WeaveStepper`, `WeaveDropdownField`, `WeaveDayPicker`,
@@ -355,7 +355,7 @@ One meaning, one haptic. Core plays these by default through `Weave.haptics`, wh
 `WeaveProgressRing`, `WeaveThinking`, `WeaveTooltip`, `WeaveDrawer`, `WeaveCanvas`, `WeaveAccordion`,
 `WeaveDisclosureRow`, `WeaveStatRow`, `WeaveMetaChip`, `WeaveThumbnailCard`, `WeaveCarousel`,
 `WeavePageDots`, `WeaveIconTile`, `WeaveOnboardingPage`, `WeaveSwipeActions`, `WeaveReorderableList`,
-`WeavePullToRefresh`, `WeaveThemeReveal`.
+`WeavePullToRefresh`, `WeaveThemeReveal`, `WeaveSyncIndicator`, `WeaveConnectionRow`, `WeaveNotificationRow`.
 
 ### Tier 3 — `:components-data` (Opt-in, fixed/rebuilt after Tier 2)
 `WeaveInlineCode`, `WeaveLink`, `WeaveMarkdown`, `WeaveCodeBlock`, `WeaveLineChart`,

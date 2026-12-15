@@ -32,6 +32,21 @@ public final class com/muthukumar/weave/components/WeaveComposerKt {
 	public static final fun WeaveComposer (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)V
 }
 
+public final class com/muthukumar/weave/components/WeaveConnectionRowKt {
+	public static final fun WeaveConnectionRow (Ljava/lang/String;Lcom/muthukumar/weave/components/WeaveConnectionState;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/muthukumar/weave/components/WeaveConnectionState : java/lang/Enum {
+	public static final field Connected Lcom/muthukumar/weave/components/WeaveConnectionState;
+	public static final field Connecting Lcom/muthukumar/weave/components/WeaveConnectionState;
+	public static final field Disconnected Lcom/muthukumar/weave/components/WeaveConnectionState;
+	public static final field Error Lcom/muthukumar/weave/components/WeaveConnectionState;
+	public static final field NeedsAttention Lcom/muthukumar/weave/components/WeaveConnectionState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/components/WeaveConnectionState;
+	public static fun values ()[Lcom/muthukumar/weave/components/WeaveConnectionState;
+}
+
 public final class com/muthukumar/weave/components/WeaveCopyButtonKt {
 	public static final fun WeaveCopyButton (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
@@ -62,6 +77,10 @@ public final class com/muthukumar/weave/components/WeaveIconTileKt {
 
 public final class com/muthukumar/weave/components/WeaveMetaChipKt {
 	public static final fun WeaveMetaChip-ww6aTOc (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/vector/ImageVector;JLandroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/muthukumar/weave/components/WeaveNotificationRowKt {
+	public static final fun WeaveNotificationRow (Ljava/lang/String;Ljava/time/Instant;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveOnboardingPageKt {
@@ -158,6 +177,30 @@ public final class com/muthukumar/weave/components/WeaveSwipeActionsKt {
 	public static final fun WeaveSwipeActions (Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/components/WeaveSwipeAction;Lcom/muthukumar/weave/components/WeaveSwipeAction;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveSwipeActions (Landroidx/compose/ui/Modifier;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveSwipeActions (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/muthukumar/weave/components/WeaveSyncIndicatorKt {
+	public static final fun WeaveSyncIndicator (Lcom/muthukumar/weave/components/WeaveSyncState;Landroidx/compose/ui/Modifier;Ljava/time/Instant;ILkotlin/jvm/functions/Function0;Lcom/muthukumar/weave/components/WeaveSyncStyle;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/muthukumar/weave/components/WeaveSyncState : java/lang/Enum {
+	public static final field Failed Lcom/muthukumar/weave/components/WeaveSyncState;
+	public static final field Offline Lcom/muthukumar/weave/components/WeaveSyncState;
+	public static final field Pending Lcom/muthukumar/weave/components/WeaveSyncState;
+	public static final field Synced Lcom/muthukumar/weave/components/WeaveSyncState;
+	public static final field Syncing Lcom/muthukumar/weave/components/WeaveSyncState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/components/WeaveSyncState;
+	public static fun values ()[Lcom/muthukumar/weave/components/WeaveSyncState;
+}
+
+public final class com/muthukumar/weave/components/WeaveSyncStyle : java/lang/Enum {
+	public static final field Icon Lcom/muthukumar/weave/components/WeaveSyncStyle;
+	public static final field Inline Lcom/muthukumar/weave/components/WeaveSyncStyle;
+	public static final field Pill Lcom/muthukumar/weave/components/WeaveSyncStyle;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/components/WeaveSyncStyle;
+	public static fun values ()[Lcom/muthukumar/weave/components/WeaveSyncStyle;
 }
 
 public final class com/muthukumar/weave/components/WeaveThemeRevealKt {
