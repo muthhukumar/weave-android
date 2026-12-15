@@ -204,6 +204,11 @@ Both are new; nothing breaks.
 
 `WeaveSyncIndicator`, `WeaveConnectionRow` and `WeaveNotificationRow` are new in `weave-components-extended`; nothing breaks.
 
+## Sign-in, code and lock screens
+
+- New templates: `WeaveAuthScreen`, `WeaveCodeVerifyScreen`, `WeaveLockScreen`. The app owns the e-mail, the code, the PIN and the
+  passphrase; nothing secret is saved by a template.
+
 ## Detail and profile screens
 
 Both are new, in `weave-templates`.
