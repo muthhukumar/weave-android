@@ -16,7 +16,7 @@ can build good apps with Weave. Claude orchestrates: briefs, dispatch, review, m
 Never run `weaveCheck` on `weave-0.2` while workers build: it took 14 min instead of 2 and held them all up. `../weave-program/worker_stats.py` shows model, queue and build time.
 **Pictures** must match exactly on the Mac (since 9b9316b); other machines keep 1 %.
 
-**Decisions by the user:** DeepSeek V4.1 Flash 1214 at max thinking on both machines (the PC: only DeepSeek, only in OpenCode), with a close record in `../weave-program/DEEPSEEK-1214.md`. Compact rupees K/L/Cr. Dialog with an icon is centred.
+**Decisions by the user:** DeepSeek V4.1 Flash 1214, only in OpenCode, on both machines; new runs at default thinking (W2-01, W2-02 and W2-15 still at max), with a close record in `../weave-program/DEEPSEEK-1214.md`. Compact rupees K/L/Cr. Dialog with an icon is centred.
 Don't ask about routine steps (pushing `weave-0.2` and `pkg/*`, worker models). The Northstar app repo stays untouched.
 
 **For later (Northstar, project "Weave 0.2"):** a skill made of this way of working; a way to use several computers without Claude Code on each.
