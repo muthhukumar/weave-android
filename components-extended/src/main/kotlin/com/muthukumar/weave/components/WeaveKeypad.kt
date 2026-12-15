@@ -53,7 +53,8 @@ private const val REPEAT_STEPS = 4
  * A numeric keypad of 3 × 4 round keys: 1 to 9, a left slot, 0 and backspace. It always reads left to right, also
  * in a right-to-left layout.
  *
- * Keys are 64 dp and shrink together on a low or narrow window, never under the 48 dp touch target. Every key
+ * Keys are 64 dp and shrink together on a low or narrow window, never under the 48 dp touch target; in a wider
+ * place the pad stands in the middle. Every key
  * answers at once: fast taps and two fingers on two keys each give their own digit, and each key plays one `tick()`.
  * Holding backspace repeats, deleting a digit at a time with one `tick()` each, and stops when the finger leaves the
  * key or [enabled] turns false. Keys are buttons named "1", "2" … "0" and "Delete", and a hardware keyboard reaches
@@ -66,7 +67,8 @@ private const val REPEAT_STEPS = 4
  * @param onBackspace called once for a tap, and once per deleted digit while the delete key is held.
  * @param modifier applied to the keypad grid.
  * @param leftKey the bottom-left key's content, or null for an empty silent slot.
- * @param enabled false ignores all keys, blocks Tab focus and stops a held backspace.
+ * @param enabled false ignores the pad's own keys, blocks Tab focus and stops a held backspace. [leftKey] is yours:
+ *   disable what you put there yourself, or leave it on (unlocking by fingerprint while the PIN is blocked).
  */
 @WeaveComponent(
     WeaveCategory.Inputs,
@@ -254,7 +256,8 @@ private class KeypadPolicy(
             val rtl = layoutDirection == LayoutDirection.Rtl
             fun place(index: Int, visualLeft: Int, top: Int, w: Int, h: Int) {
                 // Keys always read left to right: undo placeRelative's mirror in RTL.
-                val x = if (rtl) width - visualLeft - w else visualLeft
+                val left = (width - totalWidth) / 2 + visualLeft
+                val x = if (rtl) width - left - w else left
                 placeables[index].placeRelative(x, top)
             }
             for (i in 0 until 9) {

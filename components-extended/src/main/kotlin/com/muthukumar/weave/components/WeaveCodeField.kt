@@ -1,8 +1,7 @@
 package com.muthukumar.weave.components
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.animateTo
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -11,6 +10,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.IntrinsicMeasurable
@@ -50,6 +51,7 @@ import com.muthukumar.weave.animateWeaveColor
 import com.muthukumar.weave.weaveHidden
 import com.muthukumar.weave.weaveLiveRegion
 import com.muthukumar.weave.weaveStateDescription
+import kotlin.math.abs
 import kotlinx.coroutines.delay
 
 /** The tag of the one hidden text field. */
@@ -80,10 +82,10 @@ private const val CODE_DOT = "\u2022"
  * wide window they stay [Weave.size.touchMin] square and do not stretch. A cell's digit grows with the font scale
  * until it would be cut in its cell, then it stops growing. The cells stay left to right in a right-to-left layout.
  *
- * The text field is named [label] and carries "N of M entered" as its state. The cells and the message below are
- * hidden from a screen reader so the code is said once; with [secure] the field is a password and its text is masked,
+ * The text field is named [label] and carries "N of M entered" as its state. The cells are
+ * hidden from a screen reader so the code is said once, and the message is announced when it arrives; with [secure] the field is a password and its text is masked,
  * so no digit is in the semantics text. [onComplete] runs once each time the code becomes full through the user's
- * typing, paste or autofill: not for a value that is full at the start, not after rotation or recomposition, and not
+ * typing, paste or autofill, also when a full code is replaced by another one: not for a value that is full at the start, not after rotation or recomposition, and not
  * for a value the app sets itself. Deleting a digit and typing it again fires it once more.
  *
  * When [error] arrives or changes to another text the row shakes sideways once, the cells turn `danger` and
@@ -139,8 +141,8 @@ public fun WeaveCodeField(
         delay(Weave.timing.searchDebounce)
         memory.refused(latestExternal, revision)
     }
-    val source = remember { MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
+    // Not from an interaction source: one that gets the focus as the screen opens tells nobody who listens a moment later.
+    var focused by remember { mutableStateOf(false) }
     val errorMessage = error?.takeIf { it.isNotEmpty() }
     val hasError = errorMessage != null
     val count = shown.text.length
@@ -164,6 +166,7 @@ public fun WeaveCodeField(
                     },
                     modifier = Modifier
                         .testTag(CODE_FIELD_TAG)
+                        .onFocusChanged { focused = it.isFocused }
                         .weaveStateDescription(stateText),
                     style = figure,
                     color = Color.Transparent,
@@ -175,7 +178,6 @@ public fun WeaveCodeField(
                     semanticHelper = stateText,
                     semanticError = errorMessage,
                     contentType = ContentType.SmsOtpCode,
-                    interactionSource = source,
                     decoration = { inner ->
                         Box {
                             Layout(
@@ -241,8 +243,7 @@ public fun WeaveCodeField(
                 message,
                 Modifier
                     .padding(top = space.space1)
-                    .weaveLiveRegion(assertive = true)
-                    .weaveHidden(),
+                    .weaveLiveRegion(),
                 style = Weave.type.caption,
                 color = c.dangerText,
             )
@@ -419,7 +420,8 @@ private class CodeFieldMemory(initial: String) {
         if (!enabled) return
         val clean = sanitizeCode(next.text, numeric).take(length)
         if (clean == shownText) return
-        val becameFull = shownText.length < length && clean.length == length
+        // Anything that gets here is a new text, so a full one is a new code: typed to its end or put over a wrong one.
+        val becameFull = clean.length == length
         shownText = clean
         sent.add(clean)
         revision++
@@ -452,11 +454,14 @@ private fun sanitizeCode(raw: String, numeric: Boolean): String {
     return out.toString()
 }
 
+/** A swing turns round when this share of its way is left. */
+private const val SWING_TURNS_AT = 0.1f
+
 private class ShakeSeen(var value: Any?)
 
 /**
  * Shakes the drawing sideways once when [trigger] changes from its previous value to a non-null one, on the
- * theme's `snappy` spring; the layout never moves. At the start, after rotation and on recomposition nothing
+ * theme's `snappy` spring, each swing turning into the next without stopping; the layout never moves. At the start, after rotation and on recomposition nothing
  * happens. Under reduce motion there is no movement, but [onShake] still runs. Shared by the code field and PIN dots.
  */
 @Composable
@@ -465,29 +470,35 @@ internal fun Modifier.weaveShake(trigger: Any?, onShake: () -> Unit = {}): Modif
     val density = LocalDensity.current
     val large = with(density) { Weave.space.space2.toPx() }
     val small = with(density) { Weave.space.space1.toPx() }
-    val offset = remember { Animatable(0f) }
+    val offset = remember { mutableFloatStateOf(0f) }
     val latestOnShake by rememberUpdatedState(onShake)
     val seen = remember { ShakeSeen(trigger) }
     LaunchedEffect(trigger) {
         val changed = trigger != seen.value
         seen.value = trigger
-        if (trigger == null) {
-            offset.snapTo(0f)
+        val spec = motion.snappy<Float>()
+        val swing = AnimationState(offset.floatValue)
+        if (trigger == null || !changed) {
+            // Cleared in the middle of a shake: it goes home instead of jumping there.
+            if (offset.floatValue != 0f) swing.animateTo(0f, spec) { offset.floatValue = value }
             return@LaunchedEffect
         }
-        if (!changed) return@LaunchedEffect
         latestOnShake()
         if (motion.reduced) {
-            offset.snapTo(0f)
+            offset.floatValue = 0f
             return@LaunchedEffect
         }
-        offset.snapTo(0f)
-        val spec = motion.snappy<Float>()
-        for (target in listOf(-large, large, -small, small, 0f)) {
-            offset.animateTo(target, spec)
+        for (target in listOf(-large, large, -small, small)) {
+            val near = abs(target - swing.value) * SWING_TURNS_AT
+            swing.animateTo(target, spec, sequentialAnimation = true) {
+                offset.floatValue = value
+                // Waiting for the spring to settle would hold the row still at each side.
+                if (abs(target - value) <= near) cancelAnimation()
+            }
         }
+        swing.animateTo(0f, spec, sequentialAnimation = true) { offset.floatValue = value }
     }
-    return this.graphicsLayer { translationX = offset.value }
+    return this.graphicsLayer { translationX = offset.floatValue }
 }
 
 @Preview
