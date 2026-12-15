@@ -446,6 +446,32 @@ class WeaveDetailScreenTest {
     }
 
     @Test
+    fun aHeroButtonStaysReachableWhileTheBarSaysTheTitle() {
+        var view: android.view.View? = null
+        var density = 1f
+        compose.setWeaveContent(reduceMotion = true) {
+            view = androidx.compose.ui.platform.LocalView.current
+            density = LocalDensity.current.density
+            WeaveDetailScreen(
+                title = "Project Alpha",
+                onBack = {},
+                hero = {
+                    Column {
+                        WeaveHeroHeader("Project Alpha")
+                        Box(Modifier.height(300.dp))
+                        WeaveButton("Share hero", {})
+                    }
+                },
+                content = { rows() },
+            )
+        }
+        compose.waitForIdle()
+        drag(200f * density)
+        assertEquals("the title is said once", 1, androidTextCount(view, "Project Alpha"))
+        assertEquals("and the button is still there", 1, androidTextCount(view, "Share hero"))
+    }
+
+    @Test
     fun aSectionMayUseAnyKey() {
         compose.setWeaveContent(reduceMotion = true) {
             WeaveDetailScreen(title = "T", hero = { WeaveHeroHeader("Hero") }, content = { item(key = "headline") { WeaveText("Mine") } })
@@ -878,6 +904,7 @@ class WeaveDetailScreenTest {
             val config = node.config
             // A title the bar doesn't place isn't reported to Android either (androidAccessibilitySaysTheTitleOnce… checks it).
             if (!node.layoutInfo.isPlaced) return true
+            if (node.boundsInRoot.isEmpty) return true
             if (config.getOrNull(SemanticsProperties.HideFromAccessibility) != null ||
                 config.getOrNull(SemanticsProperties.InvisibleToUser) != null
             ) return true

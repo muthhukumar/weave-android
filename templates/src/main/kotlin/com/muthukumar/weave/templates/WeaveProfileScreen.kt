@@ -64,6 +64,9 @@ import kotlin.math.roundToInt
  * A profile screen: a top bar with the person's name, a hero header the person's app fills, a pinned tab row over
  * swipeable pages, and Loading, Empty, Error, Content and Offline states.
  *
+ * The bar shows [name] only once the header's own heading (a `WeaveHeroHeader`'s title) has scrolled under
+ * it, so the name is on screen once. Without such a heading, and without content, the bar always shows it.
+ *
  * The header scrolls away with the selected page, then the tab row stays under the top bar and the page scrolls on.
  * One finger movement drives it without a stop: the header collapses first and the rest of the scroll goes to the
  * page; scrolling back reaches the top of the page and then brings the header back. A finger
@@ -91,7 +94,7 @@ import kotlin.math.roundToInt
  * and the content is capped at `Weave.size.contentMaxWidth` and centred on wide windows while the ground fills the
  * window.
  *
- * @param name the person's name, shown as the top bar's title.
+ * @param name the person's name, shown in the top bar once the header's own heading has scrolled under it.
  * @param modifier applied to the screen.
  * @param onBack called by the Back button; null hides the button.
  * @param header the profile's hero, usually a `WeaveHeroHeader` with cover, avatar, stats and actions.
@@ -127,11 +130,12 @@ public fun <T> WeaveProfileScreen(
     val motion = Weave.motion
     val bodyStatus = if (status == WeaveScreenStatus.Offline) WeaveScreenStatus.Content else status
     val offline = status == WeaveScreenStatus.Offline
+    val heroTitle = rememberHeroTitle(inHero = bodyStatus == WeaveScreenStatus.Content)
 
     WeaveScaffold(
         modifier = modifier,
         topBar = {
-            WeaveTopBar(name, onBack = onBack, actions = actions)
+            WeaveTopBar(name, heroTitle.bar, onBack = onBack, actions = actions, titleAlpha = heroTitle.alpha)
         },
     ) {
         Box(
@@ -163,7 +167,7 @@ public fun <T> WeaveProfileScreen(
                             )
                         }
                         WeaveScreenStatus.Content, WeaveScreenStatus.Offline -> ProfileContent(
-                            header = header,
+                            header = { Box(Modifier.fillMaxWidth().then(heroTitle.hero)) { header() } },
                             tabs = tabs,
                             selectedTab = selectedTab,
                             onTabSelect = onTabSelect,

@@ -56,10 +56,10 @@ list state is hoisted so Content → Offline → Content returns to the same row
 
 ## Hero title
 
-With a `hero`, the bar's title is hidden from TalkBack while the hero's own heading is on screen. Once the hero's
-heading scrolls under the bar, the bar title fades in and the hero is hidden from accessibility so the title is
-said once. Returning to the top fades the bar title out again. A hero with no heading falls back to its bottom
-edge. Without a `hero`, the title is there from the start. The title state and list scroll survive rotation.
+With a `hero`, the bar's title isn't there while the hero's own heading is on screen. Once that heading has scrolled
+under the bar, the bar's title fades in, so the title is on screen and said once; whatever else the hero holds stays
+reachable. Returning to the top fades it out again. Without a `hero`, or with one that has no heading, the title is
+there from the start. The title state and list scroll survive rotation.
 
 ## Menu
 

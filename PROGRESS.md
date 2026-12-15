@@ -10,7 +10,8 @@ can build good apps with Weave. Claude orchestrates: briefs, dispatch, review, m
 **Next:**
 1. Review and merge W4-02 and W2-07. Read "What slowed me down" in their reports FIRST, fix the causes before the next dispatch, and compare time and faults per 1,000 lines (max against default).
 2. Smaller: `WeaveBadgedBoxDemo.kt:42` still wraps an icon button (use the button's own `badge`); TalkBack check of swipe and refresh actions; `WeaveTopBar`'s selection row turns grey while it leaves.
-3. How to review: end of `../weave-program/NOTES.md` and the last reviews in `../weave-program/reviews/`.
+3. **Keep `docs/program/LESSONS.md` up to date** (owner): every issue, optimization and useful fact, from the PC too.
+4. How to review: end of `../weave-program/NOTES.md` and the last reviews in `../weave-program/reviews/`.
 
 **How many workers (user, 2026-12-15):** two on the Mac, one on the PC. With 4 to 5 on the Mac a package took 144 min on average, 49 of them in the build queue; one Gradle build nearly fills this CPU.
 Never run `weaveCheck` on `weave-0.2` while workers build: it took 14 min instead of 2 and held them all up. `../weave-program/worker_stats.py` shows model, queue and build time.
