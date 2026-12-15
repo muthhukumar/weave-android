@@ -1,6 +1,7 @@
 # Done report — W1-Z Remove shims and migrate callers
 Status: DONE
-Branch: pkg/W1-Z   Last commit: pending
+Gate: weaveCheck passed on ba168bc
+Branch: pkg/W1-Z   Last commit: ba168bc
 
 ## Files changed
 - `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSegmented.kt` — edited: removed the deprecated index overload; trimmed the `@WeaveChanged` wording and the private helper comment that said "both overloads".
