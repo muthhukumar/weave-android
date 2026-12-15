@@ -238,7 +238,7 @@ private fun UnreadWord() {
 /** The unread dot's fade, 0 to 1, or null while the row has never been unread (nothing to draw or animate). */
 @Composable
 private fun rememberUnreadDot(unread: Boolean): State<Float>? {
-    val dot = remember { UnreadDotMotion(if (unread) 1f else 0f) }
+    val dot = remember { NotificationDotMotion(if (unread) 1f else 0f) }
     if (!dot.everUnread && !unread) return null
     dot.everUnread = true
     val motion = Weave.motion
@@ -246,7 +246,7 @@ private fun rememberUnreadDot(unread: Boolean): State<Float>? {
     return dot.progress.asState()
 }
 
-private class UnreadDotMotion(fraction: Float) {
+private class NotificationDotMotion(fraction: Float) {
     val progress = Animatable(fraction)
     var everUnread: Boolean = fraction > 0f
 }
