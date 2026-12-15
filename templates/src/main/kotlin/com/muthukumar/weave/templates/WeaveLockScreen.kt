@@ -29,8 +29,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveHeightClass
@@ -59,8 +61,8 @@ import kotlinx.coroutines.launch
  * [onDigit] and [onBackspace]. Once [entered] reaches [pinLength] the keypad takes no more digits (they are ignored),
  * while delete still works; a digit is never stored or changed by the template. [error] turns the dots to danger and
  * shakes them once through [WeavePinDots]; to show the same error twice the app clears [error] between the two.
- * [subtitle] and [error] share one single-line slot under the title, so the dots and keypad do not move when an
- * error appears or leaves. The biometric key appears only when [onBiometric] is given and is named "Unlock with
+ * [subtitle] and [error] share one slot under the title, so the dots and keypad do not move when an error of one
+ * line appears or leaves; a longer one wraps and is never cut. A screen reader says the error when it arrives. The biometric key appears only when [onBiometric] is given and is named "Unlock with
  * biometrics"; the template never calls [onBiometric] itself, so the app starts its BiometricPrompt when it chooses.
  *
  * **Passphrase.** With [passphrase] true the screen shows [WeavePasswordField] (label "Passphrase") with [error]
@@ -277,11 +279,13 @@ private fun PinStatusLine(subtitle: String?, error: String?) {
     ) {
         WeaveText(
             text = text,
-            modifier = Modifier.fillMaxWidth(),
+            // The dots only say "error"; what went wrong ("2 tries left") is in these words.
+            modifier = Modifier.fillMaxWidth().semantics {
+                if (error == null) return@semantics
+                liveRegion = LiveRegionMode.Polite
+            },
             style = line,
             color = if (error != null) Weave.colors.dangerText else Weave.colors.textSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )
     }

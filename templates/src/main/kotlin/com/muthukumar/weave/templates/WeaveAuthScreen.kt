@@ -19,12 +19,15 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -40,7 +43,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalViewConfiguration
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
@@ -113,8 +116,8 @@ public data class WeaveAuthProvider(
  *
  * **Submitting.** The button first runs [WeaveFormState.validateAll] and only calls [onSubmit] when the form is
  * valid; a failed submit opens the form's error summary and focuses the first wrong field without calling
- * [onSubmit]. Two quick taps call [onSubmit] once: the button locks for the system double-tap time after a tap and
- * ignores taps while [submitting]. While [submitting] is true the button shows its loading state, the fields cannot
+ * [onSubmit]. Two quick taps call [onSubmit] once: a second tap within the system double-tap time does
+ * nothing, nor does a tap while [submitting]. While [submitting] is true the button shows its loading state, the fields cannot
  * be focused or tapped but stay on screen with their text, and the mode links and provider buttons are disabled.
  * The text the app sets meanwhile stays as the app set it.
  *
@@ -130,7 +133,7 @@ public data class WeaveAuthProvider(
  * action because the template has no callback for one.
  *
  * **Error.** [error] is a danger [WeaveBanner] above the fields. It opens and closes with motion and its message is a
- * polite live region, so a screen reader announces it once. The app clears it; the template never hides or clears it
+ * polite live region, so a screen reader announces it once; the page scrolls to it when it is out of sight. The app clears it; the template never hides or clears it
  * on its own. No provider buttons are shown in [WeaveAuthMode.ForgotPassword] or [WeaveAuthMode.ResetSent].
  *
  * The whole screen scrolls in a reading-width column centred from Medium width on; the focused field and the submit
@@ -207,7 +210,9 @@ public fun WeaveAuthScreen(
     val canGoBack = !submitting && (mode == WeaveAuthMode.ForgotPassword || mode == WeaveAuthMode.ResetSent)
     BackHandler(enabled = canGoBack) { onModeChange(WeaveAuthMode.SignIn) }
 
-    val resolvedTitle = title ?: defaultAuthTitle(mode)
+    // Each mode keeps the title it was shown with, so a page that fades out doesn't take the next page's words.
+    val titles = remember { mutableMapOf<WeaveAuthMode, String>() }
+    titles[mode] = title ?: defaultAuthTitle(mode)
 
     WeaveScaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -243,7 +248,7 @@ public fun WeaveAuthScreen(
                     Box(Modifier.fillMaxWidth().weaveHidden(shown != mode)) {
                         AuthModeContent(
                             mode = shown,
-                            title = resolvedTitle,
+                            title = titles[shown] ?: defaultAuthTitle(shown),
                             form = form,
                             submitting = submitting,
                             error = error,
@@ -251,7 +256,6 @@ public fun WeaveAuthScreen(
                             onProvider = onProvider,
                             onModeChange = onModeChange,
                             onFieldFocusChanged = { fieldFocused = it },
-                            submitLocked = submitLocked,
                             onSubmit = submit,
                             fields = fields,
                             legal = legal,
@@ -274,7 +278,6 @@ private fun AuthModeContent(
     onProvider: (WeaveAuthProvider) -> Unit,
     onModeChange: (WeaveAuthMode) -> Unit,
     onFieldFocusChanged: (Boolean) -> Unit,
-    submitLocked: Boolean,
     onSubmit: () -> Unit,
     fields: @Composable ColumnScope.(WeaveAuthMode) -> Unit,
     legal: (@Composable () -> Unit)?,
@@ -296,6 +299,10 @@ private fun AuthModeContent(
         }
         return
     }
+    val message = error?.takeIf { it.isNotBlank() }
+    val banner = remember { BringIntoViewRequester() }
+    // The button is under the fields: in a low window or with large text the banner opens above what is on screen.
+    LaunchedEffect(message) { if (message != null) banner.bringIntoView() }
     Column(Modifier.fillMaxWidth()) {
         WeaveText(
             text = title,
@@ -303,8 +310,8 @@ private fun AuthModeContent(
             style = Weave.type.headline,
         )
         WeaveVisible(
-            value = error?.takeIf { it.isNotBlank() },
-            modifier = Modifier.fillMaxWidth(),
+            value = message,
+            modifier = Modifier.fillMaxWidth().bringIntoViewRequester(banner),
         ) { message ->
             WeaveBanner(
                 message = message,
@@ -338,7 +345,6 @@ private fun AuthModeContent(
                 .fillMaxWidth()
                 .padding(top = space.space4),
             kind = WeaveButtonKind.Primary,
-            enabled = !submitting && !submitLocked,
             loading = submitting,
             fullWidth = true,
         )
@@ -354,12 +360,14 @@ private fun AuthModeContent(
                     verticalArrangement = Arrangement.spacedBy(space.space2),
                 ) {
                     for (provider in list) {
-                        ProviderButton(
-                            provider = provider,
-                            enabled = !submitting,
-                            onClick = { if (!submitting) onProvider(provider) },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        key(provider.key) {
+                            ProviderButton(
+                                provider = provider,
+                                enabled = !submitting,
+                                onClick = { if (!submitting) onProvider(provider) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                     }
                 }
             }
@@ -435,7 +443,7 @@ private fun ProviderButton(
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = space.space5),
+            modifier = Modifier.padding(horizontal = space.space5, vertical = space.space2),
             horizontalArrangement = Arrangement.spacedBy(space.space2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -449,8 +457,7 @@ private fun ProviderButton(
             WeaveText(
                 text = provider.label,
                 style = Weave.type.label,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
             )
         }
     }
