@@ -6,6 +6,10 @@ import com.muthukumar.weave.catalog.recipes.WeaveDatedListScreenRecipe
 import com.muthukumar.weave.catalog.recipes.WeaveListScreenRecipe
 import com.muthukumar.weave.catalog.recipes.WeaveDetailScreenRecipe
 import com.muthukumar.weave.catalog.recipes.WeaveProfileScreenRecipe
+import com.muthukumar.weave.catalog.recipes.WeaveSettingsScreenRecipe
+import com.muthukumar.weave.catalog.recipes.WeaveAboutScreenRecipe
+import com.muthukumar.weave.catalog.recipes.WeaveChangelogScreenRecipe
+import com.muthukumar.weave.catalog.recipes.WeaveFormScreenRecipe
 // weave:template-imports (newComponent --tier=templates adds imports above this line)
 
 /** One screen template in the catalog: its name, the shape of the screen, and the recipe that shows it with data. */
@@ -20,5 +24,9 @@ internal val templateEntries: List<TemplateEntry> = listOf(
     TemplateEntry("WeaveDatedListScreen", WeaveTemplateKind.Collection) { WeaveDatedListScreenRecipe() },
     TemplateEntry("WeaveDetailScreen", WeaveTemplateKind.Detail) { WeaveDetailScreenRecipe() },
     TemplateEntry("WeaveProfileScreen", WeaveTemplateKind.Detail) { WeaveProfileScreenRecipe() },
+    TemplateEntry("WeaveSettingsScreen", WeaveTemplateKind.Settings) { WeaveSettingsScreenRecipe() },
+    TemplateEntry("WeaveAboutScreen", WeaveTemplateKind.Settings) { WeaveAboutScreenRecipe() },
+    TemplateEntry("WeaveChangelogScreen", WeaveTemplateKind.Settings) { WeaveChangelogScreenRecipe() },
+    TemplateEntry("WeaveFormScreen", WeaveTemplateKind.Form) { WeaveFormScreenRecipe() },
     // weave:template-entries (newComponent adds entries above this line)
 )

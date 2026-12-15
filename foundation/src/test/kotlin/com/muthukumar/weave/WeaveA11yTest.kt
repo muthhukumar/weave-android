@@ -3,6 +3,7 @@ package com.muthukumar.weave
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -11,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -104,6 +106,34 @@ class WeaveA11yTest {
         }
         compose.onNodeWithTag("covered").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility))
         compose.onNodeWithTag("save").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.HideFromAccessibility))
+    }
+
+    /** Compose passes "hidden" on to the children only from a node that merges them: ask Android, not the property. */
+    @Test
+    fun androidIsNotOfferedAnythingInsideAHiddenSubtree() {
+        var hidden by mutableStateOf(false)
+        compose.setContent {
+            Themed {
+                Box(Modifier.weaveHidden(hidden)) {
+                    Column {
+                        BasicText("Plain", Modifier.padding(bottom = 60.dp).testTag("plain")) // clear of the button's touch area
+                        Box(Modifier.clickable { }.testTag("button")) { BasicText("Delete", Modifier.testTag("label")) }
+                    }
+                }
+            }
+        }
+        fun offered() = listOf("plain", "button", "label").filter { tag ->
+            val node = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
+            val view = (node.root as ViewRootForTest).view
+            view.accessibilityNodeProvider.createAccessibilityNodeInfo(node.id)?.isVisibleToUser == true
+        }
+        assertEquals(listOf("plain", "button", "label"), offered())
+        hidden = true
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), offered())
+        hidden = false
+        compose.waitForIdle()
+        assertEquals(listOf("plain", "button", "label"), offered())
     }
 
     /** Shown again, it is the same node in the same place: nothing it remembered is lost and nothing moved. */
