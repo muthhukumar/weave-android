@@ -26,7 +26,7 @@ internal fun WeaveFullScreenSheetDemo() {
                 ) {
                     WeaveInlineTextField(title, { title = it }, placeholder = "What needs doing?", style = Weave.type.title, singleLine = false)
                     WeaveTextField("", {}, label = "Due date", helper = "Today")
-                    WeaveSegmented(listOf("Low", "Normal", "High"), 1, {})
+                    WeaveSegmented(listOf("Low", "Normal", "High"), "Normal", {}, label = { it })
                 }
             }
         }

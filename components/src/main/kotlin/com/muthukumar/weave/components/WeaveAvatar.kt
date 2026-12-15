@@ -150,44 +150,7 @@ public fun WeaveAvatar(
     Avatar(name, modifier, avatarDiameter(size), avatarInitialsRole(size), picture, color, presence, onEdit)
 }
 
-/**
- * [WeaveAvatar] at an exact diameter in dp, kept so a caller that measures its own size (a bar, a slot that hands
- * down a dp) still compiles.
- *
- * @param name the person's or team's name.
- * @param modifier applied to the avatar.
- * @param size the diameter in dp; the nearest [WeaveAvatarSize] is the one to move to.
- * @param picture an optional loaded picture.
- * @param color the ground behind the initials.
- * @param presence where the person stands.
- * @param onEdit a callback for the change-photo button; null draws no button.
- */
-@WeaveComponent(
-    WeaveCategory.Display,
-    since = "0.1.0",
-    keywords = ["avatar", "profile photo", "initials", "monogram", "presence", "online", "user picture"],
-)
-@Deprecated(
-    message = "The avatar is sized by WeaveAvatarSize now: Xs 24, Sm 32, Md 40, Lg 56, Xl 80 dp. Pass the nearest one.",
-    replaceWith = ReplaceWith(
-        "WeaveAvatar(name, modifier, WeaveAvatarSize.Md, picture, color, presence, onEdit)",
-        "com.muthukumar.weave.components.WeaveAvatarSize",
-    ),
-)
-@Composable
-public fun WeaveAvatar(
-    name: String,
-    modifier: Modifier = Modifier,
-    size: Dp,
-    picture: Painter? = null,
-    color: Color = Weave.colors.brand,
-    presence: WeavePresence = WeavePresence.None,
-    onEdit: (() -> Unit)? = null,
-) {
-    Avatar(name, modifier, size, avatarInitialsRole(size), picture, color, presence, onEdit)
-}
-
-/** The one avatar behind both overloads: sized by its diameter, so a dp and an enum land on the same drawing. */
+/** The one avatar: sized by its diameter. */
 @Composable
 private fun Avatar(
     name: String,
@@ -502,7 +465,7 @@ private fun avatarDiameter(size: WeaveAvatarSize): Dp = when (size) {
 @ReadOnlyComposable
 private fun avatarInitialsRole(size: WeaveAvatarSize): TextStyle = avatarInitialsRole(avatarDiameter(size))
 
-/** The type role of the monogram at [diameter] (never `label`: Tide spaces it out, "A L"), so the dp overload draws what its nearest enum size draws. */
+/** The type role of the monogram at [diameter] (never `label`: Tide spaces it out, "A L"). */
 @Composable
 @ReadOnlyComposable
 private fun avatarInitialsRole(diameter: Dp): TextStyle = when {
