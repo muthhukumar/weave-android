@@ -1,7 +1,6 @@
 package com.muthukumar.weave.templates
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,26 +25,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.node.RootForTest
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.SemanticsPropertyKey
-import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.IntSize
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveScrollBehavior
@@ -80,9 +65,9 @@ import com.muthukumar.weave.weaveHidden
  * components such as `WeaveDetailGroup`, `WeaveSectionHeader` and `WeaveListRow` bring their own.
  *
  * With a [hero], the bar's title is hidden from TalkBack while the hero's own heading (for example a
- * `WeaveHeroHeader`'s title) is on screen and fades in once that heading has scrolled under the bar; a hero with no
- * heading falls back to the hero's bottom edge. It fades out again when the hero returns, and while the bar shows the
- * title the hero is hidden from TalkBack so the title is said once. Without a [hero] the title is there from the
+ * `WeaveHeroHeader`'s title) is on screen and fades in once that heading has scrolled under the bar; beside a hero
+ * with no heading the bar always shows it. It fades out again when the hero returns, so
+ * TalkBack says the title once; what else the hero holds stays reachable. Without a [hero] the title is there from the
  * start. The bar is the same node in every status and Back works in every status. When [menu] is given, a "More
  * actions" icon button opens it; call the `dismiss` passed to [menu] before the action runs.
  *
@@ -136,11 +121,6 @@ public fun WeaveDetailScreen(
     var menuOpen by remember { mutableStateOf(false) }
     val hasHero = hero != null
     val inContent = status == WeaveScreenStatus.Content || status == WeaveScreenStatus.Offline
-    val view = LocalView.current
-    val heroGeometry = remember { HeroGeometry() }
-    var heroSize by remember { mutableStateOf(IntSize.Zero) }
-    var barBottomPx by remember { mutableIntStateOf(0) }
-    var heroTitleUnder by remember { mutableStateOf(false) }
     val heroItemGone by remember(hasHero) {
         derivedStateOf {
             if (!hasHero) {
@@ -157,40 +137,7 @@ public fun WeaveDetailScreen(
             }
         }
     }
-    // Whether the hero's own heading has passed under the bar. The heading is measured inside the hero once per
-    // hero size (so a hero that grows above or below its title is handled), then compared with the bar's bottom
-    // from the hero's live position; a jump that disposes the hero item counts as under.
-    fun updateHeroUnder() {
-        if (!hasHero || !inContent) return
-        val top = barBottomPx
-        val geo = heroGeometry
-        if (top <= 0 || geo.heightPx <= 0) return
-        val bottomOfTitle = geo.topPx + if (geo.hasTitle) geo.titleBottomOffsetPx else geo.heightPx.toFloat()
-        val under = bottomOfTitle <= top.toFloat()
-        if (under != heroTitleUnder) heroTitleUnder = under
-    }
-    LaunchedEffect(heroSize) {
-        val geo = heroGeometry
-        if (geo.heightPx > 0) {
-            val root = (view as? RootForTest)?.semanticsOwner?.rootSemanticsNode
-            val heading = root?.findHero()?.topHeading()
-            geo.hasTitle = heading != null
-            if (heading != null) geo.titleBottomOffsetPx = heading.positionInRoot.y + heading.size.height - geo.topPx
-            updateHeroUnder()
-        }
-    }
-    val heroScrolledUnder = hasHero && (heroItemGone || heroTitleUnder)
-    val titleTarget = !hasHero || !inContent || heroScrolledUnder
-    // A restored scroll keeps the title in the state it was in before the rotation instead of fading it in again.
-    var savedTitleTarget by rememberSaveable { mutableStateOf(false) }
-    val startShown = titleTarget || (savedTitleTarget && hasHero && inContent)
-    val titleAlpha = remember { Animatable(if (startShown) 1f else 0f) }
-    LaunchedEffect(titleTarget) {
-        savedTitleTarget = titleTarget
-        if (titleAlpha.value != (if (titleTarget) 1f else 0f)) {
-            titleAlpha.animateTo(if (titleTarget) 1f else 0f, motion.enter())
-        }
-    }
+    val heroTitle = rememberHeroTitle(inHero = hasHero && inContent, gone = heroItemGone)
     LaunchedEffect(menu == null) { if (menu == null) menuOpen = false }
     val bodyStatus = if (status == WeaveScreenStatus.Offline) WeaveScreenStatus.Content else status
     val barShown = status == WeaveScreenStatus.Content || status == WeaveScreenStatus.Offline
@@ -199,26 +146,12 @@ public fun WeaveDetailScreen(
     } else {
         WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
     }
-    val onHeroPlaced: (LayoutCoordinates) -> Unit = { coordinates ->
-        val geo = heroGeometry
-        geo.topPx = coordinates.positionInRoot().y
-        geo.heightPx = coordinates.size.height
-        updateHeroUnder()
-        if (coordinates.size != geo.size) {
-            geo.size = coordinates.size
-            heroSize = coordinates.size
-        }
-    }
-
     WeaveScaffold(
         modifier = modifier,
         topBar = {
             WeaveTopBar(
                 title = title,
-                modifier = Modifier.onGloballyPositioned {
-                    barBottomPx = it.boundsInRoot().bottom.toInt()
-                    updateHeroUnder()
-                },
+                modifier = heroTitle.bar,
                 onBack = onBack,
                 actions = {
                     actions()
@@ -230,7 +163,7 @@ public fun WeaveDetailScreen(
                     }
                 },
                 scrollBehavior = scroll,
-                titleAlpha = { titleAlpha.value },
+                titleAlpha = heroTitle.alpha,
             )
         },
         bottomBar = {
@@ -267,8 +200,7 @@ public fun WeaveDetailScreen(
                             scroll = scroll,
                             hero = hero,
                             content = content,
-                            heroScrolledUnder = heroScrolledUnder,
-                            onHeroPlaced = onHeroPlaced,
+                            heroTitle = heroTitle,
                         )
                         WeaveScreenStatus.Offline -> DetailContent(
                             offline = true,
@@ -276,8 +208,7 @@ public fun WeaveDetailScreen(
                             scroll = scroll,
                             hero = hero,
                             content = content,
-                            heroScrolledUnder = heroScrolledUnder,
-                            onHeroPlaced = onHeroPlaced,
+                            heroTitle = heroTitle,
                         )
                     }
                 }
@@ -294,8 +225,7 @@ private fun DetailContent(
     scroll: WeaveScrollBehavior,
     hero: (@Composable () -> Unit)?,
     content: LazyListScope.() -> Unit,
-    heroScrolledUnder: Boolean,
-    onHeroPlaced: (LayoutCoordinates) -> Unit,
+    heroTitle: HeroTitle,
 ) {
     Column(Modifier.fillMaxSize()) {
         WeaveVisible(Unit.takeIf { offline }, Modifier.fillMaxWidth()) {
@@ -314,13 +244,7 @@ private fun DetailContent(
         ) {
             if (hero != null) {
                 item(key = HERO_KEY, contentType = "hero") {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .semantics { this[HeroKey] = Unit }
-                            .weaveHidden(heroScrolledUnder)
-                            .onGloballyPositioned(onHeroPlaced),
-                    ) { hero() }
+                    Box(Modifier.fillMaxWidth().then(heroTitle.hero)) { hero() }
                 }
             }
             content()
@@ -349,31 +273,6 @@ private fun DetailMessage(content: @Composable () -> Unit) {
 
 /** The caller's own keys share the list with this one. */
 private const val HERO_KEY = "com.muthukumar.weave.templates.WeaveDetailScreen.hero"
-
-/** The hero's measured place and its heading's distance below its top, kept off composition state. */
-private class HeroGeometry {
-    var topPx: Float = 0f
-    var heightPx: Int = 0
-    var size: IntSize = IntSize.Zero
-    var titleBottomOffsetPx: Float = 0f
-    var hasTitle: Boolean = false
-}
-
-/** Marks the hero in the semantics tree, so that its own title is found and never the bar's. */
-private val HeroKey = SemanticsPropertyKey<Unit>("WeaveDetailScreenHero")
-
-private fun SemanticsNode.findHero(): SemanticsNode? =
-    if (config.getOrNull(HeroKey) != null) this else children.firstNotNullOfOrNull { it.findHero() }
-
-/**
- * The topmost heading in this node: the hero's own title when it sets one. Positions are whole ones, not what is left
- * after clipping, because the hero may be half under the bar.
- */
-private fun SemanticsNode.topHeading(): SemanticsNode? {
-    val below = children.mapNotNull { it.topHeading() }
-    val own = takeIf { config.getOrNull(SemanticsProperties.Heading) != null && size.height > 0 }
-    return (below + listOfNotNull(own)).minByOrNull { it.positionInRoot.y }
-}
 
 @Preview
 @Composable

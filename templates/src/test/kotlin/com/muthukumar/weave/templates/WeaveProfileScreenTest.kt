@@ -322,6 +322,36 @@ class WeaveProfileScreenTest {
     }
 
     @Test
+    fun theBarShowsTheNameOnlyOnceTheHeadersOwnNameHasScrolledAway() {
+        var status by mutableStateOf(WeaveScreenStatus.Loading)
+        compose.setWeaveContent(reduceMotion = true) {
+            WeaveProfileScreen(
+                name = "Meera Nair",
+                onBack = {},
+                header = { Column { WeaveHeroHeader("Meera Nair"); Box(Modifier.height(200.dp)) } },
+                tabs = listOf("Posts"),
+                selectedTab = "Posts",
+                status = status,
+                page = { LazyColumn(Modifier.fillMaxSize().testTag("list")) { items((1..40).toList()) { WeaveText("Post $it", Modifier.height(60.dp)) } } },
+            )
+        }
+        compose.waitForIdle()
+        val back = compose.onNodeWithContentDescription("Back").fetchSemanticsNode().boundsInRoot
+        fun names() = compose.onAllNodesWithText("Meera Nair", useUnmergedTree = true).fetchSemanticsNodes()
+            .filter { it.layoutInfo.isPlaced && !it.boundsInRoot.isEmpty }.map { it.boundsInRoot.top < back.bottom }
+        assertTrue("the bar says it while loading", names().contains(true))
+        compose.runOnIdle { status = WeaveScreenStatus.Content }
+        compose.waitForIdle()
+        assertEquals("only the header at the top", listOf(false), names())
+        compose.onNodeWithTag("list").performTouchInput { swipe(Offset(centerX, bottom - 20f), Offset(centerX, top + 10f), durationMillis = 300) }
+        compose.waitForIdle()
+        assertEquals("only the bar after scrolling", listOf(true), names())
+        repeat(3) { compose.onNodeWithTag("list").performTouchInput { swipe(Offset(centerX, top + 10f), Offset(centerX, bottom - 20f), durationMillis = 300) } }
+        compose.waitForIdle()
+        assertEquals("and the header again at the top", listOf(false), names())
+    }
+
+    @Test
     fun aDragOnTheHeaderScrollsItAwayAndBack() {
         compose.setWeaveContent(reduceMotion = true) { ProfileScrolling(headerHeight = 300) }
         compose.waitForIdle()

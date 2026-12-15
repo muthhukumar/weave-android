@@ -3327,9 +3327,9 @@ Items with no horizontal inset of their own (prose, plain rows) carry `Modifier.
 components such as `WeaveDetailGroup`, `WeaveSectionHeader` and `WeaveListRow` bring their own.
 
 With a [hero], the bar's title is hidden from TalkBack while the hero's own heading (for example a
-`WeaveHeroHeader`'s title) is on screen and fades in once that heading has scrolled under the bar; a hero with no
-heading falls back to the hero's bottom edge. It fades out again when the hero returns, and while the bar shows the
-title the hero is hidden from TalkBack so the title is said once. Without a [hero] the title is there from the
+`WeaveHeroHeader`'s title) is on screen and fades in once that heading has scrolled under the bar; beside a hero
+with no heading the bar always shows it. It fades out again when the hero returns, so
+TalkBack says the title once; what else the hero holds stays reachable. Without a [hero] the title is there from the
 start. The bar is the same node in every status and Back works in every status. When [menu] is given, a "More
 actions" icon button opens it; call the `dismiss` passed to [menu] before the action runs.
 
@@ -3386,6 +3386,9 @@ WeavePreview {
 A profile screen: a top bar with the person's name, a hero header the person's app fills, a pinned tab row over
 swipeable pages, and Loading, Empty, Error, Content and Offline states.
 
+The bar shows [name] only once the header's own heading (a `WeaveHeroHeader`'s title) has scrolled under
+it, so the name is on screen once. Without such a heading, and without content, the bar always shows it.
+
 The header scrolls away with the selected page, then the tab row stays under the top bar and the page scrolls on.
 One finger movement drives it without a stop: the header collapses first and the rest of the scroll goes to the
 page; scrolling back reaches the top of the page and then brings the header back. A finger
@@ -3417,7 +3420,7 @@ Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeavePr
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `name` | `String` | — | the person's name, shown as the top bar's title. |
+| `name` | `String` | — | the person's name, shown in the top bar once the header's own heading has scrolled under it. |
 | `modifier` | `Modifier` | `Modifier` | applied to the screen. |
 | `onBack` | `(() -> Unit)?` | `null` | called by the Back button; null hides the button. |
 | `header` | `@Composable () -> Unit` | — | the profile's hero, usually a `WeaveHeroHeader` with cover, avatar, stats and actions. |

@@ -29,7 +29,7 @@ actions) and whose tabs hold lists such as posts and likes. For a single record 
 
 ## Anatomy and scrolling
 
-- **Top bar** — `WeaveTopBar` with `name` as its title, Back when `onBack` is non-null and `actions` at the end.
+- **Top bar** — `WeaveTopBar` with `name` as its title, shown only once the header's own heading has scrolled under it (always without one), Back when `onBack` is non-null and `actions` at the end.
   It is the same node through every status.
 - **Header** — the `header` slot, usually `WeaveHeroHeader`, with cover, avatar, stats, follow/message actions.
 - **Tabs and pages** — `WeaveTabPager` pinned under the header. Each tab's label, icon and badge come from the
