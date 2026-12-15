@@ -12,6 +12,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -79,16 +80,16 @@ internal val recipeFormTasks: List<RecipeFormTask> = listOf(
 internal fun WeaveFormScreenRecipe(onBack: () -> Unit = {}) {
     val form = rememberWeaveFormState()
     val today = remember { LocalDate.now() }
-    var visible by remember { mutableStateOf(true) }
+    var visible by rememberSaveable { mutableStateOf(true) }
     var tasks by remember { mutableStateOf(recipeFormTasks) }
-    var list by remember { mutableStateOf("Personal") }
-    var due by remember { mutableStateOf<LocalDate?>(null) }
-    var repeat by remember { mutableStateOf("Never") }
-    var remind by remember { mutableStateOf(false) }
-    var timing by remember { mutableStateOf(ReminderTiming.OnDue) }
-    var listOpen by remember { mutableStateOf(false) }
-    var repeatOpen by remember { mutableStateOf(false) }
-    var dateOpen by remember { mutableStateOf(false) }
+    var list by rememberSaveable { mutableStateOf("Personal") }
+    var due by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var repeat by rememberSaveable { mutableStateOf("Never") }
+    var remind by rememberSaveable { mutableStateOf(false) }
+    var timing by rememberSaveable { mutableStateOf(ReminderTiming.OnDue) }
+    var listOpen by rememberSaveable { mutableStateOf(false) }
+    var repeatOpen by rememberSaveable { mutableStateOf(false) }
+    var dateOpen by rememberSaveable { mutableStateOf(false) }
 
     val title = form.field("title") { if (it.isBlank()) "Give the task a title" else null }
     val notes = form.field("notes") { null }

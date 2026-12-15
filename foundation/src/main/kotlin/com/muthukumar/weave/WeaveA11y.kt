@@ -57,7 +57,8 @@ public fun Modifier.weaveStateDescription(text: String): Modifier = semantics { 
  * @param hidden true hides this node and everything under it from a screen reader; false shows it again.
  */
 public fun Modifier.weaveHidden(hidden: Boolean = true): Modifier =
-    if (hidden) semantics { hideFromAccessibility() } else this
+    // Merging is what makes Compose hide the children too; without it only this one node is hidden.
+    if (hidden) semantics(mergeDescendants = true) { hideFromAccessibility() } else this
 
 /**
  * Adds actions to the screen reader's actions menu for something only a gesture can do (a swipe, a drag, a long press

@@ -15,9 +15,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.pointerInput
@@ -38,6 +36,7 @@ import com.muthukumar.weave.components.WeaveDialog
 import com.muthukumar.weave.components.WeaveFullScreenSheet
 import com.muthukumar.weave.components.WeaveForm
 import com.muthukumar.weave.components.WeaveFormState
+import com.muthukumar.weave.weaveHidden
 import com.muthukumar.weave.components.WeaveSwitch
 import com.muthukumar.weave.components.WeaveTextField
 import com.muthukumar.weave.components.rememberWeaveFormState
@@ -48,9 +47,8 @@ import kotlinx.coroutines.launch
 /** The accessibility-only announcement made once when saving starts. */
 private const val SAVING_LABEL = "Saving"
 
-/** The focus and keyboard controllers of the sheet's own window, captured from inside its content. */
+/** The keyboard controller of the sheet's own window, captured from inside its content. */
 private class FormChrome {
-    var focus: FocusManager? = null
     var keyboard: SoftwareKeyboardController? = null
 }
 
@@ -67,7 +65,8 @@ private class FormChrome {
  * **Saving.** Save first runs [WeaveFormState.validateAll] and only calls [onSave] when the form is valid; a failed
  * validation opens [WeaveForm]'s summary and focuses the first invalid field without calling [onSave]. While [saving]
  * is true the action shows its loading state, the close button, system Back and the discard prompt are refused, the
- * fields cannot be focused or tapped but stay readable and keep their text, and a screen reader hears "Saving" once.
+ * fields cannot be focused or tapped but stay on screen with their text, and a screen reader hears "Saving" once and is
+ * not offered the fields meanwhile. Text the app itself sets while saving, also a reset, stays as the app set it.
  * Two quick taps on Save call [onSave] once. The button locks for the system double-tap time after a tap, and the
  * loading button ignores taps while [saving] is true; the template does not wait for [saving] to rise before
  * releasing that lock, so a caller that sets [saving] 200 ms later is still protected, a caller that never sets it
@@ -189,7 +188,6 @@ public fun WeaveFormScreen(
     ) {
         val sheetFocus = LocalFocusManager.current
         val sheetKeyboard = LocalSoftwareKeyboardController.current
-        chrome.focus = sheetFocus
         chrome.keyboard = sheetKeyboard
         var fieldFocused by remember { mutableStateOf(false) }
         LaunchedEffect(saving) {
@@ -198,20 +196,12 @@ public fun WeaveFormScreen(
         LaunchedEffect(saving, fieldFocused) {
             if (saving && fieldFocused) sheetFocus.clearFocus(force = true)
         }
-        // Nothing a caller does through a semantics action may change the text while saving.
-        LaunchedEffect(saving) {
-            if (!saving) return@LaunchedEffect
-            val held = form.fields.map { it to it.value }
-            snapshotFlow { held.map { (field, value) -> field.value != value } }.collect { changed ->
-                if (changed.any { it }) {
-                    for ((field, value) in held) if (field.value != value) field.value = value
-                }
-            }
-        }
         Box(Modifier.fillMaxWidth()) {
             Box(
+                // TalkBack acts past the box that swallows taps, so it isn't offered the fields until the answer is there.
                 Modifier
                     .fillMaxWidth()
+                    .weaveHidden(saving)
                     .focusGroup()
                     .focusProperties { onEnter = { if (saving) cancelFocusChange() } }
                     .onFocusChanged { fieldFocused = it.hasFocus },
