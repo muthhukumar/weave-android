@@ -16,7 +16,7 @@ ADD_ONLY = [f"catalog/src/main/kotlin/com/muthukumar/weave/catalog/{n}Entries.kt
 
 
 def git(*a, check=True):
-    r = subprocess.run(["git", *a], capture_output=True, text=True)
+    r = subprocess.run(["git", *a], capture_output=True, text=True, encoding="utf-8")
     if check and r.returncode:
         sys.exit(f"gate: git {' '.join(a)} failed: {r.stderr.strip()}")
     return r.stdout.rstrip("\n")
