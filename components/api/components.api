@@ -19,7 +19,6 @@ public final class com/muthukumar/weave/components/WeaveAmountTextKt {
 
 public final class com/muthukumar/weave/components/WeaveAvatarKt {
 	public static final fun WeaveAvatar-3f6hBDE (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/components/WeaveAvatarSize;Landroidx/compose/ui/graphics/painter/Painter;JLcom/muthukumar/weave/components/WeavePresence;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
-	public static final fun WeaveAvatar-VqL2Dr0 (Ljava/lang/String;Landroidx/compose/ui/Modifier;FLandroidx/compose/ui/graphics/painter/Painter;JLcom/muthukumar/weave/components/WeavePresence;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveAvatarSize : java/lang/Enum {
@@ -429,7 +428,6 @@ public final class com/muthukumar/weave/components/WeaveSectionHeaderKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveSegmentedKt {
-	public static final fun WeaveSegmented (Ljava/util/List;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveSegmented (Ljava/util/List;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;ZLandroidx/compose/runtime/Composer;II)V
 }
 
@@ -555,7 +553,6 @@ public final class com/muthukumar/weave/components/WeaveTabScreensKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveTabsKt {
-	public static final fun WeaveTabs (Ljava/util/List;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveTabs (Ljava/util/List;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
 }
 

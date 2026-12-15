@@ -73,14 +73,14 @@ class WeaveHapticsTest {
     @Test
     fun choicesTickWhenTheyMove() {
         var radio by mutableStateOf("Light")
-        var segment by mutableStateOf(0)
-        var tab by mutableStateOf(0)
+        var segment by mutableStateOf("Day")
+        var tab by mutableStateOf("Open")
         var nav by mutableStateOf("today")
         var chip by mutableStateOf(false)
         show {
             WeaveRadioList(listOf("Light", "Dark"), radio, { radio = it }, { it })
-            WeaveSegmented(listOf("Day", "Week"), segment, { segment = it })
-            WeaveTabs(listOf("Open", "Done"), tab, { tab = it })
+            WeaveSegmented(listOf("Day", "Week"), segment, { segment = it }, label = { it })
+            WeaveTabs(listOf("Open", "Done"), tab, { tab = it }, tab = { WeaveTab(it) })
             WeaveChip("Urgent", chip, { chip = !chip })
             WeaveNavBar(listOf(WeaveNavItem("today", "Today", Weave.icons.check), WeaveNavItem("search", "Search", Weave.icons.search)), nav, { nav = it })
         }
@@ -136,11 +136,11 @@ class WeaveHapticsTest {
     fun turnedOffMeansSilent() {
         enabled = false
         var on by mutableStateOf(false)
-        var segment by mutableStateOf(0)
+        var segment by mutableStateOf("Day")
         var quiet by mutableStateOf(false)
         show {
             WeaveSwitch(on, { on = it }, Modifier.testTag("switch"))
-            WeaveSegmented(listOf("Day", "Week"), segment, { segment = it })
+            WeaveSegmented(listOf("Day", "Week"), segment, { segment = it }, label = { it })
             WeaveButton("Finish", Weave.haptics::confirm)
             CompositionLocalProvider(LocalWeaveHapticsEnabled provides false) { WeaveCheckbox(quiet, { quiet = it }, label = "Quiet") }
         }

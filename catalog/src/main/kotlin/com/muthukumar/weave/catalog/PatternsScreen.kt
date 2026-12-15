@@ -70,6 +70,7 @@ import com.muthukumar.weave.components.WeaveTooltip
 import com.muthukumar.weave.components.WeaveTopBar
 import com.muthukumar.weave.components.rememberWeaveScreensState
 import com.muthukumar.weave.components.rememberWeaveThemeRevealState
+import com.muthukumar.weave.components.weaveGroup
 import kotlinx.coroutines.launch
 
 /** A pattern demo or recipe on the Patterns tab. */
@@ -104,20 +105,15 @@ internal fun PatternsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) {
     ) {
         // One flat lazy list (a lazy row per demo): nothing inside a row is composed or animated while scrolling.
         val motion = Weave.motion
-        val lines: List<Pair<String, Demo?>> = listOf(false, true).flatMap { recipe ->
-            val title = if (recipe) "Recipes · catalog/…/recipes" else "Interaction"
-            listOf(title to null) + demos.filter { it.recipe == recipe }.map { it.name to it }
-        }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4)) {
-            items(lines, key = { it.first }, contentType = { if (it.second == null) "header" else "row" }) { (name, demo) ->
-                when (demo) {
-                    null -> WeaveSectionHeader(name, Modifier.animateWeaveItem(this, motion))
-                    else -> {
-                        val group = demos.filter { it.recipe == demo.recipe }
-                        GroupedRow(demo == group.first(), demo == group.last(), Modifier.animateWeaveItem(this, motion)) {
-                            WeaveListRow(demo.name, subtitle = demo.about, chevron = true, onClick = { onOpen(demo.name) })
-                        }
-                    }
+            listOf(false, true).forEach { recipe ->
+                val title = if (recipe) "Recipes · catalog/…/recipes" else "Interaction"
+                val group = demos.filter { it.recipe == recipe }
+                item(key = title, contentType = "header") {
+                    WeaveSectionHeader(title, Modifier.animateWeaveItem(this, motion))
+                }
+                weaveGroup(key = title, items = group, itemKey = { it.name }) { demo ->
+                    WeaveListRow(demo.name, subtitle = demo.about, chevron = true, onClick = { onOpen(demo.name) })
                 }
             }
         }
@@ -307,7 +303,8 @@ private fun MicroDemo(onBack: () -> Unit) {
                 item { WeaveListRow("Checkbox", trailing = { WeaveCheckbox(check, { check = it }) }) }
                 item { WeaveListRow("Stepper", trailing = { WeaveStepper(count, { count = it }) }) }
             }
-            WeaveSegmented(listOf("Day", "Week", "Month"), seg, { seg = it })
+            val ranges = listOf("Day", "Week", "Month")
+            WeaveSegmented(ranges.indices.toList(), seg, { seg = it }, label = { ranges[it] })
             WeaveAccordion("Accordion chevron", open, { open = it }) { WeaveText("The chevron turns as the body grows.") }
             WeaveCopyButton("weave://share/42", label = "Copy link")
         }
