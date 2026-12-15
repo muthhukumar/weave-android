@@ -34,8 +34,8 @@ Kind: Settings · Since 0.2.0.
 
 ## Insets, width and rotation
 
-- Safe-drawing horizontal and bottom insets (including the cutout and keyboard) are applied once around the list;
-  the top bar pads itself for the top and sides. The last row scrolls clear of the navigation bar and the keyboard.
+- Rows scroll behind the navigation bar and the last one can be scrolled clear of it. The list ends at the keyboard and
+  beside a cutout. The top bar pads itself.
 - On Medium and wider windows the list is capped at `Weave.size.contentMaxWidth` (640 dp) and centred while the
   screen's ground fills the window; the top bar stays full width.
 - The list keeps its scroll position across rotation.

@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,16 +44,16 @@ internal fun WeaveSettingsScreenRecipe(
     onBack: () -> Unit = {},
     onDeleteAccount: () -> Unit = {},
 ) {
-    var query by remember { mutableStateOf("") }
-    var appearance by remember { mutableStateOf("System") }
-    var notifications by remember { mutableStateOf(true) }
-    var quietHours by remember { mutableStateOf(false) }
-    var dailySummary by remember { mutableStateOf(true) }
-    var driveConnected by remember { mutableStateOf(true) }
-    var upiConnected by remember { mutableStateOf(false) }
-    var deleteOpen by remember { mutableStateOf(false) }
-    var typed by remember { mutableStateOf("") }
-    var acted by remember { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var appearance by rememberSaveable { mutableStateOf("System") }
+    var notifications by rememberSaveable { mutableStateOf(true) }
+    var quietHours by rememberSaveable { mutableStateOf(false) }
+    var dailySummary by rememberSaveable { mutableStateOf(true) }
+    var driveConnected by rememberSaveable { mutableStateOf(true) }
+    var upiConnected by rememberSaveable { mutableStateOf(false) }
+    var deleteOpen by rememberSaveable { mutableStateOf(false) }
+    var typed by rememberSaveable { mutableStateOf("") }
+    var acted by rememberSaveable { mutableStateOf(false) }
 
     val needle = query.trim()
     fun sectionMatches(title: String) = needle.isEmpty() || title.contains(needle, ignoreCase = true)
@@ -184,7 +184,7 @@ internal fun WeaveSettingsScreenRecipe(
                             state = if (upiConnected) WeaveConnectionState.Connected else WeaveConnectionState.NeedsAttention,
                             onAction = { upiConnected = true },
                             icon = upiIcon,
-                            detail = if (upiConnected) "Alerts on" else "Re-enter your UPI PIN",
+                            detail = if (upiConnected) "Alerts on" else "Reconnect to get alerts",
                         )
                         "import" -> WeaveListRow(
                             title = "Import from file",
@@ -236,9 +236,8 @@ internal fun WeaveSettingsScreenRecipe(
     WeaveDialog(
         visible = deleteOpen,
         onDismiss = {
+            // The typed word stays until the dialog is opened again: clearing it here would show while the dialog leaves.
             deleteOpen = false
-            typed = ""
-            acted = false
         },
         title = "Delete account?",
         text = "This removes Ananya's account, orders and saved addresses from every device. This can't be undone.",
@@ -247,7 +246,6 @@ internal fun WeaveSettingsScreenRecipe(
             if (!acted) {
                 acted = true
                 deleteOpen = false
-                typed = ""
                 onDeleteAccount()
             }
         },

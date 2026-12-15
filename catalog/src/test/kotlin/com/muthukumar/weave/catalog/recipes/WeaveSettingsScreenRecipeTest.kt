@@ -13,11 +13,13 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -25,10 +27,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import com.muthukumar.weave.WeaveTheme
+import com.muthukumar.weave.catalog.TestThemes
 import com.muthukumar.weave.catalog.setWeaveContent
 import com.muthukumar.weave.catalog.weaveRenderCheck
 import com.muthukumar.weave.testing.assertWeaveA11y
-import androidx.compose.ui.test.getBoundsInRoot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -158,7 +161,7 @@ class WeaveSettingsScreenRecipeTest {
         compose.onNodeWithText("Connected · Backups on").assertExists()
 
         scrollTo("UPI payment alerts")
-        compose.onNodeWithText("Needs attention · Re-enter your UPI PIN").assertExists()
+        compose.onNodeWithText("Needs attention · Reconnect to get alerts").assertExists()
         compose.onNodeWithText("Fix").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Connected · Alerts on").assertExists()
@@ -262,5 +265,41 @@ class WeaveSettingsScreenRecipeTest {
         compose.waitForIdle()
         compose.onNodeWithText("Delete").assertIsNotEnabled()
         assertEquals(0, deleted)
+    }
+
+    /** The word and the red button stay as they are until the dialog is gone. */
+    @Test
+    fun theTypedWordStaysWhileTheDialogLeaves() {
+        compose.setWeaveContent(reduceMotion = false) { WeaveSettingsScreenRecipe() }
+        compose.waitForIdle()
+        scrollTo("Delete account")
+        compose.onNodeWithText("Delete account").performClick()
+        compose.waitForIdle()
+        compose.onNode(field).performTextInput("DELETE")
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Cancel").performClick()
+        repeat(3) {
+            compose.mainClock.advanceTimeByFrame()
+            compose.onNodeWithText("DELETE").assertExists()
+        }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onNodeWithText("Delete account?").assertDoesNotExist()
+    }
+
+    @Test
+    fun rotationKeepsTheSearchAndTheSwitches() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent { WeaveTheme(TestThemes.default) { WeaveSettingsScreenRecipe() } }
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction()).performTextInput("quiet")
+        compose.waitForIdle()
+        compose.onNodeWithText("Quiet hours").performClick()
+        compose.waitForIdle()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        compose.onNodeWithText("Google Drive").assertDoesNotExist()
+        compose.onNodeWithText("Quiet hours").assertIsOn()
     }
 }
