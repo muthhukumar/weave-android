@@ -17,6 +17,7 @@ private const val RULE_IMAGE_DESCRIPTION = "image without a description that is 
 private const val RULE_TOUCH_TARGET = "touch target smaller than 48dp"
 private const val RULE_TEXT_CLIPPED = "text clipped at the current font scale"
 private const val RULE_FOCUS_ORDER = "duplicate focus order"
+private const val RULE_ANNOUNCEMENT = "announcement with no size"
 
 /**
  * Mirrors `Weave.size.touchMin`: tokens are only readable inside a theme, and this check runs on the semantics tree.
@@ -28,7 +29,7 @@ private val TOUCH_MIN = 48.dp
 private const val PIXEL_SLACK = 0.5f
 
 /**
- * Fails when the composed UI breaks one of Weave's five accessibility rules. Every rule is checked on every window —
+ * Fails when the composed UI breaks one of Weave's six accessibility rules. Every rule is checked on every window —
  * dialogs and popups included, they are separate roots — hidden subtrees are skipped, and every problem is reported
  * in one error, so a screen is fixed in one pass instead of one failure at a time. Each line names the node (test
  * tag, text or description), the rule and a `Fix:`.
@@ -46,6 +47,7 @@ private const val PIXEL_SLACK = 0.5f
  *    let it grow, or ellipsize the last line on purpose (one-line labels).
  * 5. **No two nodes share a focus order.** Two nodes with the same non-zero `traversalIndex` inside one traversal
  *    group make the screen reader order undefined.
+ * 6. **An announcement has a size.** Android never offers a live region of 0 dp, so nothing is said.
  *
  * ```
  * compose.setWeaveContent { WeaveButton("Save", onClick = {}) }
@@ -113,6 +115,12 @@ private class A11yChecker {
                 }
             }
             checkText(node)
+            if (config.getOrNull(SemanticsProperties.LiveRegion) != null && (node.size.width == 0 || node.size.height == 0) && label(node).isNotEmpty()) {
+                problems += problem(
+                    RULE_ANNOUNCEMENT, node, "it is an announcement (live region) with no size, so Android never offers it and nothing is said.",
+                    "put the live region on something that is drawn, such as the dots, the banner or the cover that stops touches.",
+                )
+            }
         }
         for (child in node.children) node(child, hiddenHere)
     }

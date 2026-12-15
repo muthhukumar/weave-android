@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -30,13 +29,7 @@ import com.muthukumar.weave.components.WeaveSectionHeader
 import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.components.WeaveTopBar
 import com.muthukumar.weave.components.WeaveVisible
-
-/** One line of the templates list: a kind header or a template row. */
-private sealed interface TemplateLine {
-    val key: String
-    data class Header(val kind: WeaveTemplateKind) : TemplateLine { override val key = "header:${kind.name}" }
-    data class Row(val name: String, val first: Boolean, val last: Boolean) : TemplateLine { override val key = name }
-}
+import com.muthukumar.weave.components.weaveGroup
 
 /** Whether [entry] answers the search box: its name, its kind, or any word from its `@WeaveTemplate` keywords. */
 internal fun TemplateEntry.matchesSearch(query: String, keywords: Map<String, List<String>> = weaveComponentKeywords): Boolean {
@@ -60,15 +53,6 @@ internal fun TemplatesScreen(onOpen: (String) -> Unit, onSettings: () -> Unit, e
     var query by rememberSaveable { mutableStateOf("") }
     val motion = Weave.motion
     val found = entries.filter { it.matchesSearch(query) }
-    val lines = WeaveTemplateKind.entries.flatMap { kind ->
-        val names = found.filter { it.kind == kind }.map { it.name }
-        if (names.isEmpty()) {
-            emptyList()
-        } else {
-            listOf(TemplateLine.Header(kind)) +
-                names.mapIndexed { i, n -> TemplateLine.Row(n, first = i == 0, last = i == names.lastIndex) }
-        }
-    }
     WeaveScaffold(
         topBar = {
             WeaveTopBar(
@@ -81,11 +65,14 @@ internal fun TemplatesScreen(onOpen: (String) -> Unit, onSettings: () -> Unit, e
         },
     ) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4)) {
-            items(lines, key = { it.key }, contentType = { it::class }) { line ->
-                when (line) {
-                    is TemplateLine.Header -> WeaveSectionHeader(line.kind.name, Modifier.animateWeaveItem(this, motion))
-                    is TemplateLine.Row -> GroupedRow(line.first, line.last, Modifier.animateWeaveItem(this, motion)) {
-                        WeaveListRow(line.name, chevron = true, onClick = { onOpen(line.name) })
+            WeaveTemplateKind.entries.forEach { kind ->
+                val names = found.filter { it.kind == kind }.map { it.name }
+                if (names.isNotEmpty()) {
+                    item(key = "header:${kind.name}", contentType = "header") {
+                        WeaveSectionHeader(kind.name, Modifier.animateWeaveItem(this, motion))
+                    }
+                    weaveGroup(key = kind.name, items = names, itemKey = { it }) { name ->
+                        WeaveListRow(name, chevron = true, onClick = { onOpen(name) })
                     }
                 }
             }
@@ -98,7 +85,7 @@ internal fun TemplatesScreen(onOpen: (String) -> Unit, onSettings: () -> Unit, e
                         icon = Weave.icons.folder,
                     )
                 } else {
-                    WeaveVisible(query.takeIf { lines.isEmpty() }, Modifier.animateWeaveItem(this, motion)) {
+                    WeaveVisible(query.takeIf { found.isEmpty() }, Modifier.animateWeaveItem(this, motion)) {
                         WeaveEmptyState(
                             "No template matches “$it”",
                             message = "Search by screen name, by kind (form, feed, calendar) or by what it is for.",

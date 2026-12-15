@@ -3,7 +3,6 @@ package com.muthukumar.weave.catalog
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,13 +20,7 @@ import com.muthukumar.weave.components.WeaveSearchField
 import com.muthukumar.weave.components.WeaveSectionHeader
 import com.muthukumar.weave.components.WeaveTopBar
 import com.muthukumar.weave.components.WeaveVisible
-
-/** One line of the components list: a category header or a component row. */
-private sealed interface ComponentLine {
-    val key: String
-    data class Header(val category: WeaveCategory) : ComponentLine { override val key = "header:${category.name}" }
-    data class Row(val name: String, val first: Boolean, val last: Boolean) : ComponentLine { override val key = name }
-}
+import com.muthukumar.weave.components.weaveGroup
 
 /** Whether [entry] answers the search box: its name, or any word from its `@WeaveComponent` keywords. */
 internal fun CatalogEntry.matchesSearch(query: String, keywords: Map<String, List<String>> = weaveComponentKeywords): Boolean {
@@ -45,15 +38,6 @@ internal fun ComponentsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) 
     var query by rememberSaveable { mutableStateOf("") }
     val motion = Weave.motion
     val found = catalogEntries.filter { it.matchesSearch(query) }
-    val lines = WeaveCategory.entries.flatMap { category ->
-        val names = found.filter { it.category == category }.map { it.name }
-        if (names.isEmpty()) {
-            emptyList()
-        } else {
-            listOf(ComponentLine.Header(category)) +
-                names.mapIndexed { i, n -> ComponentLine.Row(n, first = i == 0, last = i == names.lastIndex) }
-        }
-    }
     WeaveScaffold(
         topBar = {
             WeaveTopBar(
@@ -66,16 +50,19 @@ internal fun ComponentsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) 
         },
     ) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4)) {
-            items(lines, key = { it.key }, contentType = { it::class }) { line ->
-                when (line) {
-                    is ComponentLine.Header -> WeaveSectionHeader(line.category.name, Modifier.animateWeaveItem(this, motion))
-                    is ComponentLine.Row -> GroupedRow(line.first, line.last, Modifier.animateWeaveItem(this, motion)) {
-                        WeaveListRow(line.name, chevron = true, onClick = { onOpen(line.name) })
+            WeaveCategory.entries.forEach { category ->
+                val names = found.filter { it.category == category }.map { it.name }
+                if (names.isNotEmpty()) {
+                    item(key = "header:${category.name}", contentType = "header") {
+                        WeaveSectionHeader(category.name, Modifier.animateWeaveItem(this, motion))
+                    }
+                    weaveGroup(key = category.name, items = names, itemKey = { it }) { name ->
+                        WeaveListRow(name, chevron = true, onClick = { onOpen(name) })
                     }
                 }
             }
             item(key = "empty", contentType = "empty") {
-                WeaveVisible(query.takeIf { lines.isEmpty() }, Modifier.animateWeaveItem(this, motion)) {
+                WeaveVisible(query.takeIf { found.isEmpty() }, Modifier.animateWeaveItem(this, motion)) {
                     WeaveEmptyState(
                         "No component matches “$it”",
                         message = "Names start with Weave, e.g. WeaveButton. You can also search by what it is for.",

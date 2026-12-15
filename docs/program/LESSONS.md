@@ -70,6 +70,15 @@ The bottleneck is seldom the model's speed. In order: waiting for builds, many s
 | A chip with a count wasn't possible, so the worker drew it by hand in two files, with its own touch target and size rules, about 100 lines twice | 3 tries (W2-24) | `WeaveChip(count)`; `WeaveChipRow` answers for its natural size. Before a dispatch, check that the parts can do what the brief asks (second time after W4-03) | fixed |
 | 38 to 57 small test runs a package | 17 to 20 min each package, plus the thinking between them (m: W1-05, W1-09, W2-24). W1-46 needed 15 runs and 40 min in all | Whole first version, compile, then all tests together and fixes in batches | proposed to the owner 15 Dec |
 | A fix to the fields changed their focus pictures, and the orchestrator didn't re-record them: W4-08's final check failed on 24 pictures that weren't its own | about 10 min of the worker and a BLOCKED report | After a change to a shared part, run and re-record ALL picture tests of that part before the next brief is cut from that commit | rule for the orchestrator |
+| An announcement on a box of 0 dp: no test noticed that Android never offers it (W4-07, and W4-04 before it) | two faults | `assertWeaveA11y` fails on a live region without a size | fixed |
+| Two workers: "the brief is cut off when I read it" (88 KB in one read) | 2 tries each | the brief's first line says to read it in parts of 300 lines | fixed |
+| Back, tapped only at rest and with reduce motion (W4-07) | one real fault: Back in the middle of a page turn left the app | rule 28: press Back and tap once in the middle of every transition | in the notes |
+| I merged a new accessibility rule after running only the tests near it (W4-07); the next worker's gate failed on three tests elsewhere | 1 worker ended BLOCKED, though its own work was done | a new rule in a shared check needs the full check before the next worktree is cut | habit |
+| The catalog had no picture plugin, so `t.py --record` wrote nothing and said nothing (W5-04) | 4 tries and a workaround in two tests | the plugin is applied in `catalog/build.gradle.kts` | fixed |
+| W5-05 (guide, PC): two samples broke when used, though all compiled | a fix round | samples are rendered and tapped twice by a test, not only compiled | in the fix round |
+| W5-05: six false sentences in spite of a table of checked claims; the worker had chosen which claims to check | a fix round | every sentence with "only", "already", "never", "always" or "keeps" needs a source line | in the fix round; put it in every brief that writes docs |
+| W5-05: a rewrite dropped true install steps | part of the fix round | when a page is rewritten, the report lists each removed paragraph and why | for the next doc package |
+| PC: first Gradle run silent for 5.5 min; a long heredoc lost its end; the brief says `python3`, Windows has `python` | some minutes | say so in the PC brief; write files with the write tool | note for PC briefs |
 
 ## 3. Builds and queue
 
@@ -266,6 +275,10 @@ One line each; details in the reviews. Faults are serious + small.
 | W1-46 | DeepSeek 1214, default | 40 | 3 | try small inputs on an estimate ("Ab1!" was Good); "typing on never makes it weaker" needs a doubled password as a test |
 | W2-24 | DeepSeek 1214, default | 80 | 6 | key rows by what stays the same, not by the whole item: a new count took the focus away; `bringIntoView` scrolls the page as well; `weight` in a row that scrolls gives nothing; a dp gap between words doesn't grow with the text |
 | W4-08 | DeepSeek 1214, default | 70 | 5 | `loading` alone, never with `enabled = false`: it greys the button and hides the spinner; a page in `AnimatedContent` gets the values of ITS state, not of the new one; an error above the fields must be scrolled to; a status line for errors wraps, is live, and is never cut |
+| W4-09 | Muse Ember 1.1, max | 21 | 3 | a minimum height taken from `onSizeChanged` comes one frame late: the page jumps; take it while measuring. `delay` stands still while the phone sleeps: read the wall clock at least every second. Slots belong to the page that shows them, like its words |
+| W4-07 | DeepSeek 1214, default (PC) | 135 | 8 | Back and the dots go by the page that is headed for; a saved "already shown" must not outlive the process; Android can refuse a permission without any dialog; the PC's Claude found the two worst faults itself with a throwaway test |
+| W1-Z | Muse Ember 1.1, max | 14 | 0 | a clean-up with a compiler as guide is ideal for Ember; name the exact function in the brief (`LazyListScope.weaveGroup`, not "Modifier.weaveGroup") |
+| W5-04 | Muse Ember 1.1, max | 36 | 6 (+3 in older parts) | flows find faults that single screens don't: Back swipe over a lock, edits during a sync, rotation in the middle of work; a worker's remark about another part (Markdown links) was right, so check each one |
 
 ## 11. Open ideas, best first
 
@@ -286,3 +299,11 @@ One line each; details in the reviews. Faults are serious + small.
 - `WeaveButton` has no slot for an app's own picture before the label (W4-08 drew the provider button itself), and cuts its label at 200 %.
 - `WeaveAuthScreen` has no callback for "Open email app" after a reset.
 - Testing Done on a password field: `performImeAction()` refuses it; focus the field and send `EditorInfo.IME_ACTION_DONE` through the view's input connection. A field's label is HintText, not Text (W4-08, 40 min together).
+- `WeaveCountdownText`'s test clock is internal to `components`, and it has no `onFinished`: a template can't picture a running countdown (W4-09).
+- `prove.py`: rerun only the breaks that weren't caught (W4-07 ran all three times, 18 min). `gate.py`: check that the picture sets a report names exist.
+- Texts that are fixed English in templates: "Skip", "Page 2 of 3", the denied and granted sentences of `WeavePermissionScreen`, the titles of `WeaveAuthScreen`'s links. Parameters would be needed for other languages (W4-07, W4-08).
+- A picture may be cut at the edge of something that scrolls; ask for one scrolled to the end instead of shorter sample text.
+- `t.py --record` should fail when no picture was written.
+- `WeaveSyncIndicator`: at 200 % text "Sync failed · Retry" is cut before "Retry". `WeaveListScreen`'s offline banner has no place for "Updated 12m ago". `WeaveListRow` has no way to make the whole row a switch, so two places copy the same 40 lines. `WeaveSettingsScreen`'s search is as wide as a tablet while its rows aren't (W5-04).
+- `components.json` misses public types that aren't components (`WeaveSnackbarResult`): a worker can't know that they exist (W5-05).
+- The app template (`android-app-template`) is behind: its README and the comment at the top of `settings.gradle.kts` say to put the token in `~/.gradle/gradle.properties`, which the code below warns against; `weaveVersion` is 0.1.0; the local build doesn't substitute the new `templates` module. To fix when 0.2 is released; needs the user's yes.

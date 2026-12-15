@@ -127,10 +127,9 @@ class WeaveSwipeActionsTest {
         }
     }
 
-    /** The old single-action call still works, and the no-action forms compile and render a plain row. */
-    @Suppress("DEPRECATION")
+    /** One action in a list on each side triggers once, and the no-action forms compile and render a plain row. */
     @Test
-    fun deprecatedCallStillTriggersAndPlainRowCompiles() {
+    fun singleActionListsTriggerAndPlainRowCompiles() {
         var started = 0
         var ended = 0
         compose.setContent {
@@ -138,9 +137,9 @@ class WeaveSwipeActionsTest {
                 Column {
                     WeaveSwipeActions(
                         Modifier.testTag("swipe"),
-                        startAction = WeaveSwipeAction(Weave.icons.archive, "Archive") { started++ },
-                        endAction = WeaveSwipeAction(Weave.icons.delete, "Delete") { ended++ },
-                    ) { WeaveListRow("Old call") }
+                        startActions = listOf(WeaveSwipeAction(Weave.icons.archive, "Archive") { started++ }),
+                        endActions = listOf(WeaveSwipeAction(Weave.icons.delete, "Delete") { ended++ }),
+                    ) { WeaveListRow("Swipe me") }
                     WeaveSwipeActions(Modifier.testTag("plain")) { WeaveListRow("Plain row") }
                     WeaveSwipeActions { WeaveListRow("Bare row") }
                 }

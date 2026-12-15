@@ -151,7 +151,7 @@ Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/
 |---|---|---|---|
 | `markdown` | `String` | — | the text. |
 | `modifier` | `Modifier` | `Modifier` | applied to the column. |
-| `onLinkClick` | `(String) -> Unit` | `{}` | called with a link's URL when it is tapped. |
+| `onLinkClick` | `(String) -> Unit` | `{}` | called with a link's URL when it is tapped, or opened from a screen reader's actions. |
 
 ```kotlin
 WeavePreview { WeaveMarkdown("## Plan\nShip **wave 1** with `weaveCheck` green.\n- icons\n- buttons") }
@@ -4507,6 +4507,44 @@ WeavePreview {
 }
 ```
 
+### WeaveLaunchScreen
+
+The in-app branded hand-off after the system splash: [brand] is centred on the theme's `background` until [ready]
+turns true, then cross-fades to [content] with `Weave.motion.crossDissolve()`. Use it so a cold start shows the
+app's brand immediately and then its first real screen, without a blank frame between them.
+
+With [ready] true on the first frame the screen shows [content] at once: neither [brand] nor the transition is
+composed. [content] is never composed before [ready] is true. Once [content] has been shown it stays for the life
+of the screen, also if [ready] turns false again and after a rotation. When Android closed the app in the
+background, what it had loaded is gone: the brand shows again until [ready], and [content] then gets its saved state. While the brand is fading out
+it takes no touches and is hidden from accessibility; [content] sits on an opaque `background` so the leaving
+brand never shows through. [brand] is the app's slot and the app names it for TalkBack (for example a visible app
+name or a content description on its logo); a decorative logo alone should have no description.
+
+There is no minimum display time and no timer inside this template: the system splash covers the cold-start load
+with the theme's `windowBackground`, and the app sets [ready] as soon as its first frame is ready to draw. A fast
+start therefore never waits, and a slow one keeps the brand without an arbitrary delay; the doc page shows the
+theme XML that keeps `windowBackground` and Android 12+ splash colours matching `background` in light and dark.
+
+Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveLaunchScreen.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `ready` | `Boolean` | — | true when [content] is ready to show; only ever latches the content on, so false afterwards does nothing. |
+| `modifier` | `Modifier` | `Modifier` | applied to the outer screen surface. |
+| `brand` | `@Composable () -> Unit` | — | the centred brand/logo slot shown before [ready]; the app should name it for TalkBack. |
+| `content` | `@Composable () -> Unit` | — | the first real screen, composed only once ready and placed on an opaque background. |
+
+```kotlin
+WeavePreview {
+    WeaveLaunchScreen(
+        ready = false,
+        brand = { WeaveText("Seva", style = Weave.type.display) },
+        content = { WeaveText("Home") },
+    )
+}
+```
+
 ### WeaveLockScreen
 
 A lock screen: a centred title and subtitle (or error), PIN dots and [WeaveKeypad] with an optional biometric key,
@@ -4563,5 +4601,212 @@ WeavePreview {
         onBiometric = {},
         onForgot = {},
     )
+}
+```
+
+### WeaveOnboardingFlow
+
+A multi-page onboarding walkthrough: swipeable pages with page dots, Skip at the top end and one fixed action at
+the bottom. Use it for the first-run welcome, a what's-new tour or any linear set of intro pages.
+
+The template puts finished parts together and adds no look of its own: each page is built from [WeaveText],
+[WeaveIconTile] and optional illustration content with the same spacing and type as `WeaveOnboardingPage`,
+[WeavePageDots] shows progress and [WeaveButton] is the bottom action. `WeaveOnboardingPage` itself carries its
+own buttons and does not scroll or take a message, so it isn't used inside the flow. Pages are in a Foundation
+`HorizontalPager`: each page scrolls by itself when its content is taller than the room (200 % text, a landscape
+phone or a long Hindi/Tamil page) and is centred vertically when it fits, while Skip, the dots and the bottom
+button stay visible. On Medium and wider windows the content is capped at `Weave.size.contentMaxWidth` and
+centred, so the button isn't as wide as the window.
+
+**Next, Finish and Skip.** The bottom button goes by the page the pager is heading for: it reads [nextText] until
+the heading page is the last one and [finishText] on the last page, and because it fills the reading width its
+width never changes when the word does. Two quick taps on Next advance two pages, never past the last. Two quick
+taps on Finish or on Skip call their callback once. A tap while the pager is still arriving at the last page does
+not finish by accident; Finish acts once the last page has settled. Skip isn't shown on the last page but keeps its
+room, so the page does not jump, and then it is neither read by TalkBack nor reachable with Tab. With [onSkip]
+null there is no Skip at all. [onSkip] defaults to [onFinish], so Skipping leaves the flow the same way as Finish.
+
+**Back and state.** System Back goes to the page before the one the flow is heading for, also in the middle
+of a page turn; on the first page the template doesn't handle Back, so
+the app or system does. The current page survives rotation and process death. If [steps] shrinks while open, the
+page is kept in range; if it becomes empty nothing is shown and [onFinish] is never called by the template on its
+own. One step shows no dots and its single button reads [finishText].
+
+**Accessibility and motion.** Each page's title is a heading. The dots say "Page 2 of 3" politely when the page
+changes, without taking focus. Pages beside the current one are hidden from accessibility and cannot take keyboard
+focus. Bullets and steps are keyed by position, so equal titles or bullet texts never collide. Right-to-left mirrors
+the swipe direction, the dots and the Skip/action edges. Under reduce motion pages change without sliding. The
+illustration is never given a description by the template; the app describes it if it carries meaning.
+
+Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveOnboardingFlow.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `steps` | `List<WeaveOnboardingStep>` | — | the pages, in order; an empty list shows an empty screen and never calls [onFinish] by itself. |
+| `onFinish` | `() -> Unit` | — | called once by the bottom button on the last page or by Skip (unless [onSkip] is given); it does not advance the flow itself. |
+| `modifier` | `Modifier` | `Modifier` | applied to the outer screen. |
+| `onSkip` | `(() -> Unit)?` | `onFinish` | called once by Skip; defaults to [onFinish]. Null removes Skip and its room. |
+| `finishText` | `String` | `"Get started"` | the bottom button's label on the last page (and the only button's label with one step). |
+| `nextText` | `String` | `"Next"` | the bottom button's label before the last page. |
+
+```kotlin
+WeavePreview {
+    WeaveOnboardingFlow(
+        steps = listOf(
+            WeaveOnboardingStep(
+                title = "Track every rupee",
+                bullets = listOf(
+                    WeaveBullet(Weave.icons.receipt, "Add a bill in seconds"),
+                    WeaveBullet(Weave.icons.wallet, "See ₹1,240 saved this week"),
+                ),
+                message = "See where your household money goes each month.",
+            ),
+            WeaveOnboardingStep(
+                title = "Plan your month",
+                bullets = listOf(WeaveBullet(Weave.icons.chartPie, "Set a budget for groceries")),
+            ),
+        ),
+        onFinish = {},
+    )
+}
+```
+
+### WeavePermissionScreen
+
+A permission rationale screen: an icon, a heading title, a message, optional bullet points and Allow / Not now,
+changing its words and actions with [WeavePermissionState]. Use it before asking for a runtime permission so the
+person knows why the app needs it.
+
+This screen asks for nothing itself and never checks Android's permission state: the app requests the permission
+with `rememberLauncherForActivityResult` in [onRequest], opens the system settings page in [onOpenSettings] and
+passes the resulting [state] back in. With [onRequest] the app starts the request; the template locks Allow until
+the state changes or the screen is resumed again, so two quick taps call [onRequest] once while a permission
+dialog that was dismissed without a change leaves Allow usable as soon as the screen is resumed. When no dialog
+opened at all, Allow works again after the system double-tap time. The same guard
+covers Open settings. [onSkip] is optional; with null there is no second button and no gap.
+
+**States.** [WeavePermissionState.NotAsked] shows [title], [message], [bullets], Allow and Not now. [Denied] shows
+the same with a second short neutral sentence added under [message] (the frozen signature has no parameter for it;
+a `deniedMessage: String?` parameter would let apps tailor and localize that explanation). [DeniedForever] keeps
+the same layout but the primary button reads "Open settings" and calls only [onOpenSettings]. [Granted] replaces
+the rationale with a short confirmation, shows no buttons at all and leaves the screen: the app observes [state]
+and navigates on by itself.
+
+**Changing state and motion.** When [state] changes while the screen is open (for example coming back from
+Settings), the content swaps with `fadeThrough`, the buttons keep their place and a polite live region announces
+the new message once. Outgoing words are hidden from accessibility during the swap. Each screen scrolls its own
+content when it is taller than the room (200 % text on 320 dp, a landscape phone with a side cutout, long Tamil or
+Hindi copy) while the buttons stay visible clear of the navigation bar. From Medium width on, the content is
+capped at `Weave.size.contentMaxWidth` and centred, so the buttons aren't as wide as the window. System Back isn't
+handled by this template; the app or system does.
+
+Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeavePermissionScreen.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `title` | `String` | — | the rationale's heading. |
+| `message` | `String` | — | one sentence saying what the permission is for. |
+| `state` | `WeavePermissionState` | — | where the request stands: NotAsked, Denied, DeniedForever or Granted. |
+| `onRequest` | `() -> Unit` | — | asks the app to start the permission request (usually `rememberLauncherForActivityResult`); called once per tap lock and never in [WeavePermissionState.DeniedForever] or [WeavePermissionState.Granted]. |
+| `onOpenSettings` | `() -> Unit` | — | asks the app to open this permission's system settings page; called by Open settings in [WeavePermissionState.DeniedForever] only. |
+| `onSkip` | `(() -> Unit)?` | — | called by Not now; null removes the second button and its gap. |
+| `modifier` | `Modifier` | `Modifier` | applied to the outer screen. |
+| `icon` | `ImageVector` | `Weave.icons.bell` | the permission's decorative icon (usually a bell for notifications); ignored in Granted, which shows a check mark. |
+| `bullets` | `List<WeaveBullet>` | `emptyList()` | optional reasons shown under the message, each with a decorative icon. |
+| `allowText` | `String` | `"Allow"` | the Allow button's label in NotAsked and Denied. |
+| `skipText` | `String` | `"Not now"` | the Not now button's label. |
+
+```kotlin
+WeavePreview {
+    WeavePermissionScreen(
+        title = "Stay on top of your bills",
+        message = "Allow Seva to send payment reminders for bills like ₹1,240 due Friday.",
+        state = WeavePermissionState.NotAsked,
+        onRequest = {},
+        onOpenSettings = {},
+        onSkip = {},
+        bullets = listOf(
+            WeaveBullet(Weave.icons.bell, "Due-date reminders"),
+            WeaveBullet(Weave.icons.receipt, "Payment confirmations"),
+        ),
+    )
+}
+```
+
+## Templates · Status
+
+### WeaveStatusScreen
+
+A full-page status: an optional top bar whose only job is going back, and one centred state —
+[WeaveSuccessState] for [WeaveStatusKind.Success], [WeaveEmptyState] for [WeaveStatusKind.Empty] and
+[WeaveErrorState] with the kind's icon for every other kind.
+
+The template puts finished parts together and adds no look of its own. The block is centred in the room
+below the top bar; when it is taller than the window (landscape, 200 % text, long details) it scrolls from
+the top and nothing is cut. Safe-drawing insets are taken once: the top bar pads the top when it is there,
+and the content pads the sides and bottom (and the top when there is no bar).
+
+**Defaults.** A null [title], [message] or [primaryText] takes the kind's English default:
+
+| Kind | Default title | Default message | Default primary |
+| --- | --- | --- | --- |
+| Error | Something went wrong | Check your connection and try again. | Try again |
+| Offline | You're offline | Showing what's saved on this device. | Try again |
+| Success | Done | Everything went through successfully. | Continue |
+| Empty | Nothing here yet | There's nothing to show yet. Check back later. | Try again |
+| Maintenance | We'll be back soon | This is down for scheduled maintenance. Please try again later. | Try again |
+| NotFound | Page not found | This page may have moved or been deleted. | Go back |
+| Forbidden | You don't have access | You don't have permission to view this. Ask the owner for access. | Go back |
+| RateLimited | Too many requests | Please wait a moment and try again. | Try again |
+| QuotaReached | You've used this month's limit | You've reached your monthly limit. Upgrade to continue, or wait until next month. | See plans |
+| UpdateRequired | Update required | This version is no longer supported. Update the app to continue. | Update now |
+
+A blank [title] takes the default, so the one heading is never empty. An empty [message] hides the
+message line; a blank [primaryText] hides the primary button even when [onPrimary] is given.
+
+**Buttons.** A button exists only with its callback: the default primary text without [onPrimary] draws
+nothing, and [secondaryText] without [onSecondary] — or the other way round — draws no secondary button.
+Two quick taps on a button (or the back button) call it once while the system double-tap window runs;
+after that window the button is ready again, even if the caller never answered or changed the kind.
+Changing [kind] cross-fades with fadeThrough: the page that leaves keeps its own words, icon and
+buttons for the fade, is hidden from a screen reader and cannot be tapped.
+
+**Details, usage and waiting.** [details] is the technical text of [WeaveErrorState] — its "Show details"
+button, its own scrolling box and selectable text. [WeaveStatusKind.Success] and [WeaveStatusKind.Empty]
+have no details part, so on those kinds [details] is ignored and shown nowhere. [usage] is a plain slot
+shown below the state, above the buttons (the recipe fills it with a progress bar and a text on
+[WeaveStatusKind.QuotaReached]); giving it — or giving [retryAt] — moves the buttons below it so the
+order stays message, usage, countdown, primary, secondary. With [retryAt] the countdown from
+[WeaveCountdownText] stands in the page and the primary button is disabled until that instant, then
+usable on the spot without a new screen and without the button appearing or moving. The running
+seconds are not announced; the end is announced once as "You can try again now". A [retryAt] already in
+the past is usable at once and announces nothing.
+
+**Reading.** The state's title is the one heading. The top bar carries the same title but never shows or
+says it (titleAlpha 0), so the title is on screen and read once. A kind change is announced politely
+once — through [WeaveErrorState]'s title live region on the error kinds, and through a polite live
+region on the success and empty states — and the screen adds no announcement of its own when it opens.
+[onBack] null draws no top bar at all; system Back is never handled here.
+
+Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveStatusScreen.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `kind` | `WeaveStatusKind` | — | which status is showing; drives the state view, its icon and the defaults. |
+| `modifier` | `Modifier` | `Modifier` | applied to the screen. |
+| `title` | `String?` | `null` | the heading; null or blank takes the kind's default. |
+| `message` | `String?` | `null` | one sentence on what to do next; null takes the kind's default, empty hides the line. |
+| `details` | `String?` | `null` | technical text for the error kinds, shown by [WeaveErrorState]'s details section; ignored on Success and Empty, which have no details part. |
+| `primaryText` | `String?` | `null` | the primary button's label; null takes the kind's default, blank hides the button. |
+| `onPrimary` | `(() -> Unit)?` | `null` | called by the primary button; null draws no primary button. Disabled until [retryAt] while a countdown runs. |
+| `secondaryText` | `String?` | `null` | the secondary button's label; shown only with [onSecondary]. |
+| `onSecondary` | `(() -> Unit)?` | `null` | called by the secondary button; shown only with a non-blank [secondaryText]. |
+| `onBack` | `(() -> Unit)?` | `null` | called by the top bar's back button; null draws no top bar at all. |
+| `retryAt` | `Instant?` | `null` | the instant the primary may be used again; null shows no countdown and no waiting. |
+| `usage` | `(@Composable () -> Unit)?` | `null` | extra content below the state and above the buttons, usually a progress bar with a text; null shows none. |
+
+```kotlin
+WeavePreview {
+    WeaveStatusScreen(WeaveStatusKind.Error, onPrimary = {})
 }
 ```

@@ -112,12 +112,12 @@ class WeaveFocusRingTest {
 
     @Test
     fun tab() = ringSnapshot("WeaveFocusRing_tab", focus = { compose.onAllNodes(hasClickAction())[0] }) {
-        WeaveTabs(listOf("Open", "Done"), 0, {})
+        WeaveTabs(listOf("Open", "Done"), "Open", {}, tab = { WeaveTab(it) })
     }
 
     @Test
     fun segment() = ringSnapshot("WeaveFocusRing_segment", focus = { compose.onAllNodes(hasClickAction())[1] }) {
-        WeaveSegmented(listOf("Day", "Week", "Month"), 1, {})
+        WeaveSegmented(listOf("Day", "Week", "Month"), "Week", {}, label = { it })
     }
 
     /** A finger's focus shows no ring: the images above are the keyboard's alone. */
