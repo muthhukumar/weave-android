@@ -4408,6 +4408,116 @@ WeavePreview {
 }
 ```
 
+## Templates · Search
+
+### WeaveSearchScreen
+
+A whole search page: a field at the top, recent searches and live suggestions while typing, and scopes over the
+results once a search is made. Use it for a screen that is the search page itself; for a field that opens over
+another page use `WeaveSearchBar` instead.
+
+The template puts finished parts together — `WeaveScaffold`, `WeaveSearchField`, `WeaveSearchSuggestions`,
+`WeaveSearchScopes`, `WeaveSkeleton`, `WeaveEmptyState`, `WeaveErrorState` and the `weaveLoadState` footer — and
+owns the layout, the scroll and the state plumbing between them; the app owns the query, the suggestions, the
+filtering and what one result row looks like. Unlike the fold-out search bar it is a page in the app's navigation:
+its back arrow and system Back leave the page at once (the first system Back may only close the keyboard, as
+Android does), and what was here — scroll place included — is still here on return.
+
+**When are results shown?** There is no "submitted" flag in the signature. The template remembers (saved across a
+rotation) the text that was last searched, set by the keyboard's search key and by a tap on a suggestion of kind
+[WeaveSuggestionKind.Recent] or [WeaveSuggestionKind.Suggestion] (its text). The pages are:
+
+| Situation | Page shown |
+|---|---|
+| The screen first appears empty | Recents and suggestions, field focused with the keyboard up |
+| The screen first appears with a query and with results, or with a [status] other than [WeaveScreenStatus.Content] | Scopes and results (a link into a search) |
+| [query] is the last searched text | Scopes and results |
+| [query] is any other text, including a cleared field | Suggestions (the recents to show in a cleared field are the app's [suggestions] for an empty query) |
+| A suggestion of kind [WeaveSuggestionKind.Result] is tapped | Nothing changes: only [onSuggestion] is called |
+
+A tap on a recent or suggestion also calls [onQueryChange] with its text, before [onSuggestion], keeps the
+field focused and hides the keyboard. To show results the app then searches that text and sets [results]
+and [status]; the template shows a result only while [query] still equals the last searched text, so a late answer
+to an earlier search never appears under a newer one — the app keeps [status] at [WeaveScreenStatus.Loading]
+until the answer to the current search is ready.
+
+**Field and keyboard.** On an empty first appearance the field takes the focus and the keyboard comes up, once;
+after a rotation it is not focused again. The keyboard's search key submits the text as it is at that moment
+and hides the keyboard; [onSearch] is then called once with it. With nothing typed [onSearch] is called too, like in
+[WeaveSearchField], but the recents stay.
+Scrolling the results hides the keyboard. The field never moves and does not lose its focus while the pages below
+it change.
+
+**Results states.** While [status] is [WeaveScreenStatus.Loading] the page shows skeleton rows shaped like
+results under one "Loading" announcement; [WeaveScreenStatus.Error] shows [WeaveErrorState] with a retry calling
+[onRetry]; [WeaveScreenStatus.Offline] keeps the loaded results under an offline banner, or an offline error
+state when there are none; [WeaveScreenStatus.Content] (and [WeaveScreenStatus.Empty]) with no results shows
+[noResultsTitle] and a message naming the searched words, with a "Show all" action — calling
+`onScopeChange(scopes.first())` — only while a scope other than the first is chosen. "No results" is never shown
+while the status is still loading, and never before a search. Changes between the suggestions, skeleton, results,
+empty and error pages cross-fade with `fadeThrough`; the page that leaves keeps its own content, is hidden from
+screen readers and cannot be tapped.
+
+**Scopes and paging.** The scopes stand under the field, do not scroll away and show only in the results pages.
+Choosing another scope keeps the query and starts the list at the top; another search also starts at the top,
+while more pages and leaving and coming back keep the place. [scope] may be null (none chosen). [loadState] and
+[onLoadMore] behave as in [WeaveListScreen]: one call per page near the end, again only when that page has come
+([loadState] left [WeaveLoadState.Idle] and is back, or there are more rows) or for another search, with the footer retry calling [onLoadMore] again. Row keys that repeat do
+not crash: [resultKey] values are made unique inside the list.
+
+**Screen reader.** Once per search the number of results ([scopeCount] of the chosen scope, else the rows loaded) is announced politely
+("12 results", "1 result"), or the
+[noResultsTitle] when there are none, never while typing and never again when a further page arrives.
+
+Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveSearchScreen.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `query` | `String` | — | the current search text. |
+| `onQueryChange` | `(String) -> Unit` | — | called with the new text; also called with a tapped recent's or suggestion's text, and never for a tapped result. |
+| `onSearch` | `(String) -> Unit` | — | called once with the text as it is when the keyboard's search key is pressed. |
+| `modifier` | `Modifier` | `Modifier` | applied to the outer screen. |
+| `onBack` | `(() -> Unit)?` | `null` | when given, shows the back arrow and is called by it and by system Back at once, also from the results; null shows no arrow and leaves system Back untouched. Two quick presses act once. |
+| `suggestions` | `List<WeaveSuggestion>` | `emptyList()` | the rows shown while typing: recents for an empty query, live suggestions otherwise, and result rows the app offers as suggestions. |
+| `onSuggestion` | `(WeaveSuggestion) -> Unit` | `{}` | called with the tapped suggestion or result row. |
+| `onRemoveRecent` | `((WeaveSuggestion) -> Unit)?` | `null` | called by a recent row's remove button; null hides it. |
+| `onClearRecents` | `(() -> Unit)?` | `null` | called by the Recents heading's Clear action; null hides it. |
+| `scopes` | `List<S>` | `emptyList()` | the scope choices shown under the field in the results pages, in order. |
+| `scope` | `S?` | `null` | the chosen scope by value; null with scopes given means none is chosen. |
+| `onScopeChange` | `(S) -> Unit` | `{}` | called with the tapped scope when it is not already chosen. |
+| `scopeLabel` | `(S) -> String` | `{ it.toString() }` | the visible name of a scope. |
+| `scopeCount` | `(S) -> Int?` | `{ null }` | how many results a scope has in all, shown after its name and announced; null shows none. |
+| `results` | `List<T>` | `emptyList()` | the rows of the current search, already filtered and ordered by the app for [scope]. |
+| `resultKey` | `(T) -> Any` | `{ it }` | a stable key for a result; repeats are made unique inside the list. |
+| `status` | `WeaveScreenStatus` | `WeaveScreenStatus.Content` | what the search is doing: loading, content, empty, error or offline. |
+| `onRetry` | `() -> Unit` | `{}` | called by the error and offline error states' retry button. |
+| `loadState` | `WeaveLoadState` | `WeaveLoadState.Idle` | the state of the next page, shown by the paging footer. |
+| `onLoadMore` | `() -> Unit` | `{}` | asked once when the end comes near, and again when that page has come; also the footer Retry action. |
+| `noResultsTitle` | `String` | `"No results"` | the heading shown in the results pages when nothing matches. |
+| `noResultsMessage` | `String?` | `"Try different words or fewer filters."` | advice after the line that names the searched words ("Nothing matches “chai”."); null shows that line alone. |
+| `result` | `@Composable LazyItemScope.(T) -> Unit` | — | one result row; highlighting the matched words (for example with `WeaveHighlightedText` against [query]) is the row's own work. |
+
+```kotlin
+WeavePreview {
+    WeaveSearchScreen(
+        query = "",
+        onQueryChange = {},
+        onSearch = {},
+        onBack = {},
+        suggestions = listOf(
+            WeaveSuggestion("r1", "pay electricity bill", WeaveSuggestionKind.Recent),
+            WeaveSuggestion("r2", "call Amma", WeaveSuggestionKind.Recent),
+        ),
+        onRemoveRecent = {},
+        onClearRecents = {},
+        scopes = listOf("All"),
+        scope = "All",
+        results = listOf("Pay electricity bill"),
+        result = { },
+    )
+}
+```
+
 ## Templates · Entry
 
 ### WeaveAuthScreen
