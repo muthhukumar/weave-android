@@ -1,0 +1,56 @@
+package com.muthukumar.weave.components
+
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.test.junit4.createComposeRule
+import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** The clock reads Weave's roles in every mode. */
+@RunWith(RobolectricTestRunner::class)
+class WeaveTimePickerTest {
+    @get:Rule val compose = createComposeRule()
+
+    /** The clock reads Weave's roles even when an app has changed Material's scheme, and its face shows on the dialog. */
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Test
+    fun theClockIsReadableInEveryMode() {
+        fun ratio(a: Color, b: Color): Float {
+            val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
+            return (hi + 0.05f) / (lo + 0.05f)
+        }
+        val cases = TestThemes.all.flatMap { theme -> theme.modes.map { theme to it } }
+        assertEquals(4, cases.size)
+        var case by mutableStateOf(cases.first())
+        val failures = mutableListOf<String>()
+        compose.setContent {
+            key(case) {
+                WeaveTheme(case.first, mode = case.second, reduceMotion = true, animateColors = false) {
+                    MaterialTheme(MaterialTheme.colorScheme.copy(primary = Color(0xFF8A6100), onPrimary = Color.Black)) {
+                        val c = weaveTimePickerColors()
+                        val name = "${case.first.name}/${case.second.key}"
+                        val selected = ratio(c.clockDialSelectedContentColor, c.selectorColor)
+                        if (selected < 4.5f) failures += "$name: selected hour $selected:1"
+                        val hour = ratio(c.timeSelectorSelectedContentColor, c.timeSelectorSelectedContainerColor)
+                        if (hour < 4.5f) failures += "$name: hour field $hour:1"
+                        if (c.clockDialColor == Weave.colors.surfaceOverlay) failures += "$name: the clock face is the dialog's colour"
+                    }
+                }
+            }
+        }
+        for (next in cases) { case = next; compose.waitForIdle() }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+}

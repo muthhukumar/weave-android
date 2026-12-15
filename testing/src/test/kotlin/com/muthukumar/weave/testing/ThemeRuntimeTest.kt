@@ -14,8 +14,6 @@ import com.muthukumar.weave.theme.northstar.NorthstarMode
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import com.muthukumar.weave.theme.quill.QuillMode
 import com.muthukumar.weave.theme.quill.QuillTheme
-import com.muthukumar.weave.theme.tide.TideMode
-import com.muthukumar.weave.theme.tide.TideTheme
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -41,16 +39,13 @@ class ThemeRuntimeTest {
     @Test
     fun eachThemeAppliesItsChosenMode() {
         var ns: Color? = null
-        var tide: Color? = null
         var quill: Color? = null
         compose.setContent {
             NorthstarTheme(mode = NorthstarMode.GeistLight) { ns = Weave.colors.background }
-            TideTheme(mode = TideMode.Pool) { tide = Weave.colors.background }
             QuillTheme(mode = QuillMode.Light) { quill = Weave.colors.background }
         }
         compose.waitForIdle()
         assertEquals(NorthstarTheme.GeistLight.colors.background, ns)
-        assertEquals(TideTheme.Pool.colors.background, tide)
         assertEquals(QuillTheme.Light.colors.background, quill)
     }
 
@@ -61,7 +56,7 @@ class ThemeRuntimeTest {
             val v = FloatSpringSpec(spring.damping, spring.stiffness, 0.0001f)
             return (0..1000).last { abs(v.getValueFromNanos(it * 1_000_000L, 1f, 0f, 0f)) > 0.05f }
         }
-        val wrong = listOf(NorthstarTheme.definition, TideTheme.definition, QuillTheme.definition).flatMap { theme ->
+        val wrong = listOf(NorthstarTheme.definition, QuillTheme.definition).flatMap { theme ->
             val m = theme.motion
             listOf(
                 Triple("snappy", m.snappy, 100..160), Triple("gentle", m.gentle, 180..240),
@@ -94,7 +89,7 @@ class ThemeRuntimeTest {
 
     @Test
     fun everyThemeDefinesEveryModeCompletely() {
-        val defs: List<WeaveThemeDefinition> = listOf(NorthstarTheme.definition, TideTheme.definition, QuillTheme.definition)
+        val defs: List<WeaveThemeDefinition> = listOf(NorthstarTheme.definition, QuillTheme.definition)
         for (d in defs) {
             assertTrue(d.name, d.modes.any { it.isDark } && d.modes.any { !it.isDark })
             for (m in d.modes) assertEquals("${d.name}/${m.key} palette", 8, m.colors.palette.size)
@@ -106,13 +101,12 @@ class ThemeRuntimeTest {
         val seen = mutableMapOf<String, WeaveIcons>()
         compose.setContent {
             NorthstarTheme { seen["northstar"] = Weave.icons }
-            TideTheme { seen["tide"] = Weave.icons }
             QuillTheme { seen["quill"] = Weave.icons }
         }
         compose.waitForIdle()
-        assertEquals(setOf("northstar", "tide", "quill"), seen.keys)
+        assertEquals(setOf("northstar", "quill"), seen.keys)
         val roles = WeaveIcons::class.java.declaredFields.filter { it.type.name.endsWith("ImageVector") }
-        assertEquals(53, roles.size)
+        assertEquals(140, roles.size)
         for ((theme, icons) in seen) {
             for (f in roles) {
                 f.isAccessible = true

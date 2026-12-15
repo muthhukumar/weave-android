@@ -1,0 +1,840 @@
+package com.muthukumar.weave.components
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.rightClick
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.height
+import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveA11yAction
+import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.testing.assertWeaveA11y
+import com.muthukumar.weave.testing.weaveSnapshot
+import com.muthukumar.weave.testing.weaveVariants
+import com.muthukumar.weave.theme.northstar.NorthstarTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** Rows in groups: their look, their states and what they say to a screen reader. */
+@RunWith(RobolectricTestRunner::class)
+class WeaveListRowTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun groupedRows() = compose.weaveSnapshot("WeaveListRow", weaveVariants(TestThemes.all)) {
+        Column {
+            WeaveSectionHeader("Settings", actionText = "Edit", onAction = {})
+            WeaveGroup {
+                item { WeaveListRow("Notifications", subtitle = "Daily at 9:00", leading = { WeaveIcon(Weave.icons.clock, null) }, chevron = true, onClick = {}) }
+                item { WeaveListRow("Sync", trailing = { WeaveSwitch(true, {}) }) }
+                item { WeaveListRow("Plan", value = "Pro", trailing = { WeaveBadge("New", tone = WeaveTone.Accent) }) }
+                item { WeaveListRow("Archived", enabled = false) }
+            }
+            WeaveFootnote("Notifications arrive at most once an hour.")
+        }
+    }
+    @Test
+    fun rowStates() = compose.weaveSnapshot("WeaveListRow_states", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
+        Column {
+            WeaveSectionHeader("3 from earlier", color = Weave.colors.danger, actionText = "Review", onAction = {})
+            WeaveSectionHeader("Home", leading = { Dot() }, onClick = {})
+            WeaveGroup {
+                item { WeaveListRow("Add deadline", quiet = true, chevron = true, onClick = {}) }
+                item { WeaveListRow("Must", selected = true, onClick = {}) }
+                item { WeaveListRow("Should", selected = false, onClick = {}) }
+                item { WeaveListRow("Density", control = { WeaveSegmented(listOf("Comfortable", "Compact"), "Comfortable", {}, label = { it }) }) }
+                item { WeaveListRow("Sync") }
+            }
+        }
+    }
+    @Test
+    fun selectionMode() = compose.weaveSnapshot("WeaveListRow_selection", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
+        Column {
+            WeaveSectionHeader("2 selected")
+            WeaveGroup {
+                item { WeaveListRow("Kickoff notes", subtitle = "Monday", checked = true, leading = { WeaveIcon(Weave.icons.clock, null) }, onClick = {}) }
+                item { WeaveListRow("Budget review", subtitle = "Tuesday", checked = false, onClick = {}) }
+                item { WeaveListRow("Sync", trailing = { WeaveSwitch(true, {}) }, checked = false, onClick = {}) }
+                item { WeaveListRow("Archived", checked = false, enabled = false, onClick = {}) }
+            }
+            WeaveSectionHeader("Outside selection mode")
+            WeaveGroup {
+                item { WeaveListRow("Kickoff notes", subtitle = "Monday", leading = { WeaveIcon(Weave.icons.clock, null) }, onClick = {}) }
+                item { WeaveListRow("Budget review", subtitle = "Tuesday", onClick = {}) }
+            }
+        }
+    }
+    @Test
+    fun unreadRows() = compose.weaveSnapshot("WeaveListRow_unread", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
+        Column {
+            WeaveSectionHeader("Inbox")
+            WeaveGroup {
+                item { WeaveListRow("Daily standup notes", subtitle = "Today, 9:04", emphasis = true, chevron = true, onClick = {}) }
+                item { WeaveListRow("Weekly review", subtitle = "Yesterday", chevron = true, onClick = {}) }
+                item { WeaveListRow("Ana Ruiz", subtitle = "Re: the new spacing scale", emphasis = true, leading = { WeaveAvatar("Ana Ruiz") }, onClick = {}) }
+                item { WeaveListRow("Ben Okafor", subtitle = "Re: the new spacing scale", leading = { WeaveAvatar("Ben Okafor") }, onClick = {}) }
+            }
+        }
+    }
+    @Test
+    fun metaLine() = compose.weaveSnapshot("WeaveListRow_meta", weaveVariants(TestThemes.all)) {
+        Column {
+            WeaveSectionHeader("Tasks")
+            WeaveGroup {
+                item {
+                    WeaveListRow(
+                        "Design review",
+                        subtitle = "Notes from Thursday",
+                        meta = { WeaveText("12 Oct"); WeaveText("Home"); WeaveText("Ana Ruiz") },
+                        onClick = {},
+                    )
+                }
+                item {
+                    WeaveListRow(
+                        "Reconcile the quarterly supplier invoices for the north region",
+                        subtitle = "Waiting on the north region team",
+                        meta = { WeaveText("Overdue"); WeaveText("Finance"); WeaveText("2 attachments"); WeaveText("High") },
+                        onClick = {},
+                    )
+                }
+            }
+        }
+    }
+    @Test
+    fun longText() = compose.weaveSnapshot("WeaveListRow_longText", weaveVariants(TestThemes.all)) {
+        Column {
+            WeaveSectionHeader("Long title and value")
+            WeaveGroup {
+                item {
+                    WeaveListRow(
+                        "Reconcile the quarterly supplier invoices for the north region",
+                        subtitle = "The amount is never cut before the title is",
+                        value = "₹1,24,560.00 due",
+                        chevron = true,
+                        onClick = {},
+                    )
+                }
+                item { WeaveListRow("Short title", value = "₹1,24,560.00 due", trailing = { WeaveSwitch(true, {}) }, onClick = {}) }
+                item { WeaveListRow("One line of subtitle only", subtitleMaxLines = 1, subtitle = "This subtitle is far too long to fit on one line of a phone row, so it ends in an ellipsis", onClick = {}) }
+            }
+        }
+    }
+    /** The focus ring on a row of a group, in selection mode: one line on the row's own edge, square as the group is. */
+    @Test
+    fun focus() = compose.weaveKeyboardFocusSnapshot("WeaveListRow_focus", "row") {
+        WeaveGroup {
+            item {
+                WeaveListRow(
+                    "Notifications",
+                    Modifier.testTag("row"),
+                    subtitle = "Daily at 9:00",
+                    checked = true,
+                    chevron = true,
+                    onClick = {},
+                )
+            }
+            item { WeaveListRow("Sync", trailing = { WeaveSwitch(true, {}) }) }
+        }
+    }
+
+    /** A row that is one choice of several says so to screen readers; an ordinary row doesn't. */
+    @Test
+    fun aChoiceRowIsARadioButton() {
+        var picked = ""
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                Column {
+                    WeaveListRow("Must", selected = true, onClick = {})
+                    WeaveListRow("Should", selected = false, onClick = { picked = "Should" })
+                    WeaveListRow("Plain", onClick = {})
+                    WeaveSectionHeader("Home", onClick = { picked = "Home" })
+                }
+            }
+        }
+        compose.onNodeWithText("Must").assertIsSelected()
+        compose.onNodeWithText("Should").assertIsNotSelected().performClick()
+        assertEquals("Should", picked)
+        compose.onNodeWithText("Plain").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
+        compose.onNodeWithText("HOME").performClick()
+        assertEquals("Home", picked)
+    }
+    @Composable
+    private fun Dot() = WeaveSurface(Modifier.size(Weave.space.space2), shape = Weave.shapes.pill, ground = Weave.colors.paletteColor(0)) {}
+    private fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+    private fun textBounds(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+    /** Leading, text and trailing share one centreline, and a row with a switch is as tall as one without. */
+    @Test
+    fun listRowsShareOneCentrelineAndOneHeight() {
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                Column {
+                    WeaveListRow("Plain", Modifier.testTag("plain"))
+                    WeaveListRow(
+                        "Switch",
+                        Modifier.testTag("switch"),
+                        leading = { Box(Modifier.testTag("leading").size(Weave.size.iconLg)) },
+                        trailing = { WeaveSwitch(true, {}, Modifier.testTag("trailing")) },
+                    )
+                    WeaveListRow("Control", Modifier.testTag("control"), control = { Box(Modifier.testTag("slot").fillMaxWidth().size(Weave.size.touchMin)) })
+                }
+            }
+        }
+        val row = bounds("switch")
+        for (part in listOf(bounds("leading"), textBounds("Switch"), bounds("trailing"))) assertEquals(row.center.y, part.center.y, 1f)
+        assertEquals(bounds("plain").height, row.height, 0f)
+        // Both ends of every row sit on the same inset, the control's line included.
+        val inset = textBounds("Plain").left
+        assertEquals(inset, bounds("leading").left, 0f)
+        assertEquals(row.right - inset, bounds("trailing").right, 0f)
+        assertEquals(inset, bounds("slot").left, 0f)
+        // The row leaves room under its control: a segmented control never touches the next row.
+        assertEquals(12f, bounds("control").bottom - bounds("slot").bottom, 0f)
+        // A control under the title does not push the title out of place.
+        assertEquals(textBounds("Plain").center.y - bounds("plain").top, textBounds("Control").center.y - bounds("control").top, 1f)
+    }
+
+    // region a long press
+
+    /** The long-press haptic and what it opens, recorded so a row cannot play it twice. */
+    private val played = mutableListOf<HapticFeedbackType>()
+    private val recorder = object : HapticFeedback {
+        override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+            played += hapticFeedbackType
+        }
+    }
+
+    private fun show(reduceMotion: Boolean = true, content: @Composable () -> Unit) = compose.setContent {
+        CompositionLocalProvider(LocalHapticFeedback provides recorder) {
+            NorthstarTheme(reduceMotion = reduceMotion) { Column { content() } }
+        }
+    }
+
+    @Test
+    fun aLongPressFiresTheLongClickAndItsHapticOnceAndNeverTheClick() {
+        var clicks = 0
+        var longs = 0
+        show { WeaveListRow("Invoice 204", Modifier.testTag("row"), onClick = { clicks++ }, onLongClick = { longs++ }) }
+        played.clear()
+        compose.onNodeWithTag("row").performTouchInput { longClick() }
+        compose.waitForIdle()
+        assertEquals("long presses", 1, longs)
+        assertEquals("clicks", 0, clicks)
+        assertEquals("one long-press haptic", listOf(HapticFeedbackType.LongPress), played.toList())
+    }
+
+    @Test
+    fun aSecondaryClickIsTheSameLongPressAndNeverAClick() {
+        var clicks = 0
+        var longs = 0
+        show { WeaveListRow("Invoice 204", Modifier.testTag("row"), onClick = { clicks++ }, onLongClick = { longs++ }) }
+        played.clear()
+        compose.onNodeWithTag("row").performMouseInput { rightClick() }
+        compose.waitForIdle()
+        assertEquals("the secondary click is the long press", 1, longs)
+        assertEquals("a secondary click is not a click", 0, clicks)
+        assertEquals("a pointer needs no haptic of its own", emptyList<HapticFeedbackType>(), played.toList())
+        compose.onNodeWithTag("row").performMouseInput { click() }
+        compose.waitForIdle()
+        assertEquals("a primary click is unchanged", 1, clicks)
+        assertEquals("a primary click is not a long press", 1, longs)
+    }
+
+    @Test
+    fun aRowWithOnlyALongPressStillWorksAndTalkBackOffersIt() {
+        var longs = 0
+        show { WeaveListRow("Invoice 204", Modifier.testTag("row"), onLongClick = { longs++ }) }
+        val row = compose.onNodeWithTag("row")
+        row.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick))
+        row.performTouchInput { click() }
+        compose.waitForIdle()
+        assertEquals("a tap has nothing to open", 0, longs)
+        row.performSemanticsAction(SemanticsActions.OnLongClick) { it() }
+        assertEquals(1, longs)
+    }
+
+    @Test
+    fun aLongPressOnTheRowsOwnSwitchNeverReachesTheRow() {
+        var clicks = 0
+        var longs = 0
+        var on by mutableStateOf(true)
+        show {
+            WeaveListRow(
+                "Sync",
+                Modifier.testTag("row"),
+                trailing = { WeaveSwitch(on, { on = it }, Modifier.testTag("switch")) },
+                onClick = { clicks++ },
+                onLongClick = { longs++ },
+            )
+        }
+        // The switch keeps its own tap: it moves, the row is not clicked.
+        compose.onNodeWithTag("switch").performClick()
+        compose.waitForIdle()
+        assertEquals(false, on)
+        assertEquals("the switch kept its own tap", 0, clicks)
+        // And a long press on it is the switch's, not the row's.
+        compose.onNodeWithTag("switch").performTouchInput { longClick() }
+        compose.waitForIdle()
+        assertEquals("the row did not take the switch's long press", 0, longs)
+        assertEquals(0, clicks)
+    }
+
+    // endregion
+
+    // region selection mode
+
+    @Test
+    fun selectionModeMakesTheWholeRowOneCheckbox() {
+        var clicks = 0
+        var longs = 0
+        show {
+            WeaveListRow(
+                "Invoice 204",
+                Modifier.testTag("row"),
+                checked = false,
+                selected = true,
+                onClick = { clicks++ },
+                onLongClick = { longs++ },
+            )
+        }
+        val row = compose.onNodeWithTag("row")
+        row.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.Off))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
+        // One node for a screen reader, not two: the box itself is only a picture.
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)).assertCountEquals(1)
+        row.performClick()
+        assertEquals("a tap anywhere toggles through onClick", 1, clicks)
+        row.performSemanticsAction(SemanticsActions.OnClick) { it() }
+        assertEquals("TalkBack's toggle goes through onClick too", 2, clicks)
+        // A long press in selection mode is the same toggle, not a second meaning: no row long click, one toggle.
+        row.performTouchInput { longClick() }
+        compose.waitForIdle()
+        assertEquals("a long press opens nothing more in selection mode", 0, longs)
+        assertEquals("and toggles once, like a tap", 3, clicks)
+    }
+
+    @Test
+    fun theCheckboxOpensOverManyFramesNotInOneStep() {
+        var selecting by mutableStateOf(false)
+        compose.mainClock.autoAdvance = false
+        show(reduceMotion = false) { WeaveListRow("Invoice 204", checked = if (selecting) false else null, onClick = {}) }
+        compose.mainClock.advanceTimeBy(2_000)
+        val closed = textBounds("Invoice 204").left
+        selecting = true
+        Snapshot.sendApplyNotifications()
+        val seen = mutableListOf<Float>()
+        repeat(12) {
+            compose.mainClock.advanceTimeByFrame()
+            seen += textBounds("Invoice 204").left - closed
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        val open = textBounds("Invoice 204").left - closed
+        // A checkbox and the gap after it: 20dp and 12dp.
+        assertEquals(32f, open, 1f)
+        assertTrue("the title glided: it moved $open dp", open > 30f)
+        assertTrue("the width opened over more than four steps, saw $seen", seen.distinct().size > 4)
+        assertEquals("it settled on its end state", open, seen.last(), 1f)
+    }
+
+    @Test
+    fun aRowComposedInSelectionModeShowsItsCheckboxAtOnce() {
+        var second by mutableStateOf(false)
+        compose.mainClock.autoAdvance = false
+        show(reduceMotion = false) {
+            WeaveListRow("Settled", checked = false, onClick = {})
+            if (second) WeaveListRow("Fresh", checked = false, onClick = {})
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        second = true
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals("no slide for a row that arrives already selecting", textBounds("Settled").left, textBounds("Fresh").left, 0f)
+    }
+
+    @Test
+    fun leavingSelectionModeKeepsTheLastTickWhileItCloses() {
+        var selecting: Boolean? by mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        show(reduceMotion = false) {
+            accent = Weave.colors.accent
+            WeaveListRow("Invoice 204", Modifier.testTag("row"), checked = selecting, onClick = {})
+            // A row that was never selecting: the same title beside the same inset, with no box.
+            WeaveListRow("Invoice 205", Modifier.testTag("plain"), onClick = {})
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        val open = textBounds("Invoice 204").left
+        assertTrue("the ticked box is drawn", accentInk(0, 40, "row") > 20)
+        selecting = null
+        Snapshot.sendApplyNotifications()
+        // Every frame of the close: where the title is, and whether the box is still ticked.
+        val widths = mutableListOf<Float>()
+        val ticks = mutableListOf<Int>()
+        repeat(20) {
+            compose.mainClock.advanceTimeByFrame()
+            widths += textBounds("Invoice 204").left
+            ticks += accentInk(0, 40, "row")
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        val closed = textBounds("Invoice 204").left
+        assertEquals("the box has left", accentInk(0, 40, "plain"), accentInk(0, 40, "row"))
+        val partWay = widths.indices.filter { widths[it] > closed + 2f && widths[it] < open - 2f }
+        assertTrue("the box closed part way frame by frame: $widths", partWay.isNotEmpty())
+        assertTrue("it keeps its tick as it starts to leave: $ticks", ticks.first() > 20)
+    }
+
+    @Test
+    fun reduceMotionOpensTheCheckboxWithoutFrames() {
+        var selecting by mutableStateOf(false)
+        compose.mainClock.autoAdvance = false
+        show(reduceMotion = true) { WeaveListRow("Invoice 204", checked = if (selecting) false else null, onClick = {}) }
+        compose.mainClock.advanceTimeBy(2_000)
+        val closed = textBounds("Invoice 204").left
+        selecting = true
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeByFrame()
+        val atOnce = textBounds("Invoice 204").left - closed
+        compose.mainClock.advanceTimeBy(2_000)
+        assertEquals("opened at once", atOnce, textBounds("Invoice 204").left - closed, 0f)
+        assertTrue("and fully open", atOnce > 30f)
+    }
+
+    // endregion
+
+    // region emphasis and the meta line
+
+    @Test
+    fun anUnreadRowSaysUnreadFirstAndKeepsEveryTitleInPlace() {
+        show {
+            WeaveListRow("Read row", Modifier.testTag("read"), subtitle = "Yesterday", onClick = {})
+            WeaveListRow("Unread row", Modifier.testTag("unread"), subtitle = "Today", emphasis = true, onClick = {})
+        }
+        val said = compose.onNodeWithTag("unread").fetchSemanticsNode().config[SemanticsProperties.Text].map { it.text }
+        assertEquals("Unread", said.first())
+        assertEquals(listOf("Unread", "Unread row", "Today"), said)
+        assertEquals("the dot takes no room", textBounds("Read row").left, textBounds("Unread row").left, 0f)
+        assertEquals(bounds("read").height, bounds("unread").height, 0f)
+        assertEquals("a read row says nothing extra", listOf("Read row", "Yesterday"), compose.onNodeWithTag("read").fetchSemanticsNode().config[SemanticsProperties.Text].map { it.text })
+    }
+
+    @Test
+    fun readingARowFadesTheDotOutAndMovesNothing() {
+        var unread by mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        show(reduceMotion = false) { WeaveListRow("Standup notes", Modifier.testTag("row"), subtitle = "Today", emphasis = unread, onClick = {}) }
+        compose.mainClock.advanceTimeBy(2_000)
+        val lit = ink(0, 14, "row")
+        val left = textBounds("Standup notes").left
+        val height = bounds("row").height
+        assertTrue("the dot is drawn before the title", lit > 20)
+        unread = false
+        Snapshot.sendApplyNotifications()
+        val fading = mutableListOf<Int>()
+        repeat(30) {
+            compose.mainClock.advanceTimeByFrame()
+            fading += ink(0, 14, "row")
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        val gone = ink(0, 14, "row")
+        assertTrue("the dot faded rather than cut: $lit → $fading → $gone", fading.any { it in 1 until lit })
+        assertEquals("a read row has no dot", 0, gone)
+        assertEquals("the title did not move", left, textBounds("Standup notes").left, 0f)
+        assertEquals("the row kept its height", height, bounds("row").height, 0f)
+    }
+
+    @Test
+    fun theMetaLineWrapsAndLeavesAgain() {
+        var shown by mutableStateOf(true)
+        val five: @Composable () -> Unit = {
+            WeaveText("12 Oct"); WeaveText("Home"); WeaveText("Ana Ruiz and Ben Okafor"); WeaveText("2 attachments"); WeaveText("High priority")
+        }
+        show( ) {
+            Column {
+                WeaveListRow("Design review", Modifier.testTag("meta"), subtitle = "Notes from Thursday", meta = if (shown) five else null)
+                WeaveListRow("Design review", Modifier.testTag("plain"), subtitle = "Notes from Thursday")
+            }
+        }
+        val tall = bounds("meta").height
+        assertTrue("the meta line wraps under the subtitle", textBounds("High priority").top > textBounds("12 Oct").top)
+        assertEquals("the third line adds height", true, tall > bounds("plain").height)
+        compose.mainClock.autoAdvance = false
+        shown = false
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeByFrame()
+        assertTrue("still drawn while it leaves", textBounds("12 Oct", ).top > 0f)
+        compose.mainClock.advanceTimeBy(2_000)
+        assertEquals("and gone, the row back to two lines", bounds("plain").height, bounds("meta").height, 0f)
+    }
+
+    // endregion
+
+    // region long text, actions and states
+
+    @Test
+    fun theSubtitleTakesTwoLinesByDefaultAndOneWhenAsked() {
+        val long = "The agenda, the decisions and everyone who took the actions"
+        show {
+            WeaveListRow("Default", Modifier.testTag("default"), subtitle = long)
+            WeaveListRow("Asked", Modifier.testTag("asked"), subtitle = "$long on one line only", subtitleMaxLines = 1)
+            WeaveListRow("Clamped", Modifier.testTag("clamped"), subtitle = "$long and more of it", subtitleMaxLines = 5)
+        }
+        val two = bounds("default").height
+        assertTrue("one line is shorter than the default two", bounds("asked").height < two)
+        assertEquals("more than two is still two", two, bounds("clamped").height, 0f)
+    }
+
+    /** A short title leaves its room to the value: an email beside "Account" is read in full, as it always was. */
+    @Test
+    fun aShortTitleGivesItsRoomToALongValue() {
+        show { WeaveListRow("Account", value = "first.lastname@example.com", chevron = true, onClick = {}) }
+        val value = layout("first.lastname@example.com")
+        assertFalse("the value is cut beside a short title", value.isLineEllipsized(value.lineCount - 1))
+        val title = layout("Account")
+        assertEquals("the title keeps one line", 1, title.lineCount)
+        assertFalse("the title is whole", title.isLineEllipsized(0))
+    }
+
+    /** Holding a row to start selecting ends with that row selected: letting go is not a tap on the new checkbox. */
+    @Test
+    fun lettingGoAfterTheLongPressThatStartsSelectionKeepsTheRowSelected() {
+        var checked by mutableStateOf<Boolean?>(null)
+        show {
+            WeaveListRow("Invoice", Modifier.testTag("row"), checked = checked, onClick = { checked = checked?.not() }, onLongClick = { checked = true })
+        }
+        compose.onNodeWithTag("row").performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        compose.onNodeWithTag("row").performTouchInput { advanceEventTime(200); up() }
+        compose.waitForIdle()
+        assertEquals(true, checked)
+        compose.onNodeWithTag("row").performClick()
+        compose.waitForIdle()
+        assertEquals("the next tap toggles", false, checked)
+    }
+
+    /** A row with nothing to tap still says "Unread" as part of itself, not from a node of no size that nothing can reach. */
+    @Test
+    fun anUnreadRowWithoutATapIsOneNode() {
+        show { WeaveListRow("Invoice", Modifier.testTag("row"), emphasis = true) }
+        val said = compose.onNodeWithTag("row").fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+        assertEquals(listOf("Unread", "Invoice"), said)
+    }
+
+    /** Right to left, the dot is before the title on the right, and the checkbox opens at the right. */
+    @Test
+    fun theDotIsBeforeTheTitleInRightToLeft() {
+        show {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                WeaveListRow("Invoice", Modifier.testTag("row"), emphasis = true, onClick = {})
+            }
+        }
+        val title = textBounds("Invoice")
+        val row = bounds("row")
+        assertTrue("the title is at the right", title.right > row.center.x)
+        assertTrue("the dot is right of the title", ink(title.right.toInt() + 2, row.right.toInt() - 1, "row") > 0)
+    }
+
+    @Test
+    fun aLongValueNeverTakesMoreThanHalfTheRow() {
+        val tightTitle = "Reconcile the quarterly supplier invoices"
+        val roomyTitle = "Reconcile the quarterly supplier credits for the north region"
+        val tooLong = "₹1,24,560.00 due on the thirtieth of November"
+        val amount = "₹1,24,560.00"
+        show {
+            Column {
+                WeaveListRow(
+                    tightTitle,
+                    Modifier.testTag("row"),
+                    value = tooLong,
+                    trailing = { WeaveSwitch(true, {}, Modifier.testTag("trailing")) },
+                    onClick = {},
+                )
+                WeaveListRow(roomyTitle, Modifier.testTag("amount"), value = amount, chevron = true, onClick = {})
+            }
+        }
+        val row = bounds("row")
+        val content = row.width - 32f
+        assertTrue("the value is ${textBounds(tooLong).width} of $content", textBounds(tooLong).width <= content / 2 + 1f)
+        assertTrue("so it ends in an ellipsis", layout(tooLong).isLineEllipsized(0))
+        assertTrue("and the title keeps at least a quarter of the row, ${textBounds(tightTitle).width} of $content", textBounds(tightTitle).width > content / 4)
+        // An amount that fits is whole; the title is what gives way.
+        assertFalse("the amount is not cut", layout(amount).isLineEllipsized(0))
+        assertTrue("the title gives way", layout(roomyTitle).let { it.isLineEllipsized(it.lineCount - 1) })
+        assertEquals("the trailing control stays flush with the row's end", row.right - 16f, bounds("trailing").right, 1f)
+    }
+
+    @Test
+    fun extraActionsSitOnTheRowsOwnNode() {
+        var marked = 0
+        show {
+            WeaveListRow(
+                "Team standup notes",
+                Modifier.testTag("row"),
+                onClick = {},
+                a11yActions = listOf(WeaveA11yAction("Mark as read") { marked++ }),
+            )
+        }
+        val actions = compose.onNodeWithTag("row").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals(listOf("Mark as read"), actions.map { it.label })
+        assertEquals(true, actions.first().action())
+        assertEquals(1, marked)
+    }
+
+    /** A disabled row is muted as a whole: its subtitle is as faint as its title, not darker. */
+    @Test
+    fun aDisabledRowGreysItsSubtitleToo() {
+        show {
+            Column {
+                WeaveListRow("On", subtitle = "Synced today", onClick = {})
+                WeaveListRow("Off", subtitle = "Never synced", enabled = false, onClick = {})
+            }
+        }
+        fun darkest(text: String): Float {
+            val map = compose.onNodeWithText(text, useUnmergedTree = true).captureToImage().toPixelMap()
+            return (0 until map.width).minOf { x -> (0 until map.height).minOf { y -> map[x, y].luminance() } }
+        }
+        val on = darkest("Synced today")
+        val off = darkest("Never synced")
+        assertTrue("enabled $on, disabled $off", off > on + 0.1f)
+    }
+
+    @Test
+    fun aDisabledRowIgnoresEveryPress() {
+        var clicks = 0
+        var longs = 0
+        show {
+            WeaveListRow(
+                "Archived",
+                Modifier.testTag("row"),
+                subtitle = "Read only",
+                checked = true,
+                enabled = false,
+                onClick = { clicks++ },
+                onLongClick = { longs++ },
+            )
+        }
+        played.clear()
+        val row = compose.onNodeWithTag("row")
+        row.assertIsNotEnabled()
+        row.performClick()
+        row.performTouchInput { longClick() }
+        compose.waitForIdle()
+        assertEquals(0, clicks)
+        assertEquals(0, longs)
+        assertEquals(emptyList<HapticFeedbackType>(), played.toList())
+    }
+
+    @Test
+    fun everyStatePassesAccessibility() {
+        compose.setWeaveContent {
+            Column {
+                WeaveGroup {
+                    item { WeaveListRow("Plain", subtitle = "Today", onClick = {}) }
+                    item { WeaveListRow("Choice", selected = true, onClick = {}) }
+                    item { WeaveListRow("Selecting", checked = true, onClick = {}) }
+                    item { WeaveListRow("Unread", emphasis = true, onClick = {}) }
+                    item { WeaveListRow("Meta", subtitle = "Notes", meta = { WeaveText("12 Oct"); WeaveText("Home") }, onClick = {}) }
+                    item { WeaveListRow("Long press only", onLongClick = {}) }
+                    item { WeaveListRow("Disabled", enabled = false, checked = true, onClick = {}) }
+                    item { WeaveListRow("Quiet", quiet = true, chevron = true, onClick = {}) }
+                    item { WeaveListRow("Trailing", trailing = { WeaveIconButton(Weave.icons.arrowDown, "Download", onClick = {}) }, onClick = {}) }
+                }
+            }
+        }
+        compose.assertWeaveA11y()
+    }
+
+    @Test
+    fun aThreeLineRowFitsAtTwoHundredPercentText() {
+        compose.setWeaveContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                Column {
+                    WeaveGroup {
+                        item {
+                            WeaveListRow(
+                                "Design review",
+                                subtitle = "Notes from Thursday",
+                                meta = { WeaveText("12 Oct"); WeaveText("Home") },
+                                checked = true,
+                                onClick = {},
+                            )
+                        }
+                        item {
+                            WeaveListRow(
+                                "Reconcile the quarterly supplier invoices for the north region",
+                                subtitle = "Waiting on the north region team",
+                                value = "₹1,24,560.00",
+                                onClick = {},
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        compose.assertWeaveA11y()
+    }
+
+    @Test
+    fun inRightToLeftTheLeadingSlotStillLeads() {
+        show {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                WeaveListRow(
+                    "Notifications",
+                    Modifier.testTag("row"),
+                    leading = { Box(Modifier.testTag("leading").size(Weave.size.iconLg)) },
+                    onClick = {},
+                )
+            }
+        }
+        assertTrue("the leading slot sits at the right", bounds("leading").left > textBounds("Notifications").right)
+    }
+
+    // endregion
+
+    // region cost
+
+    @Test
+    fun scrollingALongListRecomposesNoVisibleRow() {
+        val composed = IntArray(500)
+        compose.setWeaveContent {
+            LazyColumn(Modifier.testTag("list")) {
+                items(500) { i ->
+                    composed[i]++
+                    WeaveListRow("Row $i", subtitle = "Second line", onClick = {})
+                }
+            }
+        }
+        compose.waitForIdle()
+        val first = composed.take(6).toList()
+        assertEquals("every row composed once", List(6) { 1 }, first)
+        compose.onNodeWithTag("list").performTouchInput { swipe(center, center + Offset(0f, -120f), 200) }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1_000)
+        assertEquals("scrolling recomposed no visible row", first, composed.take(6).toList())
+    }
+
+    @Test
+    fun togglingOneRowRecomposesOnlyThatRow() {
+        val composed = IntArray(3)
+        compose.setWeaveContent {
+            LazyColumn(Modifier.testTag("list")) {
+                items(3) { i ->
+                    composed[i]++
+                    var on by remember { mutableStateOf(true) }
+                    val checked = on
+                    WeaveListRow(
+                        "Row $i",
+                        trailing = if (i == 1) {
+                            { WeaveSwitch(checked, { on = it }, Modifier.testTag("switch")) }
+                        } else {
+                            null
+                        },
+                        onClick = {},
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(List(3) { 1 }, composed.toList())
+        compose.onNodeWithTag("switch").performClick()
+        compose.waitForIdle()
+        assertEquals("only the row whose switch moved", listOf(1, 2, 1), composed.toList())
+    }
+
+    // endregion
+
+    /** The theme's accent, read once the theme is up: what a ticked box is painted in. */
+    private var accent = Color.Unspecified
+
+    /** Pixels in the columns [from] until [to] painted in the accent colour: a ticked box, and nothing else. */
+    private fun accentInk(from: Int, to: Int, tag: String): Int {
+        val image = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+        var count = 0
+        for (x in from until to.coerceAtMost(image.width)) {
+            for (y in 0 until image.height) {
+                val pixel = image[x, y]
+                val distance = kotlin.math.abs(pixel.red - accent.red) +
+                    kotlin.math.abs(pixel.green - accent.green) +
+                    kotlin.math.abs(pixel.blue - accent.blue)
+                if (pixel.alpha > 0.9f && distance < 0.03f) count++
+            }
+        }
+        return count
+    }
+
+    /** Pixels in the columns [from] until [to] that are not the row's ground: a dot or a tick, without naming a colour. */
+    private fun ink(from: Int, to: Int, tag: String): Int {
+        val image = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+        val ground = image[image.width - 4, 4]
+        var count = 0
+        for (x in from until to.coerceAtMost(image.width)) {
+            for (y in 0 until image.height) {
+                val pixel = image[x, y]
+                if (pixel.alpha > 0.5f && pixel != ground) count++
+            }
+        }
+        return count
+    }
+
+    /** The line layout of a text, as its own node reports it. */
+    private fun layout(text: String): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        val action = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult].action
+        action?.invoke(results)
+        return results.last()
+    }
+}

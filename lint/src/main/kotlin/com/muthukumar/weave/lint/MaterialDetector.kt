@@ -60,11 +60,11 @@ class MaterialDetector : Detector(), SourceCodeScanner {
 
         private val FOUNDATION = mapOf(
             "androidx.compose.foundation.text.BasicText" to "`WeaveText`",
-            "androidx.compose.foundation.text.BasicTextField" to "`WeaveTextField`",
-            "androidx.compose.foundation.text.BasicSecureTextField" to "`WeaveTextField(secure = true)`",
+            "androidx.compose.foundation.text.BasicTextField" to "`WeaveTextField` or `WeaveBasicField`",
+            "androidx.compose.foundation.text.BasicSecureTextField" to "`WeavePasswordField`",
             // Window dialogs and popups appear instantly; Weave's overlays animate in and out.
-            "androidx.compose.ui.window.Dialog" to "`WeaveDialog` or `WeaveSheet` (they animate in and out)",
-            "androidx.compose.ui.window.Popup" to "a Weave overlay (`WeaveDialog`, `WeaveSheet`), which animates in and out",
+            "androidx.compose.ui.window.Dialog" to "`WeaveOverlayWindow`, `WeaveDialog` or `WeaveSheet` (they animate in and out)",
+            "androidx.compose.ui.window.Popup" to "`WeavePopup` (it animates in and out)",
         )
 
         private val THEME_READS = mapOf(
@@ -81,11 +81,14 @@ class MaterialDetector : Detector(), SourceCodeScanner {
         private val REPLACEMENTS: Map<String, String> =
             all("WeaveText", "Text") +
                 all("WeaveButton", "Button", "ElevatedButton", "FilledTonalButton", "OutlinedButton", "TextButton") +
-                all("WeaveIconButton", "IconButton", "FilledIconButton", "FilledTonalIconButton", "OutlinedIconButton", "IconToggleButton") +
+                all("WeaveIconButton", "IconButton", "FilledIconButton", "FilledTonalIconButton", "OutlinedIconButton") +
+                all("WeaveIconToggleButton", "IconToggleButton", "FilledIconToggleButton", "FilledTonalIconToggleButton", "OutlinedIconToggleButton") +
+                all("WeaveToggleButton", "ToggleButton") +
                 all("WeaveFab", "FloatingActionButton", "SmallFloatingActionButton", "LargeFloatingActionButton", "ExtendedFloatingActionButton") +
                 all("WeaveIcon", "Icon") +
                 all("WeaveDivider", "Divider", "HorizontalDivider", "VerticalDivider") +
-                all("WeaveTextField", "TextField", "OutlinedTextField", "SecureTextField", "OutlinedSecureTextField") +
+                all("WeaveTextField", "TextField", "OutlinedTextField") +
+                all("WeavePasswordField", "SecureTextField", "OutlinedSecureTextField") +
                 all("WeaveSwitch", "Switch") +
                 all("WeaveCheckbox", "Checkbox", "TriStateCheckbox") +
                 all("WeaveChip", "AssistChip", "FilterChip", "InputChip", "SuggestionChip", "ElevatedAssistChip", "ElevatedFilterChip", "ElevatedSuggestionChip") +
@@ -102,7 +105,8 @@ class MaterialDetector : Detector(), SourceCodeScanner {
                 all("WeaveNavBar", "NavigationBar", "NavigationBarItem") +
                 all("WeaveTabs", "TabRow", "Tab", "PrimaryTabRow", "SecondaryTabRow", "ScrollableTabRow") +
                 all("WeaveDrawer", "ModalNavigationDrawer", "DismissibleNavigationDrawer", "ModalDrawerSheet") +
-                all("WeaveMenu", "DropdownMenu", "DropdownMenuItem") +
+                all("WeaveMenu", "DropdownMenu") +
+                all("WeaveMenuItem", "DropdownMenuItem") +
                 all("WeaveSlider", "Slider", "RangeSlider") +
                 all("WeaveDatePicker", "DatePicker", "DatePickerDialog") +
                 all("WeaveTimePicker", "TimePicker", "TimeInput") +

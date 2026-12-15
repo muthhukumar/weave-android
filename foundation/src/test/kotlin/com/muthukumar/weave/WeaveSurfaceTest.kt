@@ -93,6 +93,75 @@ class WeaveSurfaceTest {
         assertEquals("pixels still in the resting border colour", 0, stray)
     }
 
+    /** What picking a row up looks like, in each of the three ways a theme separates a surface. */
+    @Test
+    fun draggingOnABordersThemeDrawsAStrongHairline() {
+        val t = theme.copy(style = theme.style.copy(elevation = WeaveElevation.Borders))
+        val c = t.defaultLight.colors
+        compose.setContent {
+            WeaveTheme(t, mode = t.defaultLight, reduceMotion = true) {
+                WeaveSurface(Modifier.size(120.dp).testTag("s"), ground = c.surface, lift = WeaveLift.Dragging) {}
+            }
+        }
+        compose.waitForIdle()
+        assertClose("dragged edge", c.borderStrong, pixels("s")[0, 60])
+        assertClose("inside the dragged edge", c.surface, pixels("s")[3, 60])
+    }
+
+    @Test
+    fun draggingOnATonalThemeRaisesTheGroundAndAddsAHairline() {
+        val t = theme.copy(style = theme.style.copy(elevation = WeaveElevation.Tonal))
+        val c = t.defaultLight.colors
+        compose.setContent {
+            WeaveTheme(t, mode = t.defaultLight, reduceMotion = true) {
+                WeaveSurface(Modifier.size(120.dp).testTag("s"), lift = WeaveLift.Dragging) {}
+            }
+        }
+        compose.waitForIdle()
+        assertClose("dragged edge", c.border, pixels("s")[0, 60])
+        assertClose("the ground is not raised", c.surfaceOverlay, pixels("s")[3, 60])
+    }
+
+    /** A row in a group has the plain `surface` ground: picked up, it steps up to the raised tier (dark, where they differ). */
+    @Test
+    fun draggingOnATonalThemeRaisesAPlainSurfaceGround() {
+        val t = theme.copy(style = theme.style.copy(elevation = WeaveElevation.Tonal))
+        val c = t.defaultDark.colors
+        compose.setContent {
+            WeaveTheme(t, mode = t.defaultDark, reduceMotion = true) {
+                WeaveSurface(Modifier.size(120.dp).testTag("s"), ground = c.surface, lift = WeaveLift.Dragging) {}
+            }
+        }
+        compose.waitForIdle()
+        assertClose("a dragged surface row", c.surfaceOverlay, pixels("s")[60, 60])
+    }
+
+    @Test
+    fun draggingOnATonalThemeKeepsAGroundThatIsNotPlain() {
+        val t = theme.copy(style = theme.style.copy(elevation = WeaveElevation.Tonal))
+        val c = t.defaultDark.colors
+        compose.setContent {
+            WeaveTheme(t, mode = t.defaultDark, reduceMotion = true) {
+                WeaveSurface(Modifier.size(120.dp).testTag("a"), ground = c.accentSubtle, lift = WeaveLift.Dragging) {}
+            }
+        }
+        compose.waitForIdle()
+        assertClose("a ground of its own", c.accentSubtle, pixels("a")[60, 60])
+    }
+
+    @Test
+    fun draggingOnAShadowsThemeDrawsNoLine() {
+        val t = theme.copy(style = theme.style.copy(elevation = WeaveElevation.Shadows))
+        val c = t.defaultLight.colors
+        compose.setContent {
+            WeaveTheme(t, mode = t.defaultLight, reduceMotion = true) {
+                WeaveSurface(Modifier.size(120.dp).testTag("s"), ground = c.surface, lift = WeaveLift.Dragging) {}
+            }
+        }
+        compose.waitForIdle()
+        assertClose("a line under shadows", c.surface, pixels("s")[0, 60])
+    }
+
     @Test
     fun transparentEndsFadeAlphaOnlyNeverThroughBlack() {
         val target = light.colors.accent

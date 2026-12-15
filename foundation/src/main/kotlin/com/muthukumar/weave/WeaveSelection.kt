@@ -8,6 +8,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.Color
@@ -103,4 +105,105 @@ public fun <K> rememberWeaveSelection(selected: K?): WeaveSelection<K> {
     }
     LaunchedEffect(selected) { selection.moveTo(selected, spec) }
     return selection
+}
+
+/**
+ * Multi-select mode over a list, grid, board or gallery: the keys that are selected, plus whether the mode
+ * itself is on. Hoist it with [rememberWeaveSelectionState] and hand it to the rows and the bar that shows the
+ * count; the screen owns nothing.
+ *
+ * Use this one for `select several` (a long press starts the mode, a bar shows "3 selected" and a Back press
+ * leaves it). For a one-of-many choice that always has one item — tabs, a nav bar, a radio list — use
+ * [WeaveSelection], which also animates the hand-over.
+ *
+ * **When the mode is on.** It is on while anything is selected. [enter] turns it on with nothing selected, so a
+ * toolbar can offer "Select" before the first tap; after [enter] the mode stays on when the last item is
+ * deselected, because the user asked for it. When the mode was started by selecting a row (a long press on a
+ * list), deselecting the last row leaves it, which is what the user expects of a selection they never entered.
+ * [clear] always leaves it.
+ *
+ * **Rotation.** The selection survives a configuration change when every key can be stored in a Bundle
+ * (String, Int, a Parcelable or Serializable key); when one cannot, the state starts again from the initial
+ * set instead of crashing.
+ */
+@Stable
+public class WeaveSelectionState<K : Any> internal constructor(
+    initial: Set<K>,
+    entered: Boolean = false,
+) {
+    private var chosen: Set<K> by mutableStateOf(initial)
+    private var enteredExplicitly: Boolean by mutableStateOf(entered)
+
+    /** The selected keys, in the order they were selected. Read it in composition: changes recompose. */
+    public val selected: Set<K> get() = chosen
+
+    /** True while the selection mode is on: something is selected, or [enter] was called. */
+    public val active: Boolean get() = chosen.isNotEmpty() || enteredExplicitly
+
+    /** How many keys are selected; what a bar prints as "3 selected". */
+    public val count: Int get() = chosen.size
+
+    /** True when [key] is selected. */
+    public fun isSelected(key: K): Boolean = key in chosen
+
+    /** Selects [key] when it is not selected and deselects it when it is, leaving the mode as it is. */
+    public fun toggle(key: K) {
+        chosen = if (key in chosen) chosen - key else chosen + key
+    }
+
+    /** Adds [key]; selecting one that is already selected changes nothing. */
+    public fun select(key: K) {
+        if (key !in chosen) chosen = chosen + key
+    }
+
+    /** Removes [key]; the mode stays on when [enter] was called and goes off otherwise. */
+    public fun deselect(key: K) {
+        if (key in chosen) chosen = chosen - key
+    }
+
+    /** Adds every one of [keys], for a "Select all" action; keys already selected stay selected. */
+    public fun selectAll(keys: Collection<K>) {
+        if (keys.isNotEmpty()) chosen = chosen + keys
+    }
+
+    /** Turns the mode on with nothing selected, for a toolbar's "Select"; deselecting everything keeps it on. */
+    public fun enter() {
+        enteredExplicitly = true
+    }
+
+    /** Empties the selection and leaves the mode; the Back gesture in a selection bar calls this. */
+    public fun clear() {
+        chosen = emptySet()
+        enteredExplicitly = false
+    }
+
+    internal companion object {
+        /**
+         * Keeps the selection across rotation when its keys can go in a Bundle; saves nothing otherwise, so a
+         * key Weave cannot store starts the screen on its initial selection instead of throwing.
+         */
+        internal fun <K : Any> saver(): Saver<WeaveSelectionState<K>, Any> = Saver(
+            save = { state ->
+                val keys = state.chosen
+                if (keys.any { !canBeSaved(it) }) null else listOf<Any>(ArrayList(keys), state.enteredExplicitly)
+            },
+            restore = { saved ->
+                val parts = saved as List<*>
+                @Suppress("UNCHECKED_CAST") // the keys were checked by canBeSaved on the way in
+                val keys = parts[0] as List<K>
+                WeaveSelectionState(keys.toSet(), parts[1] as Boolean)
+            },
+        )
+    }
+}
+
+/**
+ * Remembers a [WeaveSelectionState] across recomposition and rotation.
+ *
+ * @param initial the selection the screen starts with, empty by default.
+ */
+@Composable
+public fun <K : Any> rememberWeaveSelectionState(initial: Set<K> = emptySet()): WeaveSelectionState<K> {
+    val saver = remember { WeaveSelectionState.saver<K>() }
+    return rememberSaveable(saver = saver) { WeaveSelectionState(initial) }
 }

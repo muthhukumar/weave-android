@@ -1,5 +1,6 @@
 package com.muthukumar.weave
 
+import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -30,6 +31,8 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -196,13 +199,98 @@ public class WeaveMotion internal constructor(
     /** What effects become under reduce motion: a short fade, never an instant cut. */
     private fun <T> shortFade(): FiniteAnimationSpec<T> = tween(t.instantMs)
 
+    /**
+     * A card turning to its other face. Animate one 0→1 progress value with it: the card turns
+     * `progress * 180` on its Y axis, and the second face is the one drawn once the card passes 0.5.
+     * The value is a progress and not an angle, so the same value can drive a cross-fade when rotation is off.
+     *
+     * Under reduce motion the value still travels 0→1, but over the theme's `instant` fade instead of the
+     * spring: the card does not turn, and the same value cross-fades the two faces (the first face's alpha is
+     * `1 - progress`, the second's `progress`), so the swap is seen rather than cut. Reading the value in a
+     * `graphicsLayer` block keeps both off the composition.
+     *
+     * The second face is **pre-rotated only while the card turns**: the card's own 180 is what mirrors it, so
+     * leaving its `rotationY` at 180 with the card still would draw it backwards. Give the camera a little more
+     * distance than Compose's default, or the turn looks stretched on a phone.
+     *
+     * ```kotlin
+     * val turn = remember { Animatable(0f) }
+     * val reduced = Weave.motion.reduced
+     * val flip = Weave.motion.flip()
+     * // on tap: scope.launch { turn.animateTo(if (back) 0f else 1f, flip) }
+     * Box(
+     *     Modifier.graphicsLayer {
+     *         rotationY = if (reduced) 0f else turn.value * 180f
+     *         cameraDistance = 12f * density
+     *     },
+     * ) {
+     *     Face(Modifier.graphicsLayer {
+     *         alpha = if (reduced) 1f - turn.value else if (turn.value < 0.5f) 1f else 0f
+     *     })
+     *     Face(Modifier.graphicsLayer {
+     *         if (!reduced) rotationY = 180f
+     *         alpha = if (reduced) turn.value else if (turn.value < 0.5f) 0f else 1f
+     *     })
+     * }
+     * ```
+     *
+     * Use it for a card with two faces: a term and its definition, a question and its answer. Don't use it to
+     * move between screens — that is [screenPush].
+     */
+    public fun flip(): FiniteAnimationSpec<Float> = if (reduced) shortFade() else grow()
+
+    /**
+     * A countdown's progress: 0 → 1 over exactly [durationMillis], on a straight line, so a ring or bar that
+     * reads it never lags the number beside it (at half the time the value is exactly 0.5). Pass a duration the
+     * theme already has where one fits, such as [WeaveTiming.undoWindow]; a zero or negative duration completes at
+     * once instead of throwing.
+     *
+     * It runs under reduce motion as it is. A countdown says something — how long is left — so it is never
+     * replaced by a snap.
+     *
+     * A spec cannot keep a countdown going when the system animator duration scale is 0: Compose then gives every
+     * animation a single frame (the frame's play time jumps to the end), so this value reaches 1 at once. A screen
+     * that shows a countdown runs the animation in [WeaveRealTimeMotion].
+     *
+     * ```kotlin
+     * val countdown = Weave.motion.countdown(seconds * 1_000L)
+     * LaunchedEffect(restart) {
+     *     remaining.snapTo(1f)
+     *     withContext(WeaveRealTimeMotion) { remaining.animateTo(0f, countdown) }
+     * }
+     * ```
+     */
+    public fun countdown(durationMillis: Long): FiniteAnimationSpec<Float> =
+        tween(durationMillis.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(), easing = LinearEasing)
+
+    /**
+     * A card growing into its detail, and back: the container transform of a `SharedTransitionLayout`, its bounds
+     * travelling on the theme's gentle spring without the bounce. The fades are the `enter` and `exit` of the
+     * `Modifier.sharedBounds` call itself, so when the content changes too, give the two surfaces the pair from
+     * [crossDissolve] (`targetContentEnter` and `initialContentExit`).
+     *
+     * Under reduce motion the bounds jump straight to their target and nothing moves, leaving the cross-fade.
+     *
+     * ```kotlin
+     * SharedTransitionLayout {
+     *     AnimatedContent(open, transitionSpec = { Weave.motion.crossDissolve() }) { shown ->
+     *         with(this@SharedTransitionLayout) {
+     *             WeaveCard(Modifier.sharedBounds(rememberSharedContentState("card"), this@AnimatedContent, boundsTransform = Weave.motion.sharedBounds())) …
+     *         }
+     *     }
+     * }
+     * ```
+     */
+    public fun sharedBounds(): BoundsTransform =
+        BoundsTransform { _, _ -> if (reduced) snap() else spring<Rect>(1f, t.gentle.stiffness) }
+
     // endregion
     // region loops (for rememberInfiniteTransition; under reduce motion they hold still at the start value)
 
     /** A loop whose value never leaves its start: what every loop becomes under reduce motion. */
     private fun <T> still(): InfiniteRepeatableSpec<T> = infiniteRepeatable(tween(t.deliberateMs, easing = { 0f }))
 
-    /** Slow continuous loop for custom drawing (Tide's swell, Northstar's star): there and back. */
+    /** Slow continuous loop for custom drawing (a swell, Northstar's star): there and back. */
     public fun <T> ambientLoop(): InfiniteRepeatableSpec<T> =
         if (reduced) still() else infiniteRepeatable(tween(t.deliberateMs * 8, easing = t.standardEasing), RepeatMode.Reverse)
 
@@ -428,4 +516,22 @@ public class WeaveMotion internal constructor(
     internal val pressScale: Float get() = if (reduced) 1f else t.pressScale
 
     // endregion
+}
+
+/**
+ * Real time for an animation whose length is the message: [WeaveMotion.countdown] and nothing else. Compose plays
+ * every animation in a single frame when the system's animation scale is 0, which for a countdown would throw away
+ * the only thing it says — how long is left. A screen that shows one runs it in this context:
+ *
+ * ```kotlin
+ * val countdown = Weave.motion.countdown(Weave.timing.undoWindow)
+ * LaunchedEffect(restart) { withContext(WeaveRealTimeMotion) { remaining.animateTo(0f, countdown) } }
+ * ```
+ *
+ * Allowed only where the time itself is the information: an undo window, a resend cooldown, a timer, a deadline.
+ * Not for decoration — a spinner, a reveal, a press ripple, a screen transition — where the system setting is the
+ * person asking for no motion, and the answer is to stop.
+ */
+public object WeaveRealTimeMotion : MotionDurationScale {
+    override val scaleFactor: Float get() = 1f
 }

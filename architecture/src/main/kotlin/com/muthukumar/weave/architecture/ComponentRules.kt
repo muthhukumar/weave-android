@@ -3,6 +3,9 @@ package com.muthukumar.weave.architecture
 import com.lemonappdev.konsist.api.container.KoScope
 import com.lemonappdev.konsist.api.declaration.KoFunctionDeclaration
 
+/** A path as text with `/` separators on every OS: Konsist paths use `\` on Windows. */
+internal val String.invariantSeparatorsPath: String get() = replace('\\', '/')
+
 /**
  * The shape every public Weave component must have (SPEC "Architecture tests"). Each violation is one
  * line: where, what is wrong, and `Fix:` what to do.
@@ -11,25 +14,49 @@ object ComponentRules {
     /** The component modules: Core first, then the opt-in tiers (SPEC "Component Tiers"). */
     val MODULES: List<String> = listOf("components", "components-extended", "components-data")
 
+    /** Screen templates: published screens built from every tier. Nothing in Weave depends on it. */
+    const val TEMPLATES: String = "templates"
+
+    /** Every module that holds public UI, templates included. */
+    val ALL_MODULES: List<String> = MODULES + TEMPLATES
+
+    /** [path] from its `/src/` down, with `/` separators: how a violation names its file, on every OS. */
+    internal fun srcRelative(path: String): String = path.invariantSeparatorsPath.substringAfter("/src/")
+
     /**
-     * A tier may use Core and itself, never another tier: `components-extended` and `components-data`
-     * both depend only on `:components`. [tiers] maps a tier module to its public composables;
-     * [sources] gives a module's main source text.
+     * Which modules each tier may use, one way only (F-MODULE / A8): Core uses nothing, an opt-in tier uses Core,
+     * `components-data` may also use `components-extended`, and templates may use all three. Nothing may use
+     * templates — a template is the top of the stack.
      */
-    fun tierViolations(core: Set<String>, tiers: Map<String, Set<String>>, sources: (String) -> String): List<String> {
+    val ALLOWED_DEPENDENCIES: Map<String, Set<String>> = mapOf(
+        "components" to emptySet(),
+        "components-extended" to setOf("components"),
+        "components-data" to setOf("components", "components-extended"),
+        TEMPLATES to setOf("components", "components-extended", "components-data"),
+    )
+
+    /**
+     * A tier may use the tiers [ALLOWED_DEPENDENCIES] lets it, and only those. [names] maps a module to its
+     * public composables; [sources] gives a module's main source text.
+     */
+    fun tierViolations(names: Map<String, Set<String>>, sources: (String) -> String): List<String> {
         val out = mutableListOf<String>()
-        val coreText = sources(MODULES.first())
-        for ((module, names) in tiers) {
-            for (name in names) {
-                if (Regex("""\b$name\s*[({]""").containsMatchIn(coreText)) {
-                    out += "components (Core) calls $name from $module. Fix: Core must not use an opt-in tier; build it from Core parts"
-                }
-            }
-            for ((other, otherText) in tiers.keys.filter { it != module }.map { it to sources(it) }) {
-                for (name in names) {
-                    if (Regex("""\b$name\s*[({]""").containsMatchIn(otherText)) {
-                        out += "$other calls $name from $module. Fix: tiers depend only on Core; use a Core component or a private helper"
+        for ((module, allowed) in ALLOWED_DEPENDENCIES) {
+            val text = sources(module)
+            for ((other, otherNames) in names) {
+                if (other == module || other in allowed) continue
+                for (name in otherNames) {
+                    if (!Regex("""\b$name\s*[({]""").containsMatchIn(text)) continue
+                    val fix = when {
+                        other == TEMPLATES ->
+                            "nothing may depend on templates; move the shared piece down into a component"
+                        module == "components" ->
+                            "Core must not use an opt-in tier; build it from Core parts"
+                        module == "components-extended" && other == "components-data" ->
+                            "components-extended must not use components-data (the dependency is one way: data may use extended)"
+                        else -> "tiers depend only on Core; use a Core component or a private helper"
                     }
+                    out += "$module calls $name from $other. Fix: $fix"
                 }
             }
         }
@@ -59,12 +86,16 @@ object ComponentRules {
         val out = mutableListOf<String>()
         for (f in publicComposables(scope)) {
             val name = f.name
-            val at = "${f.containingFile.path.substringAfter("/src/")}: $name"
+            val at = "${srcRelative(f.containingFile.path)}: $name"
             fun add(what: String, fix: String) { out += "$at: $what. Fix: $fix" }
 
             if (!name.startsWith("Weave")) add("public component is not named Weave*", "rename it to Weave$name")
-            if (!f.hasAnnotationWithName("WeaveComponent")) {
-                add("missing @WeaveComponent", "annotate it @WeaveComponent(WeaveCategory.<Category>, since = \"<next version>\")")
+            if (!f.hasAnnotationWithName("WeaveComponent") && !f.hasAnnotationWithName("WeaveTemplate")) {
+                add(
+                    "missing @WeaveComponent",
+                    "annotate it @WeaveComponent(WeaveCategory.<Category>, since = \"<next version>\") " +
+                        "(or @WeaveTemplate(WeaveTemplateKind.<Kind>, …) for a screen template)",
+                )
             }
             if (!f.hasKDoc) add("missing KDoc", "add a KDoc saying what it is for and when to use it")
             if (f.kDoc?.text?.contains("TODO") == true) add("KDoc still has a TODO", "write the KDoc and every @param")
@@ -91,8 +122,9 @@ object ComponentRules {
                 add("no catalog entry", "add $name to the catalog app's component list")
             }
         }
+        out += alphaLiteralViolations(scope)
         for (file in scope.files) {
-            val rel = file.path.substringAfter("/src/")
+            val rel = srcRelative(file.path)
             file.text.lines().forEachIndexed { i, line ->
                 if (line.trimStart().startsWith("//") || line.trimStart().startsWith("*")) return@forEachIndexed
                 DP_LITERAL.findAll(line).filter { it.groupValues[1].trimEnd('f').toDouble() != 0.0 }.forEach {
@@ -130,7 +162,7 @@ object ComponentRules {
     fun layerZeroViolations(scope: KoScope): List<String> {
         val out = mutableListOf<String>()
         for (file in scope.files) {
-            val rel = file.path.substringAfter("/src/")
+            val rel = srcRelative(file.path)
             file.text.lines().forEachIndexed { i, raw ->
                 val line = raw.trim()
                 if (line.startsWith("//") || line.startsWith("*") || line.startsWith("/*")) return@forEachIndexed
@@ -161,7 +193,7 @@ object ComponentRules {
     fun drawAllocationViolations(scope: KoScope): List<String> {
         val out = mutableListOf<String>()
         for (file in scope.files) {
-            val rel = file.path.substringAfter("/src/")
+            val rel = srcRelative(file.path)
             val code = blankCommentsAndStrings(file.text)
             val reported = mutableSetOf<Int>()
             for (block in DRAW_BLOCK.findAll(code)) {
@@ -179,6 +211,59 @@ object ComponentRules {
         return out
     }
 
+    /**
+     * An `alpha = …` assignment, or an `alpha(…)` call: the alpha of a layer, a copy of a colour, `Modifier.alpha`.
+     * A value computed from state (`alpha = cover.value`) is fine; a literal is not.
+     */
+    private val ALPHA = Regex("""(?<![\w])alpha\s*(=\s*|\()""")
+
+    /** A float literal in alpha position: `0.4f`, `1f`, `.5f`. */
+    private val ALPHA_LITERAL = Regex("""(?<![\w.])(\d*\.\d+|\d+)(f?)""")
+
+    /**
+     * One line per literal alpha in an `alpha = …` assignment and an `alpha(…)` call (`Modifier.alpha`,
+     * `graphicsLayer { alpha = … }`, `color.copy(alpha = …)`), each with its `Fix:`. `0f` and `1f` on their own are
+     * allowed (fully transparent, fully opaque); any other literal freezes a theme value into the component.
+     */
+    fun alphaLiteralViolations(scope: KoScope): List<String> {
+        val out = mutableListOf<String>()
+        for (file in scope.files) {
+            val rel = srcRelative(file.path)
+            val code = blankCommentsAndStrings(file.text)
+            for (hit in ALPHA.findAll(code)) {
+                val text = code.substring(hit.range.first, alphaExpressionEnd(code, hit.range.last + 1))
+                    .replace(Regex("""\s+"""), " ").trim()
+                val literal = ALPHA_LITERAL.findAll(text)
+                    .filter { it.groupValues[2].isNotEmpty() || it.groupValues[1].contains('.') }
+                    .map { it.value }
+                    .firstOrNull { it.trimEnd('f').toDoubleOrNull() !in setOf(0.0, 1.0) } ?: continue
+                val line = code.substring(0, hit.range.first).count { it == '\n' } + 1
+                out += "${rel}:$line: `$text` sets a literal alpha (`$literal`). Fix: read a token instead — " +
+                    "`Weave.opacity.hover`, `pressed`, `dragged`, `dimmed`, `track`, `tileGround`, `skeletonHighlightLight/Dark`, `thinkingMin`"
+            }
+        }
+        return out
+    }
+
+    /** Where an alpha expression ends: the closing bracket, comma or line end; a line that ends on an operator runs on. */
+    private fun alphaExpressionEnd(code: String, from: Int): Int {
+        var depth = 0
+        var i = from
+        while (i < code.length) {
+            when (code[i]) {
+                '(', '[', '{' -> depth++
+                ')', ']', '}' -> if (depth == 0) return i else depth--
+                ',' -> if (depth == 0) return i
+                '\n' -> {
+                    val sofar = code.substring(from, i).trimEnd()
+                    if (sofar.isNotEmpty() && sofar.last() !in "=+-*/%?:.") return i
+                }
+            }
+            i++
+        }
+        return code.length
+    }
+
     /** Where a drag's steps arrive, one callback per pointer move. */
     private val DRAG_HANDLER = Regex("""\b(rememberDraggable2?D?State|draggable(?:2D)?|detect\w*DragGestures\w*)\s*(?=[({])""")
     private val LAUNCH = Regex("""\blaunch\s*(?=[({])""")
@@ -192,7 +277,7 @@ object ComponentRules {
     fun dragRaceViolations(scope: KoScope): List<String> {
         val out = mutableListOf<String>()
         for (file in scope.files) {
-            val rel = file.path.substringAfter("/src/")
+            val rel = srcRelative(file.path)
             val code = blankCommentsAndStrings(file.text)
             val reported = mutableSetOf<Int>()
             for (drag in DRAG_HANDLER.findAll(code)) {
@@ -206,6 +291,40 @@ object ComponentRules {
                     out += "$rel:$line: queues `snapTo` from a drag with a plain `launch`, so a late step can cancel the animation after the " +
                         "finger lifts. Fix: `launch(start = CoroutineStart.UNDISPATCHED) { … }`, or keep the position in plain state"
                 }
+            }
+        }
+        return out
+    }
+
+    private val SUBCOMPOSE = Regex("""\b(BoxWithConstraints|SubcomposeLayout)\s*(?=[({])""")
+
+    /** Files that may subcompose: they fill a page or a window, where no parent asks for their intrinsic size. */
+    internal val SUBCOMPOSE_ALLOWED: Set<String> = setOf(
+        "WeaveDrawer.kt",
+        "WeaveFullScreenSheet.kt",
+        "WeaveSheet.kt",
+        "WeaveSnackbar.kt",
+        "WeaveTopBar.kt",
+        // Not a container: its own layout modifier answers the intrinsic sizes before BoxWithConstraints is asked
+        // (WeaveParentSizesTest).
+        "WeaveHighlightedText.kt",
+    )
+
+    /**
+     * One line per `BoxWithConstraints` or `SubcomposeLayout` in a component that isn't a page or window container,
+     * each with its `Fix:`. They can't answer a parent that asks for an intrinsic size (`height(IntrinsicSize.Min)`):
+     * the app crashes.
+     */
+    fun subcomposeViolations(scope: KoScope): List<String> {
+        val out = mutableListOf<String>()
+        for (file in scope.files) {
+            val rel = srcRelative(file.path)
+            if (rel.substringAfterLast('/') in SUBCOMPOSE_ALLOWED) continue
+            val code = blankCommentsAndStrings(file.text)
+            for (hit in SUBCOMPOSE.findAll(code)) {
+                val line = code.substring(0, hit.range.first).count { it == '\n' } + 1
+                out += "$rel:$line: `${hit.groupValues[1]}` crashes in a parent that asks for an intrinsic size. " +
+                    "Fix: use `Layout` with a `MeasurePolicy` that reads the constraints and answers the intrinsic sizes"
             }
         }
         return out
@@ -264,7 +383,7 @@ object ComponentRules {
     fun unusedImports(scope: KoScope): List<String> {
         val out = mutableListOf<String>()
         for (file in scope.files) {
-            val rel = file.path.substringAfter("/src/")
+            val rel = srcRelative(file.path)
             val lines = file.text.lines()
             val body = lines.filterNot { it.trimStart().startsWith("import ") || it.trimStart().startsWith("package ") }
                 .joinToString("\n")
@@ -283,7 +402,7 @@ object ComponentRules {
     private fun isUsed(name: String, code: String, body: String): Boolean {
         val q = Regex.escape(name)
         if (name in OPERATORS) return name !in setOf("getValue", "setValue", "provideDelegate") || Regex("""\bby\b""").containsMatchIn(code)
-        if (Regex("""\[$q]""").containsMatchIn(body)) return true
+        if (Regex("""\[$q(\.\w+)*]""").containsMatchIn(body)) return true // KDoc: [Name] and [Name.member]
         if (name in INFIX) return Regex("""\s$q\s""").containsMatchIn(code)
         if (name.first().isUpperCase()) return Regex("""(?<![\w$])$q(?![\w$])""").containsMatchIn(code)
         return Regex("""(?<![\w$])$q(?![\w$])""").findAll(code).any { hit ->
@@ -301,4 +420,20 @@ object ComponentRules {
             }
         }
     }
+
+    private val topLevelClass = Regex("""^(?:@\S+ )*(?:(?:public|internal|private|data|sealed|abstract|open|enum|annotation|value|fun) )*(?:class|interface|object) (\w+)""", RegexOption.MULTILINE)
+    private val topLevelFunction = Regex("""^(?:@\S+ )*(?:(?:public|internal|private|inline|suspend|operator|infix|const) )*(?:fun|val|var) """, RegexOption.MULTILINE)
+
+    /**
+     * Full class names that more than one module declares, private ones too. [sources] are module, file name and text.
+     * A file with top-level functions or values is itself a class, "<File>Kt".
+     */
+    fun duplicateClasses(sources: List<Triple<String, String, String>>): List<String> =
+        sources.flatMap { (module, file, text) ->
+            val pkg = Regex("""^package (\S+)""", RegexOption.MULTILINE).find(text)?.groupValues?.get(1).orEmpty()
+            val names = topLevelClass.findAll(text).map { it.groupValues[1] }.toList() +
+                if (topLevelFunction.containsMatchIn(text)) listOf(file.removeSuffix(".kt") + "Kt") else emptyList()
+            names.map { "$pkg.$it" to module }
+        }.groupBy({ it.first }, { it.second }).filterValues { it.distinct().size > 1 }
+            .map { (name, modules) -> "$name is declared in ${modules.distinct().joinToString(" and ")}. Fix: rename one; a minified app can't hold both" }
 }

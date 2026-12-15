@@ -22,7 +22,7 @@ twice.
 ## 2. `WeaveSurface` — `WeaveSurface.kt`
 
 ```kotlin
-public enum class WeaveLift { None, Raised, Overlay, Floating }
+public enum class WeaveLift { None, Raised, Overlay, Floating, Dragging }
 
 @Composable public fun WeaveSurface(
     modifier: Modifier = Modifier, shape: Shape = RectangleShape, ground: Color = Color.Transparent,
@@ -59,12 +59,14 @@ public enum class WeaveLift { None, Raised, Overlay, Floating }
 ```kotlin
 public enum class WeaveIndication { PressScale, TonalRipple, NoRipple }
 public sealed interface WeaveAction {
-    class Click(onClick, role = Role.Button, label = null, onLongClick = null)
+    class Click(onClick, role = Role.Button, label = null, onLongClick = null, onDoubleClick = null)
     class Toggle(value, onValueChange, role)
-    class Select(selected, onClick, role)
+    class TriState(state, onClick)
+    class Select(selected, onClick, role: Role)   // or role: WeaveSelectRole = Radio (Radio, Tab, Option)
+    class Expand(expanded, onExpandedChange)
 }
 public class WeaveInteraction(source: InteractionSource, indication: WeaveIndication)
-public fun Modifier.weaveInteractive(action: WeaveAction, source: MutableInteractionSource, enabled: Boolean = true): Modifier
+@Composable public fun Modifier.weaveInteractive(action: WeaveAction, source: MutableInteractionSource, enabled: Boolean = true, focusShape: Shape? = null): Modifier
 @Composable public fun animateWeaveColor(target: Color): State<Color>
 ```
 
@@ -161,3 +163,9 @@ included) and fully qualified calls of `foundation.clickable`, `combinedClickabl
 Allowed: `Canvas`/`DrawScope` drawing, `pointerInput`/`draggable`, `detectTapGestures` (positional input,
 scrim). Fixture: `architecture/src/test/resources/fixtures/components/RawLayerZero.kt`. Known gap:
 `drawBehind { drawRect(…) }` can imitate a background; caught in review.
+
+## 9. Overlays and fields (0.2)
+
+`WeaveOverlayWindow`, `WeaveOverlayTransition`, `rememberWeaveOverlayTransition`, `WeaveScrimAndPanel`,
+`Modifier.weaveOverlayImePadding`, `rememberWhileOpen`, `WeavePopup`, `WeavePopupPanel`, `WeavePopupPosition` and
+`WeaveBasicField` are public in foundation. The sheets, dialog, menu and tooltip are built on them.

@@ -3,21 +3,27 @@ package weave.tokens
 import groovy.json.JsonSlurper
 import java.io.File
 
+/** A path as text with `/` separators on every OS: a [File] path uses `\` on Windows. */
+internal val String.invariantSeparatorsPath: String get() = replace('\\', '/')
+
 /**
  * Reads and validates `tokens/<theme>.tokens.json`. Collects every problem instead of stopping at the
  * first, and phrases each one as "where: what is wrong. Fix: what to do".
  */
-class TokenParser(private val source: String) {
+class TokenParser(source: String) {
+    /** [source] with `/` separators, so messages and the file-name check read the same on Windows. */
+    private val sourcePath: String = source.invariantSeparatorsPath
+
     private val errors = mutableListOf<String>()
 
     private fun err(path: String, message: String, fix: String) {
-        errors += "$source › $path: $message\n    Fix: $fix"
+        errors += "$sourcePath › $path: $message\n    Fix: $fix"
     }
 
     fun parse(text: String): ThemeModel {
         val root = runCatching { JsonSlurper().parseText(text) }.getOrElse {
-            throw TokenException(listOf("$source: not valid JSON (${it.message}).\n    Fix: correct the JSON syntax."))
-        } as? Map<*, *> ?: throw TokenException(listOf("$source: the top level must be a JSON object."))
+            throw TokenException(listOf("$sourcePath: not valid JSON (${it.message}).\n    Fix: correct the JSON syntax."))
+        } as? Map<*, *> ?: throw TokenException(listOf("$sourcePath: the top level must be a JSON object."))
 
         unknownKeys("(top level)", root, TokenSpec.topLevelKeys)
 
@@ -25,7 +31,7 @@ class TokenParser(private val source: String) {
         if (!Regex("^[a-z][a-z0-9]*$").matches(name)) {
             err("name", "\"$name\" must be lower-case letters and digits, starting with a letter", "use the app name, e.g. \"northstar\"")
         }
-        if (source.substringAfterLast('/').removeSuffix(".tokens.json") != name && source.endsWith(".tokens.json")) {
+        if (sourcePath.substringAfterLast('/').removeSuffix(".tokens.json") != name && sourcePath.endsWith(".tokens.json")) {
             err("name", "\"$name\" does not match the file name", "name the file tokens/$name.tokens.json")
         }
         val displayName = str(root, "displayName", "(top level)") ?: name
@@ -142,6 +148,18 @@ class TokenParser(private val source: String) {
             val on = c.getValue(d.on).getValue(mode)
             if (Rgba.contrast(Rgba.White, on) >= Rgba.contrast(Rgba.Black, on)) Rgba.White else Rgba.Black
         }
+        is Derivation.ContrastMix -> {
+            val bg = c.getValue("background").getValue(mode)
+            fun on(role: String) = c.getValue(role).getValue(mode).over(bg)
+            val from = on(d.base)
+            val toward = on(d.toward)
+            val grounds = d.grounds.map { on(it) }
+            // 0, 0.05 … 1.0: the last step is `toward` itself. If nothing passes, the role keeps the last
+            // step and the contrast rule reports it (the theme then sets the role explicitly).
+            (0..20).map { it * 0.05 }.map { from.mix(toward, it) }
+                .firstOrNull { candidate -> grounds.all { Rgba.contrast(candidate, it) >= d.min - 1e-9 } }
+                ?: from.mix(toward, 1.0)
+        }
     }
 
     private fun parsePalette(root: Map<*, *>, modes: List<String>): List<Map<String, Rgba>> {
@@ -179,7 +197,15 @@ class TokenParser(private val source: String) {
             if (lh < size) err("$p.lineHeight", "$lh is smaller than size $size", "lineHeight must be at least the font size")
             val weight = (o["weight"] as? Number)?.toInt() ?: 400
             if (weight !in 100..900 || weight % 100 != 0) err("$p.weight", "$weight is not a font weight", "use 100, 200 … 900")
-            out[role] = TypeStyle(font ?: "", size, lh, weight, (o["tracking"] as? Number)?.toDouble() ?: 0.0, o["italic"] == true, o["tabular"] == true)
+            val tabular = o["tabular"] == true
+            if (role in TokenSpec.tabularTypeRoles && !tabular) {
+                err(
+                    "$p.tabular",
+                    "does not enable tabular figures; its digits change width as the value changes",
+                    "add \"tabular\": true (tnum): $role shows numbers that must line up and not jump",
+                )
+            }
+            out[role] = TypeStyle(font ?: "", size, lh, weight, (o["tracking"] as? Number)?.toDouble() ?: 0.0, o["italic"] == true, tabular)
         }
         return out
     }
@@ -307,10 +333,12 @@ class TokenParser(private val source: String) {
                 val f = colors.getValue(fg).getValue(mode.key).over(g)
                 val ratio = Rgba.contrast(f, g)
                 if (ratio < min - 1e-9) {
+                    val optional = TokenSpec.derivedColors.any { it.first == fg }
                     err(
                         "color.$fg (${mode.key})",
                         "contrast ${"%.2f".format(ratio)}:1 on $ground ${g.hex()} is below $min:1 (${f.hex()})",
-                        "make $fg ${if (mode.dark) "lighter" else "darker"} in mode \"${mode.key}\" (or adjust $ground)",
+                        "make $fg ${if (mode.dark) "lighter" else "darker"} in mode \"${mode.key}\" (or adjust $ground)" +
+                            if (optional) "; $fg is derived when the theme leaves it out, so set \"$fg\" in the theme to override it" else "",
                     )
                 }
             }
@@ -474,6 +502,6 @@ class TokenParser(private val source: String) {
     }
 
     companion object {
-        fun parseFile(file: File): ThemeModel = TokenParser(file.path).parse(file.readText())
+        fun parseFile(file: File): ThemeModel = TokenParser(file.invariantSeparatorsPath).parse(file.readText())
     }
 }

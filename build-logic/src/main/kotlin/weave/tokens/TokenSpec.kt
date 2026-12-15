@@ -7,6 +7,19 @@ package weave.tokens
  * add the field to the matching runtime class in :foundation, and regenerate.
  */
 object TokenSpec {
+    /** The four status roles. Each has a `*Subtle` ground, a `*Text` ink and a `*Text` contrast rule. */
+    val statusRoles = listOf("danger", "success", "warning", "info")
+
+    /** Every role that reads as code, a chart, a diff or a trend; each derives from an existing role. */
+    val codeRoles = listOf(
+        "chartGrid", "chartAxis", "codeInline", "codeInlineGround", "diffAddedGround", "diffRemovedGround",
+        "syntaxKeyword", "syntaxString", "syntaxNumber", "syntaxComment", "syntaxType", "syntaxFunction",
+        "trendUp", "trendDown",
+    )
+
+    /** The grounds a status ink must read on: the status's own tinted ground and every surface text sits on. */
+    private fun statusInkGrounds(status: String) = listOf("${status}Subtle", "background", "surface", "surfaceRaised", "surfaceOverlay")
+
     /** Colour roles every mode must set. */
     val requiredColors = listOf(
         "background", "surface", "surfaceRaised", "scrim",
@@ -26,13 +39,34 @@ object TokenSpec {
         "accentText" to Derivation.Copy("accent"),
         "primary" to Derivation.Copy("accent"),
         "onPrimary" to Derivation.Copy("onAccent"),
-        "accentPressed" to Derivation.Mix("accent", "text", 0.16),
         "accentSubtle" to Derivation.Mix("background", "accent", 0.16),
         "onDanger" to Derivation.BestContrast("danger"),
         "dangerSubtle" to Derivation.Mix("background", "danger", 0.14),
         "successSubtle" to Derivation.Mix("background", "success", 0.14),
         "warningSubtle" to Derivation.Mix("background", "warning", 0.14),
         "infoSubtle" to Derivation.Mix("background", "info", 0.14),
+        // Status ink (badge and banner text, status rows): the first mix of the status colour toward `text`
+        // that reads on the status's own tinted ground and on every surface.
+        "dangerText" to Derivation.ContrastMix("danger", "text", statusInkGrounds("danger"), 4.5),
+        "successText" to Derivation.ContrastMix("success", "text", statusInkGrounds("success"), 4.5),
+        "warningText" to Derivation.ContrastMix("warning", "text", statusInkGrounds("warning"), 4.5),
+        "infoText" to Derivation.ContrastMix("info", "text", statusInkGrounds("info"), 4.5),
+        // The ground behind search matches: the warning wash, 24% over the page.
+        "highlight" to Derivation.Mix("background", "warning", 0.24),
+        "chartGrid" to Derivation.Copy("divider"),
+        "chartAxis" to Derivation.Copy("textTertiary"),
+        "codeInline" to Derivation.Copy("accentText"),
+        "codeInlineGround" to Derivation.Copy("accentSubtle"),
+        "diffAddedGround" to Derivation.Copy("successSubtle"),
+        "diffRemovedGround" to Derivation.Copy("dangerSubtle"),
+        "syntaxKeyword" to Derivation.Copy("accentText"),
+        "syntaxString" to Derivation.Copy("successText"),
+        "syntaxNumber" to Derivation.Copy("warningText"),
+        "syntaxComment" to Derivation.Copy("textTertiary"),
+        "syntaxType" to Derivation.Copy("infoText"),
+        "syntaxFunction" to Derivation.Copy("text"),
+        "trendUp" to Derivation.Copy("successText"),
+        "trendDown" to Derivation.Copy("dangerText"),
         "focusRing" to Derivation.Copy("accentText"),
         "selection" to Derivation.Alpha("accent", 0.30),
         "controlGround" to Derivation.Copy("surfaceRaised"),
@@ -62,11 +96,24 @@ object TokenSpec {
         add(Triple("onAccent", "accent", 4.5))
         add(Triple("onPrimary", "primary", 4.5))
         add(Triple("onDanger", "danger", 4.5))
-        for (s in listOf("danger", "success", "warning", "info")) add(Triple(s, "background", 3.0))
+        for (s in statusRoles) add(Triple(s, "background", 3.0))
         add(Triple("borderStrong", "background", 3.0))
         add(Triple("focusRing", "background", 3.0))
         add(Triple("onNavSelected", "navSelected", 4.5))
         add(Triple("brand", "background", 3.0))
+        // Status ink (badge and banner text, status rows) on its own tinted ground and on every surface.
+        for (s in statusRoles) {
+            add(Triple("${s}Text", "${s}Subtle", 4.5))
+            for (ground in listOf("background", "surface", "surfaceOverlay")) add(Triple("${s}Text", ground, 4.5))
+        }
+        // Unchecked boxes and switch tracks are outlined with borderStrong: it must read on both surfaces.
+        add(Triple("borderStrong", "surface", 3.0))
+        add(Triple("borderStrong", "surfaceRaised", 3.0))
+        // A focus ring is drawn on the page and on cards.
+        add(Triple("focusRing", "surface", 3.0))
+        // Text over a search highlight, and code on a raised code block.
+        add(Triple("text", "highlight", 4.5))
+        for (role in codeRoles.filter { it.startsWith("syntax") }) add(Triple(role, "surfaceRaised", 4.5))
     }
 
     /**
@@ -88,8 +135,14 @@ object TokenSpec {
 
     val requiredTypeRoles = listOf(
         "display", "headline", "title", "titleSmall", "body", "bodyStrong",
-        "callout", "label", "caption", "overline", "mono", "code", "numeral",
+        "callout", "label", "caption", "overline", "mono", "code", "numeral", "figure",
     )
+
+    /**
+     * Type roles that show figures (counts, totals, timers, IDs, code). Their digits must be tabular, or a
+     * number "jumps" sideways as it changes and columns of figures do not line up.
+     */
+    val tabularTypeRoles = listOf("figure", "numeral", "mono", "code")
 
     /** Optional type roles and the role each copies when a theme leaves it out. */
     val derivedTypeRoles: List<Pair<String, String>> = listOf(
@@ -107,7 +160,7 @@ object TokenSpec {
 
     val shapeRoles: List<String> = requiredShapeRoles + derivedShapeRoles.map { it.first }
 
-    val spaceRoles = listOf("screenGutter", "sectionGap", "rowGap", "sheetInset")
+    val spaceRoles = listOf("screenGutter", "sectionGap", "rowGap", "sheetInset", "cardInset")
 
     val sizeRoles = listOf("touchMin", "rowComfortable", "rowCompact", "iconSm", "iconMd", "iconLg")
 
@@ -141,4 +194,17 @@ sealed interface Derivation {
     data class Mix(val base: String, val toward: String, val amount: Double) : Derivation
     data class Alpha(val from: String, val alpha: Double) : Derivation
     data class BestContrast(val on: String) : Derivation
+
+    /**
+     * `base` moved toward `toward` in 5% steps (0%, 5% … 100%), taking the first step that reaches [min]
+     * contrast on every one of [grounds]. Translucent colours are composited over `background` first.
+     * If even the last step (the `toward` role itself) fails, the role keeps that value and the contrast
+     * rule reports it, so the theme can set the role explicitly.
+     */
+    data class ContrastMix(
+        val base: String,
+        val toward: String,
+        val grounds: List<String>,
+        val min: Double,
+    ) : Derivation
 }
