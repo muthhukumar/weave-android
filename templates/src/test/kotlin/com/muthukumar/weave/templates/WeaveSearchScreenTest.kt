@@ -71,6 +71,9 @@ private val sampleHits = listOf(
 
 private val manyHits = (1..30).map { Hit(it, "Task number $it", "Note $it") }
 
+/** A scope type a caller might use instead of strings. */
+private enum class TestScope { All, Tasks }
+
 /** The app-side state of one test, held outside the composition like an app's own state. */
 private class SearchControl {
     var query by mutableStateOf("")
@@ -449,24 +452,32 @@ class WeaveSearchScreenTest {
     fun pagingCallsOncePerPageAndSaysTheEndOnce() {
         val control = SearchControl().apply {
             query = "task"
-            results = manyHits.take(3)
+            results = manyHits
         }
         compose.setWeaveContent { Harness(control) }
         compose.waitForIdle()
+        assertEquals("no call at the top", 0, control.loadMoreCalls)
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(29)
+        compose.waitForIdle()
         assertEquals(1, control.loadMoreCalls)
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+        compose.waitForIdle()
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(29)
+        compose.waitForIdle()
+        assertEquals("reaching the end again does not call again", 1, control.loadMoreCalls)
         edit(control) { loadState = WeaveLoadState.Loading }
         assertEquals(1, control.loadMoreCalls)
         edit(control) {
-            results = results + manyHits.drop(3)
+            results = results + (31..40).map { Hit(it, "Task number $it", "Note $it") }
             loadState = WeaveLoadState.Idle
         }
         assertEquals("still only once until the new end comes near", 1, control.loadMoreCalls)
-        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(29)
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(39)
         compose.waitForIdle()
         assertEquals(2, control.loadMoreCalls)
         edit(control) { loadState = WeaveLoadState.End }
         compose.onAllNodesWithText("You're all caught up").assertCountEquals(1)
-        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(29)
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(39)
         compose.waitForIdle()
         assertEquals(2, control.loadMoreCalls)
     }
@@ -570,6 +581,8 @@ class WeaveSearchScreenTest {
         assertEquals(listOf("All"), control.scopeChanges)
         edit(control) { scope = "All" }
         compose.onNodeWithText("Show all").assertDoesNotExist()
+        edit(control) { scope = null }
+        compose.onNodeWithText("Show all").assertDoesNotExist()
     }
 
     @Test
@@ -652,11 +665,13 @@ class WeaveSearchScreenTest {
         val bounds = compose.onNodeWithTag("weave-suggestion-0").fetchSemanticsNode().boundsInRoot
         val centre = Offset(bounds.center.x, bounds.center.y)
         field().performImeAction()
-        frames(3)
+        frames(1)
         // Midway through the fade to the skeleton: the suggestion that is leaving must not take the tap.
         compose.onRoot().performTouchInput { click(centre) }
-        frames(3)
+        frames(1)
         assertTrue("a tap on the leaving page does nothing", control.suggestionTaps.isEmpty())
+        val leavingLine = compose.weaveProbe().lines().firstOrNull { it.contains("weave-suggestion-0") }
+        assertTrue("the leaving page is not offered to a screen reader: $leavingLine", leavingLine?.contains("NOT OFFERED") == true)
         platformBack()
         assertEquals(1, control.backCalls)
         edit(control) {
@@ -665,6 +680,13 @@ class WeaveSearchScreenTest {
         }
         frames(60)
         compose.onNodeWithText("Pay TNEB electricity bill").assertIsDisplayed()
+        field().performTextReplacement("coff")
+        frames(1)
+        val leavingCentre = compose.onNodeWithTag("hit-1").fetchSemanticsNode().boundsInRoot.center
+        compose.onRoot().performTouchInput { click(Offset(leavingCentre.x, leavingCentre.y)) }
+        frames(1)
+        assertTrue("a tap on the leaving results page does not open a row", control.opened.isEmpty())
+        frames(60)
     }
 
     @Test
@@ -724,7 +746,7 @@ class WeaveSearchScreenTest {
     }
 
     @Test
-    fun rotationKeepsTheResultsTheScrollAndDoesNotFocusAgain() {
+    fun rotationKeepsTheResultsAndTheScroll() {
         val control = SearchControl().apply {
             query = "task"
             results = manyHits
@@ -742,8 +764,23 @@ class WeaveSearchScreenTest {
         restoration.emulateSavedInstanceStateRestore()
         compose.waitForIdle()
         assertEquals("the scroll place survives rotation", before, compose.onNodeWithTag("hit-11").fetchSemanticsNode().boundsInRoot.top, 2f)
-        assertFalse("the field is not focused again after rotation", fieldFocused())
         compose.onNodeWithTag("hit-11").assertIsDisplayed()
+    }
+
+    @Test
+    fun rotationDoesNotFocusTheFieldAgain() {
+        val control = SearchControl()
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            WeaveTheme(TestThemes.default, reduceMotion = true) {
+                Harness(control, keyboardMode = true)
+            }
+        }
+        compose.waitForIdle()
+        assertTrue("the field is focused on the first, empty opening", fieldFocused())
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        assertFalse("the field is not focused again after rotation", fieldFocused())
     }
 
     @Test
@@ -796,6 +833,40 @@ class WeaveSearchScreenTest {
         compose.assertWeaveA11y()
         edit(control) { status = WeaveScreenStatus.Content }
         compose.assertWeaveA11y()
+    }
+
+    @Test
+    fun searchingWithEmptyTextStillSubmits() {
+        val control = SearchControl()
+        control.onSearchHook = {
+            control.status = WeaveScreenStatus.Content
+            control.results = sampleHits
+        }
+        compose.setWeaveContent { Harness(control) }
+        field().performImeAction()
+        compose.waitForIdle()
+        assertEquals(listOf(""), control.searches)
+        compose.onNodeWithText("Pay TNEB electricity bill").assertIsDisplayed()
+    }
+
+    @Test
+    fun enumScopesWithNoneChosenShowNoChipSelected() {
+        compose.setWeaveContent {
+            WeaveSearchScreen(
+                query = "chai",
+                onQueryChange = {},
+                onSearch = {},
+                scopes = listOf(TestScope.All, TestScope.Tasks),
+                scope = null,
+                scopeLabel = { it.name },
+                results = sampleHits,
+                resultKey = { it.id },
+            ) { hit -> WeaveListRow(hit.title, modifier = Modifier.testTag("enum-hit-${hit.id}")) }
+        }
+        compose.onNodeWithTag("enum-hit-1").assertIsDisplayed()
+        val selected = compose.onNodeWithTag("weave-scope-0").fetchSemanticsNode().config
+            .getOrNull(SemanticsProperties.Selected)
+        assertEquals(false, selected)
     }
 
     @Test
