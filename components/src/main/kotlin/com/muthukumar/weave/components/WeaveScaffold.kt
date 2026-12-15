@@ -2,18 +2,27 @@ package com.muthukumar.weave.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.MutableWindowInsets
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.onConsumedWindowInsetsChanged
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +35,7 @@ import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
@@ -48,8 +58,9 @@ import com.muthukumar.weave.WeaveSurface
  * rest of the width; a [WeaveTopBar] is not pushed in — its ground starts after the rail and reaches the screen
  * edge under a cutout. [contentWindowInsets] (safe drawing by default) pads the content edges that no bar
  * covers — the start and end for cutouts in landscape and the bottom when no bar covers it — and is consumed
- * for the content subtree, so a child that asks for the same insets with `windowInsetsPadding` or
- * `consumeWindowInsets` gets nothing more. The floating action and snackbar sit inside that padded area,
+ * for the content subtree, so a child that asks for the same insets with `windowInsetsPadding`, or a scaffold inside
+ * this one, gets nothing more. For a list that runs behind the navigation bar pass `WindowInsets(0, 0, 0, 0)` and give
+ * the list that inset as content padding; the floating action and snackbar clear the navigation bar either way. The floating action and snackbar sit inside that padded area,
  * clear of the rail, bars, cutouts and keyboard; a snackbar stands below the FAB and lifts it while it shows.
  *
  * [scrollBehavior] installs its `nestedScroll` connection on the content container; bars follow it only when
@@ -67,6 +78,7 @@ import com.muthukumar.weave.WeaveSurface
  *   container. Pass it to bars and the FAB yourself; it is null by default and wires nothing.
  * @param content the screen's content.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @WeaveComponent(
     WeaveCategory.Navigation,
     since = "0.1.0",
@@ -86,7 +98,11 @@ public fun WeaveScaffold(
     content: @Composable () -> Unit,
 ) {
     var railPresent by remember { mutableStateOf(false) }
-    WeaveSurface(modifier.fillMaxSize(), ground = Weave.colors.background) {
+    // What is left of the insets here: a scaffold inside another one (a tab's own screen) must not pad a second time.
+    val remaining = remember { MutableWindowInsets() }
+    var barHeight by remember { mutableIntStateOf(0) }
+    val latestInsets by rememberUpdatedState(contentWindowInsets)
+    WeaveSurface(modifier.fillMaxSize().onConsumedWindowInsetsChanged { remaining.insets = latestInsets.exclude(it) }, ground = Weave.colors.background) {
         Layout(
             content = {
                 // Slot 0: the rail at the start edge. Its measured width tells the top bar whether to consume the
@@ -103,12 +119,16 @@ public fun WeaveScaffold(
                 Box(
                     Modifier
                         .consumeWindowInsets(contentWindowInsets)
+                        // The bottom bar covers this much of the navigation bar's inset.
+                        .consumeWindowInsets(with(LocalDensity.current) { PaddingValues(bottom = barHeight.toDp()) })
                         .then(if (scrollBehavior != null) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection) else Modifier),
                 ) {
                     content()
                     // The FAB sits above the snackbar; the host expands and collapses, so the FAB glides up and back.
                     Column(
-                        Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                        // With [contentWindowInsets] the body already ends above the navigation bar and this adds nothing.
+                        Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
                         horizontalAlignment = Alignment.End,
                     ) {
                         Box(Modifier.padding(Weave.space.space4)) { floatingAction() }
@@ -116,9 +136,9 @@ public fun WeaveScaffold(
                     }
                 }
                 // Slot 3: the bottom bar.
-                Box { bottomBar() }
+                Box(Modifier.onSizeChanged { barHeight = it.height }) { bottomBar() }
             },
-            measurePolicy = ScaffoldMeasurePolicy(contentWindowInsets),
+            measurePolicy = remember(remaining) { ScaffoldMeasurePolicy(remaining) },
         )
     }
 }

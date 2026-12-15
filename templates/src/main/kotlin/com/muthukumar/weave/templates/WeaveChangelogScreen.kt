@@ -5,6 +5,7 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -130,6 +131,7 @@ public fun WeaveChangelogScreen(
     val latestUpdate by rememberUpdatedState(onUpdate)
 
     WeaveScaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0), // the list runs behind the navigation bar and pads itself
         modifier = modifier,
         topBar = {
             WeaveTopBar(title = "What's new", onBack = onBack, scrollBehavior = scroll)
