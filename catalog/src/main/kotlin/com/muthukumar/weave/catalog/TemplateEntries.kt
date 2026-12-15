@@ -2,17 +2,20 @@ package com.muthukumar.weave.catalog
 
 import androidx.compose.runtime.Composable
 import com.muthukumar.weave.WeaveTemplateKind
+import com.muthukumar.weave.catalog.recipes.WeaveAboutScreenRecipe
+import com.muthukumar.weave.catalog.recipes.WeaveAuthScreenRecipe
+import com.muthukumar.weave.catalog.recipes.WeaveChangelogScreenRecipe
+import com.muthukumar.weave.catalog.recipes.WeaveCodeVerifyScreenRecipe
 import com.muthukumar.weave.catalog.recipes.WeaveDatedListScreenRecipe
-import com.muthukumar.weave.catalog.recipes.WeaveListScreenRecipe
 import com.muthukumar.weave.catalog.recipes.WeaveDetailScreenRecipe
+import com.muthukumar.weave.catalog.recipes.WeaveFormScreenRecipe
+import com.muthukumar.weave.catalog.recipes.WeaveLaunchScreenRecipe
+import com.muthukumar.weave.catalog.recipes.WeaveListScreenRecipe
+import com.muthukumar.weave.catalog.recipes.WeaveLockScreenRecipe
+import com.muthukumar.weave.catalog.recipes.WeaveOnboardingFlowRecipe
+import com.muthukumar.weave.catalog.recipes.WeavePermissionScreenRecipe
 import com.muthukumar.weave.catalog.recipes.WeaveProfileScreenRecipe
 import com.muthukumar.weave.catalog.recipes.WeaveSettingsScreenRecipe
-import com.muthukumar.weave.catalog.recipes.WeaveAboutScreenRecipe
-import com.muthukumar.weave.catalog.recipes.WeaveChangelogScreenRecipe
-import com.muthukumar.weave.catalog.recipes.WeaveFormScreenRecipe
-import com.muthukumar.weave.catalog.recipes.WeaveAuthScreenRecipe
-import com.muthukumar.weave.catalog.recipes.WeaveCodeVerifyScreenRecipe
-import com.muthukumar.weave.catalog.recipes.WeaveLockScreenRecipe
 import com.muthukumar.weave.catalog.recipes.WeaveStatusScreenRecipe
 // weave:template-imports (newComponent --tier=templates adds imports above this line)
 
@@ -32,6 +35,9 @@ internal val templateEntries: List<TemplateEntry> = listOf(
     TemplateEntry("WeaveAboutScreen", WeaveTemplateKind.Settings) { WeaveAboutScreenRecipe() },
     TemplateEntry("WeaveChangelogScreen", WeaveTemplateKind.Settings) { WeaveChangelogScreenRecipe() },
     TemplateEntry("WeaveFormScreen", WeaveTemplateKind.Form) { WeaveFormScreenRecipe() },
+    TemplateEntry("WeaveOnboardingFlow", WeaveTemplateKind.Entry) { WeaveOnboardingFlowRecipe() },
+    TemplateEntry("WeaveLaunchScreen", WeaveTemplateKind.Entry) { WeaveLaunchScreenRecipe() },
+    TemplateEntry("WeavePermissionScreen", WeaveTemplateKind.Entry) { WeavePermissionScreenRecipe() },
     TemplateEntry("WeaveAuthScreen", WeaveTemplateKind.Entry) { WeaveAuthScreenRecipe() },
     TemplateEntry("WeaveCodeVerifyScreen", WeaveTemplateKind.Entry) { WeaveCodeVerifyScreenRecipe() },
     TemplateEntry("WeaveLockScreen", WeaveTemplateKind.Entry) { WeaveLockScreenRecipe() },
