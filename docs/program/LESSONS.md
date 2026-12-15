@@ -142,6 +142,7 @@ What a worker there must know stands in `WINDOWS.md`; this is the history.
 - Only about five rows fit on a picture at 200 %.
 - W4-05 against W2-07 on the PC: 13 test runs instead of 36, 37 min of builds instead of 53, after writing all three screens first and testing several classes at once (m). `prove.py`: 39 s a break against 65 (m). First file only after 24 min, because of 77 reads: a list of the parts to use, with signatures, could shorten that (g).
 - One daemon served two packages (m); it holds about 2.4 GB between them.
+- `git worktree remove` stopped halfway ("Filename too long", paths up to 304 characters), a few minutes (e): Git forgets the worktree but leaves most files. And the idle Gradle daemon keeps jars of old worktrees open (`lint.jar`), so the folder can't be deleted. How to clean up stands in `WINDOWS.md`.
 - Of ten doubts about W4-05, eight led to a change.
 - Of 14 suspicions the PC's session wrote down about W2-15, 7 were right. Such a list is worth its few minutes.
 
