@@ -176,6 +176,8 @@ What a worker there must know stands in `WINDOWS.md`; this is the history.
 - Of ten doubts about W4-05, eight led to a change.
 - Of 14 suspicions the PC's session wrote down about W2-15, 7 were right. Such a list is worth its few minutes.
 
+W5-05 on the PC in numbers: round 1 took 60 min (12 `t.py` runs, about 10 min, 8 failed; one gate, 21.5 min); round 2 had 15 `t.py` runs (about 12.5 min) and a 16.7 min gate. The same gate run later took 4 min.
+
 ## 6. Orchestrating
 
 - **Reviewer's loop that works:** read all code, look at the pictures, write down suspicions, write a test for each, run it on the worker's code FIRST, fix only what fails. Many suspicions are wrong, and that is how you learn which.
@@ -303,7 +305,7 @@ One line each; details in the reviews. Faults are serious + small.
 5. Measure Claude's usage per accepted package, since that is the scarce thing.
 6. Fewer component rules: drop those a check now covers.
 7. A toolchain resolver in `build-logic`.
-8. A start script for the PC in the repo: worktree, address, active session check, start, overload. About 5 to 10 min each time (guess), and no second loop.
+8. Start scripts for the PC are in the repo (`pc-start.sh`, `pc-resume.sh`): active session check, start, overload. They don't make the worktree or set the address, and going on after an overload has never run for real.
 9. Build a new worktree once while the worker reads its brief: hides up to 3.5 to 4.5 min on the PC (guess).
 10. ~~Gradle's configuration cache~~ It is on.
 11. An antivirus exclusion on the PC might speed builds up (guess). It lowers protection, so only the owner decides.
