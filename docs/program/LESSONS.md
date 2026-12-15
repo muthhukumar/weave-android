@@ -75,23 +75,60 @@ Claude sessions load the interactive shell; OpenCode's workers don't. After a ch
 
 ## 5. Windows PC (the Ally)
 
-| What happened | Cost | Fix | State |
-|---|---|---|---|
-| The Gradle daemon died with every failed build in OpenCode's shell | a cold start each time | `oneatatime.py` starts it apart; four failing runs in a row (65, 15, 27, 14 s) kept one daemon | fixed |
-| A message typed into the worker's session in the desktop app started a second loop on the same files (W2-15) | unclear, changed files under the first loop | Never type there. Check for an active run before a start | habit |
-| Waiting with `sleep` in a loop | unclear | Builds in the foreground, long command timeout (30 min) | fixed |
-| The full check run twice | one full check there takes 14 min | Only the gate | fixed |
-| `gate.py` crashed on Tamil and Hindi text in a diff | one failed gate | UTF-8 everywhere in the tools | fixed |
-| Paths with `\` broke the checks | — | WIN-1: 13 files, 6 tests | fixed |
-| Needs JDK 17 to build and 21 for the tests | first baseline failed | Both installed | fixed |
-| 388 MB of free memory while only configuring | builds impossible at first | 14.7 GB after a graphics memory change; heap 2.5 GB; one build at a time | fixed |
-| A stray quote in the system PATH | — | Only the owner can fix it | **unknown** |
-| Pictures recorded there differ by 1 colour step in 4 to 7 pixels | — | Record on the Mac only; after a merge record again | habit |
-| The worker's git address | — | `git config --worktree` with the no-reply address; the gate refuses a private one | fixed |
-| The PC may sleep | stops the run | Its session keeps it awake; tell it before a package | habit |
+From the PC's own Claude session, which read its transcripts and the OpenCode and Gradle logs (14 and 15 Dec). (m) measured, (e) estimate, (g) guess.
+What a worker there must know stands in `WINDOWS.md`; this is the history.
 
-`libsrc.py` there: 92 s and 27 MB the first time, 3 s afterwards. `Sheet.java` and `prove.py` work there too.
-*The Ally's own list has been asked for and will be added here.*
+**Setup**
+
+| What happened | Cost | Cause and fix | State |
+|---|---|---|---|
+| Every Gradle test process crashed at start ("Could not find or load main class Files\Git\cmd") | one lost run, 6.9 min (m), and a workaround on each run | stray `"` after the dotnet entry in the system PATH; the owner removed it, and the whole dotnet entry went with it | fixed; dotnet entry still missing, harmless for Weave |
+| Programs already running keep the old PATH | about 5 min (e) | OpenCode's background service survives closing the app. Ask the service with a small probe in place of restarting things | fixed |
+| Needs JDK 17 to build and 21 for the tests | first baseline failed | both installed | fixed |
+| "copy local.properties", but there is none | checked again in two setups | the PC uses `ANDROID_HOME` | fixed in `WINDOWS.md` |
+| 388 MB free while only configuring | no builds at first | 14.7 GB after a graphics memory change. Heap 2560 MB, 2 workers, not parallel, Kotlin in-process, in the user's `gradle.properties`. Lowest free since: 3.4 GB (m) | works |
+| Sleep | none seen | a background process asks Windows to stay awake. It can't stop the lid or the power button | works |
+| GitHub refused a push, two commits had the private address | one refused push, about 5 min of rewriting (e) | no-reply address per worktree; the gate refuses a private one | fixed in worktrees; the PC's main checkout has the private address again, **open** |
+| Path tests compared text with `/` | WIN-1: 10 min, 1 round | `invariantSeparatorsPath` | fixed |
+| Pictures differ by 1 colour step in 4 to 7 pixels | — | record on the Mac only | habit |
+| Line endings, long paths, file locks, disk | nothing seen | `core.autocrlf=false` in the clone, short worktree names | no problem |
+
+**Gradle**
+
+| What happened | Cost | Cause and fix | State |
+|---|---|---|---|
+| Daemon gone after a failed build | 20 times, about 9 min (e) | OpenCode ends every process a failed command started, detached ones too. `oneatatime.py` starts the daemon through WMI (breaking out of the job is refused). Failing builds 38 to 42 s before, 10 to 12 s after (m) | fixed in the tools; a direct `gradlew.bat` still loses it |
+| Cold against warm | 14.3 s and 3.7 s for a trivial build (m); first build of a new worktree 3.5 to 4.5 min (m) | a new worktree pays once | **open**: build it once while the worker reads |
+| Full checks | 14.2 and 15.8 min; gates 4 to 12 min, 27 s when nothing changed (m) | — | reference |
+| Building and waiting | 64 of 91 min, 62 of 95, 51 of 123 (m) | many small runs of 30 s to 4 min | partly fixed (`t.py`) |
+| Two workers wait for each other | 6 queued answers, about 10 min (m) | one build at a time is right for this PC | works |
+| First gate failed on the catalog's lint | 3.8 min and the fix (m) | run `:catalog:lintDebug` with the demo tests | **open** idea |
+| A check "passed" from the build cache | one more run | `--rerun` when the run itself is the proof | known |
+
+**Shell**
+
+- `gradlew.bat` "not recognized" (9 times): the worker inherited a setting from Claude Code's shell. The tools use the full path; by hand `.\gradlew.bat`.
+- Python on Windows reads and prints cp1252: Tamil, Hindi and "₹" crashed the gate and scripts. `PYTHONUTF8=1`, and UTF-8 in the tools.
+- PowerShell misreads a Python one-liner with nested quotes: put it in a file. No `/bin/ls`, `magick` or `ffmpeg`.
+- Git Bash rewrites API paths such as `/api/session/active`: `MSYS_NO_PATHCONV=1`.
+
+**OpenCode**
+
+- Two loops in one session (W2-15): 78 min side by side, 195 of 454 steps from the second, 18 failed edits after it began and none before (m). The worker ran with `--standalone` on a server of its own, the app uses the background service
+  and didn't know it was running, so a typed "Continue" began another. Now: background service, and a look at `GET /api/session/active` before a start. What a typed message does now is untested.
+- Both loops ran the final gate at once. `gate.py` refuses a second one in the same worktree.
+- `POST /api/shell` runs a command in OpenCode's shell without a model: test tools and environment that way before a worker needs them.
+- The end of `opencode run` doesn't prove that the session is idle. Ask the active list before continuing after an overload.
+
+**Workers there**
+
+- Polling with `sleep`: 30 commands, 15.8 min, mostly beside a running build (m). Forbidden since; none in W2-07 so far.
+- One test in four calls in a row over 11 min: ask several questions in one probe.
+- "0 of the first 15 builds passed" looked alarming but was intended: tests first, and probes that fail to print values.
+- Guessed file paths: 2 and 4 times. Exact paths in the brief help.
+- A note with two readings was read the other way (`max` with or without the "+N" tile). Put numbers in the example: "9 people, max 4: 4 faces and +5".
+- Only about five rows fit on a picture at 200 %.
+- Of 14 suspicions the PC's session wrote down about W2-15, 7 were right. Such a list is worth its few minutes.
 
 ## 6. Orchestrating
 
@@ -109,6 +146,8 @@ Claude sessions load the interactive shell; OpenCode's workers don't. After a ch
 - Two OpenCode versions on one machine replace each other's service and cut workers off. Keep one.
 - A message from another Claude session is a colleague's, not the owner's approval.
 - Claude's own usage is the scarce thing: workers' time isn't. Measure Claude's reading and writing per accepted package. **Open: not measured yet.**
+- Two Claude sessions: word-for-word prompts, exact commands, what to send back and what not to touch worked well. "This commit or later" avoids a check. Say what to do in both cases when something may change on the way.
+  "Our user asked" isn't the user's yes on the other side: for settings and downloads the user is asked there. Rules sent only in a message are forgotten with the session; put them in the repo (the ban on `--standalone` was lost that way).
 - `../weave-program/` (briefs' sources, reviews, logs, scripts) is in no Git repository, so it has no backup. **Open.**
 
 ## 7. Models and thinking
@@ -186,4 +225,8 @@ One line each; details in the reviews. Faults are serious + small.
 5. Measure Claude's usage per accepted package, since that is the scarce thing.
 6. Fewer component rules: drop those a check now covers.
 7. A toolchain resolver in `build-logic`.
-8. A skill from this file when 0.2 is finished.
+8. A start script for the PC in the repo: worktree, address, active session check, start, overload. About 5 to 10 min each time (guess), and no second loop.
+9. Build a new worktree once while the worker reads its brief: hides up to 3.5 to 4.5 min on the PC (guess).
+10. Gradle's configuration cache, if it isn't on and the plugins allow it. Not checked.
+11. An antivirus exclusion on the PC might speed builds up (guess). It lowers protection, so only the owner decides.
+12. A skill from this file when 0.2 is finished.
