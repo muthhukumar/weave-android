@@ -13,6 +13,7 @@ import com.muthukumar.weave.catalog.recipes.WeaveFormScreenRecipe
 import com.muthukumar.weave.catalog.recipes.WeaveAuthScreenRecipe
 import com.muthukumar.weave.catalog.recipes.WeaveCodeVerifyScreenRecipe
 import com.muthukumar.weave.catalog.recipes.WeaveLockScreenRecipe
+import com.muthukumar.weave.catalog.recipes.WeaveStatusScreenRecipe
 // weave:template-imports (newComponent --tier=templates adds imports above this line)
 
 /** One screen template in the catalog: its name, the shape of the screen, and the recipe that shows it with data. */
@@ -34,5 +35,6 @@ internal val templateEntries: List<TemplateEntry> = listOf(
     TemplateEntry("WeaveAuthScreen", WeaveTemplateKind.Entry) { WeaveAuthScreenRecipe() },
     TemplateEntry("WeaveCodeVerifyScreen", WeaveTemplateKind.Entry) { WeaveCodeVerifyScreenRecipe() },
     TemplateEntry("WeaveLockScreen", WeaveTemplateKind.Entry) { WeaveLockScreenRecipe() },
+    TemplateEntry("WeaveStatusScreen", WeaveTemplateKind.Status) { WeaveStatusScreenRecipe() },
     // weave:template-entries (newComponent adds entries above this line)
 )
