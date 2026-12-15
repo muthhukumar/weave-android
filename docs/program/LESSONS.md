@@ -75,6 +75,10 @@ The bottleneck is seldom the model's speed. In order: waiting for builds, many s
 | Back, tapped only at rest and with reduce motion (W4-07) | one real fault: Back in the middle of a page turn left the app | rule 28: press Back and tap once in the middle of every transition | in the notes |
 | I merged a new accessibility rule after running only the tests near it (W4-07); the next worker's gate failed on three tests elsewhere | 1 worker ended BLOCKED, though its own work was done | a new rule in a shared check needs the full check before the next worktree is cut | habit |
 | The catalog had no picture plugin, so `t.py --record` wrote nothing and said nothing (W5-04) | 4 tries and a workaround in two tests | the plugin is applied in `catalog/build.gradle.kts` | fixed |
+| W5-05 (guide, PC): two samples broke when used, though all compiled | a fix round | samples are rendered and tapped twice by a test, not only compiled | in the fix round |
+| W5-05: six false sentences in spite of a table of checked claims; the worker had chosen which claims to check | a fix round | every sentence with "only", "already", "never", "always" or "keeps" needs a source line | in the fix round; put it in every brief that writes docs |
+| W5-05: a rewrite dropped true install steps | part of the fix round | when a page is rewritten, the report lists each removed paragraph and why | for the next doc package |
+| PC: first Gradle run silent for 5.5 min; a long heredoc lost its end; the brief says `python3`, Windows has `python` | some minutes | say so in the PC brief; write files with the write tool | note for PC briefs |
 
 ## 3. Builds and queue
 
@@ -301,3 +305,4 @@ One line each; details in the reviews. Faults are serious + small.
 - A picture may be cut at the edge of something that scrolls; ask for one scrolled to the end instead of shorter sample text.
 - `t.py --record` should fail when no picture was written.
 - `WeaveSyncIndicator`: at 200 % text "Sync failed · Retry" is cut before "Retry". `WeaveListScreen`'s offline banner has no place for "Updated 12m ago". `WeaveListRow` has no way to make the whole row a switch, so two places copy the same 40 lines. `WeaveSettingsScreen`'s search is as wide as a tablet while its rows aren't (W5-04).
+- `components.json` misses public types that aren't components (`WeaveSnackbarResult`): a worker can't know that they exist (W5-05).
