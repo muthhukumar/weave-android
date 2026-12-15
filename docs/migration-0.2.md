@@ -202,6 +202,10 @@ Both are new; nothing breaks.
 
 `WeaveSyncIndicator`, `WeaveConnectionRow` and `WeaveNotificationRow` are new in `weave-components-extended`; nothing breaks.
 
+## Search bar
+
+- New: `WeaveSearchBar`, a search field that opens into a search page on a phone and a popover on wider windows.
+
 ## First use
 
 - New templates: `WeaveOnboardingFlow`, `WeaveLaunchScreen`, `WeavePermissionScreen`.

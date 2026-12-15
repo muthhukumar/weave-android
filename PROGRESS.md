@@ -4,10 +4,10 @@
 **Goal:** the 0.2.0 expansion in `docs/program/weave-0.2-spec.md`, cut to 54 packages by the user (`../weave-program/SCOPE.md`): reference screens decide which components get built, so that smaller models
 can build good apps with Weave. Claude orchestrates: briefs, dispatch, review, merge. Cheap workers write the code.
 
-**Done: 50 of 54, all on `weave-0.2`; `main` untouched.** Step 1 foundation 11 of 11. Step 2 "Browse and open" 22 of 22. Step 3 "Add, edit and settings" 8 of 8. Step 4 "First use, sign-in, search, status" 7 of 9 (W3-07 and W4-06 are missing). Step 5 "Whole-app examples and guide" 2 of 4 (W1-Z, W5-04). The full check passed with W4-08 merged, and everything up to there is pushed; W4-09, W4-07 and W1-Z came after.
+**Done: 52 of 54, all on `weave-0.2`; `main` untouched.** Step 1 foundation 11 of 11. Step 2 "Browse and open" 22 of 22. Step 3 "Add, edit and settings" 8 of 8. Step 4 "First use, sign-in, search, status" 8 of 9 (W4-06 is missing). Step 5 "Whole-app examples and guide" 3 of 4 (W5-05 is missing). The full check passed with W4-08 merged, and everything up to there is pushed; W4-09, W4-07 and W1-Z came after.
 
 **Resumed by the owner on 15 Dec 2026, evening: finish the 54.** New runs use Muse Ember and SubQ Savant, both at max thinking, on the Mac and the PC (owner). Savant takes the hard packages, Ember the easier ones; Savant can't see
-pictures, so look at all of its yourself. Running: W3-07 (Savant, Mac), W5-01 (Ember, Mac), W5-05 (Savant, PC). Then W4-06 after W3-07.
+pictures, so look at all of its yourself. The first catalog preview is on GitHub for Parcel (tag `catalog-v0.2.0-preview1`). Running: W4-06 (Ember, Mac); W5-05 is back from the PC and under review. Then the catalog walk on the phone and the 0.2.0 release.
 The question about smaller packages and shorter briefs is still unanswered.
 
 **W4-02 (max) and W2-07 (default) were merged on 2026-12-15.** Max against default: serious faults about the same per 1,000 lines, default has twice as many small ones and is much faster; new runs stay at default (numbers in `docs/program/LESSONS.md`, section 7).

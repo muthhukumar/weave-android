@@ -79,6 +79,9 @@ Always install and review the catalog on a **release build**:
 Run `docs/qa-checklist.md` across Northstar, Tide, and Quill in both light and dark modes before
 marking any UI task complete.
 
+The phone gets the catalog through Parcel: pushing a tag `catalog-v<version>` builds and signs it
+(`.github/workflows/catalog-apk.yml`). Tag it only when the owner asks. Tags `v<version>` publish the libraries.
+
 ## Shell Note
 
 `ls` is aliased to `eza` on this machine and hangs in this repo; use `/bin/ls`.
