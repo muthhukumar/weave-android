@@ -222,7 +222,7 @@ internal fun WeaveTextFieldCore(
     val focused by source.collectIsFocusedAsState()
     val ownFocus = remember { FocusRequester() }
     val fieldFocus = focusRequester ?: ownFocus
-    val field = remember { WeaveFieldState(value) }
+    val field = remember { TextFieldMemory(value) }
     val revision = field.revision
     val shown = field.display(value)
     val latestValue by rememberUpdatedState(value)
@@ -703,7 +703,7 @@ private data class FieldBelow(val message: FieldMessage?, val counter: String?, 
  * cluster, and reconciles a caller that transforms, refuses or answers late.
  */
 @Stable
-private class WeaveFieldState(initial: String) {
+private class TextFieldMemory(initial: String) {
     private var shown = TextFieldValue(initial, TextRange(initial.length))
     private var lastExternal = initial
     private val sent = mutableListOf<String>()
