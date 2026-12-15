@@ -306,3 +306,4 @@ One line each; details in the reviews. Faults are serious + small.
 - `t.py --record` should fail when no picture was written.
 - `WeaveSyncIndicator`: at 200 % text "Sync failed · Retry" is cut before "Retry". `WeaveListScreen`'s offline banner has no place for "Updated 12m ago". `WeaveListRow` has no way to make the whole row a switch, so two places copy the same 40 lines. `WeaveSettingsScreen`'s search is as wide as a tablet while its rows aren't (W5-04).
 - `components.json` misses public types that aren't components (`WeaveSnackbarResult`): a worker can't know that they exist (W5-05).
+- The app template (`android-app-template`) is behind: its README and the comment at the top of `settings.gradle.kts` say to put the token in `~/.gradle/gradle.properties`, which the code below warns against; `weaveVersion` is 0.1.0; the local build doesn't substitute the new `templates` module. To fix when 0.2 is released; needs the user's yes.
