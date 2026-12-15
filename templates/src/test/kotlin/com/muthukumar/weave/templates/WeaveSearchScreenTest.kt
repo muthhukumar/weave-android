@@ -87,7 +87,7 @@ private class SearchControl {
     val suggestionTaps = mutableListOf<WeaveSuggestion>()
     val opened = mutableListOf<Int>()
     val scopeChanges = mutableListOf<String>()
-    val counts: Map<String, Int?> = mapOf("All" to 12, "Tasks" to 8, "Notes" to 3)
+    var counts: Map<String, Int?> = mapOf("All" to 12, "Tasks" to 8, "Notes" to 3)
     var backCalls = 0
     var retryCalls = 0
     var loadMoreCalls = 0
@@ -318,7 +318,7 @@ class WeaveSearchScreenTest {
         compose.onNodeWithText("Pay TNEB electricity bill").assertIsDisplayed()
         compose.onNodeWithTag("weave-scope-0").assertIsDisplayed()
         compose.onNodeWithTag("weave-scope-1").assertIsDisplayed()
-        assertEquals("6 results", announcement())
+        assertEquals("12 results", announcement())
         assertTrue("the field keeps focus after the search", fieldFocused())
     }
 
@@ -574,7 +574,7 @@ class WeaveSearchScreenTest {
         }
         compose.setWeaveContent { Harness(control) }
         compose.onNodeWithText("No results").assertIsDisplayed()
-        compose.onNodeWithText("Try different words or fewer filters for \"cha\".").assertIsDisplayed()
+        compose.onNodeWithText("Nothing matches “cha”. Try different words or fewer filters.").assertIsDisplayed()
         assertEquals("No results", announcement())
         compose.onNodeWithText("Show all").performClick()
         compose.waitForIdle()
@@ -588,6 +588,7 @@ class WeaveSearchScreenTest {
     @Test
     fun announcementIsSaidOncePerSearchAndNotWhileTypingOrPaging() {
         val control = SearchControl()
+        control.counts = emptyMap() // without counts the loaded rows are what is said
         var firstSearch = true
         control.onSearchHook = {
             control.status = WeaveScreenStatus.Content
@@ -846,7 +847,9 @@ class WeaveSearchScreenTest {
         field().performImeAction()
         compose.waitForIdle()
         assertEquals(listOf(""), control.searches)
-        compose.onNodeWithText("Pay TNEB electricity bill").assertIsDisplayed()
+        // Nothing typed is no search: the recents stay (review of W4-06).
+        compose.onNodeWithText("pay electricity bill").assertIsDisplayed()
+        compose.onNodeWithText("Pay TNEB electricity bill").assertDoesNotExist()
     }
 
     @Test

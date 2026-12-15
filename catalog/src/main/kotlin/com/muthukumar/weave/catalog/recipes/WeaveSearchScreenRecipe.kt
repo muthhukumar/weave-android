@@ -1,17 +1,18 @@
 package com.muthukumar.weave.catalog.recipes
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -19,16 +20,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveLoadState
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveIndication
+import com.muthukumar.weave.WeaveLoadState
 import com.muthukumar.weave.WeaveSurface
-import com.muthukumar.weave.weaveItemShape
 import com.muthukumar.weave.components.WeaveHighlightedText
+import com.muthukumar.weave.components.WeaveSuggestion
+import com.muthukumar.weave.components.WeaveSuggestionKind
 import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.components.WeaveVisible
 import com.muthukumar.weave.templates.WeaveScreenStatus
 import com.muthukumar.weave.templates.WeaveSearchScreen
+import com.muthukumar.weave.weaveItemShape
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -94,6 +98,7 @@ internal fun WeaveSearchScreenRecipe(delayMillis: Long = 300, onBack: () -> Unit
     val recents = remember { mutableStateListOf("pay electricity bill", "tamil class notes", "Suresh Rao") }
     val failedOnce = remember { mutableSetOf<String>() }
     val jobs = rememberCoroutineScope()
+    val running = remember { arrayOfNulls<Job>(1) }
 
     fun matches(text: String, inScope: String?): List<RecipeSearchHit> {
         val words = text.trim()
@@ -107,7 +112,9 @@ internal fun WeaveSearchScreenRecipe(delayMillis: Long = 300, onBack: () -> Unit
         searched = text
         status = WeaveScreenStatus.Loading
         loadState = WeaveLoadState.Idle
-        jobs.launch {
+        // An answer to the search before this one must not land under it.
+        running[0]?.cancel()
+        running[0] = jobs.launch {
             if (delayMillis > 0) delay(delayMillis)
             if (text.trim().equals(FAILING_FIRST, ignoreCase = true) && failedOnce.add(text.trim().lowercase())) {
                 status = WeaveScreenStatus.Error
@@ -123,7 +130,7 @@ internal fun WeaveSearchScreenRecipe(delayMillis: Long = 300, onBack: () -> Unit
     fun loadMore() {
         if (loadState != WeaveLoadState.Idle || status != WeaveScreenStatus.Content) return
         loadState = WeaveLoadState.Loading
-        jobs.launch {
+        running[0] = jobs.launch {
             if (delayMillis > 0) delay(delayMillis)
             results = allMatches.take(results.size + PAGE_SIZE)
             loadState = if (results.size >= allMatches.size) WeaveLoadState.End else WeaveLoadState.Idle
@@ -132,16 +139,16 @@ internal fun WeaveSearchScreenRecipe(delayMillis: Long = 300, onBack: () -> Unit
 
     val suggestions = when {
         query.isBlank() -> recents.map { text ->
-            com.muthukumar.weave.components.WeaveSuggestion(text, text, kind = com.muthukumar.weave.components.WeaveSuggestionKind.Recent)
+            WeaveSuggestion(text, text, kind = WeaveSuggestionKind.Recent)
         }
-        else -> matches(query, scope).take(PAGE_SIZE).map { hit ->
-            com.muthukumar.weave.components.WeaveSuggestion(
+        else -> matches(query, "All").take(PAGE_SIZE).map { hit ->
+            WeaveSuggestion(
                 key = "hit-${hit.id}",
                 text = hit.title,
                 kind = if (hit.kind == "People") {
-                    com.muthukumar.weave.components.WeaveSuggestionKind.Result
+                    WeaveSuggestionKind.Result
                 } else {
-                    com.muthukumar.weave.components.WeaveSuggestionKind.Suggestion
+                    WeaveSuggestionKind.Suggestion
                 },
                 subtitle = "${hit.kind} · ${hit.subtitle}",
             )
@@ -164,7 +171,7 @@ internal fun WeaveSearchScreenRecipe(delayMillis: Long = 300, onBack: () -> Unit
             suggestions = suggestions,
             onSuggestion = { suggestion ->
                 when (suggestion.kind) {
-                    com.muthukumar.weave.components.WeaveSuggestionKind.Result -> opened = suggestion.text
+                    WeaveSuggestionKind.Result -> opened = suggestion.text
                     else -> search(suggestion.text)
                 }
             },
@@ -173,6 +180,7 @@ internal fun WeaveSearchScreenRecipe(delayMillis: Long = 300, onBack: () -> Unit
             scopes = recipeSearchScopes,
             scope = scope,
             onScopeChange = { chosen ->
+                running[0]?.cancel()
                 scope = chosen
                 allMatches = matches(searched, chosen)
                 results = allMatches.take(PAGE_SIZE)
@@ -198,7 +206,7 @@ internal fun WeaveSearchScreenRecipe(delayMillis: Long = 300, onBack: () -> Unit
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = Weave.space.space4, vertical = Weave.space.space2),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Weave.space.space3),
+                        horizontalArrangement = Arrangement.spacedBy(Weave.space.space3),
                     ) {
                         Column(Modifier.weight(1f)) {
                             WeaveHighlightedText(text = hit.title, query = query)
