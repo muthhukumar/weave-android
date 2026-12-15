@@ -9,13 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -28,6 +21,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
+import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.animateWeaveColor
 import com.muthukumar.weave.weaveHidden
@@ -132,42 +126,22 @@ private fun RowScope.StrengthBar(index: Int, filled: Int, fill: Color, track: Co
 /** The hints, each keyed by its words: new hints open with motion and removed hints keep their words while closing. */
 @Composable
 private fun PasswordHints(hints: List<String>) {
-    val initial = remember { hints.toSet() }
-    var known by remember { mutableStateOf(emptyList<String>()) }
-    val keys = (known + hints).distinct()
-    SideEffect {
-        if (known != keys) known = keys
-    }
     Column(Modifier.fillMaxWidth()) {
-        for (text in keys) {
-            key(text) {
-                val present = text in hints
-                var armed by remember(text) { mutableStateOf(text in initial) }
-                LaunchedEffect(text) {
-                    if (!armed) armed = true
-                }
-                WeaveVisible(value = if (armed && present) text else null) { shown ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(top = Weave.space.space1)
-                            .weaveHidden(!present),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        WeaveText(
-                            "•",
-                            Modifier.weaveHidden().padding(end = Weave.space.space1),
-                            style = Weave.type.caption,
-                            color = Weave.colors.textSecondary,
-                        )
-                        WeaveText(
-                            shown,
-                            Modifier.weight(1f),
-                            style = Weave.type.caption,
-                            color = Weave.colors.textSecondary,
-                        )
-                    }
-                }
+        WeaveForEach(hints.distinct(), key = { it }) { text ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = Weave.space.space1)
+                    .weaveHidden(text !in hints),
+                verticalAlignment = Alignment.Top,
+            ) {
+                WeaveText(
+                    "•",
+                    Modifier.weaveHidden().padding(end = Weave.space.space1),
+                    style = Weave.type.caption,
+                    color = Weave.colors.textSecondary,
+                )
+                WeaveText(text, Modifier.weight(1f), style = Weave.type.caption, color = Weave.colors.textSecondary)
             }
         }
     }
@@ -215,7 +189,9 @@ internal fun WeaveStrength.tone(): WeaveTone = when (this) {
  * |---|---|
  * | Empty or only spaces | [WeaveStrength.None] |
  * | A common password, in any letter case, with trailing 1, 123 or ! (and a prefix of one) | [WeaveStrength.Weak] |
- * | A single repeated character or a repeated pattern, or a run like 12345678 / abcdefgh | [WeaveStrength.Weak] |
+ * | A run like 12345678 / abcdefgh, or fewer than 6 characters | [WeaveStrength.Weak] |
+ * | A repeated character or pattern | Counts once: "abcabcabc" is as weak as "abc" |
+ * | Fewer than 8 characters | At most [WeaveStrength.Fair] |
  * | Four or more ordinary words of ordinary letters (10+ letters, no digits or signs) | [WeaveStrength.Strong] |
  * | Otherwise | Length (in code points) plus the variety of lowercase, uppercase, letters without case, digits and signs |
  *
@@ -231,18 +207,24 @@ public fun weaveEstimateStrength(password: String): WeaveStrength {
     if (text.isEmpty()) return WeaveStrength.None
     if (isCommonPassword(text)) return WeaveStrength.Weak
     val info = analysePassword(text)
-    if (info.isRun || isRepeated(info.codePoints)) return WeaveStrength.Weak
-    if (isOrdinaryPhrase(info.codePoints)) return WeaveStrength.Strong
-    val points = info.count + 4 * info.classes
+    if (info.isRun) return WeaveStrength.Weak
+    // Only the part that isn't a repeat counts. That part never gets shorter by typing on, so the level never falls.
+    val length = repeatedLength(info.codePoints)
+    if (length < FAIR_LENGTH) return WeaveStrength.Weak
+    if (isOrdinaryPhrase(info.codePoints.copyOf(length))) return WeaveStrength.Strong
+    val points = length + 4 * info.classes
     return when {
-        points < NONE_POINTS -> WeaveStrength.Weak
-        points < FAIR_POINTS -> WeaveStrength.Fair
+        points < WEAK_POINTS -> WeaveStrength.Weak
+        points < FAIR_POINTS || length < GOOD_LENGTH -> WeaveStrength.Fair
         points < GOOD_POINTS -> WeaveStrength.Good
         else -> WeaveStrength.Strong
     }
 }
 
-private const val NONE_POINTS = 12
+/** Shorter than this is Weak, and shorter than [GOOD_LENGTH] at most Fair, whatever the signs are. */
+private const val FAIR_LENGTH = 6
+private const val GOOD_LENGTH = 8
+private const val WEAK_POINTS = 12
 private const val FAIR_POINTS = 18
 private const val GOOD_POINTS = 24
 private const val PHRASE_MIN_WORDS = 4
@@ -370,29 +352,19 @@ private fun isMarkCodePoint(cp: Int): Boolean {
 }
 
 /**
- * True when the whole password repeats a shorter block (or is a prefix of such a repeat), found by the linear
- * prefix-function (KMP) minimal period. A single character repeated has period 1; "ababab" has period 2.
+ * The length of the shortest start that gives the whole password when it is repeated ("ababab" is 2, "aaaa" is 1,
+ * a password without a repeat its own length), found by the linear prefix function (KMP).
  */
-private fun isRepeated(points: IntArray): Boolean {
-    val n = points.size
-    if (n < 2) return false
-    var allSame = true
-    for (i in 1 until n) {
-        if (points[i] != points[0]) {
-            allSame = false
-            break
-        }
-    }
-    if (allSame) return true
-    val prefix = IntArray(n)
+private fun repeatedLength(points: IntArray): Int {
+    if (points.isEmpty()) return 0
+    val prefix = IntArray(points.size)
     var j = 0
-    for (i in 1 until n) {
+    for (i in 1 until points.size) {
         while (j > 0 && points[i] != points[j]) j = prefix[j - 1]
         if (points[i] == points[j]) j++
         prefix[i] = j
     }
-    val period = n - prefix[n - 1]
-    return period < n && period <= (n + 1) / 2
+    return points.size - prefix.last()
 }
 
 /** Four or more ordinary words (letters or their marks only) with at least ten letters in all. */
