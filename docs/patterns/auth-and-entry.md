@@ -42,10 +42,9 @@ one flow, not four screens that happen to share a button.
 | `WeaveButton` | The one main action; `loading` while the request runs. |
 | `WeaveTextField` | Email, phone, name. |
 | `WeaveBanner` | The wrong-password message above the fields. |
-
-`WeaveOnboardingFlow` is being merged now: a short first-run flow of pages.
-`WeaveLaunchScreen` is being merged now: the branded moment while the app starts.
-`WeavePermissionScreen` is being merged now: asking for one system permission with a reason.
+| `WeaveLaunchScreen` | The branded moment while the app starts, then the first screen. |
+| `WeaveOnboardingFlow` | A short first-run walkthrough, one page at a time. |
+| `WeavePermissionScreen` | Asking for one system permission with a reason. |
 
 ## Sample
 
@@ -83,6 +82,58 @@ private fun AuthEntrySample() {
 }
 ```
 
+### Launch
+
+```kotlin
+@Composable
+private fun LaunchSample() {
+    WeaveLaunchScreen(
+        ready = false,
+        brand = { WeaveText("Seva", style = Weave.type.display) },
+        content = { WeaveText("Home") },
+    )
+}
+```
+
+### Onboarding
+
+```kotlin
+@Composable
+private fun OnboardingSample() {
+    WeaveOnboardingFlow(
+        steps = listOf(
+            WeaveOnboardingStep(
+                title = "Track every rupee",
+                bullets = listOf(WeaveBullet(Weave.icons.receipt, "Add a bill in seconds")),
+                message = "See where your money goes each month.",
+            ),
+            WeaveOnboardingStep(
+                title = "Plan your month",
+                bullets = listOf(WeaveBullet(Weave.icons.chartPie, "Set a budget for groceries")),
+            ),
+        ),
+        onFinish = {},
+    )
+}
+```
+
+### Permission
+
+```kotlin
+@Composable
+private fun PermissionSample() {
+    WeavePermissionScreen(
+        title = "Stay on top of your bills",
+        message = "Allow Seva to send reminders for bills like ₹1,240 due Friday.",
+        state = WeavePermissionState.NotAsked,
+        onRequest = {},
+        onOpenSettings = {},
+        onSkip = {},
+        bullets = listOf(WeaveBullet(Weave.icons.bell, "Due-date reminders")),
+    )
+}
+```
+
 ## Do / Don't
 
 - Do rely on the screen to validate: `onSubmit` runs only when every field is
@@ -100,5 +151,8 @@ private fun AuthEntrySample() {
 
 [WeaveAuthScreen](templates/WeaveAuthScreen.md) ·
 [WeaveCodeVerifyScreen](templates/WeaveCodeVerifyScreen.md) ·
+[WeaveLaunchScreen](templates/WeaveLaunchScreen.md) ·
+[WeaveOnboardingFlow](templates/WeaveOnboardingFlow.md) ·
+[WeavePermissionScreen](templates/WeavePermissionScreen.md) ·
 [WeaveLockScreen](templates/WeaveLockScreen.md).
 Recipes for the auth and code screens: `catalog/src/main/kotlin/com/muthukumar/weave/catalog/recipes/`.

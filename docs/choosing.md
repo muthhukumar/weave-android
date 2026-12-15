@@ -4,6 +4,10 @@ Six decisions an app makes all the time. Read the situation in the first column,
 take the piece in the second, and check the third column when you were about to
 pick its neighbour instead.
 
+Two whole journeys are written out end to end:
+[settings and safety](patterns/flows/SettingsSafetyFlow.md) and
+[offline and sync](patterns/flows/OfflineSyncFlow.md).
+
 ## An overlay
 
 | If you… | Use | Not the neighbour, because |
@@ -24,7 +28,7 @@ pick its neighbour instead.
 |---|---|---|
 | open a child screen from a parent | `Weave.motion.screenPush(forward = true)` | `fadeThrough` says "same level, new content"; a push says "one step deeper". |
 | go back to the parent | `screenPush(forward = false)` | The same push played backwards; a different motion would lose the sense of return. |
-| switch between peer tabs | `Weave.motion.tabSwitch()` | `sharedAxis` is for steps in one flow; tabs are the same place seen another way. |
+| switch between bottom-nav tabs | `Weave.motion.tabSwitch()`, already played by `WeaveTabScreens` | `sharedAxis` is for steps in one flow; tabs are the same place seen another way. |
 | move through steps of one task (checkout, wizard) | `Weave.motion.sharedAxis(WeaveAxis.X, forward)` | Tabs are peers; steps have a direction. |
 | change content in place (a count, a status) | `Weave.motion.fadeThrough()` | A push would say the whole screen changed when one line did. |
 | reset to the root | `Weave.motion.crossDissolve()` | Everything else is a change inside the app; a reset is a new start. |
@@ -34,8 +38,9 @@ pick its neighbour instead.
 | show an image or a colour change | `Weave.motion.enter()` / `Weave.motion.color()` | Movement springs are for position; effects spring with no overshoot. |
 
 Use the transitions through the pieces that already own them (`WeaveScreens`,
-`WeaveTabs`, `WeaveTabPager`, `WeaveVisible`, `WeaveSheet`) before reaching for
-`AnimatedContent` yourself.
+`WeaveTabScreens`, `WeaveVisible`, `WeaveSheet`) before reaching for
+`AnimatedContent` yourself. `WeaveTabs` draws the tab row only; pair it with
+`WeaveTabPager`, or with `AnimatedContent` and `sharedAxis`.
 
 ## A list type
 
@@ -110,10 +115,13 @@ Always give lazy items a `key`; use `contentType` when the rows have different s
 ## Other pieces
 
 Smaller pieces that no pattern needs every time. Look here before building one.
+The [settings and safety](patterns/flows/SettingsSafetyFlow.md) and
+[offline and sync](patterns/flows/OfflineSyncFlow.md) flows show many of them together.
 
 | Piece | Use it for |
 |---|---|
 | `WeaveAvatarStack` | A group of people as overlapping faces. |
+| `WeaveBadge` | A small pill label: "Pro", "Beta", a count. |
 | `WeaveThumbnailCard` | A card with a preview on top and a title and meta under it. |
 | `WeaveHeroHeader` | The top of a detail or profile screen: cover, avatar, stats. |
 | `WeaveImage` | A picture that fades in over its placeholder. |

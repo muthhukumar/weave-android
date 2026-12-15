@@ -78,9 +78,10 @@ private fun SearchSample() {
 - Don't keep a stale result list under a new query: show the old one only while a
   new one loads, and say it is loading.
 - Don't put the search field inside the scrolling list: it should stay reachable.
-  `WeaveTopBar(search = …)` keeps it pinned.
-- Do remember that on a tablet a collapsible search field stays open: it only
-  collapses on compact widths.
+  `WeaveTopBar(search = …)` keeps it out of the list; with a scroll behavior its
+  search row still collapses unless the field has focus or text.
+- Do remember that only an Expanded window keeps a collapsible search field open:
+  on Compact and Medium widths it collapses.
 - Don't search case-sensitively: "Chai" and "chai" are the same search.
 
 ## Templates

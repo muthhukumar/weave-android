@@ -35,16 +35,22 @@ order. Keep both visible, and let one tap take them back.
 | `WeaveDropdownField` | One filter value in a form. |
 | `WeaveOptionSheet` | The chooser when there are many options. |
 | `WeaveSavedViews` | Saved combinations of filters. |
-| `WeaveTabs` | Sections that each keep their own filters. |
+| `WeaveTabs` | Sections that switch the list under them; the filters stay yours. |
 
 ## Sample
 
 ```kotlin
 @Composable
 private fun FilterAndSortSample() {
+    val choices = listOf(
+        Triple("today", "Today", "Due today"),
+        Triple("high", "High", "High priority"),
+        Triple("overdue", "Overdue", "Past due"),
+    )
+    var active by remember { mutableStateOf<String?>("today") }
     var sort by remember { mutableStateOf("Due date") }
     var direction by remember { mutableStateOf(WeaveSortDirection.Ascending) }
-    var active by remember { mutableStateOf(setOf("today")) }
+    val chosen = choices.firstOrNull { it.first == active }
     Column {
         WeaveSortControl(
             options = listOf("Due date", "Priority", "Title"),
@@ -55,20 +61,15 @@ private fun FilterAndSortSample() {
             label = { it },
         )
         WeaveFilterSummary(
-            filters = listOf(WeaveActiveFilter("today", "Due today")),
-            onRemove = { active = active - (it.key as String) },
-            onClearAll = { active = emptySet() },
+            filters = listOfNotNull(chosen?.let { WeaveActiveFilter(it.first, it.third) }),
+            onRemove = { active = null },
+            onClearAll = { active = null },
             onOpenFilters = {},
         )
         WeaveChipRow(singleChoice = true) {
-            listOf("All", "Today", "Overdue").forEach { label ->
-                key(label) {
-                    WeaveChip(
-                        text = label,
-                        selected = (label == "Today") == ("today" in active),
-                        onClick = { active = if (label == "Today") setOf("today") else emptySet() },
-                    )
-                }
+            key("all") { WeaveChip("All", selected = active == null, onClick = { active = null }) }
+            choices.forEach { (choice, chip, _) ->
+                key(choice) { WeaveChip(chip, selected = active == choice, onClick = { active = choice }) }
             }
         }
     }

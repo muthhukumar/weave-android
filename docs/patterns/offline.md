@@ -54,8 +54,9 @@ private fun OfflineSample() {
                 onAction = { online = true },
             )
         }
+        // Offline has no count: the count belongs to Pending, Weave's word for queued changes.
         WeaveSyncIndicator(
-            state = if (online) WeaveSyncState.Synced else WeaveSyncState.Offline,
+            state = if (online) WeaveSyncState.Synced else WeaveSyncState.Pending,
             pendingCount = pending,
         )
         WeaveListRow("Pay the electricity bill", value = "₹1,240", onClick = { pending++ })
@@ -72,6 +73,11 @@ private fun OfflineSample() {
 - Don't show the offline banner when the app is online: it is a state, not a toast.
 - Don't retry in a loop with no pause; retry when the person asks or the network returns.
 - Don't lose a draft because the save failed: keep it on the device first.
+
+## Whole journey
+
+[Offline and sync](flows/OfflineSyncFlow.md) walks notes offline, a failed sync and
+a retry as one runnable flow.
 
 ## Templates
 

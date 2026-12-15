@@ -58,5 +58,8 @@ Every template is a whole screen with a recipe. Copy the closest one:
 | [WeaveChangelogScreen](templates/WeaveChangelogScreen.md) | "What's new" |
 | [WeaveAuthScreen](templates/WeaveAuthScreen.md) | sign in, sign up, forgot password |
 | [WeaveCodeVerifyScreen](templates/WeaveCodeVerifyScreen.md) | a one-time code |
+| [WeaveLaunchScreen](templates/WeaveLaunchScreen.md) | the branded start before the first screen |
+| [WeaveOnboardingFlow](templates/WeaveOnboardingFlow.md) | a first-run walkthrough |
+| [WeavePermissionScreen](templates/WeavePermissionScreen.md) | one permission with its reason |
 | [WeaveLockScreen](templates/WeaveLockScreen.md) | PIN or passphrase |
 | [WeaveStatusScreen](templates/WeaveStatusScreen.md) | empty, error, offline, success, maintenance |

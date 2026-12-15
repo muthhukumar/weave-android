@@ -33,7 +33,7 @@ or a fingerprint. Unlike sign-in, this is one small screen with a keypad.
 | Piece | What for |
 |---|---|
 | `WeaveLockScreen` | The whole screen: title, dots or passphrase field, keypad, biometric key, error. |
-| `WeavePinDots` | The dots alone, display only. |
+| `WeavePinDots` | The dots alone, for showing how much of a PIN is entered. |
 | `WeaveKeypad` | The 3 × 4 keypad, with an optional left key (fingerprint). |
 | `WeavePasswordField` | The passphrase mode's field. |
 | `WeaveIconButton` | A custom biometric key. |
