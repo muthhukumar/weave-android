@@ -367,6 +367,8 @@ board, session, auth, status, chat). Each ships with a catalog recipe in `catalo
 `docs/patterns/templates/<Name>.md`. Templates may use all three component tiers; **no library module depends on
 templates** (they are the top of the stack, so a shared piece moves down into a component instead).
 
+Detail: `WeaveDetailScreen`, `WeaveProfileScreen`.
+
 ## Guardrails (`./gradlew weaveCheck`)
 
 ### App-Side Lint (Published with `:components`, non-suppressible)

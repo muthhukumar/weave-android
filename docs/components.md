@@ -3129,7 +3129,7 @@ Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `tabs` | `List<T>` | — | the tabs, found by value; two equal values are a mistake the caller must not make. |
+| `tabs` | `List<T>` | — | the tabs, found by value; two equal values are a mistake the caller must not make. Each value is also the key its page's state is saved under, so it must fit in a `Bundle`: a String, a number, an enum or a Parcelable. Any other type crashes when the page is first shown. |
 | `selected` | `T` | — | the value of the page that is open; a value that is not in [tabs] marks nothing. |
 | `onSelect` | `(T) -> Unit` | — | called once with the value of the page the pager settled on, for a tap or a swipe. |
 | `tab` | `(T) -> WeaveTab` | — | the label, icon and badge of a value. |
@@ -3218,6 +3218,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `titleLeading` | `(@Composable () -> Unit)?` | `null` | a slot on the title's own line, right before its text: a project's colour dot, a small icon. |
 | `scrollBehavior` | `WeaveScrollBehavior?` | `null` | the scroll state of the content below, for the collapsing title and the scrolled-under ground; null keeps the bar still. |
 | `selection` | `WeaveTopBarSelection?` | `null` | the selection mode to show; null shows the title as usual. |
+| `titleAlpha` | `(() -> Float)?` | `null` | how visible the bar's title is, 0 to 1, for a page whose own heading says the title until it has scrolled under the bar. At 0 the title keeps its room but isn't there for a reader. Read while placing, so it can follow an animation. Null always shows it; with [largeTitle] and a [scrollBehavior] the bar fades it by itself. |
 
 ```kotlin
 WeavePreview { WeaveTopBar("Inbox", subtitle = "12 tasks", onBack = {}) }
@@ -3308,6 +3309,140 @@ WeavePreview {
         unread = true,
         leading = { WeaveAvatar("Priya Nair") },
         onClick = {},
+    )
+}
+```
+
+## Templates · Detail
+
+### WeaveDetailScreen
+
+A detail page: a top bar with Back, the screen's actions and an overflow menu; an optional hero; lazily laid out
+sections; an optional sticky action bar; and Loading, Empty, Error, Content and Offline states.
+
+The template puts finished parts together and adds no look of its own. [content] is a [LazyListScope]: each item
+you add is one section, separated from the next by `Weave.space.sectionGap`. The list, the hero and the states are
+capped at `Weave.size.contentMaxWidth` and centred from Medium width on while the screen's ground fills the window.
+Items with no horizontal inset of their own (prose, plain rows) carry `Modifier.padding(horizontal = Weave.space.screenGutter)`;
+components such as `WeaveDetailGroup`, `WeaveSectionHeader` and `WeaveListRow` bring their own.
+
+With a [hero], the bar's title is hidden from TalkBack while the hero's own heading (for example a
+`WeaveHeroHeader`'s title) is on screen and fades in once that heading has scrolled under the bar; beside a hero
+with no heading the bar always shows it. It fades out again when the hero returns, so
+TalkBack says the title once; what else the hero holds stays reachable. Without a [hero] the title is there from the
+start. The bar is the same node in every status and Back works in every status. When [menu] is given, a "More
+actions" icon button opens it; call the `dismiss` passed to [menu] before the action runs.
+
+The screen states show, in order:
+- Loading: [skeleton] fills the content; the bar, its title and Back are there; [bottomBar] is hidden.
+- Empty: "Nothing here yet" with "This page has no content yet."
+- Error: "Couldn't load this page" with "Check your connection and try again." and [onRetry].
+- Offline: the loaded content stays readable with a warning banner above it; scroll position is kept across
+Content, Offline, Content.
+- Content: [hero] (when given) and [content].
+
+Changing between Loading, Empty, Error and Content cross-fades. [bottomBar] is shown only while there is content
+to act on (Content and Offline); it sits above the navigation bar and keyboard, and the last section scrolls
+clear of it. Safe-drawing horizontal insets and, when the bar is absent, bottom and keyboard insets are applied
+once around the content.
+
+Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveDetailScreen.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `title` | `String` | — | the screen's title, shown in the top bar; with a [hero] it appears once the hero's heading has scrolled under the bar. |
+| `modifier` | `Modifier` | `Modifier` | applied to the screen. |
+| `onBack` | `(() -> Unit)?` | `null` | called by the Back button; null hides the button. |
+| `status` | `WeaveScreenStatus` | `WeaveScreenStatus.Content` | what the screen is doing; drives the body and whether [bottomBar] shows. |
+| `onRetry` | `() -> Unit` | `{}` | called by the Retry button in the Error state. |
+| `hero` | `(@Composable () -> Unit)?` | `null` | the header at the top of the loaded content, usually a `WeaveHeroHeader`; null shows no hero and keeps the bar title visible from the start. |
+| `actions` | `@Composable RowScope.() -> Unit` | `{}` | the bar's actions at the end of the row, before the overflow button. |
+| `menu` | `(@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)?` | `null` | the items of the "More actions" menu; null hides the button. Its `dismiss` closes the menu before the action runs. |
+| `bottomBar` | `(@Composable () -> Unit)?` | `null` | a sticky bar under the content, usually a `WeaveBottomActionBar`; null or Loading/Empty/Error shows none. |
+| `skeleton` | `@Composable () -> Unit` | `{}` | the content's shape shown while Loading, usually a `WeaveSkeleton`; empty shows a blank body. |
+| `content` | `LazyListScope.() -> Unit` | — | the lazy sections of the loaded page, each separated by `sectionGap`. |
+
+```kotlin
+WeavePreview {
+    WeaveDetailScreen(
+        title = "Kitchen renovation",
+        onBack = {},
+        actions = { WeaveIconButton(Weave.icons.edit, "Edit", {}) },
+        menu = { dismiss ->
+            WeaveMenuItem("Delete", { dismiss() }, icon = Weave.icons.delete, danger = true)
+        },
+        bottomBar = {
+            WeaveBottomBarPreview()
+        },
+        content = {
+            item(key = "intro") { WeaveText("Waiting on the countertop quote.", Modifier.padding(horizontal = Weave.space.screenGutter)) }
+        },
+    )
+}
+```
+
+### WeaveProfileScreen
+
+A profile screen: a top bar with the person's name, a hero header the person's app fills, a pinned tab row over
+swipeable pages, and Loading, Empty, Error, Content and Offline states.
+
+The bar shows [name] only once the header's own heading (a `WeaveHeroHeader`'s title) has scrolled under
+it, so the name is on screen once. Without such a heading, and without content, the bar always shows it.
+
+The header scrolls away with the selected page, then the tab row stays under the top bar and the page scrolls on.
+One finger movement drives it without a stop: the header collapses first and the rest of the scroll goes to the
+page; scrolling back reaches the top of the page and then brings the header back. A finger
+may start on the header or the tabs too; once the header is gone such a movement ends there. A header taller than
+the window scrolls like the rest. Each tab keeps its own scroll position,
+and switching tabs leaves the header where it is. Horizontal swipes switch tabs, horizontal content in a page
+scrolls itself, and the system Back edge gesture is untouched because the template only consumes vertical scroll.
+
+[tabs] are found by value; each tab's label, icon and badge come from [tab]. The tab row is the one
+`WeaveTabPager` brings, pinned under the header because the pager sits under the collapsing header in the same
+column. What shows in the awkward cases:
+- `tabs` empty: no tab row and no page is shown; [header] fills the body in a vertical scroll, and [page] is not
+called.
+- one tab: the row shows one tab and its page; swiping cannot move away from it.
+- [selectedTab] null, or not in [tabs]: no tab is marked and the pager shows its first page; a tap still reports
+[onTabSelect].
+- `tabs` changing while shown: the pager re-finds the selected value's page; a removed selected value marks
+nothing and shows the first page; an empty list leaves the header alone. Nothing crashes.
+
+Without content (Loading, Empty, Error) the header, tabs and pages are not shown: Loading shimmers over [header]
+as its skeleton and announces "Loading" once; Empty shows "Nothing here yet"; Error shows "Couldn't load this
+profile" with [onRetry]. Offline keeps [header], the tabs and the pages with a warning banner above them and keeps
+the page scroll position across Content, Offline, Content. The top bar, its name and Back stay the same node in
+every status. Safe-drawing horizontal and bottom insets (including the keyboard) are applied once around the body,
+and the content is capped at `Weave.size.contentMaxWidth` and centred on wide windows while the ground fills the
+window.
+
+Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveProfileScreen.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `name` | `String` | — | the person's name, shown in the top bar once the header's own heading has scrolled under it. |
+| `modifier` | `Modifier` | `Modifier` | applied to the screen. |
+| `onBack` | `(() -> Unit)?` | `null` | called by the Back button; null hides the button. |
+| `header` | `@Composable () -> Unit` | — | the profile's hero, usually a `WeaveHeroHeader` with cover, avatar, stats and actions. |
+| `tabs` | `List<T>` | `emptyList()` | the tab values, found by equality with [selectedTab]. |
+| `selectedTab` | `T?` | `null` | the open tab; null or a value not in [tabs] marks no tab and shows the first page. |
+| `onTabSelect` | `(T) -> Unit` | `{}` | called with the value of a tab the person tapped or swiped to. |
+| `tab` | `(T) -> WeaveTab` | `{ WeaveTab(it.toString()) }` | the label, icon and badge of a tab value; by default the value's text. |
+| `status` | `WeaveScreenStatus` | `WeaveScreenStatus.Content` | what the screen is doing; drives the body and its states. |
+| `onRetry` | `() -> Unit` | `{}` | called by the Retry button in the Error state. |
+| `actions` | `@Composable RowScope.() -> Unit` | `{}` | the top bar's actions at the end of the row. |
+| `page` | `@Composable (T) -> Unit` | — | the content of one tab; it may hold its own `LazyColumn`. |
+
+```kotlin
+WeavePreview {
+    WeaveProfileScreen(
+        name = "Ananya Iyer",
+        onBack = {},
+        header = { WeaveText("Ananya Iyer") },
+        tabs = listOf("Posts", "Likes"),
+        selectedTab = "Posts",
+        onTabSelect = {},
+        page = { tab -> WeaveText(tab) },
     )
 }
 ```

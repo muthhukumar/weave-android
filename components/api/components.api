@@ -552,7 +552,7 @@ public final class com/muthukumar/weave/components/WeaveToneKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveTopBarKt {
-	public static final fun WeaveTopBar (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lcom/muthukumar/weave/WeaveScrollBehavior;Lcom/muthukumar/weave/components/WeaveTopBarSelection;Landroidx/compose/runtime/Composer;III)V
+	public static final fun WeaveTopBar (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lcom/muthukumar/weave/WeaveScrollBehavior;Lcom/muthukumar/weave/components/WeaveTopBarSelection;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class com/muthukumar/weave/components/WeaveTopBarSelection {

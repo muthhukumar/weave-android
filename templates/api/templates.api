@@ -1,3 +1,11 @@
+public final class com/muthukumar/weave/templates/WeaveDetailScreenKt {
+	public static final fun WeaveDetailScreen (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lcom/muthukumar/weave/templates/WeaveScreenStatus;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class com/muthukumar/weave/templates/WeaveProfileScreenKt {
+	public static final fun WeaveProfileScreen (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Ljava/util/List;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lcom/muthukumar/weave/templates/WeaveScreenStatus;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+}
+
 public final class com/muthukumar/weave/templates/WeaveScreenStatus : java/lang/Enum {
 	public static final field Content Lcom/muthukumar/weave/templates/WeaveScreenStatus;
 	public static final field Empty Lcom/muthukumar/weave/templates/WeaveScreenStatus;
