@@ -1,7 +1,7 @@
 # Weave — Adversarial UI QA Checklist
 
 **Mindset:** Test like a critical user trying to break the app. Always run on
-`./gradlew :catalog:installRelease` (never debug). Verify every item across **Northstar, Tide, and
+`./gradlew :catalog:installRelease` (never debug). Verify every item across **Northstar and
 Quill**, in both **Light and Dark modes**, and at **Font Scale 1.0 and 2.0**.
 
 ## 1. Ripples, Presses & Borders (Most-Seen Details)

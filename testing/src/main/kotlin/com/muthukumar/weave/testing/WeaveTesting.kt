@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalCursorBlinkEnabled
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
@@ -141,7 +142,11 @@ public fun WeaveVariantContent(variant: WeaveVariant, content: @Composable () ->
 @Composable
 private fun VariantCell(variant: WeaveVariant, fill: Boolean, content: @Composable () -> Unit) {
     val density = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(density.density, variant.fontScale)) {
+    // A blinking cursor is on or off by how many cells came before it: in a picture it always shows.
+    CompositionLocalProvider(
+        LocalDensity provides Density(density.density, variant.fontScale),
+        LocalCursorBlinkEnabled provides false,
+    ) {
         WeaveTheme(variant.theme, mode = variant.mode, reduceMotion = true) {
             Box(
                 Modifier
@@ -427,9 +432,11 @@ internal fun ComposeContentTestRule.focusCells(
         val modeSeen = inputModeManager.inputMode
         SideEffect { seen = modeSeen }
         LaunchedEffect(inputModeManager) { inputModeManager.requestInputMode(InputMode.Keyboard) }
-        WeaveTheme(theme, mode = mode, reduceMotion = true) {
-            Box(Modifier.testTag(SNAPSHOT_TAG).background(Weave.colors.background).padding(Weave.space.space4)) {
-                content()
+        CompositionLocalProvider(LocalCursorBlinkEnabled provides false) {
+            WeaveTheme(theme, mode = mode, reduceMotion = true) {
+                Box(Modifier.testTag(SNAPSHOT_TAG).background(Weave.colors.background).padding(Weave.space.space4)) {
+                    content()
+                }
             }
         }
     }

@@ -102,75 +102,57 @@ object WeaveGenerators {
         return (listOf(main, test, recipe, recipeTest, registry) + listOfNotNull(docsPage)).map { it.relativeTo(root).invariantSeparatorsPath }
     }
 
-    /** @return the paths created or changed, relative to [root]. */
-    fun newTheme(root: File, rawName: String?): List<String> {
+    /**
+     * Creates a theme of an app's own in [app], the app's Gradle root: Weave itself publishes only Northstar.
+     * @return the paths created or changed, relative to [app].
+     */
+    fun newTheme(root: File, rawName: String?, app: File?): List<String> {
         val name = rawName?.trim()
         if (name.isNullOrEmpty() || !Regex("^[a-z][a-z0-9]*$").matches(name)) {
             throw GeneratorException("--name must be the app name in lower case, e.g. --name=atlas. Got: ${rawName ?: "nothing"}.")
         }
-        val app = name.replaceFirstChar { it.uppercase() }
-        val tokens = File(root, "tokens/$name.tokens.json")
-        val module = File(root, "themes/$name")
-        if (tokens.exists() || module.exists()) throw GeneratorException("Theme \"$name\" already exists (tokens/$name.tokens.json or themes/$name).")
-        val settings = File(root, "settings.gradle.kts")
-        val catalogBuild = File(root, "catalog/build.gradle.kts")
-        // Every component module, the templates included, screenshots every theme, and so do the catalog's demos.
-        val componentBuilds = TIERS.values.map { File(root, "$it/build.gradle.kts") }.filter { it.exists() }
-        val testThemeFiles = (TIERS.values.map { "$it/src/test/${packageDir(it)}/TestThemes.kt" } + "$CATALOG_TESTS/TestThemes.kt")
-            .map { File(root, it) }
-            .filter { it.exists() }
-        val catalogApp = File(root, CATALOG_APP)
-        val toml = File(root, "gradle/libs.versions.toml")
-        requireMarker(settings, "weave:themes")
-        requireMarker(catalogApp, "weave:catalog-theme-imports")
-        requireMarker(catalogApp, "weave:catalog-theme-list")
-        requireMarker(toml, "weave:toml-themes")
-        requireMarker(catalogBuild, "weave:catalog-themes")
-        if (componentBuilds.isEmpty()) throw GeneratorException("No component module found (components/build.gradle.kts).")
-        componentBuilds.forEach { requireMarker(it, "weave:test-themes") }
-        testThemeFiles.forEach {
-            requireMarker(it, "weave:theme-imports")
-            requireMarker(it, "weave:themes")
+        val settings = app?.resolve("settings.gradle.kts")
+        if (settings == null || !settings.isFile) {
+            throw GeneratorException("--app must be the app's Gradle root, the folder with settings.gradle.kts, e.g. --app=../atlas. Got: ${app ?: "nothing"}.")
         }
+        if (app.canonicalFile == root.canonicalFile) {
+            throw GeneratorException("--app is Weave itself. A theme lives in the app that uses it; Weave publishes only Northstar.")
+        }
+        val tokens = app.resolve("tokens/$name.tokens.json")
+        val module = app.resolve("themes/$name")
+        if (tokens.exists() || module.exists()) throw GeneratorException("Theme \"$name\" already exists (tokens/$name.tokens.json or themes/$name).")
 
-        val template = File(root, "tokens/template.tokens.json").readText()
+        val display = name.replaceFirstChar { it.uppercase() }
+        val template = root.resolve("tokens/template.tokens.json").readText()
         val comment = Regex("\"[$]comment\"\\s*:\\s*\"[^\"]*\"")
         val withComment = comment.find(template)?.let {
-            template.replaceRange(it.range, "\"${'$'}comment\": \"$app's theme. Started from template.tokens.json; edit the values, then run ./gradlew weaveCheck.\"")
+            template.replaceRange(it.range, "\"${'$'}comment\": \"$display's theme. Started from Weave's template; edit the values, the build says what to fix.\"")
         } ?: template
+        tokens.parentFile.mkdirs()
         tokens.writeText(
             withComment
                 .replaceFirst("\"name\": \"template\"", "\"name\": \"$name\"")
-                .replaceFirst("\"displayName\": \"Template\"", "\"displayName\": \"$app\""),
+                .replaceFirst("\"displayName\": \"Template\"", "\"displayName\": \"$display\""),
         )
         module.mkdirs()
-        File(module, "build.gradle.kts").writeText(
+        val build = module.resolve("build.gradle.kts")
+        build.writeText(
             """
+            |// Generated from tokens/$name.tokens.json on every build: edit the JSON, never the Kotlin.
             |plugins {
-            |    id("weave.theme")
-            |    id("weave.publish")
+            |    alias(libs.plugins.weave.theme)
             |}
             |
             |android { namespace = "com.muthukumar.weave.theme.$name" }
             |
             |dependencies {
-            |    api(project(":foundation"))
+            |    api(libs.weave.foundation)
             |}
             |""".trimMargin(),
         )
-        File(module, "consumer-rules.pro").writeText("")
-        insertAbove(settings, "weave:themes", "include(\":themes:$name\")")
-        insertAbove(catalogBuild, "weave:catalog-themes", "implementation(project(\":themes:$name\"))")
-        componentBuilds.forEach { insertAbove(it, "weave:test-themes", "testImplementation(project(\":themes:$name\"))") }
-        testThemeFiles.forEach {
-            insertAbove(it, "weave:theme-imports", "import com.muthukumar.weave.theme.$name.${app}Theme")
-            insertAbove(it, "weave:themes", "${app}Theme.definition,")
-        }
-        insertAbove(catalogApp, "weave:catalog-theme-imports", "import com.muthukumar.weave.theme.$name.${app}Theme")
-        insertAbove(catalogApp, "weave:catalog-theme-list", "${app}Theme.definition,")
-        insertAbove(toml, "weave:toml-themes", "weave-theme-$name = { group = \"com.muthukumar.weave\", name = \"weave-theme-$name\", version.ref = \"weave\" }")
-        return (listOf(tokens, File(module, "build.gradle.kts"), File(module, "consumer-rules.pro"), settings, catalogBuild) + componentBuilds + testThemeFiles + listOf(catalogApp, toml))
-            .map { it.relativeTo(root).invariantSeparatorsPath }
+        val rules = module.resolve("consumer-rules.pro").apply { writeText("") }
+        settings.writeText(settings.readText().trimEnd('\n') + "\ninclude(\":themes:$name\")\n")
+        return listOf(tokens, build, rules, settings).map { it.relativeTo(app).invariantSeparatorsPath }
     }
 
     /** Where a module's test sources live in its own package: `components` is shared by the three component tiers. */

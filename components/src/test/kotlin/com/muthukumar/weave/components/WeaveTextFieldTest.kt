@@ -28,6 +28,7 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.platform.ClipboardManager
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalCursorBlinkEnabled
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -1049,9 +1050,12 @@ class WeaveTextFieldTest {
             val now = inputMode.inputMode
             LaunchedEffect(inputMode) { inputMode.requestInputMode(InputMode.Keyboard) }
             androidx.compose.runtime.SideEffect { seen = now }
-            WeaveTheme(theme, mode = mode, reduceMotion = true) {
-                Box(Modifier.testTag(FIELD_SNAPSHOT_TAG).background(Weave.colors.background).padding(Weave.space.space4)) {
-                    WeaveTextField("Water the plants", {}, Modifier.focusRequester(requester), label = "Title")
+            // Without this the cursor shows or not by how many themes came before.
+            CompositionLocalProvider(LocalCursorBlinkEnabled provides false) {
+                WeaveTheme(theme, mode = mode, reduceMotion = true) {
+                    Box(Modifier.testTag(FIELD_SNAPSHOT_TAG).background(Weave.colors.background).padding(Weave.space.space4)) {
+                        WeaveTextField("Water the plants", {}, Modifier.focusRequester(requester), label = "Title")
+                    }
                 }
             }
         }

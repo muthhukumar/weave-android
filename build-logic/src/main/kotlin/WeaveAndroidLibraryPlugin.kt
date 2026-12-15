@@ -49,8 +49,11 @@ class WeaveAndroidLibraryPlugin : Plugin<Project> {
         tasks.withType(Test::class.java).configureEach {
             javaLauncher.set(toolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
         }
-        WeaveAbi.apply(this, v("kotlin"))
-        WeaveStability.apply(this)
+        // Weave's promises to the apps that use it. An app's own theme module is nobody's library.
+        if (rootProject.pluginManager.hasPlugin("weave.root")) {
+            WeaveAbi.apply(this, v("kotlin"))
+            WeaveStability.apply(this)
+        }
         extensions.configure<KotlinAndroidProjectExtension> {
             explicitApi()
             compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }

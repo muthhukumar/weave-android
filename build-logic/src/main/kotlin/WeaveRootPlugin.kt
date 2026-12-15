@@ -24,7 +24,7 @@ class WeaveRootPlugin : Plugin<Project> {
         }
         tasks.register("newTheme", NewThemeTask::class.java) {
             group = "weave"
-            description = "Creates an app theme: ./gradlew newTheme --name=atlas"
+            description = "Creates a theme in an app: ./gradlew newTheme --name=atlas --app=../atlas"
             root.set(layout.projectDirectory)
         }
         Unit
@@ -79,25 +79,29 @@ abstract class NewThemeTask : DefaultTask() {
     @get:Option(option = "name", description = "The app's name in lower case, e.g. atlas.")
     abstract val themeName: Property<String>
 
+    @get:Input @get:Optional
+    @get:Option(option = "app", description = "The app's Gradle root, the folder with settings.gradle.kts, e.g. ../atlas.")
+    abstract val app: Property<String>
+
     init { outputs.upToDateWhen { false } }
 
     @TaskAction
     fun run() {
         val changed = try {
-            WeaveGenerators.newTheme(root.get().asFile, themeName.orNull)
+            WeaveGenerators.newTheme(root.get().asFile, themeName.orNull, app.orNull?.let { root.get().asFile.resolve(it).normalize() })
         } catch (e: GeneratorException) {
             throw GradleException(e.message!!)
         }
         val n = themeName.get()
         logger.lifecycle(
             """
-            |Created the $n theme:
+            |Created the $n theme in ${app.get()}:
             |${changed.joinToString("\n") { "  $it" }}
             |Next:
             |  1. Edit tokens/$n.tokens.json (colours per mode, type, shapes, motion). The build validates it and says what to fix.
             |  2. Custom fonts: put .ttf files in themes/$n/src/main/res/font/ and reference them in "fonts".
-            |  3. ./gradlew recordRoborazziDebug :themes:$n:weaveAbiUpdate
-            |  4. ./gradlew weaveCheck
+            |  3. In the app module: implementation(project(":themes:$n")), and wrap the app in ${n.replaceFirstChar { it.uppercase() }}Theme { }.
+            |  4. Build the app.
             """.trimMargin(),
         )
     }

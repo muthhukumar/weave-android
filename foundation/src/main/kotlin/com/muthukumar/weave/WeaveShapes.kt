@@ -5,7 +5,7 @@ import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Shape
 
-/** Corner shapes by role. A theme decides how round each role is (Tide is square, Northstar rounded). */
+/** Corner shapes by role. A theme decides how round each role is (one theme is square, Northstar rounded). */
 @Immutable
 public data class WeaveShapes(
     /** Buttons, fields, small controls. */

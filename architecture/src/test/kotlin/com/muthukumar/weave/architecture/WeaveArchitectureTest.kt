@@ -53,7 +53,7 @@ class WeaveArchitectureTest {
 
     @Test fun `no source file has an unused import`() {
         val dirs = (listOf("foundation", "testing", "lint", "catalog", "architecture") + ComponentRules.ALL_MODULES +
-            listOf("themes/northstar", "themes/tide", "themes/quill")).flatMap { m -> listOf("$m/src/main", "$m/src/test") }
+            listOf("themes/northstar", "themes/quill")).flatMap { m -> listOf("$m/src/main", "$m/src/test") }
             .filter { File(root, it).exists() }
         val scope = Konsist.scopeFromDirectories(dirs)
             .slice {

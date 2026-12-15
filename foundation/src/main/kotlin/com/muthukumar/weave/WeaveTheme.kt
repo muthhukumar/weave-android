@@ -22,7 +22,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.TextStyle
 
-/** One colour mode of a theme, e.g. Northstar's "geistDark" or Tide's "foam". Generated per theme. */
+/** One colour mode of a theme, e.g. Northstar's "geistDark". Generated per theme. */
 @Immutable
 public data class WeaveMode(val key: String, val isDark: Boolean, val colors: WeaveColors)
 

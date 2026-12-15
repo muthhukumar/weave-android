@@ -83,7 +83,7 @@ class WeaveSegmentedTest {
                 }
             }
         }
-        assertEquals(6, TestThemes.all.sumOf { it.modes.size })
+        assertEquals(4, TestThemes.all.sumOf { it.modes.size })
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 

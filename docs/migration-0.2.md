@@ -219,6 +219,13 @@ define it fails the theme build. Add the role under `type`:
 
 - New templates: `WeaveOnboardingFlow`, `WeaveLaunchScreen`, `WeavePermissionScreen`.
 
+## Themes
+
+- `weave-theme-tide` and `weave-theme-quill` are no longer published; Northstar is the one built-in theme. The 0.1 versions
+  stay available. To keep Quill's look, run `./gradlew newTheme --name=quill --app=<the app's Gradle root>`, copy Weave's
+  `tokens/quill.tokens.json` and `themes/quill/src/main` over the new files, and replace `libs.weave.theme.quill` with
+  `project(":themes:quill")`. The package and names stay the same, so no Kotlin changes.
+
 ## Search screen
 
 - New template: `WeaveSearchScreen`, a whole search page with recents, suggestions, scopes and paged results.

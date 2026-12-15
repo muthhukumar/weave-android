@@ -6,9 +6,9 @@ one underlying fabric, many different forms woven from it.
 
 ## Goals
 
-1. **One component set, many looks.** Northstar, Tide, Quill (and future apps like Atlas, Canvas)
-   render the same components; only the theme and Theme DNA differ.
-2. **A foundation for future apps.** Starting a new app means: pick or add a theme, depend on Weave,
+1. **One component set, many looks.** Weave ships one theme, Northstar; an app with another look brings its own
+   (`newTheme`) and renders the same components; only the theme and Theme DNA differ.
+2. **A foundation for future apps.** Starting a new app means: take Northstar or make a theme in the app, depend on Weave,
    and build screens from Weave components and recipes.
 3. **Safe for any model.** Smaller models will build apps and add components. Deterministic build
    checks enforce token usage, architecture, and motion discipline—without forcing mechanical
@@ -38,7 +38,7 @@ weave/
 ├── templates/            Tier 4 opt-in screen templates (slot-based screens); their recipes live in catalog/
 ├── lint/                 Android Lint checks for consuming apps
 ├── testing/              Roborazzi screenshot harness + theme matrix
-├── themes/<app>/         generated tokens + fonts + icons + extras for one app
+├── themes/               northstar (published) and quill (tests and catalog only): generated tokens + fonts + icons
 ├── catalog/              Android app showing every component, motion, and pattern in every theme
 ├── version-catalog/      publishes gradle/libs.versions.toml as weave-catalog
 └── docs/                 generated component index + hand-written guides and recipes
@@ -51,7 +51,8 @@ weave/
 - `components-data → components, components-extended` (one way: `components-extended` never uses `components-data`)
 - `templates → components, components-extended, components-data`; nothing in the library uses `templates`
 - Components **never** depend on a theme. Apps depend on `components` (+ optional `extended`/`data`)
-  and exactly one `themes/<app>`.
+  and exactly one theme: `themes/northstar`, or a theme module of their own. `themes/quill` is not published: it keeps
+  the components honest in the tests and the catalog.
 
 ## Layer 0 — Core Primitives (Mandatory Foundation)
 
@@ -184,7 +185,7 @@ root, so components never read `LocalConfiguration` widths or listen for pointer
   `WeaveSortDirection`.
 
 ### Theme DNA (Visual Personality Flags)
-Allows themes (Northstar, Tide, Quill, future apps) to look genuinely distinct without component
+Allows themes (Northstar, an app's own) to look genuinely distinct without component
 forks:
 - `elevation`: `borders` | `tonal` | `shadows`
 - `density`: `comfortable` | `compact`
@@ -264,7 +265,7 @@ function `screenPush`. Under reduce motion every row above is a short fade with 
 | Loop | `pulse` | Calm attention loop (a live dot) |
 | Loop | `spin` | Steady rotation (spinners), and the clock of the thinking dots |
 | Loop | `shimmer` | Broad highlight sweeping across skeleton placeholders (`WeaveSkeleton`), visible in every mode |
-| Loop | `ambientLoop` | Slow loop for an app's custom Canvas drawing (Tide's wave, Northstar's star) |
+| Loop | `ambientLoop` | Slow loop for an app's custom Canvas drawing (a wave, Northstar's star) |
 | Transition | `screenPush(forward)` | Parent → child and back: subtle shared X axis + fade |
 | Transition | `tabSwitch` | Peer tabs: dissolve over the held old tab |
 | Transition | `modalSheet` | Sheets & full-screen sheets: rise and drop + scrim |

@@ -5,13 +5,14 @@ A Weave theme is one JSON file, `tokens/<app>.tokens.json`, plus (optionally) fo
 
 ## Make a new theme
 
-1. Copy `tokens/template.tokens.json` to `tokens/<app>.tokens.json` and set `"name": "<app>"`
-   (lower-case, matches the file name) and `"displayName"`. (Phase 2 adds `./gradlew newTheme --name=<app>`.)
-2. Add `include(":themes:<app>")` to `settings.gradle.kts` and copy `themes/quill/build.gradle.kts`,
-   changing the namespace.
-3. Edit the values. Run `./gradlew weaveCheck`. Every problem is listed with a `Fix:` line — do what it says.
+Weave publishes one theme, Northstar. An app with a look of its own keeps its theme in its own project:
 
-The app then calls the generated wrapper: `<App>Theme { … }` (e.g. `TideTheme(mode = TideMode.System) { }`).
+1. In Weave, run `./gradlew newTheme --name=<app> --app=<the app's Gradle root>`. It creates
+   `tokens/<app>.tokens.json` and the module `themes/<app>` in the app and adds the module to its settings.
+2. Edit the values in the JSON. The app's build lists every problem with a `Fix:` line — do what it says.
+3. In the app module, add `implementation(project(":themes:<app>"))` in place of `libs.weave.theme.northstar`.
+
+The app then calls the generated wrapper: `<App>Theme { … }` (e.g. `AtlasTheme(mode = AtlasMode.System) { }`).
 
 ## Format at a glance
 

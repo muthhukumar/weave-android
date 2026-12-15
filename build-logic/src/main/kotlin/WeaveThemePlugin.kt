@@ -18,7 +18,7 @@ import weave.tokens.TokenException
 import weave.tokens.TokenParser
 
 /**
- * A Weave theme module (`themes/<name>`). Validates `tokens/<name>.tokens.json` and generates the theme's
+ * A Weave theme module (`themes/<name>`), in Weave or in an app (`newTheme` makes one). Validates `tokens/<name>.tokens.json` and generates the theme's
  * Kotlin API into build/ on every build. A token mistake fails the build with a message naming the fix.
  */
 class WeaveThemePlugin : Plugin<Project> {
