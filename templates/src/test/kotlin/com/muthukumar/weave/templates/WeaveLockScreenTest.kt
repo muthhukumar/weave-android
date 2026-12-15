@@ -109,12 +109,12 @@ class WeaveLockScreenTest {
     }
 
     @Test
-    fun errorSnapshot() = compose.weaveSnapshot("WeaveLockScreen_error", weaveVariants(TestThemes.all)) {
+    fun errorSnapshot() = compose.weaveSnapshot("WeaveLockScreen/WeaveLockScreen_error", weaveVariants(TestThemes.all)) {
         Visual(error = "Wrong PIN. Try again.")
     }
 
     @Test
-    fun passphraseSnapshot() = compose.weaveSnapshot("WeaveLockScreen_passphrase", weaveVariants(TestThemes.all)) {
+    fun passphraseSnapshot() = compose.weaveSnapshot("WeaveLockScreen/WeaveLockScreen_passphrase", weaveVariants(TestThemes.all)) {
         Visual(
             subtitle = "Enter your passphrase",
             passphrase = true,
@@ -124,7 +124,7 @@ class WeaveLockScreenTest {
 
     @Test
     fun lowSnapshot() = compose.weaveSnapshot(
-        "WeaveLockScreen_low",
+        "WeaveLockScreen/WeaveLockScreen_low",
         weaveVariants(listOf(TestThemes.default), widths = listOf(WeaveTestWidth.PhoneLandscape)),
     ) {
         Visual()
@@ -132,7 +132,7 @@ class WeaveLockScreenTest {
 
     @Test
     fun sizesSnapshot() = compose.weaveSnapshot(
-        "WeaveLockScreen_sizes",
+        "WeaveLockScreen/WeaveLockScreen_sizes",
         weaveVariants(listOf(TestThemes.default), fontScales = listOf(1f), widths = WeaveTestWidth.all),
     ) {
         Visual()
