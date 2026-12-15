@@ -232,10 +232,11 @@ class WeaveCodeFieldTest {
         val rowLine = probe.lines().single { it.contains("tag=$CODE_ROW_TAG") }
         assertTrue("the cells are not offered to TalkBack: $rowLine", rowLine.contains("NOT OFFERED"))
         val messageLine = probe.lines().single { it.contains("\"Wrong code\"") }
-        assertTrue("the message is not read a second time: $messageLine", messageLine.contains("NOT OFFERED"))
+        // As in WeaveTextField: a hidden node's live region is silent, so the message is offered.
+        assertFalse("the arriving message can be announced: $messageLine", messageLine.contains("NOT OFFERED"))
         val message = compose.onNodeWithText("Wrong code", useUnmergedTree = true).fetchSemanticsNode()
         assertEquals(
-            androidx.compose.ui.semantics.LiveRegionMode.Assertive,
+            androidx.compose.ui.semantics.LiveRegionMode.Polite,
             message.config.getOrNull(SemanticsProperties.LiveRegion),
         )
         assertEquals("one editable field", 1, compose.onAllNodes(editable, useUnmergedTree = true).fetchSemanticsNodes().size)

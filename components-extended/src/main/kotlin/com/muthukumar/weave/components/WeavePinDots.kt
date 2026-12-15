@@ -114,7 +114,7 @@ public fun WeavePinDots(
 private fun PinDot(filled: Boolean, error: Boolean, size: Dp, modifier: Modifier) {
     val c = Weave.colors
     val motion = Weave.motion
-    val startScale = 1f - Weave.metrics.carouselScale - Weave.metrics.carouselScale
+    val startScale = Weave.metrics.pinDotStartScale
     val scale = remember { Animatable(1f) }
     val seen = remember { FilledSeen(filled) }
     LaunchedEffect(filled) {
