@@ -423,6 +423,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `label` | `String?` | `null` | optional text after the box. |
 | `enabled` | `Boolean` | `true` | false mutes it and ignores taps. |
 | `error` | `Boolean` | `false` | true colours the outline of an unticked box in the danger colour; a ticked or mixed box stays filled. A disabled box keeps its disabled look. |
+| `errorMessage` | `String?` | `null` | what a screen reader says is wrong ("Accept the terms to continue"), while [error] is true and the box is enabled. It is not drawn: show the same words near the box. Without it the error is only a colour. |
 
 ```kotlin
 WeavePreview { WeaveCheckbox(checked = true, onCheckedChange = {}, label = "Don't ask again") }
@@ -447,6 +448,7 @@ Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `label` | `String?` | `null` | optional text after the box. |
 | `enabled` | `Boolean` | `true` | false mutes it and ignores taps. |
 | `error` | `Boolean` | `false` | true colours the outline of an unticked box in the danger colour; a ticked or mixed box stays filled. |
+| `errorMessage` | `String?` | `null` | what a screen reader says is wrong, while [error] is true and the box is enabled. It is not drawn: show the same words near the box. |
 
 ```kotlin
 WeavePreview { WeaveCheckbox(checked = true, onCheckedChange = {}, label = "Don't ask again") }
@@ -1029,6 +1031,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `clearable` | `Boolean` | `false` | true shows a clear button when the field has text; it keeps focus and the keyboard. |
 | `success` | `Boolean` | `false` | true shows the success border and check icon (unless an error or disabled state wins). |
 | `contentType` | `ContentType?` | `null` | what autofill may offer here, e.g. `ContentType.EmailAddress`; ignored when [readOnly]. |
+| `successMessage` | `String` | `"Valid"` | what a screen reader says after the label while the success check shows ("Username is free"); not drawn. Pass it in the app's language; empty says nothing. |
 
 ```kotlin
 WeavePreview { WeaveTextField("", {}, label = "Title", placeholder = "What needs doing?", helper = "Keep it short") }
@@ -1914,7 +1917,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `leading` | `(@Composable () -> Unit)?` | `null` | an optional leading slot (a [WeaveIcon], [WeaveIconTile] or [WeaveAvatar]); in selection mode it sits after the checkbox. |
 | `trailing` | `(@Composable () -> Unit)?` | `null` | an optional trailing slot (a [WeaveSwitch], [WeaveBadge], [WeaveProgressRing]). A control with a tap of its own keeps it; a long press on it never reaches the row. |
 | `onClick` | `(() -> Unit)?` | `null` | makes the row tappable; in selection mode it is the toggle. |
-| `enabled` | `Boolean` | `true` | false greys the text and the checkbox and ignores taps. |
+| `enabled` | `Boolean` | `true` | false greys the title, the subtitle and the checkbox and ignores taps. |
 | `control` | `(@Composable () -> Unit)?` | `null` | an optional control for this setting on a line of its own, as wide as the row's content (a slider). The row spaces it: do not pad it. |
 | `quiet` | `Boolean` | `false` | true writes the title in the secondary colour: a value that isn't set yet ("Add deadline"). |
 | `selected` | `Boolean?` | `null` | makes the row one choice of several: true shows a check at the end, false is a choice not taken, null (the default) is an ordinary row. |

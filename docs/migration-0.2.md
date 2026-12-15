@@ -126,9 +126,10 @@
 
 ## Checkbox, radio and switch
 
+- In a disabled `WeaveListRow` or radio list row the subtitle is greyed with the title. It stayed dark before.
 - Nothing breaks. `WeaveRadioList` now shows a radio at the end of each row instead of a check; `enabled = { option -> … }` greys single options.
 - `WeaveCheckbox(state: ToggleableState, onClick)` for "select all": you decide the next state in `onClick`. `error = true` colours the outline of an unticked box;
-  TalkBack doesn't say it, so put the error in words beside the box.
+  put the error in words beside the box and pass the same words as `errorMessage`, so that TalkBack says them.
 - `WeaveRadio` for rows of your own. For a plain list use `WeaveRadioList`.
 - `label` on `WeaveSwitch` names a switch that stands alone for TalkBack. Leave it out inside a row that has its own text.
 
@@ -145,6 +146,7 @@
 - Calls keep compiling. The look changes: the label is in the caption style, an error has an icon, focus and error borders are 2dp.
 - A password: `WeaveTextField(visualTransformation = PasswordVisualTransformation())` → `WeavePasswordField`. It has the eye button, the password keyboard and autofill, and hides the text again when the app leaves the screen.
 - New on `WeaveTextField`: `prefix`, `suffix`, `clearable`, `success`, `readOnly`, `maxLength`, `maxLines`, `contentType`. `maxLength` counts letters as a person sees them. Remove your own counter and clear button.
+- With `success = true` a screen reader says "Valid" after the label. `successMessage` replaces the word, for example in the app's language.
 
 ## Filter summary and sort control
 

@@ -79,8 +79,8 @@ public final class com/muthukumar/weave/components/WeaveCardKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveCheckboxKt {
-	public static final fun WeaveCheckbox (Landroidx/compose/ui/state/ToggleableState;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZZLandroidx/compose/runtime/Composer;II)V
-	public static final fun WeaveCheckbox (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZZLandroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveCheckbox (Landroidx/compose/ui/state/ToggleableState;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZZLjava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveCheckbox (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZZLjava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveChipKt {
@@ -472,7 +472,7 @@ public final class com/muthukumar/weave/components/WeaveTabsKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveTextFieldKt {
-	public static final fun WeaveTextField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZIZZLandroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;Landroidx/compose/ui/text/input/VisualTransformation;Lkotlin/jvm/functions/Function2;ZILjava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ZZLandroidx/compose/ui/autofill/ContentType;Landroidx/compose/runtime/Composer;IIII)V
+	public static final fun WeaveTextField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZIZZLandroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;Landroidx/compose/ui/text/input/VisualTransformation;Lkotlin/jvm/functions/Function2;ZILjava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ZZLandroidx/compose/ui/autofill/ContentType;Ljava/lang/String;Landroidx/compose/runtime/Composer;IIII)V
 }
 
 public final class com/muthukumar/weave/components/WeaveTextKt {

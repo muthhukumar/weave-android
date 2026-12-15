@@ -112,6 +112,8 @@ import kotlin.math.roundToInt
  * @param clearable true shows a clear button when the field has text; it keeps focus and the keyboard.
  * @param success true shows the success border and check icon (unless an error or disabled state wins).
  * @param contentType what autofill may offer here, e.g. `ContentType.EmailAddress`; ignored when [readOnly].
+ * @param successMessage what a screen reader says after the label while the success check shows ("Username is free");
+ *   not drawn. Pass it in the app's language; empty says nothing.
  */
 @WeaveComponent(
     WeaveCategory.Inputs,
@@ -149,6 +151,7 @@ public fun WeaveTextField(
     clearable: Boolean = false,
     success: Boolean = false,
     contentType: ContentType? = null,
+    successMessage: String = "Valid",
 ) {
     WeaveTextFieldCore(
         value = value,
@@ -175,6 +178,7 @@ public fun WeaveTextField(
         clearable = clearable,
         success = success,
         contentType = contentType,
+        successMessage = successMessage,
     )
 }
 
@@ -205,6 +209,7 @@ internal fun WeaveTextFieldCore(
     clearable: Boolean = false,
     success: Boolean = false,
     contentType: ContentType? = null,
+    successMessage: String = "Valid",
     interactionSource: MutableInteractionSource? = null,
     focusRequester: FocusRequester? = null,
     fieldModifier: Modifier = Modifier,
@@ -241,9 +246,11 @@ internal fun WeaveTextFieldCore(
         helperMessage != null -> FieldMessage(helperMessage, false)
         else -> null
     }
-    val semanticHelper = listOfNotNull(helperMessage, counter).joinToString(", ").takeIf { it.isNotEmpty() }
-    val showClear = clearable && enabled && !readOnly && shown.text.isNotEmpty()
     val showSuccess = success && enabled && errorMessage == null
+    // Compose throws a state description on a text field away, so the success is read with the hint, after the label.
+    val successHint = successMessage.takeIf { showSuccess && it.isNotBlank() }
+    val semanticHelper = listOfNotNull(successHint, helperMessage, counter).joinToString(", ").takeIf { it.isNotEmpty() }
+    val showClear = clearable && enabled && !readOnly && shown.text.isNotEmpty()
     val clearDescription = if (labelText != null) "Clear $labelText" else "Clear text"
     val borderColor = when {
         !enabled -> c.border

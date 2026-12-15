@@ -25,8 +25,14 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
@@ -174,21 +180,42 @@ public fun WeaveSnackbar(
  */
 @Composable
 internal fun FirstLineRow(icon: @Composable () -> Unit, modifier: Modifier = Modifier, words: @Composable () -> Unit) {
-    Layout(content = { Box { icon() }; Box(propagateMinConstraints = true) { words() } }, modifier = modifier) { (mark, text), constraints ->
+    Layout(content = { Box { icon() }; Box(propagateMinConstraints = true) { words() } }, modifier = modifier, measurePolicy = FirstLinePolicy)
+}
+
+/** See [FirstLineRow]. The sizes a parent may ask for are the words' in the room the icon leaves, not in no room at all. */
+private object FirstLinePolicy : MeasurePolicy {
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val (mark, text) = measurables
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val drawn = mark.measure(loose)
-        val room = (constraints.maxWidth - drawn.width).coerceAtLeast(0)
+        val room = if (constraints.hasBoundedWidth) (constraints.maxWidth - drawn.width).coerceAtLeast(0) else Constraints.Infinity
         val written = text.measure(loose.copy(minWidth = (constraints.minWidth - drawn.width).coerceIn(0, room), maxWidth = room))
         val first = written[FirstBaseline]
         val last = written[LastBaseline]
         // From the first baseline to the last is the height of all lines but one.
         val lines = if (first == AlignmentLine.Unspecified || last == AlignmentLine.Unspecified) 0 else last - first
         val middle = (written.height - lines) / 2f
-        layout(drawn.width + written.width, written.height) {
+        return layout(drawn.width + written.width, written.height) {
             drawn.placeRelative(0, (middle - drawn.height / 2f).roundToInt())
             written.placeRelative(drawn.width, 0)
         }
     }
+
+    private fun room(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+        if (width == Constraints.Infinity) width else (width - measurables[0].maxIntrinsicWidth(Constraints.Infinity)).coerceAtLeast(0)
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+        measurables[1].minIntrinsicHeight(room(measurables, width))
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+        measurables[1].maxIntrinsicHeight(room(measurables, width))
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
+        measurables.sumOf { it.minIntrinsicWidth(height) }
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
+        measurables.sumOf { it.maxIntrinsicWidth(height) }
 }
 
 /** The action's button: the snackbar's ink, its own 48dp target, and no fill of its own. */

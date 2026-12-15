@@ -305,8 +305,8 @@ object ComponentRules {
         "WeaveSheet.kt",
         "WeaveSnackbar.kt",
         "WeaveTopBar.kt",
-        // Known gaps, not containers: these two still crash in such a parent. Take them off this list once fixed.
-        "WeaveBanner.kt",
+        // Not a container: its own layout modifier answers the intrinsic sizes before BoxWithConstraints is asked
+        // (WeaveParentSizesTest).
         "WeaveHighlightedText.kt",
     )
 
