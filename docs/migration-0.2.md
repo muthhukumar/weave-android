@@ -118,6 +118,14 @@
   the navigation bar, passes `contentWindowInsets = WindowInsets(0, 0, 0, 0)` and goes on as before.
 - `scrollBehavior` on the scaffold and on the bar hides the bar while scrolling; the content gets its room.
 
+## Search field
+
+- `WeaveSearchField` takes `onSearch = { text -> ... }` for the keyboard's Search key and a hardware Enter, and `label` when
+  TalkBack should say something else than the placeholder. Existing calls need no change.
+- On Expanded widths `collapsible` is ignored: the field is always open. Escape clears the text, then leaves the field.
+- A drawn placeholder is never read; a test that looks for a search or inline field by its placeholder text finds the hidden
+  text, not the field. Look for `hasSetTextAction()`.
+
 ## Menus
 
 - Nothing breaks. New in `WeaveMenuItem`: `enabled`, `shortcut`. New: `WeaveMenuSection`, `WeaveMenuDivider`, `WeaveSubmenuItem`, and `Modifier.weaveContextMenu { dismiss -> … }`

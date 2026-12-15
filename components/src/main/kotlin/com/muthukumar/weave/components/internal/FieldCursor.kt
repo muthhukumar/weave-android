@@ -18,6 +18,9 @@ internal fun rememberFieldCursor(text: String): FieldCursor = remember { FieldCu
 internal class FieldCursor(text: String) {
     private var last by mutableStateOf(TextFieldValue(text, TextRange(text.length)))
 
+    /** The text right now, also what was typed since the last composition. */
+    val text: String get() = heard
+
     /** What the caller has heard. The keyboard can change the text twice before the caller's answer is composed. */
     private var heard = text
 

@@ -799,11 +799,12 @@ class WeaveTopBarTest {
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithText("Search").assert(hiddenFromA11y(false))
+        // The field, not its drawn placeholder: that one is never read.
+        compose.onNode(androidx.compose.ui.test.hasSetTextAction()).assert(hiddenFromA11y(false))
         scrollStep(-behavior.collapseDistance * 2f)
         compose.waitForIdle()
         assertEquals("fully collapsed", 1f, compose.runOnIdle { behavior.collapsedFraction }, 0.001f)
-        compose.onNodeWithText("Search").assert(hiddenFromA11y(true))
+        compose.onNode(androidx.compose.ui.test.hasSetTextAction()).assert(hiddenFromA11y(true))
         // And it cannot take focus any more, so Tab never lands on what nobody can see.
         compose.onNode(androidx.compose.ui.test.hasSetTextAction()).requestFocus()
         compose.onNode(androidx.compose.ui.test.hasSetTextAction()).assertIsNotFocused()
