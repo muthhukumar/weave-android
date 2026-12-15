@@ -92,6 +92,7 @@ public fun WeaveSettingsScreen(
     BackHandler(enabled) { clearOrBack() }
 
     WeaveScaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0), // the list runs behind the navigation bar and pads itself
         modifier = modifier,
         topBar = {
             WeaveTopBar(

@@ -48,13 +48,13 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | A field-shaped button showing the current choice and a chevron; tapping it opens a WeaveMenu (with `matchAnchorWidth = true`, in the same `Box`) or… | [`WeaveDropdownField`](components.md#weavedropdownfield) |
 | filter summary, active filters, filter chips, clear filters, filters, sort and filter | [`WeaveFilterSummary`](components.md#weavefiltersummary) |
 | form, validation, submit, error summary, fields, sign up | [`WeaveForm`](components.md#weaveform) |
-| Text that is edited where it is read: a task's title, its notes, a line of a checklist | [`WeaveInlineTextField`](components.md#weaveinlinetextfield) |
-| WeaveInlineTextField with the cursor in the caller's hands: select a word, jump to the end, restore a selection | [`WeaveInlineTextField`](components.md#weaveinlinetextfield) |
+| inline edit, title, notes, checklist, borderless, edit in place | [`WeaveInlineTextField`](components.md#weaveinlinetextfield) |
+| inline edit, title, notes, checklist, borderless, edit in place | [`WeaveInlineTextField`](components.md#weaveinlinetextfield) |
 | password, show password, hide password, sign in, new password, passcode | [`WeavePasswordField`](components.md#weavepasswordfield) |
 | radio, single choice, option, choose one, radio button | [`WeaveRadio`](components.md#weaveradio) |
 | radio list, single choice, options, choose one, settings | [`WeaveRadioList`](components.md#weaveradiolist) |
-| A search field with a search icon and a clear button that appears once there is text: a pill with the text fields' one border, a hairline at rest and the focus… | [`WeaveSearchField`](components.md#weavesearchfield) |
-| A search field that only opens a search screen: the same pill, border, icon and placeholder as the field, but a tap calls onClick instead of bringing up the… | [`WeaveSearchField`](components.md#weavesearchfield) |
+| search, find, filter, query, clear, collapsible search | [`WeaveSearchField`](components.md#weavesearchfield) |
+| search, find, open search, search screen | [`WeaveSearchField`](components.md#weavesearchfield) |
 | segmented, toggle, switch views, tabs, filter, range, one of many | [`WeaveSegmented`](components.md#weavesegmented) |
 | A slider for a value in a range | [`WeaveSlider`](components.md#weaveslider) |
 | sort, sort control, sort direction, ascending, descending, order | [`WeaveSortControl`](components.md#weavesortcontrol) |
@@ -159,8 +159,9 @@ Nothing fits: compose the screen from smaller components, and report the missing
 |---|---|
 | bottom action bar, bottom bar, action bar, sticky bar, checkout, footer | [`WeaveBottomActionBar`](components.md#weavebottomactionbar) |
 | A push drawer: opening slides the drawer in from the start and pushes the screen aside under a scrim | [`WeaveDrawer`](components.md#weavedrawer) |
-| The bottom navigation bar: a pill slides behind the selected destination | [`WeaveNavBar`](components.md#weavenavbar) |
-| A screen's frame: top bar, content, bottom bar, a floating action at the bottom end and snackbars at the bottom | [`WeaveScaffold`](components.md#weavescaffold) |
+| navigation bar, bottom navigation, tabs, tab bar, destinations, bottom bar | [`WeaveNavBar`](components.md#weavenavbar) |
+| navigation rail, side navigation, rail, navigation, tabs, destinations, tablet | [`WeaveNavRail`](components.md#weavenavrail) |
+| scaffold, screen frame, app shell, layout, top bar, bottom bar, navigation rail, insets | [`WeaveScaffold`](components.md#weavescaffold) |
 | An app's screens as a stack: shows the last entry of stack and moves between screens with the motion that fits what happened to it: - a screen was pushed, or… | [`WeaveScreens`](components.md#weavescreens) |
 | WeaveScreens driven by a WeaveScreensState: system back pops it, and the stack survives rotation when its routes can be saved (see rememberWeaveScreensState) | [`WeaveScreens`](components.md#weavescreens) |
 | selection bar, selection mode, bulk actions, select all, multi-select, action bar | [`WeaveSelectionBar`](components.md#weaveselectionbar) |

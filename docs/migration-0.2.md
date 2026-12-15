@@ -105,6 +105,27 @@
 - `selection = WeaveTopBarSelection(count, onClear, actions, onSelectAll)` while a list is in selection mode. Back and Escape leave it; remove your own `BackHandler`.
   What doesn't fit beside the count goes behind "More".
 
+## Navigation bar, rail and scaffold
+
+- Destinations are chosen by value, not by position. `WeaveNavItem(icon, "Today", badge = WeaveNavBadge.Count(3))` →
+  `WeaveNavItem(Tab.Today, "Today", icon, badge = WeaveBadgeValue.Count(3))`, and
+  `WeaveNavBar(items, index, { index = it })` → `WeaveNavBar(items, selected = tab, onSelect = { tab = it })`.
+- A floating bar with its own "+" button: `style = WeaveNavBarStyle.Floating, action = WeaveIconAction(...)`.
+- On Medium and Expanded widths pass `WeaveNavRail` to `WeaveScaffold(navRail = ...)` and leave `bottomBar` empty.
+- **`WeaveScaffold` now keeps the content clear of the status bar, navigation bar, cutout and keyboard, unless a bar is
+  there.** Content that used `windowInsetsPadding` or `navigationBarsPadding` needs no change, it gets nothing twice.
+  Content that reads `WindowInsets` itself (`WindowInsets.safeDrawing.getBottom(...)`), or a list that should run behind
+  the navigation bar, passes `contentWindowInsets = WindowInsets(0, 0, 0, 0)` and goes on as before.
+- `scrollBehavior` on the scaffold and on the bar hides the bar while scrolling; the content gets its room.
+
+## Search field
+
+- `WeaveSearchField` takes `onSearch = { text -> ... }` for the keyboard's Search key and a hardware Enter, and `label` when
+  TalkBack should say something else than the placeholder. Existing calls need no change.
+- On Expanded widths `collapsible` is ignored: the field is always open. Escape clears the text, then leaves the field.
+- A drawn placeholder is never read; a test that looks for a search or inline field by its placeholder text finds the hidden
+  text, not the field. Look for `hasSetTextAction()`.
+
 ## Menus
 
 - Nothing breaks. New in `WeaveMenuItem`: `enabled`, `shortcut`. New: `WeaveMenuSection`, `WeaveMenuDivider`, `WeaveSubmenuItem`, and `Modifier.weaveContextMenu { dismiss -> … }`
