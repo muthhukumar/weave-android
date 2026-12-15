@@ -646,6 +646,59 @@ WeavePreview {
 }
 ```
 
+### WeaveForm
+
+A form: a [Column] of fields with `space4` gaps and, after a failed submit, an assertive [WeaveErrorSummary] at
+the top listing the errors in screen order. It lays out and spaces its children only; it does not scroll and adds
+no padding of its own — put it in the screen's own scrolling container with the screen's gutter.
+
+Callers pass each field's `field.value` and `field.error` to the field and add [Modifier.weaveFormField]. On a
+failed [WeaveFormState.validateAll] the summary opens with the theme's expand motion and pushes the fields down;
+as errors are fixed it shrinks and keeps its last words while it leaves, when taps on it do nothing. Fixing the
+last field does not move focus or close the keyboard. Once it has closed it comes back only on the next failed
+`validateAll`; a new error shown by editing or leaving a field appears under that field and does not reopen the
+summary until then. The summary is one assertive live region containing the heading title followed by one button
+per error; individual error rows are not live regions, so typing does not re-announce the summary. Clicking an
+error scrolls to and focuses its field.
+
+With [summary] false no summary is drawn and no gap is left for it, but a failed submit still scrolls to and
+focuses the first invalid field.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveForm.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `state` | `WeaveFormState` | — | the form state from [rememberWeaveFormState]. |
+| `modifier` | `Modifier` | `Modifier` | applied to the form's outer column. |
+| `summary` | `Boolean` | `true` | true shows the error summary after a failed submit; false keeps only the fields' own errors. |
+| `content` | `@Composable ColumnScope.() -> Unit` | — | the fields, in screen order. |
+
+```kotlin
+WeavePreview {
+    val state = rememberWeaveFormState()
+    val name = state.field("name") { if (it.isBlank()) "Enter your name" else null }
+    val phone = state.field("phone") { if (it.length != 10) "Enter a 10-digit number" else null }
+    WeaveForm(state) {
+        WeaveTextField(
+            name.value,
+            { name.value = it },
+            Modifier.weaveFormField(name),
+            label = "Full name",
+            error = name.error,
+        )
+        WeaveTextField(
+            phone.value,
+            { phone.value = it },
+            Modifier.weaveFormField(phone),
+            label = "Mobile number",
+            placeholder = "98765 43210",
+            error = phone.error,
+        )
+        WeaveButton("Continue", { state.validateAll() }, fullWidth = true)
+    }
+}
+```
+
 ### WeaveInlineTextField
 
 Text that is edited where it is read: a task's title, its notes, a line of a checklist. No box, no border, no
@@ -2257,6 +2310,41 @@ WeavePreview {
 }
 ```
 
+### WeaveErrorSummary
+
+A danger-toned block that lists a form's errors under a heading ("Fix these to continue"), each error a button
+that reports its field's key to [onErrorClick] so the form can focus that field. Use it with [WeaveForm]; use it
+alone when a form is not a [WeaveForm] (a filter panel, a wizard step) and you route clicks yourself.
+
+An empty list draws nothing and takes no room. It opens with the theme's expand motion when it first gets errors
+and closes with it when the list empties, keeping its last words while it leaves; during that exit the block is
+hidden from accessibility and taps do nothing. While it stays open, removing an error collapses that row with the
+same motion and the block shrinks; two errors may carry the same message (and even the same key) and both are
+shown, each click passing its key. The title is a heading. The block is one assertive live region: it is announced
+once as "title, then the errors" when it appears; the error rows themselves are not live regions, so a message
+changing as someone types does not re-announce the summary.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveErrorSummary.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `errors` | `List<Pair<String, String>>` | — | pairs of field key to the visible message, in the order they should be shown; empty hides the block. |
+| `onErrorClick` | `(String) -> Unit` | — | called with the key of the tapped error; ignored while the block is closing. |
+| `modifier` | `Modifier` | `Modifier` | applied to the animated block. |
+| `title` | `String` | `"Fix these to continue"` | the heading above the errors; it is also the first words a screen reader announces. |
+
+```kotlin
+WeavePreview {
+    WeaveErrorSummary(
+        errors = listOf(
+            "name" to "Enter your full name",
+            "phone" to "Enter a 10-digit mobile number",
+        ),
+        onErrorClick = {},
+    )
+}
+```
+
 ### WeaveProgressBar
 
 A horizontal progress bar on a track, optionally labelled and valued above it.
@@ -3309,6 +3397,181 @@ WeavePreview {
         unread = true,
         leading = { WeaveAvatar("Priya Nair") },
         onClick = {},
+    )
+}
+```
+
+## Templates · Collection
+
+### WeaveDatedListScreen
+
+A list screen grouped by day: the same list engine as [WeaveListScreen] with sticky [WeaveDateHeader]s, an
+optional day total at each header and an optional summary card above the days that scrolls away under the bar.
+
+Use it for a transaction history, a log or any dated collection. Everything [WeaveListScreen] documents about
+status, search, filters, paging, selection, the floating action, insets and empty states applies here too; the
+rows are grouped into contiguous days in the order they arrive, and equal days that are not adjacent become
+separate sections. Days are labelled with the date header's own clock, captured when the screen is shown, so
+"Today" changes at midnight only when the screen appears again. The top bar is compact so the summary scrolls
+away under it. [date] should depend only on the item and stay stable; the grouping work runs once per change of
+[items].
+
+**Selection.** As in [WeaveListScreen], the template owns the selection bar, the top bar's selection mode, Back,
+the hidden FAB and dropping keys that leave [items]; [item] receives whether the row is selected and the app wires
+the row's tap and long press through [selection], for example with
+`checked = if (selection.active) selected else null`, `onClick = { if (selection.active) selection.toggle(key(item)) }`
+and `onLongClick = { if (!selection.active) { selection.enter(); selection.select(key(item)) } }`.
+
+Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveDatedListScreen.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `title` | `String` | — | the screen title in the top bar. |
+| `items` | `List<T>` | — | the rows to show, already filtered and ordered by the app. |
+| `key` | `(T) -> Any` | — | a stable, unique key for a row; it is also the key in [selection]. |
+| `date` | `(T) -> LocalDate` | — | the day a row belongs to; adjacent rows with the same day share a section. |
+| `modifier` | `Modifier` | `Modifier` | applied to the outer screen. |
+| `status` | `WeaveScreenStatus` | `WeaveScreenStatus.Content` | what the whole screen is doing; [WeaveScreenStatus.Error] means the whole screen failed, not one page. |
+| `onRetry` | `() -> Unit` | `{}` | called by the error and offline error states' retry button. |
+| `loadState` | `WeaveLoadState` | `WeaveLoadState.Idle` | the state of the next page, shown by the paging footer. |
+| `onLoadMore` | `() -> Unit` | `{}` | asked once when the end comes near and again after [loadState] cycles through Loading and Idle. |
+| `summary` | `(@Composable () -> Unit)?` | `null` | a header card above the days (balance, totals, period switcher); it scrolls with the list; null leaves it out. |
+| `dayTrailing` | `(@Composable (LocalDate, List<T>) -> Unit)?` | `null` | the trailing slot of a day's header, given the day and its items (a day total); null leaves it out. |
+| `query` | `String?` | `null` | the current search text; null means no text. The app filters [items]. |
+| `onQueryChange` | `((String) -> Unit)?` | `null` | when given, shows the search field in the top bar and calls it with the new text. |
+| `filters` | `List<WeaveActiveFilter>` | `emptyList()` | the active filters shown in the filter summary; the app filters [items]. |
+| `onRemoveFilter` | `(WeaveActiveFilter) -> Unit` | `{}` | called when a filter chip is removed. |
+| `onClearFilters` | `() -> Unit` | `{}` | called when Clear is tapped in the filter summary. |
+| `onOpenFilters` | `(() -> Unit)?` | `null` | called when the Filters chip or count is tapped; null leaves that control doing nothing. |
+| `selection` | `WeaveSelectionState<Any>?` | `null` | the hoisted selection mode state; null disables selection. |
+| `selectionActions` | `List<WeaveIconAction>` | `emptyList()` | the bulk actions shown in the selection bar on Compact or the top bar on wider windows. |
+| `refreshing` | `Boolean` | `false` | true while a pull-to-refresh runs. |
+| `onRefresh` | `(() -> Unit)?` | `null` | when given, wraps the list in pull to refresh and calls it on a pull; null disables pulling. An empty list can be pulled too. |
+| `fab` | `WeaveFabSpec?` | `null` | the floating action; null leaves it out. |
+| `onBack` | `(() -> Unit)?` | `null` | when given, shows the back button and is called when Back leaves the screen after selection and search. |
+| `actions` | `@Composable RowScope.() -> Unit` | `{}` | the top bar's icon actions; hidden while the top bar shows a selection (wider windows). |
+| `empty` | `@Composable () -> Unit` | `{}` | the slot shown when loaded and empty without an active query or filter; empty by default. |
+| `noResults` | `@Composable () -> Unit` | `{}` | the slot shown when a query or filter is active and nothing matches; empty by default. |
+| `skeletonItem` | `@Composable () -> Unit` | `{}` | the content of one of the eight loading skeleton rows; an empty slot still shows the row's shimmer at row height. |
+| `item` | `@Composable LazyItemScope.(item: T, selected: Boolean) -> Unit` | — | one row, given the item and whether it is selected; the app wires the row's look and gestures through [selection]. |
+
+```kotlin
+WeavePreview {
+    val today = LocalDate.now()
+    val entries = listOf(
+        PreviewEntry("Swiggy order", today, -48500),
+        PreviewEntry("Salary", today, 6500000),
+        PreviewEntry("Metro card", today.minusDays(1), -20000),
+    )
+    WeaveDatedListScreen(
+        title = "Transactions",
+        items = entries,
+        key = { it.title },
+        date = { it.day },
+        summary = {
+            WeaveCard {
+                WeaveText("October", style = Weave.type.label)
+                WeaveAmountText(entries.sumOf { it.minor }, "INR")
+            }
+        },
+        dayTrailing = { _, rows ->
+            WeaveAmountText(rows.sumOf { it.minor }, "INR", style = Weave.type.caption)
+        },
+        item = { entry, _ ->
+            WeaveListRow(entry.title, value = WeaveFormat.amount(entry.minor, "INR"), onClick = {})
+        },
+    )
+}
+```
+
+### WeaveListScreen
+
+A collection screen: a collapsing top bar with search, active filters, pull to refresh, grouped or plain rows,
+sticky sections, paging, selection mode, empty, error and offline states and a floating action.
+
+Use it for any list of things an app shows, searches, filters and pages through; use [WeaveDatedListScreen] when
+the list is grouped by day. The template puts finished Weave parts together and owns the screen's layout, scroll
+and state plumbing; the app owns the data, filtering and what one row looks like.
+
+**Status.** [status] describes the whole screen: [WeaveScreenStatus.Loading] shows eight skeleton rows under one
+"Loading" announcement, [WeaveScreenStatus.Empty] shows [empty],
+[WeaveScreenStatus.Error] shows [WeaveErrorState] for the whole screen even when [items] still holds something,
+and [WeaveScreenStatus.Offline] keeps the list with a warning [WeaveBanner] when there are items or shows an
+offline error state with retry when there are none. [WeaveScreenStatus.Content] with no items shows [empty], or
+[noResults] when a query or filter is active. A failed next page is [loadState], not [status]. Changing status
+cross-fades and the top bar stays the same node; the list keeps its scroll position across Content, Offline and
+Content.
+
+**Search, filters and empty states.** With [onQueryChange] the top bar carries a [WeaveSearchField]; typing keeps
+its focus and keyboard while the results change, also when they become empty. Active [filters] show a
+[WeaveFilterSummary] under the top bar; without [onOpenFilters] its Filters chip is still shown when filters are
+active but does nothing. [noResults] is shown when the shown list is empty and [query] is not blank or [filters] is
+not empty; [empty] is shown otherwise. The app filters [items] itself.
+
+**Paging.** When the end of the list comes within three rows, [onLoadMore] is called once, only while [status] is
+Content, the list page is shown and [loadState] is Idle. It is called again only after [loadState] left
+Idle and came back (a page arrived, or a refresh started an ended list again), never while Loading, Error or End, and
+once per answer for a list that does not fill the screen. The footer is [weaveLoadState]; its Retry and [onRetry] of that footer call [onLoadMore].
+
+**Selection.** The template owns the selection chrome and the rules around it: [WeaveSelectionBar] at the bottom on
+Compact, where the top bar keeps its title, and [WeaveTopBarSelection] in the top bar of wider windows, the FAB sliding away while selection is active, Back leaving selection before clearing the
+search before calling [onBack], and keys that disappear from [items] being dropped from [selection]. The app wires
+each row's gesture and look because [item] receives only the item and whether it is selected: use
+`checked = if (selection.active) selected else null` (or your own selected look), `onClick = { if (selection.active)
+selection.toggle(key(item)) }`, and `onLongClick = { if (!selection.active) { selection.enter(); selection.select(key(item)) } }`
+(or `selection.toggle` when already active). A long press enters selection and selects that row; a tap then toggles.
+
+**Sections.** With [section], rows are grouped under sticky headers in the order they arrive; adjacent rows with
+the same name share a section, and equal names that are not adjacent get separate sections with unique keys.
+[grouped] puts rows in `weaveGroup` cards; false renders plain rows. [key], [section] and [date] should depend only
+on the item and stay stable; the grouping work runs once per change of [items].
+
+**Insets.** Status bar, navigation bar, keyboard and cutout are applied once; the list scrolls clear of the bars,
+the FAB and the bottom selection bar, the reading width is capped from Medium on while the background fills the
+window, and side cutouts inset the list, state pages and FAB.
+
+Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveListScreen.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `title` | `String` | — | the screen title in the top bar. |
+| `items` | `List<T>` | — | the rows to show, already filtered and ordered by the app. |
+| `key` | `(T) -> Any` | — | a stable, unique key for a row; it is also the key in [selection]. |
+| `modifier` | `Modifier` | `Modifier` | applied to the outer screen. |
+| `status` | `WeaveScreenStatus` | `WeaveScreenStatus.Content` | what the whole screen is doing; [WeaveScreenStatus.Error] means the whole screen failed, not one page. |
+| `onRetry` | `() -> Unit` | `{}` | called by the error and offline error states' retry button. |
+| `loadState` | `WeaveLoadState` | `WeaveLoadState.Idle` | the state of the next page, shown by the paging footer. |
+| `onLoadMore` | `() -> Unit` | `{}` | asked once when the end comes near and again after [loadState] cycles through Loading and Idle; also the footer Retry action. |
+| `query` | `String?` | `null` | the current search text; null means no text. The app filters [items]. |
+| `onQueryChange` | `((String) -> Unit)?` | `null` | when given, shows the search field in the top bar and calls it with the new text; typing keeps focus. |
+| `filters` | `List<WeaveActiveFilter>` | `emptyList()` | the active filters shown in the filter summary; the app filters [items]. |
+| `onRemoveFilter` | `(WeaveActiveFilter) -> Unit` | `{}` | called when a filter chip is removed. |
+| `onClearFilters` | `() -> Unit` | `{}` | called when Clear is tapped in the filter summary. |
+| `onOpenFilters` | `(() -> Unit)?` | `null` | called when the Filters chip or count is tapped; null keeps the summary usable but that control does nothing. |
+| `selection` | `WeaveSelectionState<Any>?` | `null` | the hoisted selection mode state; null disables selection. |
+| `selectionActions` | `List<WeaveIconAction>` | `emptyList()` | the bulk actions shown in the selection bar on Compact or the top bar on wider windows. |
+| `refreshing` | `Boolean` | `false` | true while a pull-to-refresh runs. |
+| `onRefresh` | `(() -> Unit)?` | `null` | when given, wraps the list in pull to refresh and calls it on a pull; null disables pulling. An empty list can be pulled too. |
+| `fab` | `WeaveFabSpec?` | `null` | the floating action; null leaves it out. |
+| `onBack` | `(() -> Unit)?` | `null` | when given, shows the back button and is called when Back leaves the screen after selection and search. |
+| `largeTitle` | `Boolean` | `true` | true shows the large collapsing title; false keeps the compact bar. |
+| `actions` | `@Composable RowScope.() -> Unit` | `{}` | the top bar's icon actions; hidden while the top bar shows a selection (wider windows). |
+| `section` | `((T) -> String)?` | `null` | groups rows under sticky headers by this name; null shows one flat list. |
+| `grouped` | `Boolean` | `true` | true puts rows in grouped cards; false shows plain rows. |
+| `empty` | `@Composable () -> Unit` | `{}` | the slot shown when loaded and empty without an active query or filter; empty by default. |
+| `noResults` | `@Composable () -> Unit` | `{}` | the slot shown when a query or filter is active and nothing matches; empty by default. |
+| `skeletonItem` | `@Composable () -> Unit` | `{}` | the content of one of the eight loading skeleton rows; an empty slot still shows the row's shimmer at row height. |
+| `item` | `@Composable LazyItemScope.(item: T, selected: Boolean) -> Unit` | — | one row, given the item and whether it is selected; the app wires the row's look and gestures through [selection]. |
+
+```kotlin
+WeavePreview {
+    WeaveListScreen(
+        title = "Tasks",
+        items = listOf("Book the dentist", "Pay electricity bill", "Call Amma"),
+        key = { it },
+        grouped = true,
+        fab = WeaveFabSpec(Weave.icons.add, "New task", text = "New task", onClick = {}),
+        item = { task, _ -> WeaveListRow(task, onClick = {}) },
     )
 }
 ```

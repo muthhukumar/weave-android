@@ -47,6 +47,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | Pick days of the week: a row of seven round toggles (S M T W T F S) | [`WeaveDayPicker`](components.md#weavedaypicker) |
 | A field-shaped button showing the current choice and a chevron; tapping it opens a WeaveMenu (with `matchAnchorWidth = true`, in the same `Box`) or… | [`WeaveDropdownField`](components.md#weavedropdownfield) |
 | filter summary, active filters, filter chips, clear filters, filters, sort and filter | [`WeaveFilterSummary`](components.md#weavefiltersummary) |
+| form, validation, submit, error summary, fields, sign up | [`WeaveForm`](components.md#weaveform) |
 | Text that is edited where it is read: a task's title, its notes, a line of a checklist | [`WeaveInlineTextField`](components.md#weaveinlinetextfield) |
 | WeaveInlineTextField with the cursor in the caller's hands: select a word, jump to the end, restore a selection | [`WeaveInlineTextField`](components.md#weaveinlinetextfield) |
 | password, show password, hide password, sign in, new password, passcode | [`WeavePasswordField`](components.md#weavepasswordfield) |
@@ -125,6 +126,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | banner, notice, offline, inline message, alert | [`WeaveBanner`](components.md#weavebanner) |
 | empty, no results, nothing yet, blank state, placeholder | [`WeaveEmptyState`](components.md#weaveemptystate) |
 | error, failed, retry, details, problem, error page | [`WeaveErrorState`](components.md#weaveerrorstate) |
+| error summary, validation, form errors, fix errors, submit | [`WeaveErrorSummary`](components.md#weaveerrorsummary) |
 | progress bar, loading, upload, download, percent, buffered, indeterminate | [`WeaveProgressBar`](components.md#weaveprogressbar) |
 | progress ring, circular progress, loading, percent, indeterminate | [`WeaveProgressRing`](components.md#weaveprogressring) |
 | skeleton, loading, placeholder, shimmer, loading state | [`WeaveSkeleton`](components.md#weaveskeleton) |
@@ -177,6 +179,13 @@ Nothing fits: compose the screen from smaller components, and report the missing
 ## Templates
 
 A template is a whole screen: copy its recipe and fill the slots with your data.
+
+### Collection
+
+| I need… | Use |
+|---|---|
+| transactions, history, dated list, day groups, day totals, monthly summary, ledger | [`WeaveDatedListScreen`](patterns/templates/WeaveDatedListScreen.md) |
+| list, collection, search, filters, paging, selection, sections, task list | [`WeaveListScreen`](patterns/templates/WeaveListScreen.md) |
 
 ### Detail
 

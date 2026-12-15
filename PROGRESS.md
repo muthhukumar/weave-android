@@ -4,11 +4,11 @@
 **Goal:** the 0.2.0 expansion in `docs/program/weave-0.2-spec.md`, cut to 54 packages by the user (`../weave-program/SCOPE.md`): reference screens decide which components get built, so that smaller models
 can build good apps with Weave. Claude orchestrates: briefs, dispatch, review, merge. Cheap workers write the code.
 
-**Done: 36 of 54, all on `weave-0.2`; `main` untouched.** Step 1 foundation 11 of 11. Step 2 "Browse and open" 21 of 22 (left: W4-02). Step 3 "Add, edit and settings" 3 of 8 (W1-04, W1-06, W1-15). W2-15 is done too.
-**Running since 10:46 on 2026-12-15:** W4-02 (max thinking), OpenCode on the Mac. W4-03 is merged. W2-07 (default thinking) was sent to the PC at about 11; its Claude session supervises and pushes `pkg/W2-07`. Everything the PC pushed before is merged.
+**Done: 38 of 54, all on `weave-0.2`; `main` untouched.** Step 1 foundation 11 of 11. Step 2 "Browse and open" 22 of 22. Step 3 "Add, edit and settings" 4 of 8 (W1-04, W1-06, W1-15, W2-07). W2-15 is done too.
+**W4-02 (max) and W2-07 (default) were merged on 2026-12-15.** Max against default: serious faults about the same per 1,000 lines, default has twice as many small ones and is much faster; new runs stay at default (numbers in `docs/program/LESSONS.md`, section 7).
 
 **Next:**
-1. Review and merge W4-02 and W2-07. Read "What slowed me down" in their reports FIRST, fix the causes before the next dispatch, and compare time and faults per 1,000 lines (max against default).
+1. Dispatch the rest of step 3, two on the Mac and one on the PC. Read "What slowed me down" in each report FIRST.
 2. Smaller: `WeaveBadgedBoxDemo.kt:42` still wraps an icon button (use the button's own `badge`); TalkBack check of swipe and refresh actions; `WeaveTopBar`'s selection row turns grey while it leaves.
 3. **Keep `docs/program/LESSONS.md` up to date** (owner): every issue, optimization and useful fact, from the PC too.
 4. How to review: end of `../weave-program/NOTES.md` and the last reviews in `../weave-program/reviews/`.
@@ -17,7 +17,7 @@ can build good apps with Weave. Claude orchestrates: briefs, dispatch, review, m
 Never run `weaveCheck` on `weave-0.2` while workers build: it took 14 min instead of 2 and held them all up. `../weave-program/worker_stats.py` shows model, queue and build time.
 **Pictures** must match exactly on the Mac (since 9b9316b); other machines keep 1 %.
 
-**Decisions by the user:** DeepSeek V4.1 Flash 1214, only in OpenCode, on both machines; new runs at default thinking (W4-02 at max, to compare), with a close record in `../weave-program/DEEPSEEK-1214.md`. Compact rupees K/L/Cr. Dialog with an icon is centred.
+**Decisions by the user:** DeepSeek V4.1 Flash 1214, only in OpenCode, on both machines; new runs at default thinking, with a close record in `../weave-program/DEEPSEEK-1214.md`. Compact rupees K/L/Cr. Dialog with an icon is centred.
 Don't ask about routine steps (pushing `weave-0.2` and `pkg/*`, worker models). The Northstar app repo stays untouched.
 
 **For later (Northstar, project "Weave 0.2"):** a skill made of this way of working; a way to use several computers without Claude Code on each.

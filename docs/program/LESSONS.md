@@ -47,6 +47,12 @@ The bottleneck is seldom the model's speed. In order: waiting for builds, many s
 | Many rewrites of its own without a stop | 255 min for an S package (W1-07) | Ask for a first whole version, then a list of faults | judgement |
 
 **Ask the worker.** Two workers named the same losses the logs showed. Every report now has "What slowed me down"; the gate refuses a report without it. Read it first and fix the causes before the next dispatch.
+| Back in a module without the Back library; the worker built its own through Android's window | 35 min (W4-02) | The module has it now. Before a dispatch, check the libraries the brief needs | fixed, habit |
+| A contract name was taken by a private class elsewhere | part of 4 builds (W2-07) | Search the code for new names when writing a brief | habit |
+| The first gate failed on unused imports after the long steps | 5 min (W2-07) | `gate.py` runs the quick architecture rules first | fixed |
+| `Sheet.java` deleted the other component's overviews | seconds, twice | It clears only its own | fixed |
+| `t.py --record` failed when a catalog test was among the names | one lost run | It records only where a module has pictures | fixed |
+| A switch refused focus, a text field crashed at the test's end, the focus picture showed another field's error | 8, 5 and 6 min (W2-07) | Rule 28 | fixed |
 
 ## 3. Builds and queue
 
@@ -166,8 +172,12 @@ Max or default thinking (per 1,000 added lines):
 | W1-04, W1-06, W1-15, W2-01 (OpenCode, together) | max | 134 to 191 | 1.8 | 2.6 |
 | W2-08, W2-02 (dsh, together) | max | 141, 137 | 1.1 | 1.1 |
 | W4-03 | default | 66 | 2.4 | 5.9 |
+| W4-02 | max | 134 | 2.4 | 2.4 |
+| W2-07 (PC) | default | 98 | 2.4 | 6.1 |
+| **All OpenCode packages at max** | max | 134 to 191 | 1.9 | 2.6 |
+| **Both at default** | default | 66, 98 | 2.4 | 6.0 |
 
-Undecided until W4-02 (max) and W2-07 (default) are reviewed. Count per 1,000 lines, not per package.
+Result on 15 Dec, few packages and of different kinds: serious faults are about the same, default leaves about twice as many small ones and needs clearly less time. The review finds both kinds, so default stays. Count per 1,000 lines, not per package.
 Prompt variants (friendly, strict, examples and so on): under five tasks each, so no result yet.
 
 ## 8. Mistakes that came back, and the check that stops them
@@ -216,6 +226,9 @@ One line each; details in the reviews. Faults are serious + small.
 | WIN-2 | the PC's Claude session | — | 0 | daemon kept alive, UTF-8, address check |
 | W4-03 | DeepSeek 1214, default | 66 | 7, 1 more found later | half the time; header ignored drags; hero controls hidden from TalkBack (found while changing the title) |
 
+| W4-02 | DeepSeek 1214, max | 134 | 6 | the brief's wording ("only after Loading") made a fault: write the purpose, not only the rule; a module without a needed library can't be fixed by the worker |
+| W2-07 | DeepSeek 1214, default, PC | 98 | 7 | restore state twice in tests; the PC session's list of doubts was right in most points; check contract names against the code |
+
 ## 11. Open ideas, best first
 
 1. ~~Put `../weave-program/` into a private Git repository~~ Done 15 Dec.
@@ -227,6 +240,6 @@ One line each; details in the reviews. Faults are serious + small.
 7. A toolchain resolver in `build-logic`.
 8. A start script for the PC in the repo: worktree, address, active session check, start, overload. About 5 to 10 min each time (guess), and no second loop.
 9. Build a new worktree once while the worker reads its brief: hides up to 3.5 to 4.5 min on the PC (guess).
-10. Gradle's configuration cache, if it isn't on and the plugins allow it. Not checked.
+10. ~~Gradle's configuration cache~~ It is on.
 11. An antivirus exclusion on the PC might speed builds up (guess). It lowers protection, so only the owner decides.
 12. A skill from this file when 0.2 is finished.
