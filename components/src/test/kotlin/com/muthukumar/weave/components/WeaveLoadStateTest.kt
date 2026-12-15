@@ -20,6 +20,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -38,6 +39,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveLoadState
@@ -421,5 +423,25 @@ class WeaveLoadStateTest {
         assertTrue("in RTL the message is at the start (right) and Retry at the end (left)", retry.right <= message.left + 1f)
         assertTrue("the message stays inside the window", message.left >= 0f)
         compose.assertWeaveA11y()
+    }
+
+    @Test
+    fun aTallErrorClosesItsHeightAndOnlyTheNewStateIsRead() {
+        var state by mutableStateOf<WeaveLoadState>(WeaveLoadState.Error("Couldn't load more tasks. Check your connection and try again, or work offline."))
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, 2f)) { LazyColumn { weaveLoadState(state, {}) } }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        state = WeaveLoadState.Loading
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeByFrame()
+        val heights = (1..60).map {
+            compose.mainClock.advanceTimeByFrame()
+            assertEquals("frame $it: Retry is gone for a reader", 0, compose.onAllNodesWithText("Retry").fetchSemanticsNodes().size)
+            compose.onNodeWithTag(WEAVE_LOAD_STATE_TAG).fetchSemanticsNode().size.height
+        }
+        assertTrue("no jump: $heights", heights.distinct().size > 4)
+        assertEquals(48, heights.last())
     }
 }

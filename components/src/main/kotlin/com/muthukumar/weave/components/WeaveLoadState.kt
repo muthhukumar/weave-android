@@ -1,6 +1,7 @@
 package com.muthukumar.weave.components
 
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -36,8 +38,8 @@ private const val RETRY = "Retry"
  * [WeaveLoadState.Error] shows its message and a 48dp "Retry" text button, [WeaveLoadState.End] shows [endText] in
  * `caption` `textTertiary` (omitted when null), and [WeaveLoadState.Idle] adds nothing. The item always exists so
  * every state changes in place: Loading, Error and End share at least the 48dp minimum height, so the list does not
- * jump under the finger, and changes between them cross-fade. Coming from Idle the footer opens with motion, while
- * Idle itself takes no room. End text carries no live region so scrolling past it does not announce it again.
+ * jump under the finger, and changes between them cross-fade while a taller error opens and closes its height. Coming from Idle the footer opens with motion, while
+ * Idle itself takes no room (in a list with `spacedBy`, the gap around its empty item stays). End text carries no live region so scrolling past it does not announce it again.
  *
  * Give each footer in one list its own [key] when a list shows two footers, for example a loading footer and an
  * end-of-list footer; the default key is the same in every list, so two separate lists never collide.
@@ -64,13 +66,17 @@ private fun LoadStateFooter(state: WeaveLoadState, onRetry: () -> Unit, endText:
     val shown = if (state == WeaveLoadState.Idle) null else state
     WeaveVisible(shown) { target ->
         Box(Modifier.fillMaxWidth().testTag(WEAVE_LOAD_STATE_TAG)) {
-            Crossfade(
+            val motion = Weave.motion
+            AnimatedContent(
                 targetState = target,
-                animationSpec = Weave.motion.color(),
+                // The height travels too: an error of two lines is taller than the spinner's row.
+                transitionSpec = { motion.crossDissolve().using(SizeTransform(clip = false) { _, _ -> motion.gentle() }) },
+                contentAlignment = Alignment.Center,
                 label = "weave-load-state",
             ) { current ->
                 Box(
-                    Modifier
+                    // What is fading out is still drawn, but a screen reader finds only the new state.
+                    (if (current == target) Modifier else Modifier.clearAndSetSemantics {})
                         .fillMaxWidth()
                         .heightIn(min = Weave.size.touchMin)
                         .padding(horizontal = Weave.space.space4),

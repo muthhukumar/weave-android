@@ -168,7 +168,7 @@ internal fun WeaveStateButton(
         size = WeaveButtonSize.Medium,
         modifier = modifier,
         label = {
-            WeaveText(text, style = Weave.type.label)
+            WeaveText(text, style = Weave.type.label, textAlign = TextAlign.Center)
         },
     )
 }
