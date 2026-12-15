@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -28,10 +27,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.constrainHeight
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveDurationStyle
 import com.muthukumar.weave.WeaveFormat
@@ -51,10 +50,10 @@ import com.muthukumar.weave.components.WeaveVisible
 import com.muthukumar.weave.weaveContentWidth
 import com.muthukumar.weave.weaveHidden
 import com.muthukumar.weave.weaveLiveRegion
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** What a full-page status is showing. */
 public enum class WeaveStatusKind {
@@ -99,7 +98,7 @@ private class StatusWords(
     val retryAt: Instant?,
     val hasPrimary: Boolean,
     val hasSecondary: Boolean,
-    val hasUsage: Boolean,
+    val usage: (@Composable () -> Unit)?,
 )
 
 /**
@@ -216,23 +215,6 @@ public fun WeaveStatusScreen(
     val secondaryAction: () -> Unit = { gated({ secondaryLocked }, { secondaryLocked = it }) { latestSecondary?.invoke() } }
     val backAction: () -> Unit = { gated({ backLocked }, { backLocked = it }) { latestBack?.invoke() } }
 
-    // The primary becomes usable at retryAt. The countdown text itself is WeaveCountdownText's; this only
-    // tracks the instant, recomputed from the clock on every wake so background time is never caught up.
-    var retryReady by remember(retryAt) {
-        mutableStateOf(retryAt == null || !retryAt.isAfter(Instant.now()))
-    }
-    LaunchedEffect(retryAt) {
-        val until = retryAt ?: return@LaunchedEffect
-        while (true) {
-            val remaining = Duration.between(Instant.now(), until)
-            if (!remaining.isPositive) {
-                retryReady = true
-                break
-            }
-            delay(remaining.toMillis().coerceAtLeast(1L))
-        }
-    }
-
     val resolvedTitle = title?.takeIf { it.isNotBlank() } ?: defaultStatusTitle(kind)
     val resolvedMessage = message ?: defaultStatusMessage(kind)
     val resolvedPrimary = primaryText ?: defaultStatusPrimary(kind)
@@ -248,11 +230,11 @@ public fun WeaveStatusScreen(
         retryAt = retryAt,
         hasPrimary = onPrimary != null,
         hasSecondary = onSecondary != null,
-        hasUsage = usage != null,
+        usage = usage,
     )
 
-    var viewportHeightPx by remember { mutableIntStateOf(0) }
-    val density = LocalDensity.current
+    // Written and read while measuring, so the page stands in the middle from its first frame.
+    val room = remember { mutableIntStateOf(0) }
     val contentInsets = if (onBack != null) {
         WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
     } else {
@@ -277,13 +259,20 @@ public fun WeaveStatusScreen(
             Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(contentInsets)
-                .onSizeChanged { if (it.height != viewportHeightPx) viewportHeightPx = it.height }
+                .layout { measurable, constraints ->
+                    room.intValue = if (constraints.hasBoundedHeight) constraints.maxHeight else 0
+                    val placeable = measurable.measure(constraints)
+                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                }
                 .verticalScroll(rememberScrollState()),
         ) {
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = with(density) { viewportHeightPx.toDp() })
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints.copy(minHeight = constraints.constrainHeight(room.intValue)))
+                        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                    }
                     .padding(vertical = space.sectionGap),
                 contentAlignment = Alignment.Center,
             ) {
@@ -306,15 +295,13 @@ public fun WeaveStatusScreen(
                             retryAt = null,
                             hasPrimary = false,
                             hasSecondary = false,
-                            hasUsage = false,
+                            usage = null,
                         )
                         val leaving = shown != kind
                         Box(Modifier.fillMaxWidth().weaveHidden(leaving)) {
                             StatusPage(
                                 kind = shown,
                                 words = words,
-                                usage = usage,
-                                retryReady = retryReady,
                                 onPrimary = primaryAction,
                                 onSecondary = secondaryAction,
                             )
@@ -338,13 +325,12 @@ public fun WeaveStatusScreen(
 private fun StatusPage(
     kind: WeaveStatusKind,
     words: StatusWords,
-    usage: (@Composable () -> Unit)?,
-    retryReady: Boolean,
     onPrimary: () -> Unit,
     onSecondary: () -> Unit,
 ) {
     val space = Weave.space
-    val external = words.hasUsage || words.retryAt != null
+    val retryReady = rememberRetryReady(words.retryAt)
+    val external = words.usage != null || words.retryAt != null
     val primaryShown = words.hasPrimary && words.primaryText.isNotBlank()
     val secondaryShown = words.hasSecondary && words.secondaryText?.isNotBlank() == true
     Column(
@@ -405,7 +391,7 @@ private fun StatusPage(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(space.space2),
                 ) {
-                    WeaveVisible(usage?.takeIf { words.hasUsage }) { it() }
+                    WeaveVisible(words.usage) { it() }
                     WeaveVisible(words.retryAt) { until ->
                         WeaveCountdownText(
                             until = until,
@@ -434,6 +420,19 @@ private fun StatusPage(
             }
         }
     }
+}
+
+/** True once [retryAt] has come. The wall clock decides: it is read again every second, because a `delay` stands still while the phone sleeps. */
+@Composable
+private fun rememberRetryReady(retryAt: Instant?): Boolean {
+    var ready by remember(retryAt) { mutableStateOf(retryAt == null || !retryAt.isAfter(Instant.now())) }
+    LaunchedEffect(retryAt) {
+        while (!ready) {
+            val left = Duration.between(Instant.now(), retryAt)
+            if (left.isPositive) delay(left.toMillis().coerceIn(1L, 1_000L)) else ready = true
+        }
+    }
+    return ready
 }
 
 private fun defaultStatusTitle(kind: WeaveStatusKind): String = when (kind) {
