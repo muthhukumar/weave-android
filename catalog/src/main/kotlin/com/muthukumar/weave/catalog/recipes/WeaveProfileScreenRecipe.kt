@@ -108,7 +108,7 @@ internal fun WeaveProfileScreenRecipe(onBack: () -> Unit = {}) {
                 LazyColumn(
                     Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(top = Weave.space.space4, bottom = Weave.space.sectionGap),
-                    verticalArrangement = Arrangement.spacedBy(Weave.space.rowGap),
+                    verticalArrangement = Arrangement.spacedBy(Weave.space.space2),
                 ) {
                     items(ananyaPosts, key = { it.id }) { post ->
                         WeaveCard(Modifier.padding(horizontal = Weave.space.screenGutter).fillMaxWidth()) {

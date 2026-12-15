@@ -5,18 +5,16 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -33,12 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
@@ -48,32 +41,32 @@ import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntSize
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveElevation
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveScrollBehavior
-import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.WeaveTemplate
 import com.muthukumar.weave.WeaveTemplateKind
-import com.muthukumar.weave.animateWeaveColor
 import com.muthukumar.weave.components.WeaveBanner
+import com.muthukumar.weave.components.WeaveBottomActionBar
 import com.muthukumar.weave.components.WeaveButton
 import com.muthukumar.weave.components.WeaveButtonKind
 import com.muthukumar.weave.components.WeaveEmptyState
 import com.muthukumar.weave.components.WeaveErrorState
 import com.muthukumar.weave.components.WeaveIconButton
 import com.muthukumar.weave.components.WeaveMenu
+import com.muthukumar.weave.components.WeaveMenuItem
 import com.muthukumar.weave.components.WeaveScaffold
 import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.components.WeaveTone
+import com.muthukumar.weave.components.WeaveTopBar
 import com.muthukumar.weave.components.WeaveVisible
 import com.muthukumar.weave.rememberWeaveScrollBehavior
 import com.muthukumar.weave.weaveContentWidth
-import com.muthukumar.weave.weaveHeading
 import com.muthukumar.weave.weaveHidden
 
 /**
@@ -121,7 +114,7 @@ import com.muthukumar.weave.weaveHidden
 @WeaveTemplate(
     WeaveTemplateKind.Detail,
     since = "0.2.0",
-    keywords = ["detail screen", "detail page", "record", "task", "expense", "hero", "bottom action bar", "inline classes"],
+    keywords = ["detail screen", "detail page", "record", "task", "expense", "hero", "bottom action bar"],
 )
 @Composable
 public fun WeaveDetailScreen(
@@ -178,17 +171,11 @@ public fun WeaveDetailScreen(
     }
     LaunchedEffect(heroSize) {
         val geo = heroGeometry
-        val bounds = geo.bounds
         if (geo.heightPx > 0) {
             val root = (view as? RootForTest)?.semanticsOwner?.rootSemanticsNode
-            val heading = if (root != null && bounds.height > 0f) root.findFirstHeadingInside(bounds) else null
-            if (heading != null) {
-                geo.titleBottomOffsetPx = heading.boundsInRoot.bottom - bounds.top
-                geo.hasTitle = true
-            } else {
-                geo.titleBottomOffsetPx = bounds.height
-                geo.hasTitle = false
-            }
+            val heading = root?.findHero()?.topHeading()
+            geo.hasTitle = heading != null
+            if (heading != null) geo.titleBottomOffsetPx = heading.positionInRoot.y + heading.size.height - geo.topPx
             updateHeroUnder()
         }
     }
@@ -204,7 +191,6 @@ public fun WeaveDetailScreen(
             titleAlpha.animateTo(if (titleTarget) 1f else 0f, motion.enter())
         }
     }
-    val titleHidden = hasHero && inContent && !heroScrolledUnder
     LaunchedEffect(menu == null) { if (menu == null) menuOpen = false }
     val bodyStatus = if (status == WeaveScreenStatus.Offline) WeaveScreenStatus.Content else status
     val barShown = status == WeaveScreenStatus.Content || status == WeaveScreenStatus.Offline
@@ -216,7 +202,6 @@ public fun WeaveDetailScreen(
     val onHeroPlaced: (LayoutCoordinates) -> Unit = { coordinates ->
         val geo = heroGeometry
         geo.topPx = coordinates.positionInRoot().y
-        geo.bounds = coordinates.boundsInRoot()
         geo.heightPx = coordinates.size.height
         updateHeroUnder()
         if (coordinates.size != geo.size) {
@@ -228,20 +213,24 @@ public fun WeaveDetailScreen(
     WeaveScaffold(
         modifier = modifier,
         topBar = {
-            DetailTopBar(
+            WeaveTopBar(
                 title = title,
-                onBack = onBack,
-                actions = actions,
-                menu = menu,
-                scrolledUnder = scroll.scrolledUnder && inContent,
-                titleHidden = titleHidden,
-                titleAlpha = { titleAlpha.value },
-                onBounds = {
-                    barBottomPx = it
+                modifier = Modifier.onGloballyPositioned {
+                    barBottomPx = it.boundsInRoot().bottom.toInt()
                     updateHeroUnder()
                 },
-                menuOpen = menuOpen,
-                onMenuOpenChange = { menuOpen = it },
+                onBack = onBack,
+                actions = {
+                    actions()
+                    if (menu != null) {
+                        Box {
+                            WeaveIconButton(Weave.icons.more, "More actions", { menuOpen = true })
+                            WeaveMenu(expanded = menuOpen, onDismiss = { menuOpen = false }) { menu { menuOpen = false } }
+                        }
+                    }
+                },
+                scrollBehavior = scroll,
+                titleAlpha = { titleAlpha.value },
             )
         },
         bottomBar = {
@@ -297,82 +286,6 @@ public fun WeaveDetailScreen(
     }
 }
 
-/** The screen's top bar: Back, a title that can hide from TalkBack and fade, actions and the More actions menu. */
-@Composable
-private fun DetailTopBar(
-    title: String,
-    onBack: (() -> Unit)?,
-    actions: @Composable RowScope.() -> Unit,
-    menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)?,
-    scrolledUnder: Boolean,
-    titleHidden: Boolean,
-    titleAlpha: () -> Float,
-    onBounds: (Int) -> Unit,
-    menuOpen: Boolean,
-    onMenuOpenChange: (Boolean) -> Unit,
-) {
-    val c = Weave.colors
-    val borders = Weave.style.elevation == WeaveElevation.Borders
-    val hairline = Weave.stroke.hairline
-    val edge = animateWeaveColor(if (scrolledUnder) c.border else c.border.copy(alpha = 0f))
-    val hairlineModifier = if (!borders) {
-        Modifier
-    } else {
-        Modifier.drawWithContent {
-            drawContent()
-            val width = hairline.toPx()
-            val y = size.height - width / 2f
-            drawLine(edge.value, Offset(0f, y), Offset(size.width, y), strokeWidth = width)
-        }
-    }
-    WeaveSurface(
-        Modifier
-            .fillMaxWidth()
-            .onGloballyPositioned { onBounds(it.boundsInRoot().bottom.toInt()) }
-            .then(hairlineModifier),
-        ground = if (scrolledUnder) c.surface else c.background,
-        propagateMinConstraints = true,
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                .heightIn(min = Weave.size.touchMin + Weave.space.space2)
-                .padding(horizontal = Weave.space.space2),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            WeaveVisible(onBack) { WeaveIconButton(Weave.icons.back, "Back", it) }
-            Box(
-                Modifier.weight(1f).padding(horizontal = Weave.space.space2),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                WeaveText(
-                    title,
-                    modifier = Modifier
-                        .weaveHeading()
-                        .weaveHidden(titleHidden)
-                        .graphicsLayer { alpha = titleAlpha().coerceIn(0f, 1f) },
-                    style = Weave.type.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                actions()
-                val slot = menu
-                if (slot != null) {
-                    Box {
-                        WeaveIconButton(Weave.icons.more, "More actions", { onMenuOpenChange(true) })
-                        WeaveMenu(expanded = menuOpen, onDismiss = { onMenuOpenChange(false) }) {
-                            slot.invoke(this, { onMenuOpenChange(false) })
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 /** The loaded body: the offline banner when needed, the optional hero and the lazy sections. */
 @Composable
 private fun DetailContent(
@@ -400,10 +313,11 @@ private fun DetailContent(
             contentPadding = PaddingValues(bottom = Weave.space.sectionGap),
         ) {
             if (hero != null) {
-                item(key = "headline", contentType = "hero") {
+                item(key = HERO_KEY, contentType = "hero") {
                     Box(
                         Modifier
                             .fillMaxWidth()
+                            .semantics { this[HeroKey] = Unit }
                             .weaveHidden(heroScrolledUnder)
                             .onGloballyPositioned(onHeroPlaced),
                     ) { hero() }
@@ -433,36 +347,32 @@ private fun DetailMessage(content: @Composable () -> Unit) {
     }
 }
 
-/** The hero's measured bounds and its heading's distance below its top, kept off composition state. */
+/** The caller's own keys share the list with this one. */
+private const val HERO_KEY = "com.muthukumar.weave.templates.WeaveDetailScreen.hero"
+
+/** The hero's measured place and its heading's distance below its top, kept off composition state. */
 private class HeroGeometry {
     var topPx: Float = 0f
     var heightPx: Int = 0
-    var bounds: Rect = Rect.Zero
     var size: IntSize = IntSize.Zero
     var titleBottomOffsetPx: Float = 0f
     var hasTitle: Boolean = false
 }
 
-/** The topmost heading whose top lies inside [hero]'s box: the hero's own title when it sets one. */
-private fun SemanticsNode.findFirstHeadingInside(hero: Rect): SemanticsNode? {
-    var found: SemanticsNode? = null
-    var foundTop = Float.MAX_VALUE
-    fun visit(node: SemanticsNode) {
-        if (node.config.getOrNull(SemanticsProperties.Heading) != null) {
-            val b = node.boundsInRoot
-            if (b.width > 0f && b.height > 0f && b.top >= hero.top && b.top <= hero.bottom &&
-                b.left >= hero.left - 1f && b.right <= hero.right + 1f
-            ) {
-                if (b.top < foundTop) {
-                    foundTop = b.top
-                    found = node
-                }
-            }
-        }
-        node.children.forEach(::visit)
-    }
-    visit(this)
-    return found
+/** Marks the hero in the semantics tree, so that its own title is found and never the bar's. */
+private val HeroKey = SemanticsPropertyKey<Unit>("WeaveDetailScreenHero")
+
+private fun SemanticsNode.findHero(): SemanticsNode? =
+    if (config.getOrNull(HeroKey) != null) this else children.firstNotNullOfOrNull { it.findHero() }
+
+/**
+ * The topmost heading in this node: the hero's own title when it sets one. Positions are whole ones, not what is left
+ * after clipping, because the hero may be half under the bar.
+ */
+private fun SemanticsNode.topHeading(): SemanticsNode? {
+    val below = children.mapNotNull { it.topHeading() }
+    val own = takeIf { config.getOrNull(SemanticsProperties.Heading) != null && size.height > 0 }
+    return (below + listOfNotNull(own)).minByOrNull { it.positionInRoot.y }
 }
 
 @Preview
@@ -474,7 +384,7 @@ private fun WeaveDetailScreenPreview() {
             onBack = {},
             actions = { WeaveIconButton(Weave.icons.edit, "Edit", {}) },
             menu = { dismiss ->
-                com.muthukumar.weave.components.WeaveMenuItem("Delete", { dismiss() }, icon = Weave.icons.delete, danger = true)
+                WeaveMenuItem("Delete", { dismiss() }, icon = Weave.icons.delete, danger = true)
             },
             bottomBar = {
                 WeaveBottomBarPreview()
@@ -488,7 +398,7 @@ private fun WeaveDetailScreenPreview() {
 
 @Composable
 private fun WeaveBottomBarPreview() {
-    com.muthukumar.weave.components.WeaveBottomActionBar {
+    WeaveBottomActionBar {
         WeaveButton("Edit", {}, kind = WeaveButtonKind.Secondary)
         WeaveButton("Mark done", {})
     }

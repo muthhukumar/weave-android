@@ -408,6 +408,76 @@ class WeaveDetailScreenTest {
     }
 
     @Test
+    fun theBarWaitsForTheHerosTitleWhenAHalfScrolledHeroChangesItsHeight() {
+        var tall by mutableStateOf(false)
+        var density = 1f
+        compose.setWeaveContent(reduceMotion = true) {
+            density = LocalDensity.current.density
+            WeaveDetailScreen(title = "Project Alpha", onBack = {}, hero = { PhotoHero(tall) }, content = { rows() })
+        }
+        compose.waitForIdle()
+        drag(150f * density)
+        val back = compose.onNodeWithContentDescription("Back").fetchSemanticsNode().boundsInRoot
+        assertTrue("the hero still says the title", visibleNodes("Project Alpha").single().boundsInRoot.top > back.bottom)
+        compose.runOnIdle { tall = true }
+        compose.waitForIdle()
+        drag(20f * density)
+        val title = visibleNodes("Project Alpha").single().boundsInRoot
+        assertTrue("it still does after the hero grew: $title", title.top > back.bottom)
+    }
+
+    @Test
+    fun theTitleIsSaidAfterRotationWhileTheHeroIsHalfUnderTheBar() {
+        val restoration = StateRestorationTester(compose)
+        var density = 1f
+        restoration.setContent {
+            density = LocalDensity.current.density
+            WeaveTheme(TestThemes.default, reduceMotion = true) {
+                WeaveDetailScreen(title = "Project Alpha", onBack = {}, hero = { PhotoHero(tall = true) }, content = { rows() })
+            }
+        }
+        compose.waitForIdle()
+        drag(330f * density)
+        val back = compose.onNodeWithContentDescription("Back").fetchSemanticsNode().boundsInRoot
+        assertTrue("the bar says the title", visibleNodes("Project Alpha").single().boundsInRoot.top < back.bottom)
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        assertTrue("and still does after the rotation", visibleNodes("Project Alpha").single().boundsInRoot.top < back.bottom)
+    }
+
+    @Test
+    fun aSectionMayUseAnyKey() {
+        compose.setWeaveContent(reduceMotion = true) {
+            WeaveDetailScreen(title = "T", hero = { WeaveHeroHeader("Hero") }, content = { item(key = "headline") { WeaveText("Mine") } })
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Mine").assertExists()
+    }
+
+    @Composable
+    private fun PhotoHero(tall: Boolean) {
+        Column(Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().height(200.dp))
+            WeaveHeroHeader("Project Alpha")
+            Box(Modifier.fillMaxWidth().height(if (tall) 400.dp else 10.dp))
+        }
+    }
+
+    private fun androidx.compose.foundation.lazy.LazyListScope.rows() {
+        items((1..60).toList(), key = { it }) { i -> WeaveText("Row " + i, Modifier.fillMaxWidth().padding(horizontal = Weave.space.space4)) }
+    }
+
+    private fun drag(distance: Float) {
+        compose.onNode(hasScrollToIndexAction()).performTouchInput {
+            down(Offset(centerX, bottom - 20f))
+            moveBy(Offset(0f, -distance), delayMillis = 400)
+            advanceEventTime(400)
+            up()
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
     fun withoutAHeroTheBarTitleIsThereFromTheStart() {
         compose.setWeaveContent(reduceMotion = true) {
             WeaveDetailScreen(
@@ -806,6 +876,8 @@ class WeaveDetailScreenTest {
         var node: SemanticsNode? = this
         while (node != null) {
             val config = node.config
+            // A title the bar doesn't place isn't reported to Android either (androidAccessibilitySaysTheTitleOnce… checks it).
+            if (!node.layoutInfo.isPlaced) return true
             if (config.getOrNull(SemanticsProperties.HideFromAccessibility) != null ||
                 config.getOrNull(SemanticsProperties.InvisibleToUser) != null
             ) return true
