@@ -63,6 +63,14 @@ class WeaveArchitectureTest {
         assertNone(ComponentRules.unusedImports(scope))
     }
 
+    /** Debug builds accept two modules with the same class; a minified app that uses both doesn't build. */
+    @Test fun `no two modules declare the same class`() {
+        val sources = (listOf("foundation", "testing") + ComponentRules.ALL_MODULES).flatMap { m ->
+            File(root, "$m/src/main").walkTopDown().filter { it.isFile && it.extension == "kt" }.map { Triple(m, it.name, it.readText()) }
+        }
+        assertNone(ComponentRules.duplicateClasses(sources))
+    }
+
     @Test fun `component tiers depend only in one direction and nothing uses templates`() {
         val names = ComponentRules.ALL_MODULES.associateWith { m ->
             ComponentRules.publicComposables(Konsist.scopeFromDirectory("$m/src/main")).map { it.name }.toSet()
@@ -164,6 +172,24 @@ class TierDirectionRuleTest {
         assertTrue(v.joinToString("\n"), v.none { "templates calls" in it })
         assertEquals(v.joinToString("\n"), 6, v.size)
         assertTrue(v.all { "Fix:" in it })
+    }
+}
+
+/** The rule against one class name in two modules, on sources written here. */
+class DuplicateClassRuleTest {
+    @Test fun `a private class and a file with functions are found in two modules, and nothing else is`() {
+        val v = ComponentRules.duplicateClasses(
+            listOf(
+                Triple("core", "Row.kt", "package a\nprivate class Dot(x: Int)\nclass Row {\n    class Inner\n}"),
+                Triple("extra", "Note.kt", "package a\n@Stable private class Dot\nclass Note {\n    class Inner\n}"),
+                Triple("core", "Helpers.kt", "package a\ninternal fun one() = 1"),
+                Triple("extra", "Helpers.kt", "package a\n@Composable\nprivate fun two() {}"),
+                Triple("other", "Dot.kt", "package b\nclass Dot"),
+            ),
+        )
+        assertEquals(v.joinToString("\n"), 2, v.size)
+        assertTrue(v[0], "a.Dot is declared in core and extra. Fix:" in v[0])
+        assertTrue(v[1], "a.HelpersKt is declared in core and extra. Fix:" in v[1])
     }
 }
 

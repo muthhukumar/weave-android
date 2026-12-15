@@ -5941,6 +5941,79 @@
         "example": "WeavePreview { WeaveScreens(listOf(\"Inbox\", \"Task\")) { WeaveText(it) } }"
     },
     {
+        "name": "WeaveSearchBar",
+        "category": "Navigation",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "A search field that opens into a search page: the pill of [WeaveSearchField], grown into a full-screen layer on a\nphone or a popover under the bar on a wider window, with the field at the top, optional [scopes] and the\nsuggestions or results in [content].\n\n[expanded] belongs to the caller: the trigger only asks for it with `onExpandedChange(true)`, and the back arrow,\nsystem Back or Escape ask for false. Collapsing keeps the query, and the trigger shows it as its words. While the\nlayer is open the trigger keeps its room but is hidden, and the layer's field takes the focus; the focus goes back\nto the trigger once the layer is gone.\n\nOn a Compact window the layer fills the screen over the bars, on the `background` ground: the field and the ground\ngrow out of the trigger's place, and go back to it (wherever it is by then) when the layer closes. The content runs\nbehind the navigation bar and ends at the keyboard. On Medium and wider it is a popover under the trigger's start\nedge, [Weave.size.dialogMaxWidth] wide and no taller than the room down to the keyboard; a tap outside collapses it.\nA window that changes between the two while expanded keeps the query, the focus and the scroll place; another query\nstarts at the top again.\n\n[content] sits in a column that scrolls under the fixed [scopes] row. A lazy list cannot be put in it without a\nfixed height: a scrolling column gives its child unlimited height. Use a plain column of rows, or give the lazy\nlist a fixed height.",
+        "keywords": [
+            "search",
+            "search bar",
+            "search page",
+            "suggestions",
+            "scopes",
+            "popover"
+        ],
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSearchBar.kt",
+        "parameters": [
+            {
+                "name": "query",
+                "type": "String",
+                "default": null,
+                "description": "the search text."
+            },
+            {
+                "name": "onQueryChange",
+                "type": "(String) -> Unit",
+                "default": null,
+                "description": "called with the new text."
+            },
+            {
+                "name": "expanded",
+                "type": "Boolean",
+                "default": null,
+                "description": "whether the search layer is open."
+            },
+            {
+                "name": "onExpandedChange",
+                "type": "(Boolean) -> Unit",
+                "default": null,
+                "description": "asked for true by the trigger and for false by the back arrow, Back and Escape."
+            },
+            {
+                "name": "onSearch",
+                "type": "(String) -> Unit",
+                "default": null,
+                "description": "called with the text as it is when the keyboard's search key is pressed; the layer stays open."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the search bar."
+            },
+            {
+                "name": "placeholder",
+                "type": "String",
+                "default": "\"Search\"",
+                "description": "shown while the query is empty; also the layer's screen-reader title."
+            },
+            {
+                "name": "scopes",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "the scope chips under the field, e.g. [WeaveSearchScopes]; they stay while [content] scrolls."
+            },
+            {
+                "name": "content",
+                "type": "@Composable ColumnScope.() -> Unit",
+                "default": null,
+                "description": "the suggestions or results under the field."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveSearchBar(\"\", {}, expanded = false, onExpandedChange = {}, onSearch = {}) {}\n}"
+    },
+    {
         "name": "WeaveSearchField",
         "category": "Inputs",
         "kind": null,

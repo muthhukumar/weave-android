@@ -1,0 +1,106 @@
+# The catalog app on the phone: a signed release APK as a GitHub Release, which Parcel installs.
+# Made from Parcel's release-apk.yml. What differs: it runs only for tags "catalog-v…" (tags "v…" publish the
+# libraries, see ci.yml), from any branch, and it builds :catalog.
+#
+#   git tag catalog-v0.2.0-preview1 && git push origin catalog-v0.2.0-preview1
+#
+# Secrets: RELEASE_KEYSTORE_BASE64, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD.
+
+name: Catalog APK
+
+on:
+  push:
+    tags: ["catalog-v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catalog-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_DIR: ${{ vars.ANDROID_DIR || '.' }}
+      APP_MODULE: ${{ vars.APP_MODULE || 'catalog' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Version
+        id: version
+        run: |
+          # versionCode always goes up: minutes since 2024-01-01 (fits in an int until ~6000 AD,
+          # and is far above any hand-bumped local code).
+          CODE=$(( ($(date -u +%s) - 1704067200) / 60 ))
+          TAG="$GITHUB_REF_NAME"
+          NAME="${TAG#catalog-v}"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "versionCode=$CODE versionName=$NAME tag=$TAG"
+
+      - name: Signing
+        working-directory: ${{ env.ANDROID_DIR }}
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          if [[ -z "$KEYSTORE_B64" ]]; then
+            echo "::error::RELEASE_KEYSTORE_BASE64 is not set. Parcel can't install APKs signed with another key."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          cat > keystore.properties <<PROPS
+          storeFile=$RUNNER_TEMP/release.keystore
+          storePassword=$STORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          PROPS
+
+      - name: Neutralize local Gradle JDK path
+        working-directory: ${{ env.ANDROID_DIR }}
+        run: |
+          # Some repos pin org.gradle.java.home to a local Mac path in gradle.properties;
+          # CI must use its own JDK (from setup-java). Strip the line for this build only.
+          [ -f gradle.properties ] && sed -i '/^org\.gradle\.java\.home=/d' gradle.properties || true
+
+      - name: Build
+        working-directory: ${{ env.ANDROID_DIR }}
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          chmod +x gradlew
+          ./gradlew ":$APP_MODULE:assembleRelease" -PnoBump --stacktrace
+
+      - name: Collect APK
+        id: apk
+        run: |
+          APK=$(find "$ANDROID_DIR/$APP_MODULE/build/outputs/apk/release" -name '*.apk' ! -name '*unsigned*' | head -1)
+          if [[ -z "$APK" ]]; then echo "::error::No signed APK found (is signingConfig set for release?)"; exit 1; fi
+          OUT="$RUNNER_TEMP/weave-catalog-${{ steps.version.outputs.name }}.apk"
+          cp "$APK" "$OUT"
+          (cd "$RUNNER_TEMP" && sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256")
+          echo "file=$OUT" >> "$GITHUB_OUTPUT"
+          ls -la "$RUNNER_TEMP"/*.apk*
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          files: |
+            ${{ steps.apk.outputs.file }}
+            ${{ steps.apk.outputs.file }}.sha256
