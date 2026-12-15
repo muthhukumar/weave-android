@@ -19,6 +19,7 @@ import com.muthukumar.weave.catalog.demos.WeaveCheckboxDemo
 import com.muthukumar.weave.catalog.demos.WeaveChipDemo
 import com.muthukumar.weave.catalog.demos.WeaveChipRowDemo
 import com.muthukumar.weave.catalog.demos.WeaveCodeBlockDemo
+import com.muthukumar.weave.catalog.demos.WeaveCodeFieldDemo
 import com.muthukumar.weave.catalog.demos.WeaveComposerDemo
 import com.muthukumar.weave.catalog.demos.WeaveConnectionRowDemo
 import com.muthukumar.weave.catalog.demos.WeaveCopyButtonDemo
@@ -47,6 +48,7 @@ import com.muthukumar.weave.catalog.demos.WeaveIconTileDemo
 import com.muthukumar.weave.catalog.demos.WeaveImageDemo
 import com.muthukumar.weave.catalog.demos.WeaveInlineCodeDemo
 import com.muthukumar.weave.catalog.demos.WeaveInlineTextFieldDemo
+import com.muthukumar.weave.catalog.demos.WeaveKeypadDemo
 import com.muthukumar.weave.catalog.demos.WeaveLineChartDemo
 import com.muthukumar.weave.catalog.demos.WeaveLinkDemo
 import com.muthukumar.weave.catalog.demos.WeaveListRowDemo
@@ -66,6 +68,7 @@ import com.muthukumar.weave.catalog.demos.WeaveNotificationRowDemo
 import com.muthukumar.weave.catalog.demos.WeaveOnboardingPageDemo
 import com.muthukumar.weave.catalog.demos.WeaveOptionSheetDemo
 import com.muthukumar.weave.catalog.demos.WeavePageDotsDemo
+import com.muthukumar.weave.catalog.demos.WeavePinDotsDemo
 import com.muthukumar.weave.catalog.demos.WeaveProgressBarDemo
 import com.muthukumar.weave.catalog.demos.WeaveProgressRingDemo
 import com.muthukumar.weave.catalog.demos.WeavePullToRefreshDemo
@@ -122,6 +125,8 @@ import com.muthukumar.weave.catalog.demos.WeaveBottomActionBarDemo
 import com.muthukumar.weave.catalog.demos.WeaveSelectionBarDemo
 import com.muthukumar.weave.catalog.demos.WeaveFormDemo
 import com.muthukumar.weave.catalog.demos.WeaveErrorSummaryDemo
+import com.muthukumar.weave.catalog.demos.WeavePasswordStrengthDemo
+import com.muthukumar.weave.catalog.demos.WeaveCountdownTextDemo
 // weave:catalog-imports (newComponent adds imports above this line)
 
 /** One component in the catalog app. */
@@ -212,6 +217,9 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveDatePicker", WeaveCategory.Inputs) { WeaveDatePickerDemo() },
     CatalogEntry("WeaveTimePicker", WeaveCategory.Inputs) { WeaveTimePickerDemo() },
     CatalogEntry("WeaveComposer", WeaveCategory.Inputs) { WeaveComposerDemo() },
+    CatalogEntry("WeaveCodeField", WeaveCategory.Inputs) { WeaveCodeFieldDemo() },
+    CatalogEntry("WeaveKeypad", WeaveCategory.Inputs) { WeaveKeypadDemo() },
+    CatalogEntry("WeavePinDots", WeaveCategory.Inputs) { WeavePinDotsDemo() },
     // Overlays
     CatalogEntry("WeaveSheet", WeaveCategory.Overlays) { WeaveSheetDemo() },
     CatalogEntry("WeaveSheetPages", WeaveCategory.Overlays) { WeaveSheetPagesDemo() },
@@ -259,5 +267,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveSearchSuggestions", WeaveCategory.Inputs) { WeaveSearchSuggestionsDemo() },
     CatalogEntry("WeaveSearchScopes", WeaveCategory.Inputs) { WeaveSearchScopesDemo() },
     CatalogEntry("WeaveSavedViews", WeaveCategory.Inputs) { WeaveSavedViewsDemo() },
+    CatalogEntry("WeavePasswordStrength", WeaveCategory.Feedback) { WeavePasswordStrengthDemo() },
+    CatalogEntry("WeaveCountdownText", WeaveCategory.Feedback) { WeaveCountdownTextDemo() },
     // weave:catalog-entries (newComponent adds entries above this line)
 )

@@ -30,6 +30,8 @@ public data class WeaveMetrics(
     val pullMaxOvershoot: Float = 1.5f,
     /** How much a carousel's neighbouring pages shrink: 0.08 = down to 92% at full offset. */
     val carouselScale: Float = 0.08f,
+    /** The size a PIN dot grows from as it fills: 0.84 = 84% of its own. */
+    val pinDotStartScale: Float = 0.84f,
     /** How much a dragged reorder row grows: 1.02 = 2% larger while lifted. */
     val reorderLiftScale: Float = 1.02f,
     /** A thumbnail's width divided by its height (4:3). */

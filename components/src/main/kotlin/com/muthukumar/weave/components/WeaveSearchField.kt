@@ -2,7 +2,6 @@ package com.muthukumar.weave.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -118,8 +117,9 @@ public fun WeaveSearchField(
     val collapsibleNow = collapsible && !expanded
     var opened by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
     val focus = remember { FocusRequester() }
-    val source = remember { MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
+    // Heard from the focus itself: an interaction source tells nothing to who starts listening a moment later, and a
+    // field that gets the focus as the screen opens would stand there without its ring.
+    var focused by remember { mutableStateOf(false) }
     // A field that is open because it has focus (an empty field on Expanded width, before the window narrows) stays
     // open while focused, then collapses once it is left empty and unfocused.
     val open = !collapsibleNow || opened || query.isNotEmpty() || focused
@@ -266,7 +266,7 @@ public fun WeaveSearchField(
                     WeaveBasicField(
                         value = value,
                         onValueChange = { cursor.change(it, onQueryChange) },
-                        modifier = Modifier.fillMaxWidth().focusRequester(focus).focusProperties { canFocus = !leaving },
+                        modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { focused = it.isFocused }.focusProperties { canFocus = !leaving },
                         style = Weave.type.body,
                         color = c.text,
                         enabled = open,
@@ -274,7 +274,6 @@ public fun WeaveSearchField(
                         keyboardOptions = keyboardOptions,
                         keyboardActions = keyboardActions,
                         semanticLabel = label,
-                        interactionSource = source,
                     )
                 }
                 // The close button sits at the far edge: it shows once the pill has grown past it, so the edge never cuts it.
