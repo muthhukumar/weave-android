@@ -31,8 +31,7 @@
 
 - `WeaveNavBadge.Dot` → `WeaveBadgeValue.Dot`, and `WeaveNavBadge.Count(value = n)` → `WeaveBadgeValue.Count(count = n)`,
   both in `com.muthukumar.weave`.
-- `com.muthukumar.weave.components.WeaveIconAction` → `com.muthukumar.weave.WeaveIconAction`. The old name stays as a
-  the import `com.muthukumar.weave.WeaveIconAction`; the old one is gone.
+- `com.muthukumar.weave.components.WeaveIconAction` → `com.muthukumar.weave.WeaveIconAction`. The old name is gone.
 - `WeaveIconAction(icon, "Close") { … }` → `WeaveIconAction(icon, "Close", onClick = { … })`: `enabled` is now the last
   parameter, so a trailing lambda no longer means `onClick`.
 
