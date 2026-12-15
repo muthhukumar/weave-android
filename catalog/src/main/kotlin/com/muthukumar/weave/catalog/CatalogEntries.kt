@@ -32,6 +32,7 @@ import com.muthukumar.weave.catalog.demos.WeaveDividerDemo
 import com.muthukumar.weave.catalog.demos.WeaveDrawerDemo
 import com.muthukumar.weave.catalog.demos.WeaveDropdownFieldDemo
 import com.muthukumar.weave.catalog.demos.WeaveEmptyStateDemo
+import com.muthukumar.weave.catalog.demos.WeaveErrorStateDemo
 import com.muthukumar.weave.catalog.demos.WeaveFabDemo
 import com.muthukumar.weave.catalog.demos.WeaveFootnoteDemo
 import com.muthukumar.weave.catalog.demos.WeaveFullScreenSheetDemo
@@ -49,6 +50,7 @@ import com.muthukumar.weave.catalog.demos.WeaveInlineTextFieldDemo
 import com.muthukumar.weave.catalog.demos.WeaveLineChartDemo
 import com.muthukumar.weave.catalog.demos.WeaveLinkDemo
 import com.muthukumar.weave.catalog.demos.WeaveListRowDemo
+import com.muthukumar.weave.catalog.demos.WeaveLoadStateDemo
 import com.muthukumar.weave.catalog.demos.WeaveMarkdownDemo
 import com.muthukumar.weave.catalog.demos.WeaveContextMenuDemo
 import com.muthukumar.weave.catalog.demos.WeaveMenuDemo
@@ -56,6 +58,7 @@ import com.muthukumar.weave.catalog.demos.WeaveMenuItemDemo
 import com.muthukumar.weave.catalog.demos.WeaveMenuDividerDemo
 import com.muthukumar.weave.catalog.demos.WeaveMenuSectionDemo
 import com.muthukumar.weave.catalog.demos.WeaveSubmenuItemDemo
+import com.muthukumar.weave.catalog.demos.WeaveSuccessStateDemo
 import com.muthukumar.weave.catalog.demos.WeaveMetaChipDemo
 import com.muthukumar.weave.catalog.demos.WeaveNavBarDemo
 import com.muthukumar.weave.catalog.demos.WeaveNotificationRowDemo
@@ -140,6 +143,9 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveSkeleton", WeaveCategory.Feedback) { WeaveSkeletonDemo() },
     CatalogEntry("WeaveThinking", WeaveCategory.Feedback) { WeaveThinkingDemo() },
     CatalogEntry("WeaveEmptyState", WeaveCategory.Feedback) { WeaveEmptyStateDemo() },
+    CatalogEntry("WeaveErrorState", WeaveCategory.Feedback) { WeaveErrorStateDemo() },
+    CatalogEntry("WeaveLoadState", WeaveCategory.Feedback) { WeaveLoadStateDemo() },
+    CatalogEntry("WeaveSuccessState", WeaveCategory.Feedback) { WeaveSuccessStateDemo() },
     CatalogEntry("WeaveBanner", WeaveCategory.Feedback) { WeaveBannerDemo() },
     CatalogEntry("WeaveSnackbar", WeaveCategory.Feedback) { WeaveSnackbarDemo() },
     CatalogEntry("WeaveSnackbarHost", WeaveCategory.Feedback) { WeaveSnackbarHostDemo() },
