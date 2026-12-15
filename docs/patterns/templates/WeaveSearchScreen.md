@@ -16,12 +16,12 @@ Kind: Search · Since 0.2.0.
 - `suggestions` — recents for an empty query, live suggestions while typing, and results offered as suggestions.
   `onRemoveRecent` and `onClearRecents` wire the recents' remove and Clear actions; null hides them.
 - `scopes` / `scope` / `onScopeChange` / `scopeLabel` / `scopeCount` — the scope chips under the field, shown only
-  with results. `scope` may be null (none chosen). `scopeCount` shows a number after a scope's name.
+  with results. `scope` may be null (none chosen). `scopeCount` is how many results a scope has in all: shown after its name, and announced.
 - `results` / `resultKey` — the current search's rows; repeated keys are made unique inside the list.
 - `status` / `onRetry` — loading, content, empty, error or offline for the search as a whole.
 - `loadState` / `onLoadMore` — paging, exactly as in `WeaveListScreen`.
-- `noResultsTitle` / `noResultsMessage` — the empty-results heading and line; the searched words are added to the
-  line (or the line is "Nothing matches" with the searched words when the message is null).
+- `noResultsTitle` / `noResultsMessage` — the empty-results heading and line; the line starts
+  with "Nothing matches “chai”." and the message follows as advice; null shows that sentence alone.
 - `result` — one result row. Highlighting the matched words (`WeaveHighlightedText` against `query`) is the row's
   own work.
 
@@ -30,7 +30,8 @@ Kind: Search · Since 0.2.0.
 There is no "submitted" flag. The template remembers (saved across a rotation) the text last searched, set by the
 keyboard's search key and by a tap on a recent or suggestion, and shows scopes and results exactly while `query`
 equals it. Any other text — including a cleared field — shows suggestions. A screen that first appears with a query
-and results, or with a status other than Content, starts with the results (a link into a search). A tapped result
+and results, or with a query and a status other than Content, starts with the results (a link into a search). With
+nothing typed the search key changes nothing: the recents stay. A tapped result
 only calls `onSuggestion`; the page does not change. A late answer to an earlier search never appears under a
 newer query: keep `status` at Loading until the answer to the current search is ready.
 
@@ -46,6 +47,7 @@ newer query: keep `status` at Loading until the answer to the current search is 
 - **Offline:** loaded results under an offline banner; with none, an offline error state with retry.
 - **Scopes:** fixed under the field, shown only in the results pages. Another scope keeps the query and starts at
   the top; another search starts at the top; more pages and coming back keep the place.
+- **Keyboard:** the search key, a tapped recent and scrolling the results put it away; the suggestions scroll clear of it.
 - **Field:** focused with the keyboard up only when the page opens empty, once — not again after a rotation.
   Scrolling the results hides the keyboard. The field never moves or loses focus while pages change.
 - **Announcements:** once per search, politely — "12 results", "1 result", or the no-results title — never while

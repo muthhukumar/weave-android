@@ -218,6 +218,12 @@ A template is a whole screen: copy its recipe and fill the slots with your data.
 | changelog, what's new, release notes, version history, updates, app update, releases | [`WeaveChangelogScreen`](patterns/templates/WeaveChangelogScreen.md) |
 | settings, preferences, settings screen, search settings, account settings, toggle rows | [`WeaveSettingsScreen`](patterns/templates/WeaveSettingsScreen.md) |
 
+### Search
+
+| I need… | Use |
+|---|---|
+| search screen, search page, search, suggestions, recents, scopes, results, find | [`WeaveSearchScreen`](patterns/templates/WeaveSearchScreen.md) |
+
 ### Entry
 
 | I need… | Use |
