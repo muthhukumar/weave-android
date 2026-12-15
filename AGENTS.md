@@ -19,7 +19,7 @@ baseline, or disable a Weave check.
 - `components`: **Tier 1 Core** (~25 everyday components) + packages `lintPublish`.
 - `components-extended`: **Tier 2** opt-in widgets (depends on `components`).
 - `components-data`: **Tier 3** opt-in charts & content blocks (depends on `components`).
-- `themes/<app>`: generated tokens, fonts, icons, and extras per app.
+- `themes/northstar`: the one published theme. `themes/quill`: tests and catalog only. Other themes live in their app.
 
 ## Core Rules (Enforced by Build)
 
@@ -67,8 +67,8 @@ baseline, or disable a Weave check.
 - **Component:** `./gradlew newComponent --name=<Name> --category=<Category>`. Build on Layer 0,
   add KDoc + `@Preview` (`WeavePreview { }`) + screenshot test + catalog entry, then run:
   `./gradlew :components:recordRoborazziDebug weaveDocs :components:weaveAbiUpdate weaveCheck`
-- **Theme:** `./gradlew newTheme --name=<app>`, edit `tokens/<app>.tokens.json`, then update
-  snapshots/ABI and run `weaveCheck`.
+- **Theme:** `./gradlew newTheme --name=<app> --app=<the app's Gradle root>` makes it in the app, not here; edit the
+  app's `tokens/<app>.tokens.json` and build the app.
 
 ## Testing on Device
 
@@ -76,7 +76,7 @@ Always install and review the catalog on a **release build**:
 ```bash
 ./gradlew :catalog:installRelease
 ```
-Run `docs/qa-checklist.md` across Northstar, Tide, and Quill in both light and dark modes before
+Run `docs/qa-checklist.md` across Northstar and Quill in both light and dark modes before
 marking any UI task complete.
 
 The phone gets the catalog through Parcel: pushing a tag `catalog-v<version>` builds and signs it

@@ -32,9 +32,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.muthukumar.weave.Weave
+import androidx.compose.ui.platform.LocalCursorBlinkEnabled
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import com.muthukumar.weave.theme.quill.QuillTheme
-import com.muthukumar.weave.theme.tide.TideTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -48,7 +48,7 @@ import org.robolectric.RobolectricTestRunner
 class SnapshotHarnessTest {
     @get:Rule val compose = createComposeRule()
 
-    private val themes = listOf(NorthstarTheme.definition, TideTheme.definition, QuillTheme.definition)
+    private val themes = listOf(NorthstarTheme.definition, QuillTheme.definition)
 
     @Test
     fun matrixCoversEveryModeOfEveryThemeAtEachFontScale() {
@@ -200,6 +200,15 @@ class SnapshotHarnessTest {
 
     @Test
     fun tokenSwatch() = compose.weaveSnapshot("TokenSwatch", weaveVariants(themes)) { Swatch() }
+
+    /** Or a picture of a focused field depends on how many themes were drawn before it. */
+    @Test
+    fun theCursorDoesNotBlinkInPictures() {
+        var blinks: Boolean? = null
+        compose.setContent { WeaveVariantContent(weaveVariants(themes).first()) { blinks = LocalCursorBlinkEnabled.current } }
+        compose.waitForIdle()
+        assertEquals(false, blinks)
+    }
 }
 
 /** Red for the first five frames, then green: a cell captured too early keeps the red. */

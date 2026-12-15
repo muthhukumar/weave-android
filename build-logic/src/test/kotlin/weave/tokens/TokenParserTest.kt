@@ -34,7 +34,7 @@ class TokenParserTest {
     @Test
     fun everyThemeInTokensIsValid() {
         val files = tokensDir.listFiles { f -> f.name.endsWith(".tokens.json") }!!.sorted()
-        assertTrue("expected token files", files.size >= 4)
+        assertTrue("expected token files", files.size >= 3)
         for (f in files) {
             try {
                 TokenParser("tokens/${f.name}").parse(f.readText())
@@ -219,8 +219,11 @@ class TokenParserTest {
 
     // region colour roles
 
-    private fun theme(name: String): ThemeModel =
-        TokenParser("tokens/$name.tokens.json").parse(tokensDir.resolve("$name.tokens.json").readText())
+    /** Weave's own themes, and Tide: no longer a theme of Weave, kept as a fixture with named modes and extra colours. */
+    private fun theme(name: String): ThemeModel {
+        val dir = if (name == "tide") File("src/test/resources/tokens") else tokensDir
+        return TokenParser("tokens/$name.tokens.json").parse(dir.resolve("$name.tokens.json").readText())
+    }
 
     @Test
     fun everyThemeResolvesEveryColourRoleInEveryMode() {
@@ -425,7 +428,7 @@ class TokenParserTest {
 
     @Test
     fun generatorEmitsThemeApi() {
-        val m = TokenParser("tokens/tide.tokens.json").parse(tokensDir.resolve("tide.tokens.json").readText())
+        val m = theme("tide")
         val code = KotlinGenerator(m, "com.muthukumar.weave.theme.tide", "tokens/tide.tokens.json").generate()
         assertTrue(code.contains("public enum class TideMode { System, Pool, Foam }"))
         assertTrue(code.contains("public fun TideTheme("))

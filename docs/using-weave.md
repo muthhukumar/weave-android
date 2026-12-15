@@ -17,7 +17,7 @@ group `com.muthukumar.weave`:
 | `weave-components-extended` | Tier 2: pickers, calendar, stepper, slider, drawer, gestures |
 | `weave-components-data` | Tier 3: charts, heatmap, Markdown, code blocks |
 | `weave-templates` | Tier 4: whole screens with a recipe each |
-| `weave-theme-<name>` | One per theme: `northstar`, `tide`, `quill`, or your app's own |
+| `weave-theme-<name>` | `northstar`, the built-in theme; an app with its own look has its own theme module instead |
 | `weave-testing` | Screenshot, render-check and accessibility helpers for your tests |
 | plugin `com.muthukumar.weave.app` | Fails the build if a Weave lint rule is turned off, ignored or baselined |
 
@@ -98,8 +98,9 @@ setContent {
 }
 ```
 
-`NorthstarTheme`, `TideTheme` and `QuillTheme` are the built-in themes; a new app
-theme is made with `newTheme`. Every `Weave.*` read outside a theme fails at
+`NorthstarTheme` is the built-in theme. For another look, run
+`./gradlew newTheme --name=<app> --app=<the app's Gradle root>` in Weave: it makes a theme module in your app
+([Themes and tokens](tokens.md)). Every `Weave.*` read outside a theme fails at
 runtime with a message that says how to fix it.
 
 ## The rules

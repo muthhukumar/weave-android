@@ -87,6 +87,8 @@ The bottleneck is seldom the model's speed. In order: waiting for builds, many s
 | W5-05: 3 of 21 samples failed accessibility, one could never send a password reset, one had a field that took no text | a review round | every sample test calls `assertWeaveA11y`; a sample with modes is tapped through every mode | done for the guide |
 | W5-05: snackbar tests and swipes took about 8 runs | about 6 min | hold the test clock while a snackbar shows; swipe the row, well past the width of its text | known facts |
 | `python3` in a brief doesn't exist on the PC | small, at every command | briefs for the PC say `python` | for the next PC package |
+| A picture of a focused field showed the cursor or not by how many themes were drawn before it: removing Tide changed five | Blink off in the picture helpers (`LocalCursorBlinkEnabled`); a test with its own `setContent` must set it too. Look at re-recorded pictures: a green check only says they match themselves | | |
+| `didOverflowWidth` is true for a whole, centred one-line label | Compare the line's own width with the room it had | | |
 
 ## 3. Builds and queue
 
@@ -324,3 +326,4 @@ One line each; details in the reviews. Faults are serious + small.
 - An Undo snackbar covers the bottom action bar of the next screen for its eight seconds (records flow, W5-01).
 - `onNodeWithText` finds a highlighted suggestion row twice (the row and its text): use the `weave-suggestion-N` and `weave-scope-N` tags (W4-06).
 - Grouped loading rows are solid blocks over the whole row (list and search screens): the owner may want lines of text instead.
+- Show an app's own theme over every component: the catalog shows only Northstar and Quill, so a theme made with `newTheme` can be judged only in its app.

@@ -86,7 +86,7 @@ internal val motionVocabulary: List<MotionEntry> = listOf(
     MotionEntry("pulse", "Loop", "Calm attention loop: a live dot."),
     MotionEntry("spin", "Loop", "Steady rotation for spinners and thinking dots."),
     MotionEntry("shimmer", "Loop", "A broad highlight sweeping across skeleton placeholders."),
-    MotionEntry("ambientLoop", "Loop", "Slow loop for an app's custom drawing (Tide's wave, Northstar's star)."),
+    MotionEntry("ambientLoop", "Loop", "Slow loop for an app's custom drawing (a wave, Northstar's star)."),
     MotionEntry("screenPush", "Parent → child", "Opening a screen: it comes in a few dp from the end while it fades in. Back is the exact reverse."),
     MotionEntry("sharedBounds", "Parent → child", "A card growing into its detail: one container travelling between the two while its content fades."),
     MotionEntry("tabSwitch", "Peer tabs", "Bottom-nav tabs: the new tab dissolves in over the old one. No slide, no flash."),

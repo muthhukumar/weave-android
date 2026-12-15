@@ -444,6 +444,6 @@ class WeaveRadioTest {
                 checked++
             }
         }
-        assertEquals(18, checked)
+        assertEquals(12, checked)
     }
 }

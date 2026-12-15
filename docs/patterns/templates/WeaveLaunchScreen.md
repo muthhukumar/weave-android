@@ -92,8 +92,7 @@ For example, Northstar's `background` is `#FAFAFA` in `geistLight` and `#0A0A0A`
 </resources>
 ```
 
-Use the matching `background` value for Tide (`foam` `#F2EEE4`, `pool` `#0A0B0B`) or Quill (`light` `#F0EFEB`,
-`dark` `#0B0B0A`), or point the theme at `Weave.colors.background` through your own resource. Keep the splash icon
+With a theme of your own, use its `background` value from `tokens/<app>.tokens.json`, or point the theme at `Weave.colors.background` through your own resource. Keep the splash icon
 simple and on the same background so the system splash hands over to `WeaveLaunchScreen`'s `brand` slot without a
 colour jump.
 

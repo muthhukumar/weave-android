@@ -42,8 +42,6 @@ import com.muthukumar.weave.components.rememberWeaveScreensState
 import com.muthukumar.weave.components.rememberWeaveThemeRevealState
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import com.muthukumar.weave.theme.quill.QuillTheme
-import com.muthukumar.weave.theme.tide.TideTheme
-// weave:catalog-theme-imports (newTheme adds imports above this line)
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -51,9 +49,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Every theme the catalog can show. */
 internal val catalogThemes: List<WeaveThemeDefinition> = listOf(
     NorthstarTheme.definition,
-    TideTheme.definition,
     QuillTheme.definition,
-    // weave:catalog-theme-list (newTheme adds themes above this line)
 )
 
 /** What the catalog is showing in: theme, mode, font scale and reduce motion. Survives rotation ([Saver]). */
