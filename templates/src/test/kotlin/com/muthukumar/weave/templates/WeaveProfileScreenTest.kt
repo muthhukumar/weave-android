@@ -322,6 +322,41 @@ class WeaveProfileScreenTest {
     }
 
     @Test
+    fun aDragOnTheHeaderScrollsItAwayAndBack() {
+        compose.setWeaveContent(reduceMotion = true) { ProfileScrolling(headerHeight = 300) }
+        compose.waitForIdle()
+        val before = compose.onNodeWithText("Posts").getBoundsInRoot().top
+        val header = compose.onNodeWithText("Writer in Chennai").fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithTag("profile-screen").performTouchInput {
+            swipe(header.center, Offset(header.center.x, header.center.y - 60f), durationMillis = 400)
+        }
+        compose.waitForIdle()
+        val after = compose.onNodeWithText("Posts").getBoundsInRoot().top
+        assertTrue("the header follows a finger that started on it: $before -> $after", after < before - 20.dp)
+        repeat(3) {
+            compose.onNodeWithTag("posts-list").performTouchInput { swipe(Offset(centerX, top + 20f), Offset(centerX, bottom - 20f), durationMillis = 300) }
+        }
+        compose.waitForIdle()
+        assertEquals("and comes back", before.value, compose.onNodeWithText("Posts").getBoundsInRoot().top.value, 1f)
+    }
+
+    @Test
+    fun aHeaderTallerThanTheWindowScrollsToTheTabsAndThePage() {
+        compose.setWeaveContent(reduceMotion = true) { ProfileScrolling(headerHeight = 1400) }
+        compose.waitForIdle()
+        repeat(4) {
+            compose.onNodeWithTag("profile-screen").performTouchInput {
+                swipe(Offset(centerX, bottom - 60f), Offset(centerX, top + 100f), durationMillis = 300)
+            }
+            compose.waitForIdle()
+        }
+        val tab = compose.onNodeWithText("Posts").getBoundsInRoot()
+        assertTrue("the tab row is under the top bar: ${tab.top}", tab.top < 80.dp)
+        assertTrue("and whole", tab.height > 12.dp)
+        assertTrue("a post can be read", (1..60).any { visibleNodes("Post " + it).isNotEmpty() })
+    }
+
+    @Test
     fun eachTabKeepsItsScrollAndSwitchingDoesNotMoveTheHeader() {
         var selected by mutableStateOf("Posts")
         compose.setWeaveContent(reduceMotion = true) {
@@ -820,7 +855,7 @@ class WeaveProfileScreenTest {
                     LazyColumn(
                         Modifier.fillMaxSize().testTag("posts-list"),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(top = Weave.space.space4, bottom = Weave.space.sectionGap),
-                        verticalArrangement = Arrangement.spacedBy(Weave.space.rowGap),
+                        verticalArrangement = Arrangement.spacedBy(Weave.space.space2),
                     ) {
                         if (loaded) {
                             item(key = "post1") {

@@ -1,10 +1,13 @@
 package com.muthukumar.weave.templates
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,9 +33,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.ScrollAxisRange
+import androidx.compose.ui.semantics.scrollBy
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.verticalScrollAxisRange
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveTemplate
@@ -58,8 +66,9 @@ import kotlin.math.roundToInt
  *
  * The header scrolls away with the selected page, then the tab row stays under the top bar and the page scrolls on.
  * One finger movement drives it without a stop: the header collapses first and the rest of the scroll goes to the
- * page; scrolling back reaches the top of the page and then brings the header back. Pages need a vertical scrollable
- * of their own (for example a `LazyColumn`) for a drag to reach the header. Each tab keeps its own scroll position,
+ * page; scrolling back reaches the top of the page and then brings the header back. A finger
+ * may start on the header or the tabs too; once the header is gone such a movement ends there. A header taller than
+ * the window scrolls like the rest. Each tab keeps its own scroll position,
  * and switching tabs leaves the header where it is. Horizontal swipes switch tabs, horizontal content in a page
  * scrolls itself, and the system Back edge gesture is untouched because the template only consumes vertical scroll.
  *
@@ -122,9 +131,7 @@ public fun <T> WeaveProfileScreen(
     WeaveScaffold(
         modifier = modifier,
         topBar = {
-            Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
-                WeaveTopBar(name, onBack = onBack, actions = actions)
-            }
+            WeaveTopBar(name, onBack = onBack, actions = actions)
         },
     ) {
         Box(
@@ -191,26 +198,44 @@ private fun <T> ProfileContent(
     }
     val offset = rememberSaveable { mutableFloatStateOf(0f) }
     val headerHeight = remember { mutableIntStateOf(0) }
-    val connection = remember { ProfileOffsetConnection(offset, headerHeight) }
+    val collapse = remember { HeaderCollapse(offset, headerHeight) }
+    val scrollable = rememberScrollableState { collapse.by(it) }
     val collapsed by remember {
         derivedStateOf { headerHeight.intValue > 0 && offset.floatValue >= headerHeight.intValue }
     }
-    Column(Modifier.fillMaxSize().nestedScroll(connection)) {
+    val pageFloor = Weave.size.touchMin * 4
+    Column(Modifier.fillMaxSize()) {
         ProfileOfflineBanner(offline)
-        CollapsibleHeader(
-            offset = offset,
-            height = headerHeight,
-            modifier = Modifier.weaveHidden(collapsed),
-            content = header,
-        )
-        ProfileTabPager(
-            tabs = tabs,
-            selectedTab = selectedTab,
-            onTabSelect = onTabSelect,
-            tab = tab,
-            page = page,
-            modifier = Modifier.fillMaxWidth().weight(1f),
-        )
+        Layout(
+            contents = listOf(
+                { Box(Modifier.fillMaxWidth().weaveHidden(collapsed)) { header() } },
+                { ProfileTabPager(tabs, selectedTab, onTabSelect, tab, page) },
+            ),
+            // The whole body scrolls, so a finger that starts on the header or the tabs moves it as well.
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .clipToBounds()
+                .nestedScroll(collapse)
+                .semantics {
+                    verticalScrollAxisRange = ScrollAxisRange({ offset.floatValue }, { headerHeight.intValue.toFloat() })
+                    scrollBy { _, y -> collapse.by(-y) != 0f }
+                }
+                .scrollable(scrollable, Orientation.Vertical),
+        ) { (headers, pagers), constraints ->
+            // The header keeps its own height, also when it is taller than the window.
+            val head = headers.first().measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+            headerHeight.intValue = head.height
+            val shown = head.height - offset.floatValue.roundToInt().coerceIn(0, head.height)
+            // The page takes the rest. Under a tall header that could be nothing: then it keeps enough for the tab row
+            // and the first lines, and stands partly below the window until the header has scrolled away.
+            val room = maxOf(constraints.maxHeight - shown, minOf(constraints.maxHeight, pageFloor.roundToPx()))
+            val pager = pagers.first().measure(constraints.copy(minHeight = room, maxHeight = room))
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                head.placeRelative(0, shown - head.height)
+                pager.placeRelative(0, shown)
+            }
+        }
     }
 }
 
@@ -227,64 +252,20 @@ private fun ProfileOfflineBanner(offline: Boolean) {
 }
 
 /**
- * A header that gives up its height as [offset] grows: the content is laid out at its full height, clipped to the
- * remaining room and moved up by the same amount, so the header travels with the finger.
+ * How far the header has scrolled away, in pixels. Scrolling up takes from the header before the page moves; scrolling
+ * down gives it back with what the page leaves over, which the body's own `scrollable` passes to [by].
  */
-@Composable
-private fun CollapsibleHeader(
-    offset: MutableFloatState,
-    height: MutableIntState,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Box(
-        modifier
-            .fillMaxWidth()
-            .clipToBounds()
-            .layout { measurable, constraints ->
-                val placeable = measurable.measure(constraints.copy(minHeight = 0))
-                val full = placeable.height
-                val off = offset.floatValue.coerceIn(0f, full.toFloat())
-                val shown = (full - off).roundToInt().coerceIn(0, full)
-                layout(placeable.width, shown) {
-                    placeable.placeRelative(0, -off.roundToInt())
-                }
-            },
-    ) {
-        Box(Modifier.fillMaxWidth().onSizeChanged { height.intValue = it.height }) { content() }
-    }
-}
-
-/** The vertical scroll connection that collapses and expands the header before the page scrolls. */
-private class ProfileOffsetConnection(
-    private val offset: MutableFloatState,
-    private val height: MutableIntState,
-) : NestedScrollConnection {
-    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-        if (available.y >= 0f) return Offset.Zero
-        val full = height.intValue.toFloat()
-        if (full <= 0f) return Offset.Zero
-        val current = offset.floatValue.coerceIn(0f, full)
-        val room = full - current
-        if (room <= 0f) return Offset.Zero
-        val take = minOf(-available.y, room)
-        offset.floatValue = current + take
-        return Offset(0f, -take)
+private class HeaderCollapse(private val offset: MutableFloatState, private val height: MutableIntState) : NestedScrollConnection {
+    /** Moves the header by [delta], positive downwards, and returns what it used. */
+    fun by(delta: Float): Float {
+        val now = offset.floatValue.coerceIn(0f, height.intValue.toFloat())
+        val next = (now - delta).coerceIn(0f, height.intValue.toFloat())
+        offset.floatValue = next
+        return now - next
     }
 
-    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-        if (available.y <= 0f) return Offset.Zero
-        val full = height.intValue.toFloat()
-        if (full <= 0f) return Offset.Zero
-        val current = offset.floatValue.coerceIn(0f, full)
-        if (current <= 0f) {
-            if (offset.floatValue != 0f) offset.floatValue = 0f
-            return Offset.Zero
-        }
-        val take = minOf(available.y, current)
-        offset.floatValue = current - take
-        return Offset(0f, take)
-    }
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
+        if (available.y < 0f) Offset(0f, by(available.y)) else Offset.Zero
 }
 
 /** Bundle-safe page keys by position: stable while the tab list is unchanged and always valid for the pager. */
@@ -316,11 +297,8 @@ private fun <T> ProfileTabPager(
 /** While loading, the header's shape is covered by a shimmer and announced once. */
 @Composable
 private fun ProfileLoading(header: @Composable () -> Unit) {
-    WeaveSkeleton(
-        loading = true,
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-    ) {
-        Column(Modifier.fillMaxWidth()) { header() }
+    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        WeaveSkeleton(loading = true, modifier = Modifier.fillMaxWidth()) { header() }
     }
 }
 
