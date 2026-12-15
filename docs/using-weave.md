@@ -1,50 +1,72 @@
 # Using Weave in an app
 
-New apps get all of this from `~/templates/android-app-template` (the `new-android-app`
-skill). This page is for an existing app moving to Weave, and for knowing what the template does.
+Weave is the design system for this app: the components, the screen templates and
+the theme. This page is the shortest path from an empty project to a screen that
+looks right, and the rules that keep it that way.
 
-## What Weave publishes
+## Install
 
-GitHub Packages, `https://maven.pkg.github.com/muthhukumar/weave-android`, group `com.muthukumar.weave`:
+Weave comes from GitHub Packages, `https://maven.pkg.github.com/muthhukumar/weave-android`,
+group `com.muthukumar.weave`:
 
 | Artifact | What |
 |---|---|
-| `weave-catalog` | Gradle version catalog: Weave's toolchain (AGP, Kotlin, Compose BOM, SDK levels, test libraries) and every Weave artifact at one version |
-| `weave-foundation` | `WeaveTheme`, `Weave.*` tokens, `Weave.motion` (the closed motion vocabulary), `WeaveForEach`, opt-in `animateWeaveItem` |
-| `weave-components` | Tier 1 Core (~25 everyday components); carries Weave's lint rules, which then run on the app automatically |
-| `weave-components-extended` | Tier 2, opt-in: pickers, calendar, stepper, slider, accordion, composer, drawer, gestures, onboarding |
-| `weave-components-data` | Tier 3, opt-in: charts, heatmap, Markdown, code blocks, inline code, links |
-| `weave-templates` | Tier 4, opt-in: screen templates (a whole screen an app fills with data; each has a recipe in the catalog) |
-| `weave-theme-<name>` | one per theme: `northstar`, `tide`, `quill`, and each app theme made with `newTheme` |
-| `weave-testing` | Screenshot, width, render-check and accessibility helpers for an app's own tests: `weaveSnapshot`, `weaveVariants` (with `WeaveTestWidth`), `setWeaveContent`, `assertWeaveA11y`, `weaveRenderCheck` |
-| plugin `com.muthukumar.weave.app` | `weaveAppCheck`: fails the build if a Weave lint rule is switched off, ignored or baselined anywhere |
+| `weave-catalog` | The Gradle version catalog: Weave's toolchain (AGP, Kotlin, Compose) and every Weave artifact at one version |
+| `weave-foundation` | `WeaveTheme`, `Weave.*` tokens, `Weave.motion`, `WeaveForEach` |
+| `weave-components` | Tier 1: the everyday components; carries Weave's lint rules |
+| `weave-components-extended` | Tier 2: pickers, calendar, stepper, slider, drawer, gestures |
+| `weave-components-data` | Tier 3: charts, heatmap, Markdown, code blocks |
+| `weave-templates` | Tier 4: whole screens with a recipe each |
+| `weave-theme-<name>` | One per theme: `northstar`, `tide`, `quill`, or your app's own |
+| `weave-testing` | Screenshot, render-check and accessibility helpers for your tests |
+| plugin `com.muthukumar.weave.app` | Fails the build if a Weave lint rule is turned off, ignored or baselined |
 
-Releases are tagged `v<version>` in this repo; CI publishes them after `weaveCheck` passes.
+Copy `settings.gradle.kts` from the app template. It does three things:
 
-## settings.gradle.kts
+1. It adds the Weave Maven repository with credentials. The username comes from the
+   `gpr.user` Gradle property or `GITHUB_ACTOR`. The token comes from, in this order:
+   the `gpr.key` Gradle property, `WEAVE_PACKAGES_TOKEN`, or a file at
+   `~/.config/weave/packages-token`. On your own machine use the file, with mode 600;
+   in CI use the variable.
+2. It makes `libs` Weave's catalog: `from("com.muthukumar.weave:weave-catalog:<version>")`.
+   Delete the app's own `gradle/libs.versions.toml`, because Gradle would register
+   it as `libs` too. Libraries only the app needs go in as plain coordinates.
+3. It can build in local mode: with `weave.local=true` in `local.properties` (and
+   `weave.dir=<path>` when the checkout is not `../weave`) the app builds against
+   the Weave sources instead of the packages.
 
-Copy `settings.gradle.kts` from the template. It does three things:
+Never put the plaintext token in `~/.gradle/gradle.properties`: the file source
+above is the supported local path.
 
-1. Adds the Weave Maven repository with credentials. The username comes from the `gpr.user` Gradle
-   property or `GITHUB_ACTOR` in CI. The token comes from, in order, the `gpr.key` Gradle property,
-   `WEAVE_PACKAGES_TOKEN`, or a 600 file at `~/.config/weave/packages-token`; CI uses the
-   `WEAVE_PACKAGES_TOKEN` secret. Never put the plaintext token in `~/.gradle/gradle.properties`:
-   `~/AGENTS.md` forbids it, and the file source above is the supported local path.
-2. Makes `libs` Weave's catalog: `from("com.muthukumar.weave:weave-catalog:$weaveVersion")`. Delete
-   the app's own `gradle/libs.versions.toml`, because Gradle would register it as `libs` too. Libraries
-   only the app needs go in as plain coordinates or a second catalog (e.g. `appLibs`).
-3. **Local mode:** with `weave.local=true` in `local.properties`, the app builds against the Weave
-   sources at `../weave` (or `weave.dir=<path>`) instead of the packages:
-   - `includeBuild(weaveDir)`, with a `dependencySubstitution` for each Weave module and theme;
-   - `pluginManagement { includeBuild("$weaveDir/build-logic") }` for the app plugin;
-   - `libs` read from `$weaveDir/gradle/libs.versions.toml`.
+The Weave parts of that file; the template has the same repository in
+`pluginManagement` too, for the app plugin:
 
-   Use local mode to build against unreleased Weave changes. Weave's lint and the app check still
-   run.
+```text
+dependencyResolutionManagement {
+    repositories {
+        maven {
+            url = uri("https://maven.pkg.github.com/muthhukumar/weave-android")
+            credentials {
+                username = providers.gradleProperty("gpr.user").orNull ?: System.getenv("GITHUB_ACTOR")
+                // In this order: the gpr.key property, WEAVE_PACKAGES_TOKEN, then the token file.
+                password = providers.gradleProperty("gpr.key").orNull
+                    ?: System.getenv("WEAVE_PACKAGES_TOKEN")
+                    ?: java.io.File(System.getProperty("user.home"), ".config/weave/packages-token")
+                        .takeIf { it.isFile }?.readText()?.trim()
+                        ?.takeIf { it.isNotEmpty() }
+            }
+        }
+    }
+    versionCatalogs {
+        create("libs") { from("com.muthukumar.weave:weave-catalog:<weave-version>") }
+    }
+}
+```
 
-## app/build.gradle.kts
+In `app/build.gradle.kts`, apply the app plugin, set the SDK levels Weave builds
+with, and depend on what you use:
 
-```kotlin
+```text
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -58,31 +80,110 @@ android {
 
 dependencies {
     implementation(libs.weave.components)
-    implementation(libs.weave.theme.northstar) // or the app's own theme
+    implementation(libs.weave.theme.northstar) // or your app's theme
     implementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.weave.testing)
 }
 ```
 
-Wrap the content in the theme (`NorthstarTheme { … }`). Every `Weave.*` read outside a theme fails at
-runtime with the fix in the message.
+## Theme
+
+Wrap the whole app content in the theme once, at the root:
+
+```text
+setContent {
+    NorthstarTheme {
+        App()
+    }
+}
+```
+
+`NorthstarTheme`, `TideTheme` and `QuillTheme` are the built-in themes; a new app
+theme is made with `newTheme`. Every `Weave.*` read outside a theme fails at
+runtime with a message that says how to fix it.
+
+## The rules
+
+1. **Never build UI that Weave has.** Search first; a Weave row, field or screen is
+   already built for you.
+2. **Search `docs/index.md` by keyword first.** It maps "I need…" words like `otp`,
+   `swipe`, `settings`, `empty` to the piece. Then open that piece's page.
+3. **Start a screen from a template recipe** when one fits: a whole screen you copy
+   and fill with data, rather than ten components you wire yourself.
+4. **If nothing fits, compose from Weave components**, never from Material
+   components or raw layout modifiers. A `WeaveScaffold`, `WeaveGroup` and
+   `WeaveListRow` cover most screens.
+5. **If a needed piece is missing, report it to the Weave owner** instead of
+   inventing it. A private copy of a Weave look drifts and breaks the app's lint.
+
+## Find a piece
+
+1. Open `docs/index.md` and search for the words you would say: "one-time code",
+   "pull to refresh", "danger dialog".
+2. Follow the link to the component or template page in `docs/components.md`.
+3. Read its "When to use" and its parameters; copy the sample.
+4. Still nothing: open `docs/choosing.md` and pick by the kind of decision
+   (an overlay, an input, a message).
+
+The catalog app shows every piece, every theme and the recipes; run it on a phone
+or emulator when a picture is worth more than a page.
+
+## Start from a template
+
+The templates are whole screens: a list, a detail, a form, settings, auth, a code,
+a lock, a status. Each has a page in `docs/patterns/templates/` and a recipe in
+`catalog/src/main/kotlin/com/muthukumar/weave/catalog/recipes/`. Copy the recipe
+closest to your screen, keep its structure, replace its sample data.
+
+## A first complete screen
+
+```kotlin
+@Composable
+private fun FirstScreenSample() {
+    var done by remember { mutableStateOf(setOf<Int>()) }
+    val tasks = remember { listOf(1 to "Pay the electricity bill", 2 to "Book the cab", 3 to "Buy milk") }
+    WeaveScaffold(topBar = { WeaveTopBar("Today", subtitle = "${done.size} of ${tasks.size} done") }) {
+        WeaveGroup {
+            tasks.forEach { (id, title) ->
+                item(key = id) {
+                    WeaveListRow(
+                        title,
+                        checked = id in done,
+                        onClick = { done = if (id in done) done - id else done + id },
+                    )
+                }
+            }
+        }
+    }
+}
+```
+
+That is the whole shape: a scaffold, a top bar, a group, and rows that hold their
+own state in the caller.
+
+## Mistakes seen most often
+
+| Mistake | What to do instead |
+|---|---|
+| `Scaffold`, `Button`, `Text` from Material | `WeaveScaffold`, `WeaveButton`, `WeaveText` |
+| `Modifier.clickable`, `background`, `border` | `WeaveSurface` with a `WeaveAction`, or a Weave component |
+| A raw colour, `16.dp`, `200` ms | `Weave.colors.*`, `Weave.space.*`, `Weave.motion.*` |
+| A theme read outside the theme | wrap the content in the app theme |
+| A lazy list without keys | `items(list, key = { it.id })` |
+| A dialog with text fields | `WeaveFullScreenSheet` |
+| An error before the first submit | show it after `validateAll()` or a blur |
+| Building a list screen by hand | `WeaveListScreen` already has search, filters, paging, refresh |
+| Business state inside a component | hoist it: the component takes `value` and `onValueChange` |
+
+## When something is missing
+
+Do not build a private copy and do not fall back to Material. Use the closest
+Weave pieces, keep the need visible in your own code (a small wrapper is fine),
+and report the missing piece to the Weave owner with the screen and the words you
+searched. It can then be added to Weave once, for every app.
 
 ## Upgrading Weave
 
-Change `weaveVersion` in `settings.gradle.kts`. That one line moves Weave and the whole toolchain
-(AGP, Kotlin, Compose) together. Then run the app's build and lint, and fix what the new rules name.
-
-**0.1.1 migration:** the `code` type role is now required. A custom `tokens/*.tokens.json` that does not
-define it fails the theme build. Add the role under `type`:
-
-```json
-"code": {"font": "mono", "size": 22, "lineHeight": 28, "weight": 500, "tabular": true}
-```
-
-## Releasing Weave (maintainers)
-
-1. Review motion on the catalog's Motion screen in every theme, on a release build (`installRelease`).
-2. Set `weave.version` in `gradle.properties` and `weave` in `gradle/libs.versions.toml` to the release
-   (`weaveCatalogVersionCheck` fails if they differ), then `./gradlew weaveCheck`.
-3. Tag `v<version>` and push the tag. CI runs `weaveCheck`, publishes the libraries and `weave-catalog`,
-   then the app plugin.
+Change the Weave version in `settings.gradle.kts`: that one line moves Weave and
+the whole toolchain together. Then build, run lint, and fix what the new rules name.
+Check `docs/migration-0.2.md` for renamed APIs.
