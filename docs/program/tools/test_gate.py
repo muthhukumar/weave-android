@@ -84,6 +84,12 @@ class GateTest(unittest.TestCase):
         self.gradlew('[ "$1" = weaveDocs ] && echo new > own/api/own.api; exit 0')
         self.fails("own/api/own.api was stale")
 
+    def test_docs_are_generated_before_the_rules_that_compare_them(self):
+        # A new component: the rules fail as long as the generated list doesn't have it.
+        self.gradlew('[ "$1" = weaveDocs ] && echo new > docs/components.md; [ "$1" = :architecture:test ] && { grep -q new docs/components.md || exit 1; }; exit 0')
+        self.git("update-index", "--assume-unchanged", "gradlew")
+        code, out = self.gate(); self.assertEqual(0, code, out)
+
     def test_blocked_report_and_wrong_branch(self):
         self.write("reports/T1.md", REPORT.replace("DONE", "BLOCKED")); self.commit("blocked"); self.fails("no 'Status: DONE'")
         self.git("switch", "-q", "weave-0.2"); self.fails("not pkg/T1")
