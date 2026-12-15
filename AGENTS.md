@@ -80,7 +80,8 @@ Run `docs/qa-checklist.md` across Northstar, Tide, and Quill in both light and d
 marking any UI task complete.
 
 The phone gets the catalog through Parcel: pushing a tag `catalog-v<version>` builds and signs it
-(`.github/workflows/catalog-apk.yml`). Tag it only when the owner asks. Tags `v<version>` publish the libraries.
+(`.github/workflows/catalog-apk.yml`). Tag it only when the owner asks. Tags `v<version>` publish the libraries: the steps
+are in `docs/releasing.md`.
 
 ## Shell Note
 

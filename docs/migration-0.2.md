@@ -206,6 +206,15 @@ Both are new; nothing breaks.
 
 - New: `WeaveSearchBar`, a search field that opens into a search page on a phone and a popover on wider windows.
 
+## Coming from 0.1.0
+
+Since 0.1.1 the `code` type role is now required. A custom `tokens/*.tokens.json` that does not
+define it fails the theme build. Add the role under `type`:
+
+```json
+"code": {"font": "mono", "size": 22, "lineHeight": 28, "weight": 500, "tabular": true}
+```
+
 ## First use
 
 - New templates: `WeaveOnboardingFlow`, `WeaveLaunchScreen`, `WeavePermissionScreen`.
