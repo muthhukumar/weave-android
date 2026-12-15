@@ -1058,6 +1058,12 @@
                 "type": "(() -> Unit)?",
                 "default": "null",
                 "description": "called when the × is tapped, or when a focused chip gets Backspace or Delete; null for a chip that\nstays."
+            },
+            {
+                "name": "count",
+                "type": "Int?",
+                "default": "null",
+                "description": "a number after the label, e.g. how many results a filter has: \"Tasks 12\". Null shows none, 0 is shown. A\nlabel too long for the chip ends in dots before it. A screen reader says \"Tasks, 12\"."
             }
         ],
         "example": "WeavePreview { WeaveChip(\"Today\", selected = true, onClick = {}) }"
@@ -5220,6 +5226,67 @@
         "example": "WeavePreview { WeaveRollingNumber(\"1,204\") }"
     },
     {
+        "name": "WeaveSavedViews",
+        "category": "Inputs",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "A single-choice row of saved filters, with a trailing \"Save view\" button when [onSaveCurrent] is given. The chosen\nchip is lit; tapping the chosen chip again still calls [onSelect], so the app can clear the choice (pass\n`selected = null`).\n\nRename and delete are offered in each chip's context menu (a long press or a right click) and to a screen reader as\nits \"More options\" action; with neither [onRename] nor [onDelete] there is no menu, no long press and no extra\naction. Delete is shown in the danger tone. Delete asks for nothing here — the app calls [onDelete] and offers undo\nitself (for example a snackbar with an Undo action). A view whose name is too long for the screen ends in an\nellipsis inside its chip.\n\nThe \"Save view\" chip stands last and is a button, not a choice: a screen reader does not read it as part of the\nsingle-choice group. With no views and no [onSaveCurrent] the component takes no room.\n\nUse it for filters a person saves and names. Don't use it for fixed scopes — use [WeaveSearchScopes] instead.",
+        "keywords": [
+            "saved views",
+            "saved filters",
+            "search",
+            "chips",
+            "context menu",
+            "filters"
+        ],
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSavedViews.kt",
+        "parameters": [
+            {
+                "name": "views",
+                "type": "List<WeaveSavedView>",
+                "default": null,
+                "description": "the saved views, in order."
+            },
+            {
+                "name": "selected",
+                "type": "Any?",
+                "default": null,
+                "description": "the key of the chosen view, or null for none."
+            },
+            {
+                "name": "onSelect",
+                "type": "(WeaveSavedView) -> Unit",
+                "default": null,
+                "description": "called with the tapped view, including when it is already chosen."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the chip row."
+            },
+            {
+                "name": "onSaveCurrent",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "called when \"Save view\" is tapped; null hides the button."
+            },
+            {
+                "name": "onRename",
+                "type": "((WeaveSavedView) -> Unit)?",
+                "default": "null",
+                "description": "called when \"Rename\" is chosen for a view; null hides that menu item."
+            },
+            {
+                "name": "onDelete",
+                "type": "((WeaveSavedView) -> Unit)?",
+                "default": "null",
+                "description": "called when \"Delete\" is chosen for a view; null hides that menu item."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveSavedViews(\n        views = listOf(\n            WeaveSavedView(\"overdue\", \"Overdue\", count = 4),\n            WeaveSavedView(\"week\", \"This week\", count = 9),\n        ),\n        selected = \"overdue\",\n        onSelect = {},\n        onSaveCurrent = {},\n        onRename = {},\n        onDelete = {},\n    )\n}"
+    },
+    {
         "name": "WeaveScaffold",
         "category": "Navigation",
         "kind": null,
@@ -5479,6 +5546,122 @@
             }
         ],
         "example": "WeavePreview { WeaveSearchField(\"\", {}) }"
+    },
+    {
+        "name": "WeaveSearchScopes",
+        "category": "Inputs",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "A single-choice row of search scopes (for example \"All\", \"Tasks 12\", \"Notes 3\") that sits under a search field.\nThe chosen chip is lit; tapping it again does nothing.\n\nGive each scope's [label] and optional [count]; the count sits after the name as \"Tasks 12\" and a screen reader\nreads it once as \"Tasks, 12\". A null count is left out, zero is shown. If [selected] is not in [scopes], no chip is\nselected and nothing crashes. When [selected] changes from outside the component (the app picks a scope), the\nchip is scrolled into view.\n\nUse it for the scopes above a search result list. Don't use it for saved filters that can be renamed or deleted —\nuse [WeaveSavedViews] instead.",
+        "keywords": [
+            "search scopes",
+            "filters",
+            "chips",
+            "single choice",
+            "segments",
+            "search"
+        ],
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSearchScopes.kt",
+        "parameters": [
+            {
+                "name": "scopes",
+                "type": "List<T>",
+                "default": null,
+                "description": "the choices, in order."
+            },
+            {
+                "name": "selected",
+                "type": "T",
+                "default": null,
+                "description": "the chosen scope, by value; may be absent."
+            },
+            {
+                "name": "onSelect",
+                "type": "(T) -> Unit",
+                "default": null,
+                "description": "called with the tapped scope when it is not already chosen."
+            },
+            {
+                "name": "label",
+                "type": "(T) -> String",
+                "default": null,
+                "description": "the visible name of a scope."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the chip row."
+            },
+            {
+                "name": "count",
+                "type": "(T) -> Int?",
+                "default": "{ null }",
+                "description": "the number shown after a scope's name, or null to show no number (zero is shown as \"0\")."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveSearchScopes(\n        scopes = listOf(\"All\", \"Tasks\", \"Notes\"),\n        selected = \"Tasks\",\n        onSelect = {},\n        label = { it },\n        count = { if (it == \"All\") 24 else if (it == \"Tasks\") 12 else 3 },\n    )\n}"
+    },
+    {
+        "name": "WeaveSearchSuggestions",
+        "category": "Inputs",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "A plain column of search suggestions: recent searches first under a \"Recent\" heading with a \"Clear\" action, then\nsuggestions, then results, each group keeping the order it was given.\n\nIt is lazy-friendly: a plain [Column] of at most a few dozen rows that the caller puts inside its own vertical\nscroll (for example a screen below a [WeaveSearchField]). A row shows its text with the matching part of [query]\nhighlighted (nothing is highlighted while [query] is empty). A recent row has the history icon and, when\n[onRemoveRecent] is given, a remove ×; other rows have the search icon and, when [onFill] is given, a \"↖\" button\nthat puts the text in the field without searching. A row shows at most one trailing button, and the row, the × and\nthe fill button are separate 48dp targets that never trigger each other.\n\nRemoving a recent folds its row away (its words stay while it leaves), and tapping a leaving row does nothing; a\nremoved row hands keyboard focus to the next row. \"Clear\" folds the whole Recent group with its heading. Changing\nsuggestions or results while the person types swaps them at once, with no leaving rows; only recents fold.",
+        "keywords": [
+            "search suggestions",
+            "recents",
+            "search",
+            "typeahead",
+            "autocomplete",
+            "recent searches"
+        ],
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSearchSuggestions.kt",
+        "parameters": [
+            {
+                "name": "query",
+                "type": "String",
+                "default": null,
+                "description": "the text in the search field, used to highlight matches; empty highlights nothing."
+            },
+            {
+                "name": "suggestions",
+                "type": "List<WeaveSuggestion>",
+                "default": null,
+                "description": "the rows to show, in any order; they are grouped into recent, suggestion and result rows in the\norder given. Rows with equal [WeaveSuggestion.key] are allowed."
+            },
+            {
+                "name": "onSelect",
+                "type": "(WeaveSuggestion) -> Unit",
+                "default": null,
+                "description": "called with the tapped row."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the column."
+            },
+            {
+                "name": "onFill",
+                "type": "((WeaveSuggestion) -> Unit)?",
+                "default": "null",
+                "description": "called by the trailing \"↖\" button to put a row's text in the search field without searching; null\nhides the button."
+            },
+            {
+                "name": "onRemoveRecent",
+                "type": "((WeaveSuggestion) -> Unit)?",
+                "default": "null",
+                "description": "called by the trailing × of a recent row; null means a recent row shows the fill button\ninstead when [onFill] is given."
+            },
+            {
+                "name": "onClearRecents",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "called by the \"Clear\" action of the Recent heading; null hides the action."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveSearchSuggestions(\n        query = \"chai\",\n        suggestions = listOf(\n            WeaveSuggestion(1, \"chai near Jayanagar\", WeaveSuggestionKind.Recent),\n            WeaveSuggestion(2, \"chai tapri Indiranagar\", WeaveSuggestionKind.Suggestion, subtitle = \"Tea stall\"),\n            WeaveSuggestion(3, \"Chai Point, MG Road\", WeaveSuggestionKind.Result, subtitle = \"Open until 11 pm\"),\n        ),\n        onSelect = {},\n        onFill = {},\n        onRemoveRecent = {},\n        onClearRecents = {},\n    )\n}"
     },
     {
         "name": "WeaveSectionHeader",

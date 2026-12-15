@@ -133,6 +133,11 @@
 - Every Weave field now shows its focus ring when a screen gives it the focus as it opens. Before, the ring was missing until the
   field was tapped.
 
+## Search suggestions, scopes and saved views
+
+- New: `WeaveSearchSuggestions`, `WeaveSearchScopes`, `WeaveSavedViews`. `WeaveChip` takes `count = 12` for "Tasks 12"; existing
+  chips need no change.
+
 ## Menus
 
 - Nothing breaks. New in `WeaveMenuItem`: `enabled`, `shortcut`. New: `WeaveMenuSection`, `WeaveMenuDivider`, `WeaveSubmenuItem`, and `Modifier.weaveContextMenu { dismiss -> … }`
