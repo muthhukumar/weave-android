@@ -1,36 +1,23 @@
 package com.muthukumar.weave.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.IntrinsicMeasurable
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.IntrinsicMeasureScope
-import androidx.compose.ui.layout.LayoutModifier
-import androidx.compose.ui.layout.Measurable
-import androidx.compose.ui.layout.MeasureResult
-import androidx.compose.ui.layout.MeasurePolicy
-import androidx.compose.ui.layout.MeasureScope
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.relocation.BringIntoViewModifierNode
+import androidx.compose.ui.relocation.bringIntoView
 import androidx.compose.ui.tooling.preview.Preview
-import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
-import com.muthukumar.weave.WeaveFormat
 import com.muthukumar.weave.WeavePreview
 
 /**
@@ -66,117 +53,58 @@ public fun <T> WeaveSearchScopes(
     modifier: Modifier = Modifier,
     count: (T) -> Int? = { null },
 ) {
-    ScopesRow(modifier = modifier) {
+    val own = remember { OwnScroll() }
+    WeaveChipRow(modifier.then(OwnScrollElement(own)), singleChoice = true) {
         scopes.forEachIndexed { index, scope ->
-            key(index, scope) {
+            key(index) {
                 val bring = remember { BringIntoViewRequester() }
                 val isSelected = scope == selected
-                val name = label(scope)
-                val number = count(scope)
-                val numberText = number?.let { WeaveFormat.number(it.toDouble()) }
-                val visibleText = if (numberText != null) "$name $numberText" else name
-                val spoken = if (numberText != null) "$name, $numberText" else name
                 LaunchedEffect(isSelected) {
-                    if (isSelected) bring.bringIntoView()
+                    if (isSelected) own.only { bring.bringIntoView() }
                 }
-                val modifier = Modifier
-                    .chipTouchTarget()
-                    .widthIn(min = Weave.size.touchMin)
-                    .bringIntoViewRequester(bring)
-                    .testTag("weave-scope-$index")
-                if (numberText != null) {
-                    // The count is drawn in the leading slot, hidden from accessibility, and the chip says
-                    // "Tasks, 12" once as its own description.
-                    WeaveChip(
-                        text = "",
-                        selected = isSelected,
-                        onClick = { if (!isSelected) onSelect(scope) },
-                        modifier = modifier.semantics { contentDescription = spoken },
-                        leading = {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
-                            ) {
-                                WeaveText(
-                                    visibleText,
-                                    Modifier.clearAndSetSemantics { },
-                                    style = Weave.type.label,
-                                    maxLines = 1,
-                                )
-                            }
-                        },
-                    )
-                } else {
-                    WeaveChip(
-                        text = name,
-                        selected = isSelected,
-                        onClick = { if (!isSelected) onSelect(scope) },
-                        modifier = modifier,
-                    )
-                }
+                WeaveChip(
+                    text = label(scope),
+                    selected = isSelected,
+                    onClick = { if (!isSelected) onSelect(scope) },
+                    modifier = Modifier.bringIntoViewRequester(bring).testTag("weave-scope-$index"),
+                    count = count(scope),
+                )
             }
         }
     }
 }
 
-/** The single-choice chip row, answering intrinsic height itself so a parent that asks never measures the scroll row. */
-@Composable
-private fun ScopesRow(modifier: Modifier, content: @Composable RowScope.() -> Unit) {
-    val height = with(LocalDensity.current) { Weave.size.touchMin.roundToPx() }
-    Layout(
-        modifier = modifier,
-        content = { WeaveChipRow(singleChoice = true, content = content) },
-        measurePolicy = ScopesRowMeasure(height),
-    )
-}
+/** Whether the row is scrolling to its own chosen chip just now. */
+private class OwnScroll {
+    var running = false
 
-private class ScopesRowMeasure(private val rowHeight: Int) : MeasurePolicy {
-    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
-        val placeable = measurables.single().measure(constraints)
-        return layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
-    }
-
-    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int = rowHeight
-
-    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int = rowHeight
-
-    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int = rowHeight
-
-    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int = rowHeight
-}
-
-/** Gives a chip a 48dp-tall tap target while its pill keeps its own height, centred. */
-@Composable
-private fun Modifier.chipTouchTarget(): Modifier {
-    val reach = with(LocalDensity.current) { Weave.size.touchMin.roundToPx() }
-    return then(ChipTouchTargetModifier(reach))
-}
-
-private class ChipTouchTargetModifier(private val minHeight: Int) : LayoutModifier {
-    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
-        val placeable = measurable.measure(constraints.copy(minHeight = 0, minWidth = 0))
-        val width = maxOf(placeable.width, minHeight).coerceIn(constraints.minWidth, constraints.maxWidth)
-        val height = maxOf(placeable.height, minHeight).coerceIn(constraints.minHeight, constraints.maxHeight)
-        return layout(width, height) {
-            placeable.placeRelative((width - placeable.width) / 2, (height - placeable.height) / 2)
+    suspend fun only(scroll: suspend () -> Unit) {
+        running = true
+        try {
+            scroll()
+        } finally {
+            running = false
         }
     }
+}
 
-    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int =
-        maxOf(measurable.minIntrinsicHeight(width), minHeight)
+/**
+ * Ends the row's own scrolling at the row: the chosen chip comes into view sideways, the page around it stays where the
+ * person left it. What the focus asks for goes on to the page.
+ */
+private data class OwnScrollElement(val own: OwnScroll) : ModifierNodeElement<OwnScrollNode>() {
+    override fun create(): OwnScrollNode = OwnScrollNode(own)
 
-    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int =
-        maxOf(measurable.maxIntrinsicHeight(width), minHeight)
+    override fun update(node: OwnScrollNode) {
+        node.own = own
+    }
+}
 
-    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int =
-        maxOf(measurable.minIntrinsicWidth(height), minHeight)
-
-    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int =
-        maxOf(measurable.maxIntrinsicWidth(height), minHeight)
-
-    override fun equals(other: Any?): Boolean = other is ChipTouchTargetModifier && other.minHeight == minHeight
-
-    override fun hashCode(): Int = minHeight
+private class OwnScrollNode(var own: OwnScroll) : Modifier.Node(), BringIntoViewModifierNode {
+    override suspend fun bringIntoView(childCoordinates: LayoutCoordinates, boundsProvider: () -> Rect?) {
+        if (own.running) return
+        bringIntoView { boundsProvider()?.translate(requireLayoutCoordinates().localPositionOf(childCoordinates, Offset.Zero)) }
+    }
 }
 
 @Preview
