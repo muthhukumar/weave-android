@@ -112,7 +112,7 @@ internal fun ComponentPage(name: String, settings: CatalogSettings, onBack: () -
                     }
                 }
             }
-            WeaveFootnote("Switch theme, font scale and reduce motion from the settings button on the Components tab.")
+            WeaveFootnote("Switch theme, font scale and reduce motion from the settings button on the Parts tab.")
         }
     }
 }

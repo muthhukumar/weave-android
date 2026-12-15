@@ -9,6 +9,7 @@ can build good apps with Weave. Claude orchestrates: briefs, dispatch, review, m
 **Resumed by the owner on 15 Dec 2026, evening: finish the 54.** New runs use Muse Ember and SubQ Savant, both at max thinking, on the Mac and the PC (owner). Savant takes the hard packages, Ember the easier ones; Savant can't see
 pictures, so look at all of its yourself. The first catalog preview is on GitHub for Parcel (tag `catalog-v0.2.0-preview1`). Running: W4-06 (Ember, Mac), the last package. Then the catalog walk on the phone and the 0.2.0 release.
 The question about smaller packages and shorter briefs is still unanswered.
+Decided by the owner on 15 Dec 2026: a second catalog preview once W4-06 is merged and checked; the catalog's tabs are called "Parts" and "Screens"; after the 0.2.0 release DeepSeek updates the app template (`~/workspace/templates/android-app-template`: version, token advice in README and settings, `templates` in local mode). Open: should Weave ship only Northstar, with Tide and Quill outside the library?
 
 **W4-02 (max) and W2-07 (default) were merged on 2026-12-15.** Max against default: serious faults about the same per 1,000 lines, default has twice as many small ones and is much faster; new runs stay at default (numbers in `docs/program/LESSONS.md`, section 7).
 

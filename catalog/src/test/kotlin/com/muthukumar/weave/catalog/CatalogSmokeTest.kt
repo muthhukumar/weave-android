@@ -236,7 +236,7 @@ class CatalogSmokeTest {
     fun templatesAndFlowsTabsOpen() {
         compose.setContent { CatalogApp() }
         compose.waitForIdle()
-        compose.onNodeWithContentDescription("Templates").performClick()
+        compose.onNodeWithContentDescription("Screens").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Find by screen or what it does").assertExists()
         compose.onNodeWithContentDescription("Flows").performClick()

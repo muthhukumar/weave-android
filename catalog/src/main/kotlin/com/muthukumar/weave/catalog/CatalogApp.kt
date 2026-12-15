@@ -224,8 +224,8 @@ private fun CatalogShell(settings: CatalogSettings, changer: CatalogChanger) {
 @Composable
 private fun CatalogTabs(nav: CatalogNavigation, settings: CatalogSettings, onSettings: () -> Unit) {
     val items = listOf(
-        WeaveNavItem(CatalogTab.Components, "Components", Weave.icons.menu),
-        WeaveNavItem(CatalogTab.Templates, "Templates", Weave.icons.folder),
+        WeaveNavItem(CatalogTab.Components, "Parts", Weave.icons.menu),
+        WeaveNavItem(CatalogTab.Templates, "Screens", Weave.icons.folder),
         WeaveNavItem(CatalogTab.Flows, "Flows", Weave.icons.forward),
         WeaveNavItem(CatalogTab.Patterns, "Patterns", Weave.icons.file),
         WeaveNavItem(CatalogTab.Motion, "Motion", Weave.icons.refresh),
