@@ -108,5 +108,6 @@ private fun SearchBarSample() {
 
 ## Templates
 
+[WeaveSearchScreen](templates/WeaveSearchScreen.md) (a whole search page: recents, suggestions, scopes, results) ·
 [WeaveListScreen](templates/WeaveListScreen.md) (search, filters and no-results)
 · [WeaveDatedListScreen](templates/WeaveDatedListScreen.md) (search over day groups).

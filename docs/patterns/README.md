@@ -60,6 +60,7 @@ Every template is a whole screen with a recipe. Copy the closest one:
 |---|---|
 | [WeaveListScreen](templates/WeaveListScreen.md) | any collection: search, filters, paging, selection |
 | [WeaveDatedListScreen](templates/WeaveDatedListScreen.md) | a list grouped by day with totals |
+| [WeaveSearchScreen](templates/WeaveSearchScreen.md) | a search page: recents, suggestions, scopes, results |
 | [WeaveDetailScreen](templates/WeaveDetailScreen.md) | one record: hero, details, actions |
 | [WeaveProfileScreen](templates/WeaveProfileScreen.md) | a person or account with tabs |
 | [WeaveFormScreen](templates/WeaveFormScreen.md) | create or edit with save and discard |

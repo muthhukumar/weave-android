@@ -172,6 +172,10 @@ public final class com/muthukumar/weave/templates/WeaveScreenStatus : java/lang/
 	public static fun values ()[Lcom/muthukumar/weave/templates/WeaveScreenStatus;
 }
 
+public final class com/muthukumar/weave/templates/WeaveSearchScreenKt {
+	public static final fun WeaveSearchScreen (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ljava/util/List;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/util/List;Lkotlin/jvm/functions/Function1;Lcom/muthukumar/weave/templates/WeaveScreenStatus;Lkotlin/jvm/functions/Function0;Lcom/muthukumar/weave/WeaveLoadState;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;IIII)V
+}
+
 public final class com/muthukumar/weave/templates/WeaveSettingsScreenKt {
 	public static final fun WeaveSettingsScreen (Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }

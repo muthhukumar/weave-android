@@ -219,6 +219,10 @@ define it fails the theme build. Add the role under `type`:
 
 - New templates: `WeaveOnboardingFlow`, `WeaveLaunchScreen`, `WeavePermissionScreen`.
 
+## Search screen
+
+- New template: `WeaveSearchScreen`, a whole search page with recents, suggestions, scopes and paged results.
+
 ## Status screen
 
 - New template: `WeaveStatusScreen(kind, …)` for full-page errors, offline, success, empty, maintenance, limits and updates.
