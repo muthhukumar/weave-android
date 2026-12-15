@@ -1,5 +1,6 @@
 package com.muthukumar.weave.catalog.flows
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,7 +26,6 @@ import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.WeaveTheme
-import com.muthukumar.weave.catalog.SystemBarsFollowMode
 import com.muthukumar.weave.catalog.flows.fake.SettingsRoute
 import com.muthukumar.weave.catalog.flows.fake.SettingsSafetyState
 import com.muthukumar.weave.catalog.flows.fake.SettingsThemeChoice
@@ -66,17 +66,18 @@ internal fun rememberSettingsSafetyState(): SettingsSafetyState =
  *
  * All state lives in one [SettingsSafetyState]; the screens are a stack in [WeaveScreens], so going back lands on
  * the settings at the same scroll place. Copy this file and [com.muthukumar.weave.catalog.flows.fake.SettingsSafetyFlowData]
- * into an app, replace the fake state with real account and licence data, and keep the stack.
+ * into an app, replace the fake state with real account and licence data, and keep the stack. An app that fills the
+ * window also makes the icons of the system bars follow the mode; this one runs in a frame.
  *
  * @param modifier applied to the outer screen.
  * @param state the flow's state; the default is remembered and saved.
- * @param onExit called by the settings screen's Back button at the root of the flow.
+ * @param onExit called by the settings screen's Back button at the root of the flow; null hides the button.
  */
 @Composable
 internal fun SettingsSafetyFlow(
     modifier: Modifier = Modifier,
     state: SettingsSafetyState = rememberSettingsSafetyState(),
-    onExit: () -> Unit = {},
+    onExit: (() -> Unit)? = null,
 ) {
     val reveal = rememberWeaveThemeRevealState()
     val scope = rememberCoroutineScope()
@@ -97,7 +98,6 @@ internal fun SettingsSafetyFlow(
     ) {
         // The choice made in the flow decides the mode while it is open, so the reveal uncovers crisp colours.
         WeaveTheme(theme, mode, animateColors = false) {
-            SystemBarsFollowMode()
             WeaveScreens(
                 stack = state.stack,
                 modifier = Modifier.fillMaxSize(),
@@ -114,16 +114,20 @@ internal fun SettingsSafetyFlow(
                             }
                         },
                     )
-                    SettingsRoute.Lock -> WeaveLockScreen(
-                        title = "Locked",
-                        pinLength = SettingsSafetyState.PIN_LENGTH,
-                        entered = state.pinEntered,
-                        onDigit = state::onDigit,
-                        onBackspace = state::onBackspace,
-                        error = state.pinError,
-                        subtitle = "Enter your PIN",
-                        onForgot = { state.pinError = "In this example the PIN is 2580." },
-                    )
+                    SettingsRoute.Lock -> {
+                        // Takes Back before the stack does: a half-finished swipe would already show what is locked.
+                        BackHandler(enabled = state.current == SettingsRoute.Lock) { }
+                        WeaveLockScreen(
+                            title = "Locked",
+                            pinLength = SettingsSafetyState.PIN_LENGTH,
+                            entered = state.pinEntered,
+                            onDigit = state::onDigit,
+                            onBackspace = state::onBackspace,
+                            error = state.pinError,
+                            subtitle = "Enter your PIN",
+                            onForgot = { state.pinError = "In this example the PIN is 2580." },
+                        )
+                    }
                     SettingsRoute.About -> WeaveAboutScreen(
                         appName = settingsAppName,
                         version = settingsAppVersion,
@@ -147,7 +151,7 @@ internal fun SettingsSafetyFlow(
 @Composable
 private fun SettingsHome(
     state: SettingsSafetyState,
-    onExit: () -> Unit,
+    onExit: (() -> Unit)?,
     onThemeOrigin: (Offset) -> Unit,
     onThemeSelected: (SettingsThemeChoice) -> Unit,
 ) {

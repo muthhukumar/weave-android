@@ -21,7 +21,8 @@ and its fake data and state in
 4. **Lock** — "Lock now" pushes [`WeaveLockScreen`](../templates/WeaveLockScreen.md) on the `WeaveScreens`
    stack. The app owns the PIN digits; four wrong digits show "Wrong PIN. Try again." and clear the dots,
    2580 pops back to the settings at the same scroll place. Back on the lock screen never pops it:
-   `goBack()` refuses while the lock is on top, and the lock covers everything behind it.
+   `goBack()` refuses while the lock is on top. The lock route has its own `BackHandler`, so not even a
+   half-finished back swipe shows what is behind it. Copy that line with it.
 5. **About** — the About row pushes [`WeaveAboutScreen`](../templates/WeaveAboutScreen.md) with the app icon,
    name, version, licences and a "What's new" link.
 6. **What's new** — the link (or the settings row) pushes

@@ -1,6 +1,7 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -8,8 +9,11 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -21,11 +25,14 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveA11yAction
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.weaveA11yActions
+import com.muthukumar.weave.weaveHidden
 
 /**
  * Light Markdown rendered in the theme's prose style: `#`/`##` headings, paragraphs, `-` and `1.` lists,
@@ -34,7 +41,7 @@ import com.muthukumar.weave.WeaveSurface
  *
  * @param markdown the text.
  * @param modifier applied to the column.
- * @param onLinkClick called with a link's URL when it is tapped.
+ * @param onLinkClick called with a link's URL when it is tapped, or opened from a screen reader's actions.
  */
 @WeaveComponent(WeaveCategory.Text, since = "0.1.0")
 @Composable
@@ -56,7 +63,18 @@ private fun MarkdownBlockView(block: MarkdownBlocks.Block, inline: InlineStyles,
         MarkdownBlocks.Kind.H3 -> Weave.type.titleSmall
         else -> Weave.type.prose
     }
-    val text = remember(block, inline) { inline.annotate(block.prefix + block.text, onLinkClick) }
+    // The app's callback changes on every recomposition of its owner; the text does not need rebuilding for it.
+    val callback = rememberUpdatedState(onLinkClick)
+    val text = remember(block, inline) { inline.annotate(block.prefix + block.text) { callback.value(it) } }
+    // As in WeaveLinkifiedText: a link inside a paragraph is too small to be a control of its own, so a screen reader
+    // gets the whole text once and one action per link.
+    val links = remember(text) {
+        text.getLinkAnnotations(0, text.length).mapNotNull { range ->
+            (range.item as? LinkAnnotation.Clickable)?.let { link ->
+                WeaveA11yAction("Open link ${text.text.substring(range.start, range.end)}") { callback.value(link.tag) }
+            }
+        }
+    }
     // Code blocks and text blocks share one view: a code block is mono text on a raised ground.
     val code = block.kind == MarkdownBlocks.Kind.Code
     val indent = if (block.kind == MarkdownBlocks.Kind.Item) Weave.space.space2 else Weave.space.space0
@@ -64,16 +82,20 @@ private fun MarkdownBlockView(block: MarkdownBlocks.Block, inline: InlineStyles,
         BasicText(
             text,
             Modifier
+                .weaveHidden(links.isNotEmpty())
                 .fillMaxWidth()
                 .then(if (code) Modifier.padding(Weave.space.space3) else Modifier)
                 .padding(start = indent),
             style = (if (code) Weave.type.mono else style).copy(color = Weave.colors.text),
         )
     }
+    val spoken: @Composable () -> Unit = {
+        if (links.isEmpty()) body() else Box(Modifier.semantics { this.text = AnnotatedString(text.text) }.weaveA11yActions(links)) { body() }
+    }
     if (code) {
-        WeaveSurface(Modifier.fillMaxWidth(), shape = Weave.shapes.container, ground = Weave.colors.surfaceRaised, propagateMinConstraints = true) { body() }
+        WeaveSurface(Modifier.fillMaxWidth(), shape = Weave.shapes.container, ground = Weave.colors.surfaceRaised, propagateMinConstraints = true) { spoken() }
     } else {
-        body()
+        spoken()
     }
 }
 

@@ -37,8 +37,10 @@ and its fake data and state in
   themselves, so it can never disagree with them.
 - **Time and delays are parameters**: the holder takes a `now` clock and the flow takes sync/save delays,
   so tests pin the clock and set the delays to zero — no network, no permission, no sleeps. A running sync
-  or save is driven by a `LaunchedEffect` on its flag; going offline (or a finger taking over) cancels it
-  cleanly, and starting again restarts it.
+  or save is driven by a `LaunchedEffect`; going offline cancels it cleanly, and starting again restarts it.
+- **A sync knows what it sent**: only the notes it took along are cleared when it succeeds. A note edited
+  meanwhile stays pending and goes out next. After a rotation a running sync starts again, so no edit waits
+  forever.
 - **Back**: screens are a stack in `WeaveScreens`; the edit form is an overlay on the notes screen, not a
   screen, so closing it never disturbs the list's scroll.
 - **Tests**: walk the journey by the words on screen (menu entries included), `assertWeaveA11y()` on every

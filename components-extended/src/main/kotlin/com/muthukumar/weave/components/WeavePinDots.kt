@@ -91,7 +91,10 @@ public fun WeavePinDots(
             .weaveShake(if (error) PIN_ERROR_KEY else null, onShake = { haptics.reject() })
             .clearAndSetSemantics {
                 contentDescription = spoken
-                liveRegion = LiveRegionMode.Polite
+                // Without dots there is nothing to see and nothing to say.
+                if (total > 0) {
+                    liveRegion = LiveRegionMode.Polite
+                }
             },
     ) {
         Layout(

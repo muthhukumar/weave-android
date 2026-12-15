@@ -33,6 +33,7 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -214,7 +215,8 @@ class WeaveChangelogScreenTest {
         }
         compose.waitForIdle()
         val highlight = compose.onNodeWithText("A highlight above the notes.").getBoundsInRoot()
-        val markdown = compose.onNode(hasText("full notes", substring = true), useUnmergedTree = true)
+        // The last of two: the first is what a screen reader hears, the last is the text that is drawn and tapped.
+        val markdown = compose.onAllNodes(hasText("full notes", substring = true), useUnmergedTree = true).onLast()
         val markdownBounds = markdown.getBoundsInRoot()
         assertTrue("Markdown renders under the highlights", markdownBounds.top >= highlight.bottom)
 

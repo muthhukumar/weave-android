@@ -36,10 +36,7 @@ import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import org.junit.Assert.assertEquals
-import org.junit.Before
 import org.junit.Rule
-import org.junit.rules.TestName
-import java.io.File
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -49,29 +46,6 @@ import org.robolectric.RobolectricTestRunner
 class SettingsSafetyFlowTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    @get:Rule val testName = TestName()
-
-    /**
-     * The catalog module has no Roborazzi plugin yet (a shared-file request in the done report), so a plain
-     * test run would capture nothing. A picture test records only while its own pictures are missing; with
-     * them present the same properties verify them, pixel for pixel. Delete a picture's file (or its folder)
-     * and run its test again to re-record after an intentional look change.
-     */
-    @Before
-    fun roborazziRecordOrCompare() {
-        val root = File("src/test/snapshots/SettingsSafetyFlow")
-        val goldens: List<File> = when (testName.methodName) {
-            "settingsScreenInEveryTheme" -> root.walkTopDown().filter { it.isFile && it.name.contains("_font") && !it.name.contains("_tablet") }.toList()
-            "settingsScreenOnATablet" -> root.walkTopDown().filter { it.isFile && it.name.contains("_tablet") }.toList()
-            "lockScreenPictures" -> File(root, "lock").walkTopDown().filter { it.isFile }.toList()
-            "aboutScreenPictures" -> File(root, "about").walkTopDown().filter { it.isFile }.toList()
-            "changelogScreenPictures" -> File(root, "changelog").walkTopDown().filter { it.isFile }.toList()
-            else -> return
-        }
-        val record = goldens.isEmpty()
-        System.setProperty("roborazzi.test.record", record.toString())
-        System.setProperty("roborazzi.test.compare", (!record).toString())
-    }
 
     private fun scrollTo(text: String) {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText(text))
@@ -111,8 +85,7 @@ class SettingsSafetyFlowTest {
         compose.waitForIdle()
         compose.onNodeWithText("App lock").assertExists()
         compose.onNodeWithText("Ananya Iyer").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Back").performClick()
-        compose.waitForIdle()
+        pressBack()
         compose.onNodeWithText("Ananya Iyer").assertExists()
         assertEquals("", state.query)
 
