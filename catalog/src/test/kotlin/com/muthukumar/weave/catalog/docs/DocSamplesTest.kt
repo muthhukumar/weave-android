@@ -22,12 +22,15 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import com.muthukumar.weave.Weave
@@ -40,6 +43,7 @@ import com.muthukumar.weave.WeaveSortDirection
 import com.muthukumar.weave.WeaveWidthClass
 import com.muthukumar.weave.catalog.setWeaveContent
 import com.muthukumar.weave.components.*
+import com.muthukumar.weave.components.WeaveSearchBar
 import com.muthukumar.weave.rememberWeaveSelectionState
 import com.muthukumar.weave.templates.WeaveAuthMode
 import com.muthukumar.weave.templates.WeaveAuthScreen
@@ -105,7 +109,6 @@ class DocSamplesTest {
         for (module in listOf("components", "components-extended", "components-data", "templates")) {
             for (file in moduleSources(module)) known += declaredWeaveFunctions(file.readText(Charsets.UTF_8))
         }
-        known += MERGING_NOW
         known += KNOWN_API_TYPES.keys
         for (page in guidePages()) {
             for (name in weaveNamesIn(page.readText(Charsets.UTF_8))) {
@@ -144,6 +147,30 @@ class DocSamplesTest {
     @Test fun offlineSampleRenders() = renders("You're offline") { OfflineSample() }
 
     @Test fun searchSampleRenders() = renders("Water the plants") { SearchSample() }
+
+    @Test
+    fun searchBarSampleOpensFindsAndCloses() {
+        renders("Search notes") { SearchBarSample() }
+        compose.onNodeWithText("Search notes").performClick()
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction()).performTextInput("chai")
+        compose.waitForIdle()
+        compose.onNodeWithText("Tamil class notes").assertDoesNotExist()
+        compose.onNodeWithText("Chai near Jayanagar").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Chai near Jayanagar").assertDoesNotExist()
+    }
+
+    @Test
+    fun aForgottenPasswordNeedsOnlyTheEmail() {
+        renders("Welcome back") { AuthEntrySample() }
+        compose.onNodeWithText("Forgot password?").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction()).performTextInput("ananya@example.in")
+        compose.onNodeWithText("Send reset link").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Check your email").assertExists()
+    }
 
     @Test fun filterAndSortSampleRenders() = renders("All") { FilterAndSortSample() }
 
@@ -339,9 +366,6 @@ class DocSamplesTest {
     private fun topOf(text: String): Float = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
 }
 
-// The one name a page may use before its package is merged; remove it when the merge lands.
-private val MERGING_NOW = setOf("WeaveSearchBar")
-
 // Public API types that docs/components.json does not name, each with why it is real.
 private val KNOWN_API_TYPES = mapOf(
     "WeaveSnackbarResult" to "the result of WeaveSnackbarHostState.show(), an enum in the components module",
@@ -420,6 +444,7 @@ private fun OverlayChoiceSample() {
     var filtersOpen by remember { mutableStateOf(false) }
     var editorOpen by remember { mutableStateOf(false) }
     var deleteOpen by remember { mutableStateOf(false) }
+    var title by remember { mutableStateOf("") }
     WeaveScaffold(
         topBar = {
             WeaveTopBar(
@@ -441,7 +466,7 @@ private fun OverlayChoiceSample() {
         WeaveButton("Show results", { filtersOpen = false }, fullWidth = true)
     }
     WeaveFullScreenSheet(editorOpen, { editorOpen = false }, "New task", "Save", { editorOpen = false }) {
-        WeaveTextField("", {}, label = "Title")
+        WeaveTextField(title, { title = it }, label = "Title")
     }
     WeaveDialog(
         deleteOpen,
@@ -717,6 +742,25 @@ private fun SearchSample() {
 
 /** docs/patterns/filter-and-sort.md */
 @Composable
+private fun SearchBarSample() {
+    var query by remember { mutableStateOf("") }
+    var open by remember { mutableStateOf(false) }
+    val notes = remember { listOf("Tamil class notes", "Water the plants", "Chai near Jayanagar") }
+    WeaveSearchBar(
+        query = query,
+        onQueryChange = { query = it },
+        expanded = open,
+        onExpandedChange = { open = it },
+        onSearch = {},
+        placeholder = "Search notes",
+    ) {
+        notes.filter { it.contains(query, ignoreCase = true) }.forEach { note ->
+            WeaveListRow(note, onClick = { open = false })
+        }
+    }
+}
+
+@Composable
 private fun FilterAndSortSample() {
     val choices = listOf(
         Triple("today", "Today", "Due today"),
@@ -781,14 +825,22 @@ private fun AuthEntrySample() {
     val form = rememberWeaveFormState()
     var mode by remember { mutableStateOf(WeaveAuthMode.SignIn) }
     val email = form.field("email") { if (!it.contains("@")) "Enter a valid email address" else null }
-    val password = form.field("password") { if (it.length < 8) "Use at least 8 characters" else null }
+    val password = form.field("password") {
+        when {
+            it.isEmpty() -> "Enter your password"
+            mode == WeaveAuthMode.SignUp && it.length < 8 -> "Use at least 8 characters"
+            else -> null
+        }
+    }
     WeaveAuthScreen(
         mode = mode,
         onModeChange = { mode = it },
         form = form,
-        onSubmit = { /* send the sign-in request */ },
-        title = "Welcome back",
-        fields = {
+        onSubmit = {
+            // Send the request for this mode here. A reset link ends on its own page and never signs anybody in.
+            if (mode == WeaveAuthMode.ForgotPassword) mode = WeaveAuthMode.ResetSent
+        },
+        fields = { shown ->
             WeaveTextField(
                 email.value,
                 { email.value = it },
@@ -796,14 +848,17 @@ private fun AuthEntrySample() {
                 label = "Email",
                 error = email.error,
             )
-            WeavePasswordField(
-                password.value,
-                { password.value = it },
-                Modifier.weaveFormField(password),
-                label = "Password",
-                error = password.error,
-                newPassword = mode == WeaveAuthMode.SignUp,
-            )
+            // A forgotten password needs only the e-mail.
+            if (shown != WeaveAuthMode.ForgotPassword) {
+                WeavePasswordField(
+                    password.value,
+                    { password.value = it },
+                    Modifier.weaveFormField(password),
+                    label = "Password",
+                    error = password.error,
+                    newPassword = shown == WeaveAuthMode.SignUp,
+                )
+            }
         },
     )
 }
@@ -831,7 +886,7 @@ private fun OnboardingSample() {
 @Composable
 private fun LaunchSample() {
     WeaveLaunchScreen(
-        ready = false,
+        ready = false, // true once the app has loaded what its first screen needs
         brand = { WeaveText("Seva", style = Weave.type.display) },
         content = { WeaveText("Home") },
     )

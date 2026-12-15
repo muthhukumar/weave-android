@@ -16,6 +16,7 @@ keyword, open the [Weave index](../index.md).
 
 - [Choosing an overlay](choosing-an-overlay.md) — dialog, sheet, full-screen sheet, menu, picker.
 - [Choosing a transition](choosing-a-transition.md) — push, tab, step, fade, modal.
+- [Loading, content, empty, error](loading-content-empty-error.md) — the four faces of a screen that loads.
 
 ## Work with a list
 
@@ -41,6 +42,15 @@ keyword, open the [Weave index](../index.md).
 
 - [Settings](settings.md) — grouped rows that apply at once.
 - [Notifications](notifications.md) — channels, the small icon, the copy voice.
+
+## Whole journeys
+
+Small apps with made-up data that run in the catalog's Flows tab:
+
+- [Records](flows/RecordsCrudFlow.md) — list, detail, edit, delete with Undo, archive many.
+- [Entry](flows/EntryFlow.md) — launch, onboarding, sign-up, code, permission.
+- [Settings and safety](flows/SettingsSafetyFlow.md) — settings, theme, app lock, about.
+- [Offline and sync](flows/OfflineSyncFlow.md) — work offline, a failed sync, a retry.
 
 ## Templates
 

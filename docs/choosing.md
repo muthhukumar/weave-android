@@ -4,8 +4,8 @@ Six decisions an app makes all the time. Read the situation in the first column,
 take the piece in the second, and check the third column when you were about to
 pick its neighbour instead.
 
-Two whole journeys are written out end to end:
-[settings and safety](patterns/flows/SettingsSafetyFlow.md) and
+Four whole journeys are written out end to end: [records](patterns/flows/RecordsCrudFlow.md),
+[entry](patterns/flows/EntryFlow.md), [settings and safety](patterns/flows/SettingsSafetyFlow.md) and
 [offline and sync](patterns/flows/OfflineSyncFlow.md).
 
 ## An overlay
@@ -91,6 +91,7 @@ Always give lazy items a `key`; use `contentType` when the rows have different s
 | a code or OTP | `WeaveCodeField` | One plain field loses the cells and the completion callback. |
 | a password | `WeavePasswordField` | A plain field has no show/hide and no new-password autofill. |
 | a search query | `WeaveSearchField` | A text field has no search icon, clear button or search action. |
+| a search that opens over the page | `WeaveSearchBar` | A search field stays where it is; the bar opens a layer for recents and results. |
 | a phone number | `WeaveTextField` with `KeyboardType.Phone` and a "98765 43210" placeholder | The keyboard and the hint are what make it a phone field. |
 | code | `WeaveCodeBlock` (a block) or `WeaveInlineCode` (in a sentence) | Mono type and horizontal scroll are the point. |
 | a colour | `WeaveSwatchPicker` | A text field cannot show the colour. |

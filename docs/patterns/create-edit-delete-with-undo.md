@@ -88,6 +88,11 @@ private fun UndoDeleteSample() {
 - Don't restore the row into a different place on Undo: put it back at its old index.
 - Don't show two snackbars for one action: one message, one Undo.
 
+## Whole journey
+
+[Records](flows/RecordsCrudFlow.md) walks a list, a detail, an edit and a delete with Undo as one
+runnable flow.
+
 ## Templates
 
 [WeaveFormScreen](templates/WeaveFormScreen.md) ·
