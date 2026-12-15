@@ -241,5 +241,7 @@ A flow is a whole journey, screen by screen, running in the catalog's Flows tab.
 
 | I need… | Use |
 |---|---|
+| a whole task, start to finish | **F1 Records CRUD** (catalog's Flows tab) |
+| a whole task, start to finish | **F2 Entry** (catalog's Flows tab) |
 | a whole task, start to finish | **F10 Settings and safety** (catalog's Flows tab) |
 | a whole task, start to finish | **F11 Offline and sync** (catalog's Flows tab) |
