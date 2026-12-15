@@ -78,6 +78,7 @@ import com.muthukumar.weave.catalog.demos.WeaveReorderableListDemo
 import com.muthukumar.weave.catalog.demos.WeaveRollingNumberDemo
 import com.muthukumar.weave.catalog.demos.WeaveScaffoldDemo
 import com.muthukumar.weave.catalog.demos.WeaveScreensDemo
+import com.muthukumar.weave.catalog.demos.WeaveSearchBarDemo
 import com.muthukumar.weave.catalog.demos.WeaveSearchFieldDemo
 import com.muthukumar.weave.catalog.demos.WeaveSearchScopesDemo
 import com.muthukumar.weave.catalog.demos.WeaveSearchSuggestionsDemo
@@ -269,5 +270,6 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveSavedViews", WeaveCategory.Inputs) { WeaveSavedViewsDemo() },
     CatalogEntry("WeavePasswordStrength", WeaveCategory.Feedback) { WeavePasswordStrengthDemo() },
     CatalogEntry("WeaveCountdownText", WeaveCategory.Feedback) { WeaveCountdownTextDemo() },
+    CatalogEntry("WeaveSearchBar", WeaveCategory.Navigation) { WeaveSearchBarDemo() },
     // weave:catalog-entries (newComponent adds entries above this line)
 )
