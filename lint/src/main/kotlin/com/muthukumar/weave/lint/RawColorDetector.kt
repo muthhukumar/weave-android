@@ -70,7 +70,7 @@ class RawColorDetector : Detector(), SourceCodeScanner {
             id = "WeaveRawColor",
             brief = "Raw colour instead of a Weave colour role",
             explanation = "Colours come only from the theme (`Weave.colors.*`), so every app and every mode " +
-                "(light, dark, Tide's foam…) stays consistent and passes the contrast checks. " +
+                "(light, dark…) stays consistent and passes the contrast checks. " +
                 "`Color.Transparent` and `Color.Unspecified` are allowed, and so is `Color.Black` as the mask of an " +
                 "`ImageVector` path, which the icon's tint replaces.",
             detector = RawColorDetector::class.java,

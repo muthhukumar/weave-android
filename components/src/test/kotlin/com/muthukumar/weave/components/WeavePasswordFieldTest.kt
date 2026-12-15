@@ -28,6 +28,7 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.ClipboardManager
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalCursorBlinkEnabled
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalView
@@ -372,11 +373,14 @@ class WeavePasswordFieldTest {
             val now = inputMode.inputMode
             LaunchedEffect(inputMode) { inputMode.requestInputMode(InputMode.Keyboard) }
             SideEffect { seen = now }
-            WeaveTheme(theme, mode = mode, reduceMotion = true) {
-                Box(
-                    Modifier.testTag(PASSWORD_STATE_TAG).background(Weave.colors.background).padding(Weave.space.space4),
-                ) {
-                    WeavePasswordField("hunter2", {}, Modifier.focusRequester(requester), label = "Password")
+            // Without this the cursor shows or not by how many themes came before.
+            CompositionLocalProvider(LocalCursorBlinkEnabled provides false) {
+                WeaveTheme(theme, mode = mode, reduceMotion = true) {
+                    Box(
+                        Modifier.testTag(PASSWORD_STATE_TAG).background(Weave.colors.background).padding(Weave.space.space4),
+                    ) {
+                        WeavePasswordField("hunter2", {}, Modifier.focusRequester(requester), label = "Password")
+                    }
                 }
             }
         }

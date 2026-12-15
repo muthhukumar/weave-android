@@ -31,9 +31,6 @@ weave-components-data = { group = "com.muthukumar.weave", name = "weave-componen
 weave-templates = { group = "com.muthukumar.weave", name = "weave-templates", version.ref = "weave" }
 weave-testing = { group = "com.muthukumar.weave", name = "weave-testing", version.ref = "weave" }
 weave-theme-northstar = { group = "com.muthukumar.weave", name = "weave-theme-northstar", version.ref = "weave" }
-weave-theme-tide = { group = "com.muthukumar.weave", name = "weave-theme-tide", version.ref = "weave" }
-weave-theme-quill = { group = "com.muthukumar.weave", name = "weave-theme-quill", version.ref = "weave" }
-# weave:toml-themes (newTheme adds themes above this line)
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
 androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
@@ -70,6 +67,7 @@ roborazzi-gradle-plugin = { group = "io.github.takahirom.roborazzi", name = "rob
 
 [plugins]
 weave-app = { id = "com.muthukumar.weave.app", version.ref = "weave" }
+weave-theme = { id = "weave.theme", version.ref = "weave" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 android-lint = { id = "com.android.lint", version.ref = "agp" }

@@ -290,7 +290,7 @@ public class WeaveMotion internal constructor(
     /** A loop whose value never leaves its start: what every loop becomes under reduce motion. */
     private fun <T> still(): InfiniteRepeatableSpec<T> = infiniteRepeatable(tween(t.deliberateMs, easing = { 0f }))
 
-    /** Slow continuous loop for custom drawing (Tide's swell, Northstar's star): there and back. */
+    /** Slow continuous loop for custom drawing (a swell, Northstar's star): there and back. */
     public fun <T> ambientLoop(): InfiniteRepeatableSpec<T> =
         if (reduced) still() else infiniteRepeatable(tween(t.deliberateMs * 8, easing = t.standardEasing), RepeatMode.Reverse)
 

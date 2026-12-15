@@ -16,8 +16,6 @@ dependencies {
     lintChecks(project(":lint"))
     testImplementation(project(":testing"))
     testImplementation(project(":themes:northstar"))
-    testImplementation(project(":themes:tide"))
     testImplementation(project(":themes:quill"))
-    // weave:test-themes (newTheme adds themes above this line)
     testImplementation(libs.junit)
 }

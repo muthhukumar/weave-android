@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
-import com.muthukumar.weave.theme.tide.TideTheme
+import com.muthukumar.weave.theme.quill.QuillTheme
 import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.setWeaveContent
 import com.muthukumar.weave.testing.weaveSnapshot
@@ -358,7 +358,7 @@ class WeaveEmptyStateTest {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
-                TideTheme(reduceMotion = true) {
+                QuillTheme(reduceMotion = true) {
                     Box(Modifier.width(360.dp)) {
                         WeaveEmptyState(
                             "No results",
@@ -377,7 +377,9 @@ class WeaveEmptyStateTest {
         assertTrue("the long primary wraps over more than one line: ${primary.lineCount}", primary.lineCount > 1)
         assertFalse("the primary label is whole", primary.didOverflowWidth || primary.isLineEllipsized(primary.lineCount - 1))
         val secondary = textLayout("Clear the search")
-        assertFalse("the secondary label is whole", secondary.didOverflowWidth || secondary.isLineEllipsized(secondary.lineCount - 1))
+        // Not didOverflowWidth: a centred label on one line reports the whole width it was offered, not its own.
+        val secondaryWidth = secondary.getLineRight(0) - secondary.getLineLeft(0)
+        assertTrue("the secondary label is whole", secondaryWidth <= secondary.layoutInput.constraints.maxWidth && !secondary.isLineEllipsized(secondary.lineCount - 1))
         compose.assertWeaveA11y()
     }
 
