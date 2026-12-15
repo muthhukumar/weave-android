@@ -61,6 +61,7 @@ import com.muthukumar.weave.catalog.demos.WeaveSubmenuItemDemo
 import com.muthukumar.weave.catalog.demos.WeaveSuccessStateDemo
 import com.muthukumar.weave.catalog.demos.WeaveMetaChipDemo
 import com.muthukumar.weave.catalog.demos.WeaveNavBarDemo
+import com.muthukumar.weave.catalog.demos.WeaveNavRailDemo
 import com.muthukumar.weave.catalog.demos.WeaveNotificationRowDemo
 import com.muthukumar.weave.catalog.demos.WeaveOnboardingPageDemo
 import com.muthukumar.weave.catalog.demos.WeaveOptionSheetDemo
@@ -94,6 +95,7 @@ import com.muthukumar.weave.catalog.demos.WeaveSwipeActionsDemo
 import com.muthukumar.weave.catalog.demos.WeaveSwitchDemo
 import com.muthukumar.weave.catalog.demos.WeaveSyncIndicatorDemo
 import com.muthukumar.weave.catalog.demos.WeaveTabPagerDemo
+import com.muthukumar.weave.catalog.demos.WeaveTabScreensDemo
 import com.muthukumar.weave.catalog.demos.WeaveTabsDemo
 import com.muthukumar.weave.catalog.demos.WeaveTextDemo
 import com.muthukumar.weave.catalog.demos.WeavePasswordFieldDemo
@@ -222,8 +224,10 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     // Navigation
     CatalogEntry("WeaveTopBar", WeaveCategory.Navigation) { WeaveTopBarDemo() },
     CatalogEntry("WeaveNavBar", WeaveCategory.Navigation) { WeaveNavBarDemo() },
+    CatalogEntry("WeaveNavRail", WeaveCategory.Navigation) { WeaveNavRailDemo() },
     CatalogEntry("WeaveTabs", WeaveCategory.Navigation) { WeaveTabsDemo() },
     CatalogEntry("WeaveTabPager", WeaveCategory.Navigation) { WeaveTabPagerDemo() },
+    CatalogEntry("WeaveTabScreens", WeaveCategory.Navigation) { WeaveTabScreensDemo() },
     CatalogEntry("WeaveDrawer", WeaveCategory.Navigation) { WeaveDrawerDemo() },
     CatalogEntry("WeaveScaffold", WeaveCategory.Navigation) { WeaveScaffoldDemo() },
     CatalogEntry("WeaveScreens", WeaveCategory.Navigation) { WeaveScreensDemo() },
