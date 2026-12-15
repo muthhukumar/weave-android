@@ -346,7 +346,7 @@ One meaning, one haptic. Core plays these by default through `Weave.haptics`, wh
   `WeaveDetailGroup`, `WeaveDetailRow`, `WeaveHeroHeader`
 - **Display & Feedback:** `WeaveBadge`, `WeaveBadgedBox`, `WeaveStatusDot`, `WeaveAmountText`, `WeaveTrend`, `WeaveAvatar`, `WeaveAvatarStack`, `WeaveProgressBar`, `WeaveSpinner`,
   `WeaveSkeleton`, `WeaveEmptyState`, `WeaveErrorState`, `WeaveSuccessState`, `weaveLoadState` (lazy lists), `WeaveSnackbar`, `WeaveSnackbarHost`, `WeaveBanner`
-- **Overlays & Nav:** `WeaveSheet`, `WeaveFullScreenSheet`, `WeaveSheetPages`, `WeaveDialog`, `WeaveMenu` (`WeaveMenuItem`, `WeaveMenuSection`, `WeaveMenuDivider`, `WeaveSubmenuItem`, `Modifier.weaveContextMenu`), `WeaveTopBar`, `WeaveNavBar`,
+- **Overlays & Nav:** `WeaveSheet`, `WeaveFullScreenSheet`, `WeaveSheetPages`, `WeaveDialog`, `WeaveMenu` (`WeaveMenuItem`, `WeaveMenuSection`, `WeaveMenuDivider`, `WeaveSubmenuItem`, `Modifier.weaveContextMenu`), `WeaveTopBar`, `WeaveNavBar`, `WeaveNavRail`,
   `WeaveTabs`, `WeaveTabPager`, `WeaveScaffold`, `WeaveScreens`, `WeaveBottomActionBar`, `WeaveSelectionBar`
 
 ### Tier 2 — `:components-extended` (Opt-in, fixed/rebuilt after Core is rock-solid)

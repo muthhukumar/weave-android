@@ -1,5 +1,6 @@
 package com.muthukumar.weave.templates
 
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -124,6 +125,7 @@ public fun WeaveAboutScreen(
     val latestCopy by rememberUpdatedState(onCopyVersion)
 
     WeaveScaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0), // the list runs behind the navigation bar and pads itself
         modifier = modifier,
         topBar = {
             WeaveTopBar(title = "About", onBack = onBack, scrollBehavior = scroll)

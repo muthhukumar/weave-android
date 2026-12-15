@@ -77,9 +77,9 @@ class WeaveTopBarTest {
 
     private val navItems
         @androidx.compose.runtime.Composable get() = listOf(
-            WeaveNavItem(Weave.icons.check, "Today"),
-            WeaveNavItem(Weave.icons.calendar, "Upcoming"),
-            WeaveNavItem(Weave.icons.search, "Search"),
+            WeaveNavItem("today", "Today", Weave.icons.check),
+            WeaveNavItem("upcoming", "Upcoming", Weave.icons.calendar),
+            WeaveNavItem("search", "Search", Weave.icons.search),
         )
 
     @Test
@@ -88,7 +88,7 @@ class WeaveTopBarTest {
             WeaveTopBar("Inbox", subtitle = "12 tasks", onBack = {}, actions = { WeaveIconButton(Weave.icons.more, "More", {}) })
             WeaveTopBar("Today", largeTitle = true, search = { WeaveSearchField("", {}) })
             WeaveTabs(listOf("Open", "Done"), 1, {})
-            WeaveNavBar(navItems, 0, {})
+            WeaveNavBar(navItems, "today", {})
         }
     }
     @Test
@@ -100,12 +100,12 @@ class WeaveTopBarTest {
             WeaveTopBar("Today", subtitle = "3 of 5 done", largeTitle = true, leading = { WeaveAvatar("Me") }, titleLeading = dot)
             WeaveNavBar(
                 listOf(
-                    WeaveNavItem(Weave.icons.mail, "Inbox", WeaveBadgeValue.Count(3)),
-                    WeaveNavItem(Weave.icons.check, "Today", WeaveBadgeValue.Dot),
-                    WeaveNavItem(Weave.icons.bell, "Alerts", WeaveBadgeValue.Count(128)),
-                    WeaveNavItem(Weave.icons.search, "Search", WeaveBadgeValue.Count(0)),
+                    WeaveNavItem("inbox", "Inbox", Weave.icons.mail, badge = WeaveBadgeValue.Count(3)),
+                    WeaveNavItem("today", "Today", Weave.icons.check, badge = WeaveBadgeValue.Dot),
+                    WeaveNavItem("alerts", "Alerts", Weave.icons.bell, badge = WeaveBadgeValue.Count(128)),
+                    WeaveNavItem("search", "Search", Weave.icons.search, badge = WeaveBadgeValue.Count(0)),
                 ),
-                0, {},
+                "inbox", {},
             )
         }
     }
