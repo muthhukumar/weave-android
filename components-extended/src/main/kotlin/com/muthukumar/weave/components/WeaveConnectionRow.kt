@@ -80,8 +80,8 @@ public enum class WeaveConnectionState {
  * connected, "Reconnect" on error, "Fix" when attention is needed and "Connecting" with a spinner while connecting.
  * A null [actionText] keeps that default; a blank one hides the button so there is never an empty control. With
  * [state] [WeaveConnectionState.Connecting] the button is busy and ignores taps; two quick taps on any action call
- * [onAction] once, and if the caller answers late or never, the button is ready again after the platform double-tap
- * window rather than staying stuck. The state is always written out beside the dot, so colour never carries it alone.
+ * [onAction] once, also when the first one changes [state] at once. If the caller answers late or never, the button is
+ * ready again after the platform double-tap window rather than staying stuck. The state is always written out beside the dot, so colour never carries it alone.
  *
  * When [onClick] is given the whole row is a second TalkBack stop beside the action button: the row opens with its
  * action labelled "Open <name>" and the button says "<action> <name>" (for example "Connect Google Calendar"), not
@@ -140,10 +140,9 @@ public fun WeaveConnectionRow(
         WeaveConnectionState.Error -> c.danger
         WeaveConnectionState.NeedsAttention -> c.warning
     }
-    // One quick press, once; a new state or the platform's double-tap window makes the action ready again.
+    // One quick press, once. A new state doesn't end the wait: the second tap of a double tap would undo the first.
     var acted by remember { mutableStateOf(false) }
     val doubleTap = LocalViewConfiguration.current.doubleTapTimeoutMillis
-    LaunchedEffect(state) { acted = false }
     LaunchedEffect(acted) {
         if (!acted) return@LaunchedEffect
         delay(doubleTap)
@@ -266,7 +265,7 @@ private fun ConnectionStatus(dotColor: Color, status: AnnotatedString) {
             contentAlignment = Alignment.CenterStart,
             label = "weave-connection-status",
         ) { shown ->
-            WeaveText(shown, style = caption, color = Weave.colors.textSecondary)
+            WeaveText(shown, Modifier.saidOnlyWhen(shown == status), style = caption, color = Weave.colors.textSecondary)
         }
     }
 }
@@ -350,7 +349,7 @@ private class ConnectionPolicy(
         fun w(m: IntrinsicMeasurable) = if (min) m.minIntrinsicWidth(height) else m.maxIntrinsicWidth(height)
         val lead = w(measurables[0])
         val words = w(measurables[1])
-        val action = w(measurables[2])
+        val action = (w(measurables[2]) * progress).roundToInt()
         val gap = if (action > 0) (inlinePx * progress).roundToInt() else 0
         return lead + words + gap + action
     }
@@ -379,7 +378,7 @@ private class ConnectionPolicy(
             maxOf(leadH, wordsH + (stackPx * progress).roundToInt() + actionH)
         } else {
             val gapNow = (inlinePx * progress).roundToInt()
-            val wordsH = h(measurables[1], (afterLead - gapNow - actionWidth).coerceAtLeast(0))
+            val wordsH = h(measurables[1], (afterLead - gapNow - (actionWidth * progress).roundToInt()).coerceAtLeast(0))
             maxOf(leadH, wordsH, if (actionW > 0) h(measurables[2], actionWidth) else 0)
         }
     }

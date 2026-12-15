@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
@@ -32,6 +33,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -341,13 +343,16 @@ class WeaveNotificationRowTest {
             }
         }
         compose.mainClock.advanceTimeByFrame()
+        val accept = compose.onNodeWithText("Accept").fetchSemanticsNode().boundsInRoot.center -
+            compose.onNodeWithTag("row").fetchSemanticsNode().boundsInRoot.topLeft
         val dismiss = compose.onNodeWithTag("row").fetchSemanticsNode()
             .config.getOrNull(SemanticsActions.CustomActions).orEmpty().first { it.label == "Dismiss" }
         assertTrue(dismiss.action())
         compose.mainClock.advanceTimeByFrame()
         compose.onNodeWithTag("row").performClick()
         compose.onNodeWithTag("row").performTouchInput { click() }
-        compose.onNodeWithText("Accept").performTouchInput { click() }
+        // By position: a dismissed row's actions are gone for semantics, so no node is left to find.
+        compose.onNodeWithTag("row").performTouchInput { click(accept) }
         compose.mainClock.advanceTimeByFrame()
         assertEquals("row taps do nothing while it leaves", 0, rowClicks)
         assertEquals("action taps do nothing while it leaves", 0, acceptClicks)
@@ -783,5 +788,30 @@ class WeaveNotificationRowTest {
         val results = mutableListOf<TextLayoutResult>()
         node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
         return requireNotNull(results.lastOrNull()) { "no text layout for $text" }
+    }
+
+    @Test
+    fun aSlowExitAndAScreenReaderCannotPressAnActionOfADismissedRow() {
+        var accepted = 0
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent {
+            WeaveNotificationRow(
+                "Team meeting",
+                base,
+                Modifier.testTag("row"),
+                actions = { WeaveButton("Accept", { accepted++ }, size = WeaveButtonSize.Small) },
+                onDismiss = {},
+            )
+        }
+        compose.mainClock.advanceTimeByFrame()
+        val at = compose.onNodeWithText("Accept").fetchSemanticsNode().boundsInRoot.center
+        val row = compose.onNodeWithTag("row").fetchSemanticsNode()
+        row.config.getOrNull(SemanticsActions.CustomActions).orEmpty().first { it.label == "Dismiss" }.action()
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithTag("row").performTouchInput { click(Offset(at.x, at.y) - row.boundsInRoot.topLeft) }
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals("a tap half a second into the exit", 0, accepted)
+        assertEquals("a screen reader finds no action", 0, compose.onAllNodes(hasText("Accept")).fetchSemanticsNodes().size)
     }
 }

@@ -39,6 +39,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.weaveSnapshot
@@ -601,5 +605,58 @@ class WeaveSyncIndicatorTest {
             }
         }
         return count
+    }
+
+    @Test
+    fun aScreenReaderHearsOnlyTheNewStateWhileTheWordsCrossFade() {
+        for (style in listOf(WeaveSyncStyle.Pill, WeaveSyncStyle.Inline)) wordsWhileFading(style)
+    }
+
+    private var fading by mutableStateOf(WeaveSyncStyle.Pill)
+    private var fadingState by mutableStateOf(WeaveSyncState.Synced)
+    private var fadingSet = false
+
+    private fun wordsWhileFading(style: WeaveSyncStyle) {
+        compose.mainClock.autoAdvance = false
+        fading = style
+        fadingState = WeaveSyncState.Synced
+        if (!fadingSet) compose.setWeaveContent { WeaveSyncIndicator(fadingState, Modifier.testTag("sync"), style = fading) }
+        fadingSet = true
+        compose.mainClock.advanceTimeBy(1_000)
+        fadingState = WeaveSyncState.Failed
+        val heard = (1..20).map {
+            compose.mainClock.advanceTimeByFrame()
+            compose.onNodeWithTag("sync").fetchSemanticsNode().config[SemanticsProperties.Text].map { it.text }
+        }
+        assertTrue("$style, one state at a time: $heard", heard.all { it.size == 1 })
+        assertEquals(listOf("Sync failed"), heard.last())
+    }
+
+    @Test
+    fun comingBackToTheAppShowsTheRightTimeAtOnceAndNothingTicksMeanwhile() {
+        var clock = base
+        var reads = 0
+        val owner = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry(this)
+        }
+        compose.runOnUiThread { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent {
+            CompositionLocalProvider(LocalWeaveNow provides { reads++; clock }, LocalLifecycleOwner provides owner) {
+                WeaveSyncIndicator(WeaveSyncState.Synced, lastSynced = synced)
+            }
+        }
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("Synced · 5m ago").assertExists()
+        compose.runOnUiThread { owner.lifecycle.currentState = Lifecycle.State.CREATED }
+        compose.mainClock.advanceTimeBy(100)
+        val before = reads
+        compose.mainClock.advanceTimeBy(180_000)
+        assertEquals("no tick in the background", before, reads)
+        clock = base.plusSeconds(2 * 3_600)
+        compose.runOnUiThread { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
+        Snapshot.sendApplyNotifications()
+        repeat(4) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithText("Synced · 2h ago").assertExists()
     }
 }
