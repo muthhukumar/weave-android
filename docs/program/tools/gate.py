@@ -100,6 +100,9 @@ def main(argv):
         problems.append(f"{report.as_posix()} is missing. Fix: write the done report (C17)")
     elif not re.search(r"^Status: DONE\s*$", text, re.M):
         problems.append(f"{report.as_posix()} has no 'Status: DONE' line. Fix: finish the work; a BLOCKED report does not need the gate")
+    slowed = re.search(r"^## What slowed me down\s*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+    if text and "## What slowed me down" in brief.read_text(encoding="utf-8") and not (slowed and slowed[1].strip()):
+        problems.append(f"{report.as_posix()} has no filled '## What slowed me down' section. Fix: write it as the brief says; 'Nothing' is an answer")
     if verify and text:
         stamp = re.search(r"^Gate: weaveCheck passed on (\w+)\s*$", text, re.M)
         if not stamp:

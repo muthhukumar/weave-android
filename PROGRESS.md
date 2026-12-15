@@ -1,24 +1,27 @@
-# Progress — 2026-12-15 night (Weave 0.2 program; nothing new starts until the user asks)
+# Progress — 2026-12-15 morning (Weave 0.2 program; running)
 
 ## Weave 0.2 program — read this first
 **Goal:** the 0.2.0 expansion in `docs/program/weave-0.2-spec.md`, cut to 54 packages by the user (`../weave-program/SCOPE.md`): reference screens decide which components get built, so that smaller models
 can build good apps with Weave. Claude orchestrates: briefs, dispatch, review, merge. Cheap workers write the code.
 
 **Done: 32 of 54, all on `weave-0.2`; `main` untouched.** Step 1 foundation 11 of 11. Step 2 "Browse and open" 18 of 22 (left: W2-01, W2-02, W4-02, W4-03). Step 3 "Add, edit and settings" 3 of 8 (W1-04, W1-06, W1-15).
-No worker is running and nothing waits for review.
+**Running since the morning of 2026-12-15:** W2-01 (OpenCode) and W2-02 (dsh) on the Mac; W2-15 asked for on the PC (MYALLY, one DeepSeek worker in OpenCode; its Claude session supervises and pushes `pkg/W2-15`).
 
-**Next, when the user says go:**
-1. Dispatch W2-01 and W2-02 (briefs and worktrees are ready; drop W2-02's old row in `prompt-lab/results.csv` first), then W4-02 and W4-03. The dsh and OpenCode comparison goes on with 2 to 2, packages of the same size.
-2. Fix `WeaveBanner` and `WeaveHighlightedText`: they crash in a parent that asks for their intrinsic size (both since 0.2), then take them off the list in `ComponentRules.SUBCOMPOSE_ALLOWED`.
-3. Smaller: `WeaveBadgedBoxDemo.kt:42` still wraps an icon button (use the button's own `badge`); `docs/program/tools/gate.py` needs `encoding="utf-8"` in `git()` before the PC gets more work; TalkBack check of swipe and refresh actions.
-4. Questions for the user are at the end of `../weave-program/NOTES.md`. How to review: the same file and the last reviews in `../weave-program/reviews/`.
+**Next:**
+1. Review and merge those three, then W4-02 and W4-03 (they need W2-01 and W2-02).
+2. Smaller: `WeaveBadgedBoxDemo.kt:42` still wraps an icon button (use the button's own `badge`); TalkBack check of swipe and refresh actions.
+3. How to review: end of `../weave-program/NOTES.md` and the last reviews in `../weave-program/reviews/`.
 
-**Decisions by the user:** DeepSeek V4.1 Flash 1214 is in use again: 3 DeepSeek to 1 Savant on the Mac, all at max thinking, with a close record in `../weave-program/DEEPSEEK-1214.md`. Compact rupees K/L/Cr. Dialog with an icon is centred.
+**How many workers (user, 2026-12-15):** two on the Mac, one on the PC. With 4 to 5 on the Mac a package took 144 min on average, 49 of them in the build queue; one Gradle build nearly fills this CPU.
+Never run `weaveCheck` on `weave-0.2` while workers build: it took 14 min instead of 2 and held them all up. `../weave-program/worker_stats.py` shows model, queue and build time.
+**Pictures** must match exactly on the Mac (since 9b9316b); other machines keep 1 %.
+
+**Decisions by the user:** DeepSeek V4.1 Flash 1214, only in OpenCode, on both machines; new runs at default thinking (W2-01, W2-02 and W2-15 still at max), with a close record in `../weave-program/DEEPSEEK-1214.md`. Compact rupees K/L/Cr. Dialog with an icon is centred.
 Don't ask about routine steps (pushing `weave-0.2` and `pkg/*`, worker models). The Northstar app repo stays untouched.
 
 **For later (Northstar, project "Weave 0.2"):** a skill made of this way of working; a way to use several computers without Claude Code on each.
 
-**Run:** `buildq ./gradlew weaveCheck` (3 to 6 min); dispatch `../weave-program/dispatch.sh <ID> "<title>"`, other models through `DS_WORKER_MODEL`.
+**Run:** `buildq ./gradlew weaveCheck` (2 to 3 min alone); dispatch `../weave-program/dispatch.sh <ID> "<title>"`, other models through `DS_WORKER_MODEL`.
 
 ---
 
