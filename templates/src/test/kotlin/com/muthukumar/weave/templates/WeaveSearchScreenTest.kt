@@ -239,8 +239,8 @@ class WeaveSearchScreenTest {
     }
 
     @Test
-    fun focusSnapshot() = compose.weaveSnapshot("WeaveSearchScreen_focus", weaveVariants(TestThemes.all)) {
-        StaticScreen(keyboardMode = true) { }
+    fun focusSnapshot() = compose.weaveKeyboardFocusSnapshot("WeaveSearchScreen_focus", SEARCH_BACK_TAG) {
+        StaticScreen { }
     }
 
     // endregion
