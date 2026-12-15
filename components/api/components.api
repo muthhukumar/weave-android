@@ -145,8 +145,23 @@ public final class com/muthukumar/weave/components/WeaveErrorStateKt {
 	public static final fun WeaveErrorState (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/muthukumar/weave/components/WeaveErrorSummaryKt {
+	public static final fun WeaveErrorSummary (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class com/muthukumar/weave/components/WeaveFabKt {
 	public static final fun WeaveFab (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/muthukumar/weave/components/WeaveFieldState {
+	public static final field $stable I
+	public final fun getBringIntoViewRequester ()Landroidx/compose/foundation/relocation/BringIntoViewRequester;
+	public final fun getError ()Ljava/lang/String;
+	public final fun getFocusRequester ()Landroidx/compose/ui/focus/FocusRequester;
+	public final fun getTouched ()Z
+	public final fun getValue ()Ljava/lang/String;
+	public final fun onFocusChanged (Z)V
+	public final fun setValue (Ljava/lang/String;)V
 }
 
 public final class com/muthukumar/weave/components/WeaveFilterSummaryKt {
@@ -163,6 +178,22 @@ public final class com/muthukumar/weave/components/WeaveFilterSummaryStyle : jav
 
 public final class com/muthukumar/weave/components/WeaveFootnoteKt {
 	public static final fun WeaveFootnote (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/muthukumar/weave/components/WeaveFormKt {
+	public static final fun WeaveForm (Lcom/muthukumar/weave/components/WeaveFormState;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun rememberWeaveFormState (Landroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/components/WeaveFormState;
+	public static final fun weaveFormField (Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/components/WeaveFieldState;)Landroidx/compose/ui/Modifier;
+}
+
+public final class com/muthukumar/weave/components/WeaveFormState {
+	public static final field $stable I
+	public final fun field (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/muthukumar/weave/components/WeaveFieldState;
+	public final fun getErrors ()Ljava/util/List;
+	public final fun getFields ()Ljava/util/List;
+	public final fun getSubmitted ()Z
+	public final fun reset ()V
+	public final fun validateAll ()Z
 }
 
 public final class com/muthukumar/weave/components/WeaveFullScreenSheetKt {
