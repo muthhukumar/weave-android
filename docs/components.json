@@ -3215,8 +3215,15 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "Text that is edited where it is read: a task's title, its notes, a line of a checklist. No box, no border, no\npadding: it looks like a [WeaveText] in [style], takes exactly the same room, and nothing moves when it is tapped;\nonly the cursor appears. The boxed field of a form is [WeaveTextField].\n\nIt starts with the cursor after the text, so a field that is focused by code is ready to continue typing; a tap puts\nthe cursor where the finger is. For a cursor of your own, use the overload with a [TextFieldValue].\n\nLeave the field in place all the time instead of swapping a text for it. Give a short line a bigger target with\n`Modifier.heightIn(min = Weave.size.touchMin)`: the text stays centred in it and the whole height takes the tap.\nA title that wraps but takes no line breaks: `singleLine = false`, drop `\"\\n\"` in [onValueChange], `ImeAction.Done`.",
-        "keywords": [],
+        "summary": "Text that is edited where it is read: a task's title, its notes, a line of a checklist. No box, no border, no\npadding: it looks like a [WeaveText] in [style], takes exactly the same room, and nothing moves when it is tapped;\nonly the cursor appears. The boxed field of a form is [WeaveTextField].\n\nIt starts with the cursor after the text, so a field that is focused by code is ready to continue typing; a tap puts\nthe cursor where the finger is. For a cursor of your own, use the overload with a [TextFieldValue].\n\n[placeholder] doubles as the field's screen-reader label, filled or empty; it is never read twice. Without a\nplaceholder the field has no label, so the caller names it with `Modifier.semantics` (for example a title field\nwith no visible placeholder). TalkBack then reads the name before the text as \"<label>, edit box\".\n\nLeave the field in place all the time instead of swapping a text for it. Give a short line a bigger target with\n`Modifier.heightIn(min = Weave.size.touchMin)`: the text stays centred in it and the whole height takes the tap.\nA title that wraps but takes no line breaks: `singleLine = false`, drop `\"\\n\"` in [onValueChange], `ImeAction.Done`.",
+        "keywords": [
+            "inline edit",
+            "title",
+            "notes",
+            "checklist",
+            "borderless",
+            "edit in place"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInlineTextField.kt",
         "parameters": [
             {
@@ -3241,7 +3248,7 @@
                 "name": "placeholder",
                 "type": "String?",
                 "default": "null",
-                "description": "shown in the same place while the field is empty."
+                "description": "shown in the same place while the field is empty, and the field's screen-reader label."
             },
             {
                 "name": "style",
@@ -3300,7 +3307,14 @@
         "kind": null,
         "since": "0.1.0",
         "summary": "[WeaveInlineTextField] with the cursor in the caller's hands: select a word, jump to the end, restore a selection.",
-        "keywords": [],
+        "keywords": [
+            "inline edit",
+            "title",
+            "notes",
+            "checklist",
+            "borderless",
+            "edit in place"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveInlineTextField.kt",
         "parameters": [
             {
@@ -3325,7 +3339,7 @@
                 "name": "placeholder",
                 "type": "String?",
                 "default": "null",
-                "description": "shown in the same place while the field is empty."
+                "description": "shown in the same place while the field is empty, and the field's screen-reader label."
             },
             {
                 "name": "style",
@@ -5117,8 +5131,15 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A search field with a search icon and a clear button that appears once there is text: a pill with the text fields'\none border, a hairline at rest and the focus ring while typing. A control that only looks like it and opens a search\nscreen is the overload with `onClick`. With\n[collapsible] it starts as a round search button and grows into the field when tapped: one pill that\nwidens from its start edge with the icon pinned inside it, while the text fades in. Growing is the answer to\nthe tap, so it does not ripple. Its close button clears\nthe query, then shrinks it back.",
-        "keywords": [],
+        "summary": "A search field with a search icon and a clear button: a pill with the text fields' one border, a hairline at rest\nand the focus ring while typing. The clear button appears once there is text; on a [collapsible] field it is also\nthere while the field is empty and shrinks the field back to the round search button. A control that only looks like\nit and opens a search screen is the overload with `onClick`. With\n[collapsible] it starts as a round search button and grows into the field when tapped: one pill that\nwidens from its start edge with the icon pinned inside it, while the text fades in. Growing is the answer to\nthe tap, so it does not ripple.\n\nOn an [WeaveWidthClass.Expanded] window [collapsible] is ignored: the field is always shown, without taking focus,\nand its clear button shows only while there is text. Escape with focus in the field clears the text and keeps focus,\nor, when the field is empty, leaves it and closes a collapsible field to the round button.",
+        "keywords": [
+            "search",
+            "find",
+            "filter",
+            "query",
+            "clear",
+            "collapsible search"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveSearchField.kt",
         "parameters": [
             {
@@ -5149,7 +5170,19 @@
                 "name": "collapsible",
                 "type": "Boolean",
                 "default": "false",
-                "description": "true starts collapsed to an icon button."
+                "description": "true starts collapsed to an icon button on Compact and Medium windows; ignored on Expanded."
+            },
+            {
+                "name": "onSearch",
+                "type": "((String) -> Unit)?",
+                "default": "null",
+                "description": "called with the text as it is when the keyboard's Search action or hardware Enter is pressed, also\nwhen empty or only spaces. The soft keyboard then hides and the field keeps focus. Null leaves the keyboard's key\nas it is."
+            },
+            {
+                "name": "label",
+                "type": "String",
+                "default": "placeholder",
+                "description": "the field's screen-reader name; by default the placeholder. The drawn placeholder is never read, so\nan empty field says its label once and a filled field its text and its label. The collapsed round button is named\nby the label."
             }
         ],
         "example": "WeavePreview { WeaveSearchField(\"\", {}) }"
@@ -5160,7 +5193,12 @@
         "kind": null,
         "since": "0.1.0",
         "summary": "A search field that only opens a search screen: the same pill, border, icon and placeholder as the field, but a tap\ncalls [onClick] instead of bringing up the keyboard. Use it at the top of a browse screen; never draw one by hand.",
-        "keywords": [],
+        "keywords": [
+            "search",
+            "find",
+            "open search",
+            "search screen"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveSearchField.kt",
         "parameters": [
             {

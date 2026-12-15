@@ -708,6 +708,10 @@ only the cursor appears. The boxed field of a form is [WeaveTextField].
 It starts with the cursor after the text, so a field that is focused by code is ready to continue typing; a tap puts
 the cursor where the finger is. For a cursor of your own, use the overload with a [TextFieldValue].
 
+[placeholder] doubles as the field's screen-reader label, filled or empty; it is never read twice. Without a
+placeholder the field has no label, so the caller names it with `Modifier.semantics` (for example a title field
+with no visible placeholder). TalkBack then reads the name before the text as "<label>, edit box".
+
 Leave the field in place all the time instead of swapping a text for it. Give a short line a bigger target with
 `Modifier.heightIn(min = Weave.size.touchMin)`: the text stays centred in it and the whole height takes the tap.
 A title that wraps but takes no line breaks: `singleLine = false`, drop `"\n"` in [onValueChange], `ImeAction.Done`.
@@ -719,7 +723,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `value` | `String` | — | the text. |
 | `onValueChange` | `(String) -> Unit` | — | called with the new text. |
 | `modifier` | `Modifier` | `Modifier` | applied to the field. |
-| `placeholder` | `String?` | `null` | shown in the same place while the field is empty. |
+| `placeholder` | `String?` | `null` | shown in the same place while the field is empty, and the field's screen-reader label. |
 | `style` | `TextStyle` | `Weave.type.body` | the type role the text is read in (`Weave.type.headline` for a title). |
 | `color` | `Color` | `Weave.colors.text` | the text's colour. |
 | `singleLine` | `Boolean` | `true` | false lets the text wrap; the field grows with its lines. |
@@ -744,7 +748,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `value` | `TextFieldValue` | — | the text with its selection. |
 | `onValueChange` | `(TextFieldValue) -> Unit` | — | called with the new text and selection. |
 | `modifier` | `Modifier` | `Modifier` | applied to the field. |
-| `placeholder` | `String?` | `null` | shown in the same place while the field is empty. |
+| `placeholder` | `String?` | `null` | shown in the same place while the field is empty, and the field's screen-reader label. |
 | `style` | `TextStyle` | `Weave.type.body` | the type role the text is read in. |
 | `color` | `Color` | `Weave.colors.text` | the text's colour. |
 | `singleLine` | `Boolean` | `true` | false lets the text wrap; the field grows with its lines. |
@@ -845,13 +849,17 @@ WeavePreview { WeaveRadioList(listOf("Light", "Dark", "System"), "System", {}, {
 
 ### WeaveSearchField
 
-A search field with a search icon and a clear button that appears once there is text: a pill with the text fields'
-one border, a hairline at rest and the focus ring while typing. A control that only looks like it and opens a search
-screen is the overload with `onClick`. With
+A search field with a search icon and a clear button: a pill with the text fields' one border, a hairline at rest
+and the focus ring while typing. The clear button appears once there is text; on a [collapsible] field it is also
+there while the field is empty and shrinks the field back to the round search button. A control that only looks like
+it and opens a search screen is the overload with `onClick`. With
 [collapsible] it starts as a round search button and grows into the field when tapped: one pill that
 widens from its start edge with the icon pinned inside it, while the text fades in. Growing is the answer to
-the tap, so it does not ripple. Its close button clears
-the query, then shrinks it back.
+the tap, so it does not ripple.
+
+On an [WeaveWidthClass.Expanded] window [collapsible] is ignored: the field is always shown, without taking focus,
+and its clear button shows only while there is text. Escape with focus in the field clears the text and keeps focus,
+or, when the field is empty, leaves it and closes a collapsible field to the round button.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSearchField.kt`
 
@@ -861,7 +869,9 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `onQueryChange` | `(String) -> Unit` | — | called with the new text. |
 | `modifier` | `Modifier` | `Modifier` | applied to the field. |
 | `placeholder` | `String` | `"Search"` | shown while empty. |
-| `collapsible` | `Boolean` | `false` | true starts collapsed to an icon button. |
+| `collapsible` | `Boolean` | `false` | true starts collapsed to an icon button on Compact and Medium windows; ignored on Expanded. |
+| `onSearch` | `((String) -> Unit)?` | `null` | called with the text as it is when the keyboard's Search action or hardware Enter is pressed, also when empty or only spaces. The soft keyboard then hides and the field keeps focus. Null leaves the keyboard's key as it is. |
+| `label` | `String` | `placeholder` | the field's screen-reader name; by default the placeholder. The drawn placeholder is never read, so an empty field says its label once and a filled field its text and its label. The collapsed round button is named by the label. |
 
 ```kotlin
 WeavePreview { WeaveSearchField("", {}) }

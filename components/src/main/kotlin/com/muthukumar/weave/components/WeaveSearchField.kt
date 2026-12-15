@@ -7,60 +7,101 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.node.LayoutModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateMeasurement
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.util.lerp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
+import com.muthukumar.weave.WeaveBasicField
 import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeaveInteraction
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.WeaveWidthClass
 import com.muthukumar.weave.components.internal.rememberFieldCursor
+import com.muthukumar.weave.weaveHidden
 import com.muthukumar.weave.weaveInteractive
 
 /**
- * A search field with a search icon and a clear button that appears once there is text: a pill with the text fields'
- * one border, a hairline at rest and the focus ring while typing. A control that only looks like it and opens a search
- * screen is the overload with `onClick`. With
+ * A search field with a search icon and a clear button: a pill with the text fields' one border, a hairline at rest
+ * and the focus ring while typing. The clear button appears once there is text; on a [collapsible] field it is also
+ * there while the field is empty and shrinks the field back to the round search button. A control that only looks like
+ * it and opens a search screen is the overload with `onClick`. With
  * [collapsible] it starts as a round search button and grows into the field when tapped: one pill that
  * widens from its start edge with the icon pinned inside it, while the text fades in. Growing is the answer to
- * the tap, so it does not ripple. Its close button clears
- * the query, then shrinks it back.
+ * the tap, so it does not ripple.
+ *
+ * On an [WeaveWidthClass.Expanded] window [collapsible] is ignored: the field is always shown, without taking focus,
+ * and its clear button shows only while there is text. Escape with focus in the field clears the text and keeps focus,
+ * or, when the field is empty, leaves it and closes a collapsible field to the round button.
  *
  * @param query the search text.
  * @param onQueryChange called with the new text.
  * @param modifier applied to the field.
  * @param placeholder shown while empty.
- * @param collapsible true starts collapsed to an icon button.
+ * @param collapsible true starts collapsed to an icon button on Compact and Medium windows; ignored on Expanded.
+ * @param onSearch called with the text as it is when the keyboard's Search action or hardware Enter is pressed, also
+ *   when empty or only spaces. The soft keyboard then hides and the field keeps focus. Null leaves the keyboard's key
+ *   as it is.
+ * @param label the field's screen-reader name; by default the placeholder. The drawn placeholder is never read, so
+ *   an empty field says its label once and a filled field its text and its label. The collapsed round button is named
+ *   by the label.
  */
-@WeaveComponent(WeaveCategory.Inputs, since = "0.1.0")
+@WeaveComponent(
+    WeaveCategory.Inputs,
+    since = "0.1.0",
+    keywords = ["search", "find", "filter", "query", "clear", "collapsible search"],
+)
+@WeaveChanged(
+    "0.2.0",
+    "Rebuilt on WeaveBasicField: onSearch, label, Escape clears then leaves, and the expanded-width field ignores " +
+        "collapsible",
+)
 @Composable
 public fun WeaveSearchField(
     query: String,
@@ -68,14 +109,20 @@ public fun WeaveSearchField(
     modifier: Modifier = Modifier,
     placeholder: String = "Search",
     collapsible: Boolean = false,
+    onSearch: ((String) -> Unit)? = null,
+    label: String = placeholder,
 ) {
     val c = Weave.colors
     val motion = Weave.motion
+    val expanded = Weave.window.width == WeaveWidthClass.Expanded
+    val collapsibleNow = collapsible && !expanded
     var opened by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
-    val open = opened || !collapsible
     val focus = remember { FocusRequester() }
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
+    // A field that is open because it has focus (an empty field on Expanded width, before the window narrows) stays
+    // open while focused, then collapses once it is left empty and unfocused.
+    val open = !collapsibleNow || opened || query.isNotEmpty() || focused
     val press = remember { MutableInteractionSource() }
     // The collapsed pill is a button: the surface draws its focus ring and hover in the pill's shape. While open the
     // field's own border is the focus line, so it takes no interaction (nothing would draw a second ring).
@@ -87,16 +134,91 @@ public fun WeaveSearchField(
     val pill = remember { ExpandingPill() }
     val round = Weave.space.space10 + Weave.space.space1
     val touch = Weave.size.touchMin
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    // Focus is asked for when the person opens the collapsed button, and once when a collapsible field starts with
+    // text; never because the window grew or text arrived later.
+    var focusOnOpen by remember { mutableStateOf(query.isNotEmpty() && collapsibleNow) }
+    val cursor = rememberFieldCursor(query)
+    val value = cursor.value(query)
+    val latestQuery by rememberUpdatedState(query)
+    val latestOnQueryChange by rememberUpdatedState(onQueryChange)
+    val latestOnSearch by rememberUpdatedState(onSearch)
+    val keyboardOptions = if (onSearch != null) KeyboardOptions.Default.copy(imeAction = ImeAction.Search) else KeyboardOptions.Default
+    val keyboardActions = if (onSearch != null) {
+        KeyboardActions(onSearch = {
+            // What has been typed up to now: a keyboard can commit a word and press Search before the next composition.
+            latestOnSearch?.invoke(cursor.text)
+            keyboard?.hide()
+        })
+    } else {
+        KeyboardActions.Default
+    }
+    var escapePending by remember { mutableStateOf(false) }
+    // In keyboard mode clearing focus lets Android refocus the first focusable (the field itself when it is alone).
+    // Keeping the field unfocusable for the frame focus is cleared stops that jump; it is focusable again next frame.
+    var leaving by remember { mutableStateOf(false) }
+    val focusInside = remember { BooleanArray(1) }
+    LaunchedEffect(leaving) {
+        if (leaving) {
+            withFrameNanos { }
+            if (focusInside[0]) focusManager.clearFocus() // closed with its X, it may never have had the focus
+            withFrameNanos { }
+            leaving = false
+        }
+    }
+    val escape = if (open) {
+        Modifier.onKeyEvent { event ->
+            if (event.key != Key.Escape) return@onKeyEvent false
+            when (event.type) {
+                KeyEventType.KeyDown -> {
+                    if (latestQuery.isNotEmpty()) {
+                        if (!focused) focus.requestFocus()
+                        latestOnQueryChange("")
+                    } else {
+                        escapePending = true
+                    }
+                    true
+                }
+                KeyEventType.KeyUp -> {
+                    if (escapePending) {
+                        escapePending = false
+                        if (collapsibleNow) {
+                            opened = false
+                            focusOnOpen = false
+                        }
+                        leaving = true
+                    }
+                    true
+                }
+                else -> false
+            }
+        }
+    } else {
+        Modifier
+    }
+    val enterRepeatGuard = if (open && onSearch != null) {
+        Modifier.onPreviewKeyEvent { event ->
+            (event.key == Key.Enter || event.key == Key.NumPadEnter) &&
+                event.type == KeyEventType.KeyDown &&
+                event.nativeKeyEvent.repeatCount > 0
+        }
+    } else {
+        Modifier
+    }
+    val shownField = expanded || showsField
     WeaveSurface(
         modifier
-            .pillSize(pill, round, touch) { width.value }
+            .pillSize(pill, round, touch) { if (expanded) 1f else width.value }
+            .onFocusChanged { focusInside[0] = it.hasFocus }
+            .then(enterRepeatGuard)
             .then(
                 if (open) {
-                    Modifier
+                    escape
                 } else {
                     Modifier
-                        .weaveInteractive(WeaveAction.Click({ opened = true }), press)
-                        .semantics { contentDescription = placeholder }
+                        .weaveInteractive(WeaveAction.Click({ opened = true; focusOnOpen = true }), press)
+                        .semantics { contentDescription = label }
                 },
             ),
         shape = Weave.shapes.pill,
@@ -111,7 +233,7 @@ public fun WeaveSearchField(
         interaction = if (open) null else ring,
     ) {
         Row(
-            Modifier.pillContent(pill, round, touch) { width.value }.padding(start = Weave.space.space3),
+            Modifier.pillContent(pill, round, touch) { if (expanded) 1f else width.value }.padding(start = Weave.space.space3),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Weave.space.space2),
         ) {
@@ -123,24 +245,58 @@ public fun WeaveSearchField(
                 tint = if (open) c.textSecondary else c.text,
                 size = if (collapsible) Weave.size.iconMd else Weave.size.iconSm,
             )
-            if (showsField) {
-                if (collapsible) LaunchedEffect(open) { if (open) focus.requestFocus() else focus.freeFocus() }
-                Box(Modifier.weight(1f).graphicsLayer { alpha = fade.value }) {
-                    if (query.isEmpty()) WeaveText(placeholder, color = c.textTertiary, maxLines = 1)
-                    val cursor = rememberFieldCursor(query)
-                    BasicTextField(
-                        cursor.value(query), { cursor.change(it, onQueryChange) }, Modifier.fillMaxWidth().focusRequester(focus), enabled = open,
-                        textStyle = Weave.type.body.copy(color = c.text), singleLine = true, cursorBrush = SolidColor(c.focusRing),
+            if (shownField) {
+                if (collapsibleNow) {
+                    LaunchedEffect(focusOnOpen) {
+                        if (focusOnOpen) {
+                            focusOnOpen = false
+                            focus.requestFocus()
+                        }
+                    }
+                    LaunchedEffect(open) {
+                        if (!open) focus.freeFocus()
+                    }
+                }
+                Box(
+                    Modifier.weight(1f).graphicsLayer { alpha = if (expanded) 1f else fade.value },
+                ) {
+                    if (query.isEmpty()) {
+                        WeaveText(placeholder, Modifier.weaveHidden(), color = c.textTertiary, maxLines = 1)
+                    }
+                    WeaveBasicField(
+                        value = value,
+                        onValueChange = { cursor.change(it, onQueryChange) },
+                        modifier = Modifier.fillMaxWidth().focusRequester(focus).focusProperties { canFocus = !leaving },
+                        style = Weave.type.body,
+                        color = c.text,
+                        enabled = open,
+                        singleLine = true,
+                        keyboardOptions = keyboardOptions,
+                        keyboardActions = keyboardActions,
+                        semanticLabel = label,
                         interactionSource = source,
                     )
                 }
                 // The close button sits at the far edge: it shows once the pill has grown past it, so the edge never cuts it.
                 WeaveVisible(
-                    query.takeIf { it.isNotEmpty() || collapsible },
-                    Modifier.graphicsLayer { alpha = fade.value * ((width.value - CLOSE_SHOWS_FROM) / (1f - CLOSE_SHOWS_FROM)).coerceIn(0f, 1f) },
+                    query.takeIf { it.isNotEmpty() || collapsibleNow },
+                    Modifier.graphicsLayer {
+                        alpha = if (expanded) {
+                            1f
+                        } else {
+                            fade.value * ((width.value - CLOSE_SHOWS_FROM) / (1f - CLOSE_SHOWS_FROM)).coerceIn(0f, 1f)
+                        }
+                    },
                 ) {
                     WeaveIconButton(Weave.icons.close, "Clear search", onClick = {
-                        if (query.isEmpty()) opened = false
+                        if (query.isEmpty()) {
+                            opened = false
+                            focusOnOpen = false
+                            leaving = true
+                        } else if (collapsibleNow) {
+                            // Clearing text keeps the field open, so a field filled elsewhere stays open after one tap.
+                            opened = true
+                        }
                         onQueryChange("")
                     }, ground = false, tint = c.textSecondary)
                 }
@@ -155,20 +311,104 @@ private class ExpandingPill {
 }
 
 /** Sizes the pill: [openness] 0 is a [round] circle, 1 the whole width. The row around it keeps [touch]'s height throughout. */
-private fun Modifier.pillSize(pill: ExpandingPill, round: Dp, touch: Dp, openness: () -> Float): Modifier = layout { measurable, constraints ->
-    val small = round.roundToPx()
-    pill.full = if (constraints.hasBoundedWidth) constraints.maxWidth else maxOf(constraints.minWidth, small * UNBOUNDED_FIELD)
-    val w = lerp(small, pill.full, openness().coerceIn(0f, 1f))
-    val placeable = measurable.measure(constraints.copy(minWidth = w, maxWidth = w, minHeight = 0))
-    val h = maxOf(placeable.height, touch.roundToPx())
-    layout(w, h) { placeable.place(0, (h - placeable.height) / 2) }
+private fun Modifier.pillSize(pill: ExpandingPill, round: Dp, touch: Dp, openness: () -> Float): Modifier =
+    then(PillSizeElement(pill, round, touch, openness))
+
+private data class PillSizeElement(
+    val pill: ExpandingPill,
+    val round: Dp,
+    val touch: Dp,
+    val openness: () -> Float,
+) : ModifierNodeElement<PillSizeNode>() {
+    override fun create(): PillSizeNode = PillSizeNode(pill, round, touch, openness)
+    override fun update(node: PillSizeNode) {
+        node.pill = pill
+        node.round = round
+        node.touch = touch
+        node.openness = openness
+        node.invalidateMeasurement()
+    }
+}
+
+private class PillSizeNode(
+    var pill: ExpandingPill,
+    var round: Dp,
+    var touch: Dp,
+    var openness: () -> Float,
+) : Modifier.Node(), LayoutModifierNode {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val small = round.roundToPx()
+        pill.full = if (constraints.hasBoundedWidth) constraints.maxWidth else maxOf(constraints.minWidth, small * UNBOUNDED_FIELD)
+        val w = lerp(small, pill.full, openness().coerceIn(0f, 1f))
+        val placeable = measurable.measure(constraints.copy(minWidth = w, maxWidth = w, minHeight = 0))
+        val h = maxOf(placeable.height, touch.roundToPx())
+        return layout(w, h) { placeable.placeRelative(0, (h - placeable.height) / 2) }
+    }
+
+    private fun IntrinsicMeasureScope.heightOf(content: Int): Int {
+        val open = openness().coerceIn(0f, 1f)
+        return maxOf(touch.roundToPx(), if (open <= 0f) 0 else content)
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int =
+        heightOf(measurable.minIntrinsicHeight(width))
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int =
+        heightOf(measurable.maxIntrinsicHeight(width))
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int =
+        if (openness().coerceIn(0f, 1f) <= 0f) round.roundToPx() else maxOf(touch.roundToPx(), measurable.minIntrinsicWidth(height))
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int =
+        if (openness().coerceIn(0f, 1f) <= 0f) round.roundToPx() else maxOf(touch.roundToPx(), measurable.maxIntrinsicWidth(height))
 }
 
 /** Lays the content out at the full width, cut off by the pill: growing uncovers the text, which never reflows or moves. */
-private fun Modifier.pillContent(pill: ExpandingPill, round: Dp, touch: Dp, openness: () -> Float): Modifier = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints.copy(minWidth = pill.full, maxWidth = pill.full, minHeight = 0))
-    val h = lerp(round.roundToPx(), maxOf(placeable.height, touch.roundToPx()), openness().coerceIn(0f, 1f))
-    layout(constraints.maxWidth, h) { placeable.place(0, (h - placeable.height) / 2) }
+private fun Modifier.pillContent(pill: ExpandingPill, round: Dp, touch: Dp, openness: () -> Float): Modifier =
+    then(PillContentElement(pill, round, touch, openness))
+
+private data class PillContentElement(
+    val pill: ExpandingPill,
+    val round: Dp,
+    val touch: Dp,
+    val openness: () -> Float,
+) : ModifierNodeElement<PillContentNode>() {
+    override fun create(): PillContentNode = PillContentNode(pill, round, touch, openness)
+    override fun update(node: PillContentNode) {
+        node.pill = pill
+        node.round = round
+        node.touch = touch
+        node.openness = openness
+        node.invalidateMeasurement()
+    }
+}
+
+private class PillContentNode(
+    var pill: ExpandingPill,
+    var round: Dp,
+    var touch: Dp,
+    var openness: () -> Float,
+) : Modifier.Node(), LayoutModifierNode {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val placeable = measurable.measure(constraints.copy(minWidth = pill.full, maxWidth = pill.full, minHeight = 0))
+        val h = lerp(round.roundToPx(), maxOf(placeable.height, touch.roundToPx()), openness().coerceIn(0f, 1f))
+        return layout(constraints.maxWidth, h) { placeable.placeRelative(0, (h - placeable.height) / 2) }
+    }
+
+    private fun IntrinsicMeasureScope.heightOf(content: Int): Int =
+        lerp(round.roundToPx(), maxOf(content, touch.roundToPx()), openness().coerceIn(0f, 1f))
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int =
+        heightOf(measurable.minIntrinsicHeight(width))
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int =
+        heightOf(measurable.maxIntrinsicHeight(width))
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int =
+        measurable.minIntrinsicWidth(height)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int =
+        measurable.maxIntrinsicWidth(height)
 }
 
 /** How open the pill of a search field is when its close button, inside the far edge, starts to show. */
@@ -193,7 +433,11 @@ private fun WeaveSearchFieldPreview() {
  * @param modifier applied to the field.
  * @param placeholder what can be searched.
  */
-@WeaveComponent(WeaveCategory.Inputs, since = "0.1.0")
+@WeaveComponent(
+    WeaveCategory.Inputs,
+    since = "0.1.0",
+    keywords = ["search", "find", "open search", "search screen"],
+)
 @Composable
 public fun WeaveSearchField(onClick: () -> Unit, modifier: Modifier = Modifier, placeholder: String = "Search") {
     val c = Weave.colors
