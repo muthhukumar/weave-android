@@ -266,6 +266,7 @@ One line each; details in the reviews. Faults are serious + small.
 | W1-46 | DeepSeek 1214, default | 40 | 3 | try small inputs on an estimate ("Ab1!" was Good); "typing on never makes it weaker" needs a doubled password as a test |
 | W2-24 | DeepSeek 1214, default | 80 | 6 | key rows by what stays the same, not by the whole item: a new count took the focus away; `bringIntoView` scrolls the page as well; `weight` in a row that scrolls gives nothing; a dp gap between words doesn't grow with the text |
 | W4-08 | DeepSeek 1214, default | 70 | 5 | `loading` alone, never with `enabled = false`: it greys the button and hides the spinner; a page in `AnimatedContent` gets the values of ITS state, not of the new one; an error above the fields must be scrolled to; a status line for errors wraps, is live, and is never cut |
+| W4-09 | Muse Ember 1.1, max | 21 | 3 | a minimum height taken from `onSizeChanged` comes one frame late: the page jumps; take it while measuring. `delay` stands still while the phone sleeps: read the wall clock at least every second. Slots belong to the page that shows them, like its words |
 
 ## 11. Open ideas, best first
 
@@ -286,3 +287,4 @@ One line each; details in the reviews. Faults are serious + small.
 - `WeaveButton` has no slot for an app's own picture before the label (W4-08 drew the provider button itself), and cuts its label at 200 %.
 - `WeaveAuthScreen` has no callback for "Open email app" after a reset.
 - Testing Done on a password field: `performImeAction()` refuses it; focus the field and send `EditorInfo.IME_ACTION_DONE` through the view's input connection. A field's label is HintText, not Text (W4-08, 40 min together).
+- `WeaveCountdownText`'s test clock is internal to `components`, and it has no `onFinished`: a template can't picture a running countdown (W4-09).

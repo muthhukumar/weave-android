@@ -224,3 +224,9 @@ A template is a whole screen: copy its recipe and fill the slots with your data.
 | sign in, sign up, login, register, forgot password, reset password, authentication, account | [`WeaveAuthScreen`](patterns/templates/WeaveAuthScreen.md) |
 | verification code, otp, one time code, verify, resend code, two factor, sign in | [`WeaveCodeVerifyScreen`](patterns/templates/WeaveCodeVerifyScreen.md) |
 | lock screen, pin, passcode, biometric, fingerprint, passphrase, unlock, app lock | [`WeaveLockScreen`](patterns/templates/WeaveLockScreen.md) |
+
+### Status
+
+| I need… | Use |
+|---|---|
+| status screen, error page, offline, empty state, success page, maintenance, not found, forbidden, rate limited, quota, update required, retry | [`WeaveStatusScreen`](patterns/templates/WeaveStatusScreen.md) |

@@ -135,6 +135,26 @@ public final class com/muthukumar/weave/templates/WeaveSettingsScreenKt {
 	public static final fun WeaveSettingsScreen (Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/muthukumar/weave/templates/WeaveStatusKind : java/lang/Enum {
+	public static final field Empty Lcom/muthukumar/weave/templates/WeaveStatusKind;
+	public static final field Error Lcom/muthukumar/weave/templates/WeaveStatusKind;
+	public static final field Forbidden Lcom/muthukumar/weave/templates/WeaveStatusKind;
+	public static final field Maintenance Lcom/muthukumar/weave/templates/WeaveStatusKind;
+	public static final field NotFound Lcom/muthukumar/weave/templates/WeaveStatusKind;
+	public static final field Offline Lcom/muthukumar/weave/templates/WeaveStatusKind;
+	public static final field QuotaReached Lcom/muthukumar/weave/templates/WeaveStatusKind;
+	public static final field RateLimited Lcom/muthukumar/weave/templates/WeaveStatusKind;
+	public static final field Success Lcom/muthukumar/weave/templates/WeaveStatusKind;
+	public static final field UpdateRequired Lcom/muthukumar/weave/templates/WeaveStatusKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/templates/WeaveStatusKind;
+	public static fun values ()[Lcom/muthukumar/weave/templates/WeaveStatusKind;
+}
+
+public final class com/muthukumar/weave/templates/WeaveStatusScreenKt {
+	public static final fun WeaveStatusScreen (Lcom/muthukumar/weave/templates/WeaveStatusKind;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ljava/time/Instant;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+}
+
 public final class com/muthukumar/weave/templates/WeaveTemplatesInfo {
 	public static final field $stable I
 	public static final field INSTANCE Lcom/muthukumar/weave/templates/WeaveTemplatesInfo;

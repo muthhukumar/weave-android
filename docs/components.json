@@ -6779,6 +6779,103 @@
         "example": "WeavePreview {\n    Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space4)) {\n        WeaveStatusDot(WeaveStatus.Running)\n        WeaveStatusDot(WeaveStatus.Success, label = \"Backup\")\n        WeaveStatusDot(Weave.colors.paletteColor(0), label = \"Design\")\n    }\n}"
     },
     {
+        "name": "WeaveStatusScreen",
+        "category": "Templates",
+        "kind": "Status",
+        "since": "0.2.0",
+        "summary": "A full-page status: an optional top bar whose only job is going back, and one centred state —\n[WeaveSuccessState] for [WeaveStatusKind.Success], [WeaveEmptyState] for [WeaveStatusKind.Empty] and\n[WeaveErrorState] with the kind's icon for every other kind.\n\nThe template puts finished parts together and adds no look of its own. The block is centred in the room\nbelow the top bar; when it is taller than the window (landscape, 200 % text, long details) it scrolls from\nthe top and nothing is cut. Safe-drawing insets are taken once: the top bar pads the top when it is there,\nand the content pads the sides and bottom (and the top when there is no bar).\n\n**Defaults.** A null [title], [message] or [primaryText] takes the kind's English default:\n\n| Kind | Default title | Default message | Default primary |\n| --- | --- | --- | --- |\n| Error | Something went wrong | Check your connection and try again. | Try again |\n| Offline | You're offline | Showing what's saved on this device. | Try again |\n| Success | Done | Everything went through successfully. | Continue |\n| Empty | Nothing here yet | There's nothing to show yet. Check back later. | Try again |\n| Maintenance | We'll be back soon | This is down for scheduled maintenance. Please try again later. | Try again |\n| NotFound | Page not found | This page may have moved or been deleted. | Go back |\n| Forbidden | You don't have access | You don't have permission to view this. Ask the owner for access. | Go back |\n| RateLimited | Too many requests | Please wait a moment and try again. | Try again |\n| QuotaReached | You've used this month's limit | You've reached your monthly limit. Upgrade to continue, or wait until next month. | See plans |\n| UpdateRequired | Update required | This version is no longer supported. Update the app to continue. | Update now |\n\nA blank [title] takes the default, so the one heading is never empty. An empty [message] hides the\nmessage line; a blank [primaryText] hides the primary button even when [onPrimary] is given.\n\n**Buttons.** A button exists only with its callback: the default primary text without [onPrimary] draws\nnothing, and [secondaryText] without [onSecondary] — or the other way round — draws no secondary button.\nTwo quick taps on a button (or the back button) call it once while the system double-tap window runs;\nafter that window the button is ready again, even if the caller never answered or changed the kind.\nChanging [kind] cross-fades with fadeThrough: the page that leaves keeps its own words, icon and\nbuttons for the fade, is hidden from a screen reader and cannot be tapped.\n\n**Details, usage and waiting.** [details] is the technical text of [WeaveErrorState] — its \"Show details\"\nbutton, its own scrolling box and selectable text. [WeaveStatusKind.Success] and [WeaveStatusKind.Empty]\nhave no details part, so on those kinds [details] is ignored and shown nowhere. [usage] is a plain slot\nshown below the state, above the buttons (the recipe fills it with a progress bar and a text on\n[WeaveStatusKind.QuotaReached]); giving it — or giving [retryAt] — moves the buttons below it so the\norder stays message, usage, countdown, primary, secondary. With [retryAt] the countdown from\n[WeaveCountdownText] stands in the page and the primary button is disabled until that instant, then\nusable on the spot without a new screen and without the button appearing or moving. The running\nseconds are not announced; the end is announced once as \"You can try again now\". A [retryAt] already in\nthe past is usable at once and announces nothing.\n\n**Reading.** The state's title is the one heading. The top bar carries the same title but never shows or\nsays it (titleAlpha 0), so the title is on screen and read once. A kind change is announced politely\nonce — through [WeaveErrorState]'s title live region on the error kinds, and through a polite live\nregion on the success and empty states — and the screen adds no announcement of its own when it opens.\n[onBack] null draws no top bar at all; system Back is never handled here.",
+        "keywords": [
+            "status screen",
+            "error page",
+            "offline",
+            "empty state",
+            "success page",
+            "maintenance",
+            "not found",
+            "forbidden",
+            "rate limited",
+            "quota",
+            "update required",
+            "retry"
+        ],
+        "file": "templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveStatusScreen.kt",
+        "parameters": [
+            {
+                "name": "kind",
+                "type": "WeaveStatusKind",
+                "default": null,
+                "description": "which status is showing; drives the state view, its icon and the defaults."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the screen."
+            },
+            {
+                "name": "title",
+                "type": "String?",
+                "default": "null",
+                "description": "the heading; null or blank takes the kind's default."
+            },
+            {
+                "name": "message",
+                "type": "String?",
+                "default": "null",
+                "description": "one sentence on what to do next; null takes the kind's default, empty hides the line."
+            },
+            {
+                "name": "details",
+                "type": "String?",
+                "default": "null",
+                "description": "technical text for the error kinds, shown by [WeaveErrorState]'s details section; ignored\non Success and Empty, which have no details part."
+            },
+            {
+                "name": "primaryText",
+                "type": "String?",
+                "default": "null",
+                "description": "the primary button's label; null takes the kind's default, blank hides the button."
+            },
+            {
+                "name": "onPrimary",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "called by the primary button; null draws no primary button. Disabled until [retryAt]\nwhile a countdown runs."
+            },
+            {
+                "name": "secondaryText",
+                "type": "String?",
+                "default": "null",
+                "description": "the secondary button's label; shown only with [onSecondary]."
+            },
+            {
+                "name": "onSecondary",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "called by the secondary button; shown only with a non-blank [secondaryText]."
+            },
+            {
+                "name": "onBack",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "called by the top bar's back button; null draws no top bar at all."
+            },
+            {
+                "name": "retryAt",
+                "type": "Instant?",
+                "default": "null",
+                "description": "the instant the primary may be used again; null shows no countdown and no waiting."
+            },
+            {
+                "name": "usage",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "extra content below the state and above the buttons, usually a progress bar with a text;\nnull shows none."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveStatusScreen(WeaveStatusKind.Error, onPrimary = {})\n}"
+    },
+    {
         "name": "WeaveStepper",
         "category": "Inputs",
         "kind": null,
