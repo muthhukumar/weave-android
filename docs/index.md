@@ -48,13 +48,13 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | A field-shaped button showing the current choice and a chevron; tapping it opens a WeaveMenu (with `matchAnchorWidth = true`, in the same `Box`) or… | [`WeaveDropdownField`](components.md#weavedropdownfield) |
 | filter summary, active filters, filter chips, clear filters, filters, sort and filter | [`WeaveFilterSummary`](components.md#weavefiltersummary) |
 | form, validation, submit, error summary, fields, sign up | [`WeaveForm`](components.md#weaveform) |
-| Text that is edited where it is read: a task's title, its notes, a line of a checklist | [`WeaveInlineTextField`](components.md#weaveinlinetextfield) |
-| WeaveInlineTextField with the cursor in the caller's hands: select a word, jump to the end, restore a selection | [`WeaveInlineTextField`](components.md#weaveinlinetextfield) |
+| inline edit, title, notes, checklist, borderless, edit in place | [`WeaveInlineTextField`](components.md#weaveinlinetextfield) |
+| inline edit, title, notes, checklist, borderless, edit in place | [`WeaveInlineTextField`](components.md#weaveinlinetextfield) |
 | password, show password, hide password, sign in, new password, passcode | [`WeavePasswordField`](components.md#weavepasswordfield) |
 | radio, single choice, option, choose one, radio button | [`WeaveRadio`](components.md#weaveradio) |
 | radio list, single choice, options, choose one, settings | [`WeaveRadioList`](components.md#weaveradiolist) |
-| A search field with a search icon and a clear button that appears once there is text: a pill with the text fields' one border, a hairline at rest and the focus… | [`WeaveSearchField`](components.md#weavesearchfield) |
-| A search field that only opens a search screen: the same pill, border, icon and placeholder as the field, but a tap calls onClick instead of bringing up the… | [`WeaveSearchField`](components.md#weavesearchfield) |
+| search, find, filter, query, clear, collapsible search | [`WeaveSearchField`](components.md#weavesearchfield) |
+| search, find, open search, search screen | [`WeaveSearchField`](components.md#weavesearchfield) |
 | segmented, toggle, switch views, tabs, filter, range, one of many | [`WeaveSegmented`](components.md#weavesegmented) |
 | A slider for a value in a range | [`WeaveSlider`](components.md#weaveslider) |
 | sort, sort control, sort direction, ascending, descending, order | [`WeaveSortControl`](components.md#weavesortcontrol) |
