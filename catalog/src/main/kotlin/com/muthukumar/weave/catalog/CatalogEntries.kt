@@ -20,6 +20,7 @@ import com.muthukumar.weave.catalog.demos.WeaveChipDemo
 import com.muthukumar.weave.catalog.demos.WeaveChipRowDemo
 import com.muthukumar.weave.catalog.demos.WeaveCodeBlockDemo
 import com.muthukumar.weave.catalog.demos.WeaveComposerDemo
+import com.muthukumar.weave.catalog.demos.WeaveConnectionRowDemo
 import com.muthukumar.weave.catalog.demos.WeaveCopyButtonDemo
 import com.muthukumar.weave.catalog.demos.WeaveDatePickerDemo
 import com.muthukumar.weave.catalog.demos.WeaveDayPickerDemo
@@ -57,6 +58,7 @@ import com.muthukumar.weave.catalog.demos.WeaveMenuSectionDemo
 import com.muthukumar.weave.catalog.demos.WeaveSubmenuItemDemo
 import com.muthukumar.weave.catalog.demos.WeaveMetaChipDemo
 import com.muthukumar.weave.catalog.demos.WeaveNavBarDemo
+import com.muthukumar.weave.catalog.demos.WeaveNotificationRowDemo
 import com.muthukumar.weave.catalog.demos.WeaveOnboardingPageDemo
 import com.muthukumar.weave.catalog.demos.WeaveOptionSheetDemo
 import com.muthukumar.weave.catalog.demos.WeavePageDotsDemo
@@ -87,6 +89,7 @@ import com.muthukumar.weave.catalog.demos.WeaveStepperDemo
 import com.muthukumar.weave.catalog.demos.WeaveSwatchPickerDemo
 import com.muthukumar.weave.catalog.demos.WeaveSwipeActionsDemo
 import com.muthukumar.weave.catalog.demos.WeaveSwitchDemo
+import com.muthukumar.weave.catalog.demos.WeaveSyncIndicatorDemo
 import com.muthukumar.weave.catalog.demos.WeaveTabPagerDemo
 import com.muthukumar.weave.catalog.demos.WeaveTabsDemo
 import com.muthukumar.weave.catalog.demos.WeaveTextDemo
@@ -139,6 +142,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveSnackbar", WeaveCategory.Feedback) { WeaveSnackbarDemo() },
     CatalogEntry("WeaveSnackbarHost", WeaveCategory.Feedback) { WeaveSnackbarHostDemo() },
     CatalogEntry("WeaveTooltip", WeaveCategory.Feedback) { WeaveTooltipDemo() },
+    CatalogEntry("WeaveSyncIndicator", WeaveCategory.Feedback) { WeaveSyncIndicatorDemo() },
     // Lists & layout
     CatalogEntry("WeaveListRow", WeaveCategory.Layout) { WeaveListRowDemo() },
     CatalogEntry("WeaveGroup", WeaveCategory.Layout) { WeaveGroupDemo() },
@@ -228,5 +232,8 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveLinkifiedText", WeaveCategory.Text) { WeaveLinkifiedTextDemo() },
     CatalogEntry("WeaveFilterSummary", WeaveCategory.Inputs) { WeaveFilterSummaryDemo() },
     CatalogEntry("WeaveSortControl", WeaveCategory.Inputs) { WeaveSortControlDemo() },
+    // Content
+    CatalogEntry("WeaveConnectionRow", WeaveCategory.Content) { WeaveConnectionRowDemo() },
+    CatalogEntry("WeaveNotificationRow", WeaveCategory.Content) { WeaveNotificationRowDemo() },
     // weave:catalog-entries (newComponent adds entries above this line)
 )
