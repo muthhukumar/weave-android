@@ -60,6 +60,7 @@ The bottleneck is seldom the model's speed. In order: waiting for builds, many s
 | `onLongClick` played a second haptic | one try (W4-05) | Rule 28: Compose plays its own long-press haptic. It belongs in the KDoc of `WeaveAction` too | half fixed |
 | Workers can't measure time: their minutes are about two to three times the real ones | — | Minutes come from the log; the report asks only for tries (changed 15 Dec) | fixed |
 | `WeaveEqualWidthRow` can't be measured by a parent that asks for its size; the worker wrote its own | two tries (W1-09) | Give it intrinsic sizes in foundation | **open** |
+| An old test broke, so the worker wrote a private copy of a library helper to keep it green | two tries (W1-05) | The test was wrong. Say in the brief: when an old test stands in the way, report it, don't build around it. In rule 28 | fixed |
 
 ## 3. Builds and queue
 
@@ -188,8 +189,9 @@ Max or default thinking (per 1,000 added lines):
 | W4-04 | default | 59 | 3.6 | 7.2 |
 | W4-05 (PC) | default | 92 | 1.3 | 7.9 |
 | W1-09 | default | 114 | 2.0 | 3.0 |
+| W1-05 | default | 94 | 3.0 | 6.0 |
 | **All OpenCode packages at max** | max | 134 to 191 | 1.9 | 2.6 |
-| **All five at default** | default | 59 to 114 | about 2.2 | about 5.7 |
+| **All six at default** | default | 59 to 114 | about 2.2 | about 5.7 |
 
 Result on 15 Dec, few packages and of different kinds: serious faults are about the same, default leaves about twice as many small ones and needs clearly less time. The review finds both kinds, so default stays. Count per 1,000 lines, not per package.
 Prompt variants (friendly, strict, examples and so on): under five tasks each, so no result yet.
@@ -247,6 +249,7 @@ One line each; details in the reviews. Faults are serious + small.
 | W4-04 | DeepSeek 1214, default | 59 | 3 | a guard that undoes changes can't tell the app's own change from an unwanted one; a helper that many trust (`weaveHidden`) had never been checked against Android |
 | W4-05 | DeepSeek 1214, default, PC | 92 | 7 | three screens with one setup share one fault: put shared setup into one function. A part's fault (`WeaveSegmented` at 200 %) was hidden by swapping the part in the picture: show it and report it |
 | W1-09 | DeepSeek 1214, default | 114 | 5 | a part that takes over a duty (insets) from its callers must be tested with them, and inside itself; test a "hidden" thing by what the neighbours get, not only by where it is |
+| W1-05 | DeepSeek 1214, default | 94 | 3 | between typing and the next composition a callback sees old text: test "commit a word and press the key" without a frame between. Its own second look found four real faults |
 
 ## 11. Open ideas, best first
 
