@@ -68,6 +68,7 @@ import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.description
 import com.muthukumar.weave.rememberWeaveSelection
 import com.muthukumar.weave.weaveInteractive
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /** One destination of a [WeaveNavBar] or [WeaveNavRail]. [key] identifies it by value; [badge] marks something waiting there; null for nothing. */
@@ -119,10 +120,12 @@ internal const val NAV_FLOATING_BAR_TAG = "weave-nav-floating-bar"
  * 56dp button at the end of the bar with its own name and its own focus stop; it is ignored in the Docked
  * style. With five items and the action at 200 % text on a 320 dp screen, labels ellipsize first and then the
  * gaps shrink, while every destination and the action keep a touch target of at least 48 dp. The space beside
- * a floating bar is empty (it has no surface and takes no taps), so touches there reach the content behind it.
+ * a floating bar is empty (it has no surface and takes no taps), so touches there reach what lies behind it. In
+ * [WeaveScaffold]'s `bottomBar` the content ends above the bar; to let a list run behind it, put the bar over the list
+ * in a `Box` and give the list the bar's height as content padding.
  *
- * With a [scrollBehavior] the bar slides down as the content scrolls (`hiddenFraction`, read only while
- * laying out). A bar moved off screen does not exist for TalkBack, so it stays in place while touch
+ * With a [scrollBehavior] the bar slides out as the content scrolls (`hiddenFraction`, read only while laying out) and
+ * leaves its room to the content. A bar moved off screen does not exist for TalkBack, so it stays in place while touch
  * exploration is on or while keyboard focus is inside the bar.
  *
  * @param items the destinations, each with a value [WeaveNavItem.key], label, icon and optional selected icon
@@ -195,7 +198,7 @@ private fun <T : Any> DockedNavBar(
     val pillShape = if (labels) Weave.shapes.pill else Weave.shapes.container
     val barHeight = if (labels) Weave.space.space14 + Weave.space.space2 else Weave.space.space14
     // The bar has a fixed height and shares its width: its labels stop growing where the content goes on.
-    val labelDensity = labelDensity()
+    val labelDensity = navLabelDensity()
     val imeMotion = motion.expandCollapse()
     AnimatedVisibility(!WindowInsets.isImeVisible, modifier = modifier, enter = imeMotion.enter, exit = imeMotion.exit, label = "weave-navbar") {
         WeaveSurface(Modifier.fillMaxWidth(), ground = if (labels) c.surface else c.background, propagateMinConstraints = true) {
@@ -248,13 +251,13 @@ private fun <T : Any> FloatingNavBar(
     val pillHeight = if (labels) space.space14 else space.space10 + space.space1
     val pillShape = if (labels) Weave.shapes.pill else Weave.shapes.container
     val barHeight = if (labels) space.space14 + space.space2 else space.space14
-    val labelDensity = labelDensity()
+    val labelDensity = navLabelDensity()
     val imeMotion = Weave.motion.expandCollapse()
     val density = LocalDensity.current
     val metrics = FloatingBarMetrics(
         gutter = with(density) { space.screenGutter.roundToPx() },
         gap = with(density) { space.space2.roundToPx() },
-        touch = with(density) { Weave.size.touchMin.roundToPx() },
+        touch = with(density) { ceil(Weave.size.touchMin.toPx()).toInt() },
         contentMax = with(density) { Weave.size.contentMaxWidth.roundToPx() },
         barHeightPx = with(density) { barHeight.roundToPx() },
         actionPx = with(density) { Weave.size.controlLg.roundToPx() },
@@ -406,9 +409,9 @@ private fun <T : Any> navSlots(items: List<WeaveNavItem<T>>): List<NavSlot<T>> {
     }
 }
 
-/** The label scale cap of the nav bar: labels follow the system size until `metrics.navLabelMaxScale`. */
+/** The label scale cap of the nav bar and rail: labels follow the system size until `metrics.navLabelMaxScale`. */
 @Composable
-private fun labelDensity(): Density {
+internal fun navLabelDensity(): Density {
     val density = LocalDensity.current
     return if (density.fontScale > Weave.metrics.navLabelMaxScale) Density(density.density, Weave.metrics.navLabelMaxScale) else density
 }
@@ -428,18 +431,17 @@ internal fun rememberTouchExploration(): Boolean {
 }
 
 /**
- * Slides the bar down as the scroll behaviour says (`hiddenFraction`), read only while laying out; [reveal] is 0
+ * Slides the bar out below its place as the scroll behaviour says (`hiddenFraction`), read only while laying out; [reveal] is 0
  * while touch exploration or keyboard focus holds the bar in place, 1 otherwise.
  */
 private fun Modifier.weaveHideOnScroll(scrollBehavior: WeaveScrollBehavior?, reveal: () -> Float): Modifier =
-    onSizeChanged { size ->
-        if (scrollBehavior != null && size.height > 0) scrollBehavior.hideDistance = size.height.toFloat()
-    }.layout { measurable, constraints ->
+    layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)
-        layout(placeable.width, placeable.height) {
-            val hidden = ((scrollBehavior?.hiddenFraction ?: 0f) * reveal()).coerceIn(0f, 1f)
-            placeable.placeRelative(0, (hidden * placeable.height).roundToInt())
-        }
+        val hidden = ((scrollBehavior?.hiddenFraction ?: 0f) * reveal()).coerceIn(0f, 1f)
+        // The part that has slid out takes no room: at the bottom of a scaffold the content gets it.
+        layout(placeable.width, placeable.height - (hidden * placeable.height).roundToInt()) { placeable.placeRelative(0, 0) }
+    }.onSizeChanged { size ->
+        if (scrollBehavior != null && size.height > 0) scrollBehavior.hideDistance = size.height.toFloat()
     }
 
 /** Equal-width cells for the bar, laid out like the rest of the system and answering all four intrinsic sizes. */
@@ -539,16 +541,17 @@ private class FloatingBarPolicy(private val metrics: FloatingBarMetrics, private
         val actionPlaceable = action?.measure(Constraints(maxWidth = constraints.maxWidth, maxHeight = constraints.maxHeight))
         val actionW = actionPlaceable?.width ?: 0
         val minBar = itemCount * metrics.touch
-        val totalMin = minBar + if (actionPlaceable != null) metrics.gap + actionW else 0
+        val totalMin = minBar + actionW
         val bounded = constraints.hasBoundedWidth
         val avail = constraints.maxWidth
         var gutter = metrics.gutter
         var gap = if (actionPlaceable != null) metrics.gap else 0
-        if (bounded && totalMin + gap + 2 * gutter > avail) {
-            gap = (avail - totalMin - 2 * gutter).coerceIn(0, gap)
-        }
+        // The room at the sides goes first: the gap keeps the action from looking like a part of the bar.
         if (bounded && totalMin + gap + 2 * gutter > avail) {
             gutter = ((avail - totalMin - gap) / 2).coerceAtLeast(0)
+        }
+        if (bounded && totalMin + gap + 2 * gutter > avail) {
+            gap = (avail - totalMin - 2 * gutter).coerceIn(0, gap)
         }
         val widthLimit = if (bounded) (avail - 2 * gutter).coerceAtLeast(0) else metrics.contentMax
         val groupWidth = maxOf(totalMin + gap, minOf(widthLimit, metrics.contentMax)).coerceAtMost(if (bounded) avail else Int.MAX_VALUE)

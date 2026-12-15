@@ -18,12 +18,14 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -62,7 +64,8 @@ internal const val NAV_RAIL_PILL_TAG_PREFIX = "weave-nav-rail-pill:"
  *
  * The selected destination has a 56 × 32 dp pill in `navSelected` behind its 24 dp icon; selecting another
  * hands the pill over single-owner (the old one clears before the new one lights). The label below the icon is
- * `caption`, centred and allowed two lines before it ends in dots. When the rail is shorter than its
+ * `caption`, centred and allowed two lines before it ends in dots; it grows with the system font size up to
+ * `metrics.navLabelMaxScale`, and a screen reader always gets it whole. When the rail is shorter than its
  * destinations at a large font scale, the destinations scroll while [header] and [footer] stay in place.
  *
  * The rail pads itself for the start, top and bottom safe-drawing insets, so its ground reaches the screen edge
@@ -156,6 +159,7 @@ private fun <T : Any> RailCell(
     val i = slot.index
     val isSelected = i == selectedIndex
     val source = remember { MutableInteractionSource() }
+    val labelDensity = navLabelDensity()
     val badge = item.badge?.description?.takeIf { it.isNotEmpty() }
     val ink = ColorProducer { selection.color(i, on = c.onNavSelected, off = c.textSecondary) }
     Column(
@@ -205,17 +209,21 @@ private fun <T : Any> RailCell(
                     tint = ink,
                     size = Weave.size.iconLg,
                 )
-                WeaveContentBadge(item.badge, ground = c.accentText, contentColor = c.background, announce = false)
+                CompositionLocalProvider(LocalDensity provides labelDensity) {
+                    WeaveContentBadge(item.badge, ground = c.accentText, contentColor = c.background, announce = false)
+                }
             }
         }
-        WeaveText(
-            item.label,
-            ink,
-            Modifier.padding(horizontal = space.space1),
-            style = Weave.type.caption.copy(textAlign = TextAlign.Center),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        // The rail is as narrow at every font size: past the bar's own limit even a short word would break in two.
+        CompositionLocalProvider(LocalDensity provides labelDensity) {
+            WeaveText(
+                item.label,
+                ink,
+                style = Weave.type.caption.copy(textAlign = TextAlign.Center),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
