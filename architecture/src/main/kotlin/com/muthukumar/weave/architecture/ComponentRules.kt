@@ -420,4 +420,20 @@ object ComponentRules {
             }
         }
     }
+
+    private val topLevelClass = Regex("""^(?:@\S+ )*(?:(?:public|internal|private|data|sealed|abstract|open|enum|annotation|value|fun) )*(?:class|interface|object) (\w+)""", RegexOption.MULTILINE)
+    private val topLevelFunction = Regex("""^(?:@\S+ )*(?:(?:public|internal|private|inline|suspend|operator|infix|const) )*(?:fun|val|var) """, RegexOption.MULTILINE)
+
+    /**
+     * Full class names that more than one module declares, private ones too. [sources] are module, file name and text.
+     * A file with top-level functions or values is itself a class, "<File>Kt".
+     */
+    fun duplicateClasses(sources: List<Triple<String, String, String>>): List<String> =
+        sources.flatMap { (module, file, text) ->
+            val pkg = Regex("""^package (\S+)""", RegexOption.MULTILINE).find(text)?.groupValues?.get(1).orEmpty()
+            val names = topLevelClass.findAll(text).map { it.groupValues[1] }.toList() +
+                if (topLevelFunction.containsMatchIn(text)) listOf(file.removeSuffix(".kt") + "Kt") else emptyList()
+            names.map { "$pkg.$it" to module }
+        }.groupBy({ it.first }, { it.second }).filterValues { it.distinct().size > 1 }
+            .map { (name, modules) -> "$name is declared in ${modules.distinct().joinToString(" and ")}. Fix: rename one; a minified app can't hold both" }
 }
