@@ -39,7 +39,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
@@ -56,6 +55,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveElevation
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.WeaveScrollBehavior
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.WeaveTemplate
 import com.muthukumar.weave.WeaveTemplateKind
@@ -275,7 +275,7 @@ public fun WeaveDetailScreen(
                         WeaveScreenStatus.Content -> DetailContent(
                             offline = status == WeaveScreenStatus.Offline,
                             listState = listState,
-                            scrollConnection = scroll.nestedScrollConnection,
+                            scroll = scroll,
                             hero = hero,
                             content = content,
                             heroScrolledUnder = heroScrolledUnder,
@@ -284,7 +284,7 @@ public fun WeaveDetailScreen(
                         WeaveScreenStatus.Offline -> DetailContent(
                             offline = true,
                             listState = listState,
-                            scrollConnection = scroll.nestedScrollConnection,
+                            scroll = scroll,
                             hero = hero,
                             content = content,
                             heroScrolledUnder = heroScrolledUnder,
@@ -378,7 +378,7 @@ private fun DetailTopBar(
 private fun DetailContent(
     offline: Boolean,
     listState: LazyListState,
-    scrollConnection: NestedScrollConnection,
+    scroll: WeaveScrollBehavior,
     hero: (@Composable () -> Unit)?,
     content: LazyListScope.() -> Unit,
     heroScrolledUnder: Boolean,
@@ -395,7 +395,7 @@ private fun DetailContent(
         }
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxWidth().weight(1f).nestedScroll(scrollConnection),
+            modifier = Modifier.fillMaxWidth().weight(1f).nestedScroll(scroll.nestedScrollConnection),
             verticalArrangement = Arrangement.spacedBy(Weave.space.sectionGap),
             contentPadding = PaddingValues(bottom = Weave.space.sectionGap),
         ) {
