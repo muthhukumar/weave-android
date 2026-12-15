@@ -43,7 +43,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.Density
-import org.junit.Before
 import androidx.compose.ui.unit.dp
 import android.graphics.Insets
 import android.view.WindowInsets
@@ -166,60 +165,11 @@ private fun SampleListScreen(
 class WeaveListScreenTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    /**
-     * The test app's manifest does not turn on predictive Back, which a real app targeting Android 15+ has on by
-     * default; without it the platform silently drops an app's OnBackInvokedCallback. Set the same application flag
-     * the manifest attribute sets.
-     */
-    @Before
-    fun enableOnBackInvokedCallback() {
-        val info = compose.activity.applicationInfo
-        val field = android.content.pm.ApplicationInfo::class.java.getField("privateFlagsExt")
-        field.setInt(info, field.getInt(info) or 8)
-    }
-
     private fun bounds(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
 
     private fun platformBack() {
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
-        val dispatcher = compose.activity.window.onBackInvokedDispatcher
-        val top = topPlatformCallback(dispatcher)
-        assertNotNull("a platform Back callback is registered", top)
-        top!!.onBackInvoked()
-        compose.waitForIdle()
-    }
-
-    /** The callback a platform Back would invoke: highest priority, then most recently registered. */
-    private fun topPlatformCallback(dispatcher: Any): android.window.OnBackInvokedCallback? {
-        // Robolectric's proxy forwards to its real dispatcher once the window is attached; the real one knows the top.
-        val actual = runCatching {
-            dispatcher.javaClass.getDeclaredField("mActualDispatcher").apply { isAccessible = true }.get(dispatcher)
-        }.getOrNull()
-        if (actual != null) {
-            val top = runCatching {
-                actual.javaClass.getMethod("getTopCallback").invoke(actual) as? android.window.OnBackInvokedCallback
-            }.getOrNull()
-            if (top != null) return top
-            val tree = runCatching {
-                val field = actual.javaClass.getDeclaredField("mOnBackInvokedCallbacks").apply { isAccessible = true }
-                @Suppress("UNCHECKED_CAST")
-                field.get(actual) as? java.util.TreeMap<Int, ArrayList<android.window.OnBackInvokedCallback>>
-            }.getOrNull()
-            if (tree != null) {
-                for (priority in tree.keys.reversed()) tree[priority]?.lastOrNull()?.let { return it }
-            }
-        }
-        val callbacks = runCatching {
-            val field = dispatcher.javaClass.getDeclaredField("mCallbacks").apply { isAccessible = true }
-            @Suppress("UNCHECKED_CAST")
-            field.get(dispatcher) as List<android.util.Pair<android.window.OnBackInvokedCallback, Int>>
-        }.getOrNull()
-        if (callbacks != null) {
-            return callbacks.withIndex().maxWithOrNull(compareBy({ it.value.second }, { it.index }))?.value?.first
-        }
-        return runCatching {
-            dispatcher.javaClass.getMethod("getTopCallback").invoke(dispatcher) as? android.window.OnBackInvokedCallback
-        }.getOrNull()
     }
 
     private fun countNodes(description: String): Int =
@@ -942,7 +892,8 @@ class WeaveListScreenTest {
         compose.onNodeWithContentDescription("Filter tasks").assertExists()
         compose.onNodeWithTag("task-1").performTouchInput { longClick() }
         compose.waitForIdle()
-        compose.onNodeWithContentDescription("Filter tasks").assertDoesNotExist()
+        // Review: on a phone the top bar keeps its title and actions; the count stands in the bottom bar only.
+        compose.onNodeWithContentDescription("Filter tasks").assertExists()
         assertTrue("1 selected", countNodes("1 selected") > 0)
         compose.onNodeWithText("Archive").assertExists()
         assertEquals("the bottom bar has the actions, not twice in the top bar", 1, compose.onAllNodesWithText("Archive", useUnmergedTree = true).fetchSemanticsNodes().size)

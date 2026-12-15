@@ -25,6 +25,10 @@ class Tools(unittest.TestCase):
         self.assertEqual([":a:testDebugUnitTest", "--tests", "*ATest.good", ":themes:b:test", "--tests", "*BTest"], args)
         self.assertEqual(self.root / "a/build/test-results/testDebugUnitTest", results[0])
         with self.assertRaises(SystemExit): t.command(["Missing"], self.root, record=False)
+        # Neither module has pictures here, so there is nothing to record and the tests just run.
+        self.assertEqual(args, t.command(["ATest.good", "*BTest"], self.root, record=True)[0])
+        self.write("a/build.gradle.kts", "alias(libs.plugins.roborazzi)")
+        self.assertIn(":a:recordRoborazziDebug", t.command(["ATest.good"], self.root, record=True)[0])
 
     def test_shows_the_failure_its_line_and_what_was_printed(self):
         self.write("r/TEST-a.xml", XML)

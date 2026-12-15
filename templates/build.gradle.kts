@@ -13,6 +13,7 @@ dependencies {
     api(project(":components"))
     api(project(":components-extended"))
     api(project(":components-data"))
+    implementation(libs.androidx.activity.compose)
     lintChecks(project(":lint"))
     testImplementation(project(":testing"))
     testImplementation(project(":themes:northstar"))
