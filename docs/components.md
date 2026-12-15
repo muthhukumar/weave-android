@@ -4365,3 +4365,203 @@ WeavePreview {
     }
 }
 ```
+
+## Templates · Entry
+
+### WeaveAuthScreen
+
+A sign-in, sign-up, forgot-password or reset-sent screen: an optional brand slot, a title for the mode, an error
+banner, the app's fields inside a [WeaveForm], a primary submit button, optional provider buttons, the mode links
+and an optional legal slot.
+
+The template puts finished parts together and adds no look of its own. It never owns a field: build the fields
+in [fields] for the [WeaveAuthMode] it is given, register each with [WeaveFormState.field] and wire it with
+`Modifier.weaveFormField(field)`. The recipe shows autofill: pass `ContentType.Username` for the e-mail field,
+a [WeavePasswordField] with `newPassword = false` for the current password in [WeaveAuthMode.SignIn] and
+`newPassword = true` for the new password in [WeaveAuthMode.SignUp]. On [WeaveAuthMode.SignUp] it also shows
+[WeavePasswordStrength].
+
+**Submitting.** The button first runs [WeaveFormState.validateAll] and only calls [onSubmit] when the form is
+valid; a failed submit opens the form's error summary and focuses the first wrong field without calling
+[onSubmit]. Two quick taps call [onSubmit] once: a second tap within the system double-tap time does
+nothing, nor does a tap while [submitting]. While [submitting] is true the button shows its loading state, the fields cannot
+be focused or tapped but stay on screen with their text, and the mode links and provider buttons are disabled.
+The text the app sets meanwhile stays as the app set it.
+
+**Changing mode.** The fields of the new mode come with [com.muthukumar.weave.WeaveMotion.fadeThrough]; the outgoing
+mode leaves first. The app keeps the e-mail; the template never carries field text between modes, and a field that
+has left the screen is forgotten by [WeaveFormState], so it no longer blocks the next submit and its old error
+does not stand in the new mode. System Back is handled only in [WeaveAuthMode.ForgotPassword] and
+[WeaveAuthMode.ResetSent], where it goes to [WeaveAuthMode.SignIn]; [WeaveAuthMode.SignIn] and
+[WeaveAuthMode.SignUp] leave Back to the app.
+
+**Reset sent.** [WeaveAuthMode.ResetSent] shows [WeaveSuccessState] with the resolved title, a confirmation line
+and a "Back to sign in" action, without fields, providers or legal text. It does not offer an "Open email app"
+action because the template has no callback for one.
+
+**Error.** [error] is a danger [WeaveBanner] above the fields. It opens and closes with motion and its message is a
+polite live region, so a screen reader announces it once; the page scrolls to it when it is out of sight. The app clears it; the template never hides or clears it
+on its own. No provider buttons are shown in [WeaveAuthMode.ForgotPassword] or [WeaveAuthMode.ResetSent].
+
+The whole screen scrolls in a reading-width column centred from Medium width on; the focused field and the submit
+button scroll clear of the keyboard and system bars.
+
+Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveAuthScreen.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `mode` | `WeaveAuthMode` | — | which step of the flow is showing. |
+| `onModeChange` | `(WeaveAuthMode) -> Unit` | — | called when the person picks a mode link or Back leaves ForgotPassword or ResetSent; pass the new mode to this template. |
+| `form` | `WeaveFormState` | — | the form state from [rememberWeaveFormState]; the fields are built in [fields]. |
+| `onSubmit` | `() -> Unit` | — | called by the submit button after [form] validated, once; usually starts the work and sets [submitting] true. Never called while [submitting] is true or for [WeaveAuthMode.ResetSent]. |
+| `modifier` | `Modifier` | `Modifier` | applied to the screen. |
+| `title` | `String?` | `null` | the heading for this mode, or null for the default ("Welcome back", "Create your account", "Reset password", "Check your email"). |
+| `brand` | `(@Composable () -> Unit)?` | `null` | an optional brand mark or wordmark shown above the mode's content. |
+| `submitting` | `Boolean` | `false` | true while the app is submitting: the button loads, the fields and links cannot be used and their text stays. |
+| `error` | `String?` | `null` | a server or flow error shown as a banner above the fields; null hides the banner. |
+| `providers` | `List<WeaveAuthProvider>` | `emptyList()` | the password-free alternatives shown in SignIn and SignUp, in order. |
+| `onProvider` | `(WeaveAuthProvider) -> Unit` | `{}` | called with the chosen provider when its button is tapped; disabled while [submitting]. |
+| `fields` | `@Composable ColumnScope.(WeaveAuthMode) -> Unit` | — | the fields for the current mode, in screen order, built with [WeaveForm]'s rules. |
+| `legal` | `(@Composable () -> Unit)?` | `null` | optional fine print shown under the mode links in the form modes; null hides it. |
+
+```kotlin
+WeavePreview {
+    val form = rememberWeaveFormState()
+    val email = form.field("preview-email") { if (it.isBlank()) "Enter your email" else null }
+    val password = form.field("preview-password") { if (it.isEmpty()) "Enter your password" else null }
+    WeaveAuthScreen(
+        mode = WeaveAuthMode.SignIn,
+        onModeChange = {},
+        form = form,
+        onSubmit = {},
+        fields = {
+            WeaveTextField(
+                email.value,
+                { email.value = it },
+                Modifier.weaveFormField(email),
+                label = "Email",
+                contentType = ContentType.Username,
+                error = email.error,
+            )
+            WeavePasswordField(
+                password.value,
+                { password.value = it },
+                Modifier.weaveFormField(password),
+                error = password.error,
+            )
+        },
+    )
+}
+```
+
+### WeaveCodeVerifyScreen
+
+A one-time code verification screen: a heading, the destination the code was sent to, a [WeaveCodeField], a
+"Verify" button, a resend countdown and an optional "Wrong address?" link.
+
+The screen opens with focus in the code field and the soft keyboard up. When the code becomes full the field's
+[WeaveCodeField.onComplete] calls [onVerify] once; the "Verify" button is off until the code is full and calls
+[onVerify] with the code too. While [verifying] is true the field is disabled, the button shows its loading state
+and neither a second button tap nor a completed code calls [onVerify] again; a new full code after a wrong code
+calls [onVerify] again without a tap. When [error] arrives (and [verifying] is false) focus returns to the code
+field so the person can type again. Two quick taps on "Verify" or "Resend code" call [onResend] or [onVerify]
+once: each locks for the system double-tap time.
+
+[destination] is shown whole in a single wrapping sentence ("We sent a 6-digit code to …"); a long address wraps
+instead of being cut. [resendAvailableAt] in the past shows "Resend code" at once; a future instant shows
+[WeaveCountdownText]'s countdown. The "Wrong address?" link appears only when [onChangeDestination] is given. A
+back button appears only when [onBack] is given. The screen has one heading; the destination sentence says what
+was sent where, and [WeaveCodeField] announces its state and any error.
+
+The screen scrolls in a reading-width column centred from Medium width on; the field and the Verify button scroll
+clear of the keyboard and system bars.
+
+Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveCodeVerifyScreen.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `destination` | `String` | — | where the code was sent, shown whole and allowed to wrap ("ana@example.in" or "98765 43210"). |
+| `code` | `String` | — | the code, owned by the app. |
+| `onCodeChange` | `(String) -> Unit` | — | called with the cleaned code as the person types, pastes or autofills. |
+| `onVerify` | `(String) -> Unit` | — | called with the full code when the field completes it and when "Verify" is tapped; never called while [verifying] is true. |
+| `onResend` | `() -> Unit` | — | called when "Resend code" is tapped, once per double tap; usually sets a new [resendAvailableAt]. |
+| `resendAvailableAt` | `Instant` | — | the instant the resend cooldown ends; in the past "Resend code" shows at once. |
+| `modifier` | `Modifier` | `Modifier` | applied to the screen. |
+| `length` | `Int` | `6` | the number of code digits, passed to [WeaveCodeField]. |
+| `verifying` | `Boolean` | `false` | true while the app is checking the code: the field is disabled, the button loads and no second call is made. |
+| `error` | `String?` | `null` | the wrong-code message; passed to [WeaveCodeField] (which shows it and shakes once) and brings focus back to the field when the app clears [verifying]. |
+| `onBack` | `(() -> Unit)?` | `null` | called by the back button; null hides the button. |
+| `onChangeDestination` | `(() -> Unit)?` | `null` | called by "Wrong address?"; null hides the link. |
+
+```kotlin
+WeavePreview {
+    WeaveCodeVerifyScreen(
+        destination = "98765 43210",
+        code = "",
+        onCodeChange = {},
+        onVerify = {},
+        onResend = {},
+        resendAvailableAt = Instant.EPOCH,
+        onChangeDestination = {},
+    )
+}
+```
+
+### WeaveLockScreen
+
+A lock screen: a centred title and subtitle (or error), PIN dots and [WeaveKeypad] with an optional biometric key,
+or a passphrase [WeavePasswordField] with an "Unlock" button, plus an optional "Forgot?" link.
+
+**PIN.** The app owns the PIN: the template only receives [entered] and forwards digits and deletes through
+[onDigit] and [onBackspace]. Once [entered] reaches [pinLength] the keypad takes no more digits (they are ignored),
+while delete still works; a digit is never stored or changed by the template. [error] turns the dots to danger and
+shakes them once through [WeavePinDots]; to show the same error twice the app clears [error] between the two.
+[subtitle] and [error] share one slot under the title, so the dots and keypad do not move when an error of one
+line appears or leaves; a longer one wraps and is never cut. A screen reader says the error when it arrives. The biometric key appears only when [onBiometric] is given and is named "Unlock with
+biometrics"; the template never calls [onBiometric] itself, so the app starts its BiometricPrompt when it chooses.
+
+**Passphrase.** With [passphrase] true the screen shows [WeavePasswordField] (label "Passphrase") with [error]
+under the field, an "Unlock" button that is off while [passphraseValue] is empty, and the keyboard's Done action
+submits through [onSubmitPassphrase]. Two quick taps on Unlock or repeats of Done call [onSubmitPassphrase] once
+until the system double-tap time passes or [error] arrives. The passphrase is never stored in saved state, never
+logged and never put in semantics text by the template; [WeavePasswordField] masks it and keeps it out of
+accessibility while hidden.
+
+**Windows and layout.** On an ordinary window the content is a scrolling reading-width column centred from Medium
+width on, with the title, status line and controls centred horizontally. On a low window (Compact height, such as
+a phone in landscape) in PIN mode the title, dots and links sit beside the keypad; keys are never smaller than the
+48 dp touch target and nothing is clipped at 200% text. In a right-to-left layout the keypad keeps its left-to-right
+digit order. "Forgot?" appears only when [onForgot] is given.
+
+Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveLockScreen.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `title` | `String` | — | the lock screen's title, its one heading. |
+| `modifier` | `Modifier` | `Modifier` | applied to the screen. |
+| `pinLength` | `Int` | `6` | the number of PIN digits. |
+| `entered` | `Int` | `0` | how many PIN digits the app has accepted; clamped by [WeavePinDots]. |
+| `onDigit` | `(Char) -> Unit` | `{}` | called with a pressed digit while [entered] is below [pinLength]; ignored once the PIN is full. |
+| `onBackspace` | `() -> Unit` | `{}` | called by the delete key, also when the PIN is full. |
+| `onBiometric` | `(() -> Unit)?` | `null` | called by the biometric key; null hides the key. The template never calls it on its own. |
+| `biometricIcon` | `ImageVector` | `Weave.icons.fingerprint` | the icon on the biometric key, from `Weave.icons`. |
+| `error` | `String?` | `null` | the wrong-PIN or wrong-passphrase message; null for no error. |
+| `subtitle` | `String?` | `null` | a hint under the title in PIN mode, sharing its line with [error]. |
+| `onForgot` | `(() -> Unit)?` | `null` | called by "Forgot?"; null hides the link. |
+| `passphrase` | `Boolean` | `false` | true shows the passphrase field and Unlock button instead of dots and keypad. |
+| `passphraseValue` | `String` | `""` | the passphrase text, owned by the app; never saved or logged by the template. |
+| `onPassphraseChange` | `(String) -> Unit` | `{}` | called with the new passphrase text. |
+| `onSubmitPassphrase` | `() -> Unit` | `{}` | called by "Unlock" and the keyboard's Done action when the passphrase is not empty. |
+
+```kotlin
+WeavePreview {
+    WeaveLockScreen(
+        title = "Welcome back",
+        pinLength = 4,
+        entered = 2,
+        subtitle = "Enter your PIN",
+        onBiometric = {},
+        onForgot = {},
+    )
+}
+```

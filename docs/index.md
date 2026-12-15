@@ -216,3 +216,11 @@ A template is a whole screen: copy its recipe and fill the slots with your data.
 | about, about screen, app info, version, licences, licenses, open source, credits | [`WeaveAboutScreen`](patterns/templates/WeaveAboutScreen.md) |
 | changelog, what's new, release notes, version history, updates, app update, releases | [`WeaveChangelogScreen`](patterns/templates/WeaveChangelogScreen.md) |
 | settings, preferences, settings screen, search settings, account settings, toggle rows | [`WeaveSettingsScreen`](patterns/templates/WeaveSettingsScreen.md) |
+
+### Entry
+
+| I need… | Use |
+|---|---|
+| sign in, sign up, login, register, forgot password, reset password, authentication, account | [`WeaveAuthScreen`](patterns/templates/WeaveAuthScreen.md) |
+| verification code, otp, one time code, verify, resend code, two factor, sign in | [`WeaveCodeVerifyScreen`](patterns/templates/WeaveCodeVerifyScreen.md) |
+| lock screen, pin, passcode, biometric, fingerprint, passphrase, unlock, app lock | [`WeaveLockScreen`](patterns/templates/WeaveLockScreen.md) |

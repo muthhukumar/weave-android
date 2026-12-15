@@ -69,6 +69,7 @@ The bottleneck is seldom the model's speed. In order: waiting for builds, many s
 | After a change of the lifecycle with a stopped clock, the effect is cancelled only with the next frame | 2 tries (W1-46) | In rule 28 | fixed |
 | A chip with a count wasn't possible, so the worker drew it by hand in two files, with its own touch target and size rules, about 100 lines twice | 3 tries (W2-24) | `WeaveChip(count)`; `WeaveChipRow` answers for its natural size. Before a dispatch, check that the parts can do what the brief asks (second time after W4-03) | fixed |
 | 38 to 57 small test runs a package | 17 to 20 min each package, plus the thinking between them (m: W1-05, W1-09, W2-24). W1-46 needed 15 runs and 40 min in all | Whole first version, compile, then all tests together and fixes in batches | proposed to the owner 15 Dec |
+| A fix to the fields changed their focus pictures, and the orchestrator didn't re-record them: W4-08's final check failed on 24 pictures that weren't its own | about 10 min of the worker and a BLOCKED report | After a change to a shared part, run and re-record ALL picture tests of that part before the next brief is cut from that commit | rule for the orchestrator |
 
 ## 3. Builds and queue
 
@@ -200,8 +201,9 @@ Max or default thinking (per 1,000 added lines):
 | W1-05 | default | 94 | 3.0 | 6.0 |
 | W1-46 | default | 40 | 1.7 | 3.3 |
 | W2-24 | default | 80 | 1.1 | 5.4 |
+| W4-08 | default | 70 | 0.9 | 3.6 |
 | **All OpenCode packages at max** | max | 134 to 191 | 1.9 | 2.6 |
-| **All eight scored at default** | default | 40 to 114 | about 2.0 | about 5.4 |
+| **All nine scored at default** | default | 40 to 114 | about 1.9 | about 5.4 |
 
 Result on 15 Dec, few packages and of different kinds: serious faults are about the same, default leaves about twice as many small ones and needs clearly less time. The review finds both kinds, so default stays. Count per 1,000 lines, not per package.
 Prompt variants (friendly, strict, examples and so on): under five tasks each, so no result yet.
@@ -263,6 +265,7 @@ One line each; details in the reviews. Faults are serious + small.
 | W1-44 | DeepSeek 1214, default, PC | 100 | 5 | a focus set at the start isn't shown; a full code replaced by another; a hidden live region is silent; a chain of springs waits at each stop. The reviewer on the PC found all of these by reading |
 | W1-46 | DeepSeek 1214, default | 40 | 3 | try small inputs on an estimate ("Ab1!" was Good); "typing on never makes it weaker" needs a doubled password as a test |
 | W2-24 | DeepSeek 1214, default | 80 | 6 | key rows by what stays the same, not by the whole item: a new count took the focus away; `bringIntoView` scrolls the page as well; `weight` in a row that scrolls gives nothing; a dp gap between words doesn't grow with the text |
+| W4-08 | DeepSeek 1214, default | 70 | 5 | `loading` alone, never with `enabled = false`: it greys the button and hides the spinner; a page in `AnimatedContent` gets the values of ITS state, not of the new one; an error above the fields must be scrolled to; a status line for errors wraps, is live, and is never cut |
 
 ## 11. Open ideas, best first
 
@@ -280,3 +283,6 @@ One line each; details in the reviews. Faults are serious + small.
 12. A skill from this file when 0.2 is finished.
 13. Merge finished work into the next one before judging it: three of W4-05's tests caught W1-09's scaffold.
 14. Library faults seen from W4-05: `WeaveMarkdown` links have no role or name for TalkBack, `WeaveSegmented` cuts its labels at 200 %, `WeaveListRow` has no switch for the whole row.
+- `WeaveButton` has no slot for an app's own picture before the label (W4-08 drew the provider button itself), and cuts its label at 200 %.
+- `WeaveAuthScreen` has no callback for "Open email app" after a reset.
+- Testing Done on a password field: `performImeAction()` refuses it; focus the field and send `EditorInfo.IME_ACTION_DONE` through the view's input connection. A field's label is HintText, not Text (W4-08, 40 min together).
