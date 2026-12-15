@@ -3793,3 +3793,175 @@ WeavePreview {
     }
 }
 ```
+
+## Templates · Settings
+
+### WeaveAboutScreen
+
+An about screen: the app's icon, name and version, rows for the app's links, a lazy list of open-source licences
+and an optional footer.
+
+The template puts finished parts together and adds no look of its own. The header is centred; a long [appName]
+wraps under its own words and stays centred, so Tamil, Hindi and long English names never clip. Each link is one
+`WeaveListRow` with a chevron and runs its callback. Each licence is a row showing its name and licence; a licence
+with a [WeaveLicense.url] opens that address through the platform's URI handler, and one with no URL is plain
+text — not a button. Opening an address the phone cannot handle (no browser installed) does nothing instead of
+crashing. When two links or two licences share a name, each row still has its own key and the screen does not
+crash. The licence list is lazy, so a screen with hundreds of licences composes only the rows on screen.
+
+With [onCopyVersion] the version is one tap target at least 48 dp tall: a tap or a long press plays the confirm
+haptic and calls [onCopyVersion] once. The template never touches the clipboard; copy it in the callback. Without
+[onCopyVersion] the version is plain text. The icon and the footer arrive and leave with the theme's motion.
+
+Rows scroll behind the navigation bar and the last one stops clear of it; the list ends at the keyboard and beside
+a cutout; the top bar pads itself. The list is capped at `Weave.size.contentMaxWidth` and centred from Medium width on while
+the screen's ground fills the window, and its scroll position survives rotation.
+
+Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveAboutScreen.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `appName` | `String` | — | the app's name, shown centred under the icon; it wraps instead of clipping. |
+| `version` | `String` | — | the version text, such as "2.4.0"; with [onCopyVersion] it becomes a copy target. |
+| `modifier` | `Modifier` | `Modifier` | applied to the outer screen. |
+| `onBack` | `(() -> Unit)?` | `null` | called by the Back button; null hides the button. |
+| `icon` | `(@Composable () -> Unit)?` | `null` | the app's icon, usually a `WeaveIconTile` or an app logo; null leaves it out. |
+| `links` | `List<Pair<String, () -> Unit>>` | `emptyList()` | the labelled actions in the Links section, in order; each opens its own callback. |
+| `licenses` | `List<WeaveLicense>` | `emptyList()` | the open-source licences, in order; a licence without a URL is not tappable. |
+| `onCopyVersion` | `(() -> Unit)?` | `null` | called once on a tap or long press of the version, after the confirm haptic; null keeps the version plain text. |
+| `footer` | `String?` | `null` | a small line under the licences, such as "Made in Chennai"; null leaves it out. |
+
+```kotlin
+WeavePreview {
+    WeaveAboutScreen(
+        appName = "Seva",
+        version = "2.4.0 (240)",
+        onBack = {},
+        icon = { WeaveIconTile(Weave.icons.sparkles) },
+        links = listOf("Website" to {}, "Privacy policy" to {}),
+        licenses = listOf(
+            WeaveLicense("Kotlin", "Apache 2.0", "https://kotlinlang.org"),
+            WeaveLicense("AndroidX", "Apache 2.0"),
+        ),
+        onCopyVersion = {},
+        footer = "Made in Chennai, India",
+    )
+}
+```
+
+### WeaveChangelogScreen
+
+A "What's new" changelog screen: a list of releases newest first, each with its version and date as a heading for
+TalkBack, highlight bullets, optional Markdown notes and an "Installed" badge on the current version. When
+[onUpdate] is given, an "Update available" banner with an "Update" action sits above the releases and scrolls with
+them.
+
+The template puts finished parts together and adds no look of its own. [releases] are shown in the order given —
+the app puts the newest first; the template never sorts them. A release's date is printed through
+[WeaveFormat.relativeDate]. Highlights are bullets whose wrapped lines start under the highlight's own text, not
+under the bullet. [WeaveRelease.markdown] is rendered through [WeaveMarkdown] under the highlights; the Markdown
+is parsed once per text, so a long (20,000-letter) release note doesn't reparse while the list scrolls. Tapping a
+Markdown link opens it through the platform's URI handler; an address the phone cannot open does nothing instead
+of crashing.
+
+The release whose [WeaveRelease.version] equals [current] gets the "Installed" badge in its heading. The badge
+arrives and leaves with the theme's motion when [current] changes. Two releases with the same version, or two
+highlights with the same words, each keep their own place and never crash. An empty [releases] list shows the
+empty state.
+
+When [onUpdate] is non-null, the "Update available" [WeaveBanner] is the first item of the list, so it scrolls
+away with the releases. When [onUpdate] becomes null or non-null while the screen is open, the banner expands in or
+collapses out with the theme's motion and the list keeps its place. Its action calls [onUpdate]; a tap while the
+banner is leaving does nothing.
+
+Rows scroll behind the navigation bar and the last one stops clear of it; the list ends at the keyboard and beside
+a cutout; the top bar pads itself. The list is capped at `Weave.size.contentMaxWidth` and centred from Medium width on while
+the screen's ground fills the window, and its scroll position survives rotation.
+
+Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveChangelogScreen.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `releases` | `List<WeaveRelease>` | — | the releases in reading order, newest first; the template does not sort them. |
+| `modifier` | `Modifier` | `Modifier` | applied to the outer screen. |
+| `onBack` | `(() -> Unit)?` | `null` | called by the Back button; null hides the button. |
+| `current` | `String?` | `null` | the installed version; a release with this version shows the "Installed" badge. Null shows no badge. |
+| `onUpdate` | `(() -> Unit)?` | `null` | when given, shows the "Update available" banner with its "Update" action calling this; null hides the banner. |
+
+```kotlin
+WeavePreview {
+    WeaveChangelogScreen(
+        releases = listOf(
+            WeaveRelease(
+                version = "2.4.0",
+                date = LocalDate.of(2025, 12, 10),
+                highlights = listOf("Offline receipts sync when you reconnect.", "Tamil and Hindi voice entry."),
+                markdown = "Small fixes and performance work. [Full notes](https://example.com/releases/2.4.0)",
+            ),
+            WeaveRelease(
+                version = "2.3.0",
+                date = LocalDate.of(2025, 11, 18),
+                highlights = listOf("Monthly budget alerts in ₹."),
+            ),
+        ),
+        onBack = {},
+        current = "2.3.0",
+        onUpdate = {},
+    )
+}
+```
+
+### WeaveSettingsScreen
+
+A settings screen: a top bar with Back and an optional search field over lazily laid out sections the app builds
+from `weaveSection`, `weaveGroup` and `WeaveListRow`.
+
+The template puts finished parts together and adds no look of its own. [content] is a [LazyListScope]: the
+template owns the top bar, the search field, scroll behaviour, insets and the reading width, and the app owns the
+rows. The list applies `Weave.space.screenGutter` as its horizontal content padding, so items that bring their own
+text inset (grouped `WeaveListRow`s, `WeaveSectionHeader`, `WeaveConnectionRow`) line up; don't pad them
+horizontally yourself.
+
+**Search.** With [onQueryChange] the top bar carries a [WeaveSearchField]. The template can't filter an arbitrary
+[LazyListScope], so the app filters its sections and rows by [query] as it builds the content; when nothing matches,
+emit an empty-state item as usual. Typing keeps the field's focus and the keyboard while the rows change, also when
+no row is left. When [query] is non-blank, the Back button and system Back clear it first (through [onQueryChange]
+with `""`); only a blank search lets Back call [onBack].
+
+**Insets and reading width.** Rows scroll behind the navigation bar and the last one stops clear of it; the list ends
+at the keyboard and beside a cutout; the top bar pads itself. The content is capped at `Weave.size.contentMaxWidth`
+and centred from Medium width on while the screen's ground fills the window. The list keeps its scroll position
+across rotation.
+
+Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveSettingsScreen.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `modifier` | `Modifier` | `Modifier` | applied to the outer screen. |
+| `title` | `String` | `"Settings"` | the screen title in the top bar. |
+| `onBack` | `(() -> Unit)?` | `null` | called by the Back button; null hides the button. |
+| `query` | `String?` | `null` | the current search text; null or blank means no search. The app filters [content] with it. |
+| `onQueryChange` | `((String) -> Unit)?` | `null` | when given, shows the search field in the top bar and calls it with the new text. |
+| `content` | `LazyListScope.() -> Unit` | — | the screen's lazy sections and rows, already filtered by [query]; each item's horizontal padding is the list's own `Weave.space.screenGutter` content padding. |
+
+```kotlin
+WeavePreview {
+    WeaveSettingsScreen(
+        title = "Settings",
+        onBack = {},
+        query = "",
+        onQueryChange = {},
+    ) {
+        weaveSection(key = "account", title = "Account") {
+            weaveGroup(key = "account-rows", items = listOf("Ananya Iyer"), itemKey = { it }) { name ->
+                WeaveListRow(name, subtitle = "98765 43210", chevron = true, onClick = {})
+            }
+        }
+        weaveSection(key = "appearance", title = "Appearance") {
+            weaveGroup(key = "appearance-rows", items = listOf("Theme"), itemKey = { it }) { label ->
+                WeaveListRow(label, value = "System", chevron = true, onClick = {})
+            }
+        }
+    }
+}
+```

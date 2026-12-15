@@ -1,5 +1,80 @@
 [
     {
+        "name": "WeaveAboutScreen",
+        "category": "Templates",
+        "kind": "Settings",
+        "since": "0.2.0",
+        "summary": "An about screen: the app's icon, name and version, rows for the app's links, a lazy list of open-source licences\nand an optional footer.\n\nThe template puts finished parts together and adds no look of its own. The header is centred; a long [appName]\nwraps under its own words and stays centred, so Tamil, Hindi and long English names never clip. Each link is one\n`WeaveListRow` with a chevron and runs its callback. Each licence is a row showing its name and licence; a licence\nwith a [WeaveLicense.url] opens that address through the platform's URI handler, and one with no URL is plain\ntext — not a button. Opening an address the phone cannot handle (no browser installed) does nothing instead of\ncrashing. When two links or two licences share a name, each row still has its own key and the screen does not\ncrash. The licence list is lazy, so a screen with hundreds of licences composes only the rows on screen.\n\nWith [onCopyVersion] the version is one tap target at least 48 dp tall: a tap or a long press plays the confirm\nhaptic and calls [onCopyVersion] once. The template never touches the clipboard; copy it in the callback. Without\n[onCopyVersion] the version is plain text. The icon and the footer arrive and leave with the theme's motion.\n\nRows scroll behind the navigation bar and the last one stops clear of it; the list ends at the keyboard and beside\na cutout; the top bar pads itself. The list is capped at `Weave.size.contentMaxWidth` and centred from Medium width on while\nthe screen's ground fills the window, and its scroll position survives rotation.",
+        "keywords": [
+            "about",
+            "about screen",
+            "app info",
+            "version",
+            "licences",
+            "licenses",
+            "open source",
+            "credits"
+        ],
+        "file": "templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveAboutScreen.kt",
+        "parameters": [
+            {
+                "name": "appName",
+                "type": "String",
+                "default": null,
+                "description": "the app's name, shown centred under the icon; it wraps instead of clipping."
+            },
+            {
+                "name": "version",
+                "type": "String",
+                "default": null,
+                "description": "the version text, such as \"2.4.0\"; with [onCopyVersion] it becomes a copy target."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the outer screen."
+            },
+            {
+                "name": "onBack",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "called by the Back button; null hides the button."
+            },
+            {
+                "name": "icon",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "the app's icon, usually a `WeaveIconTile` or an app logo; null leaves it out."
+            },
+            {
+                "name": "links",
+                "type": "List<Pair<String, () -> Unit>>",
+                "default": "emptyList()",
+                "description": "the labelled actions in the Links section, in order; each opens its own callback."
+            },
+            {
+                "name": "licenses",
+                "type": "List<WeaveLicense>",
+                "default": "emptyList()",
+                "description": "the open-source licences, in order; a licence without a URL is not tappable."
+            },
+            {
+                "name": "onCopyVersion",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "called once on a tap or long press of the version, after the confirm haptic; null keeps the version plain text."
+            },
+            {
+                "name": "footer",
+                "type": "String?",
+                "default": "null",
+                "description": "a small line under the licences, such as \"Made in Chennai\"; null leaves it out."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveAboutScreen(\n        appName = \"Seva\",\n        version = \"2.4.0 (240)\",\n        onBack = {},\n        icon = { WeaveIconTile(Weave.icons.sparkles) },\n        links = listOf(\"Website\" to {}, \"Privacy policy\" to {}),\n        licenses = listOf(\n            WeaveLicense(\"Kotlin\", \"Apache 2.0\", \"https://kotlinlang.org\"),\n            WeaveLicense(\"AndroidX\", \"Apache 2.0\"),\n        ),\n        onCopyVersion = {},\n        footer = \"Made in Chennai, India\",\n    )\n}"
+    },
+    {
         "name": "WeaveAccordion",
         "category": "Layout",
         "kind": null,
@@ -747,6 +822,56 @@
             }
         ],
         "example": "WeavePreview { WeaveCarousel(rememberPagerState { 3 }) { WeaveCard { WeaveText(\"Card ${it + 1}\") } } }"
+    },
+    {
+        "name": "WeaveChangelogScreen",
+        "category": "Templates",
+        "kind": "Settings",
+        "since": "0.2.0",
+        "summary": "A \"What's new\" changelog screen: a list of releases newest first, each with its version and date as a heading for\nTalkBack, highlight bullets, optional Markdown notes and an \"Installed\" badge on the current version. When\n[onUpdate] is given, an \"Update available\" banner with an \"Update\" action sits above the releases and scrolls with\nthem.\n\nThe template puts finished parts together and adds no look of its own. [releases] are shown in the order given —\nthe app puts the newest first; the template never sorts them. A release's date is printed through\n[WeaveFormat.relativeDate]. Highlights are bullets whose wrapped lines start under the highlight's own text, not\nunder the bullet. [WeaveRelease.markdown] is rendered through [WeaveMarkdown] under the highlights; the Markdown\nis parsed once per text, so a long (20,000-letter) release note doesn't reparse while the list scrolls. Tapping a\nMarkdown link opens it through the platform's URI handler; an address the phone cannot open does nothing instead\nof crashing.\n\nThe release whose [WeaveRelease.version] equals [current] gets the \"Installed\" badge in its heading. The badge\narrives and leaves with the theme's motion when [current] changes. Two releases with the same version, or two\nhighlights with the same words, each keep their own place and never crash. An empty [releases] list shows the\nempty state.\n\nWhen [onUpdate] is non-null, the \"Update available\" [WeaveBanner] is the first item of the list, so it scrolls\naway with the releases. When [onUpdate] becomes null or non-null while the screen is open, the banner expands in or\ncollapses out with the theme's motion and the list keeps its place. Its action calls [onUpdate]; a tap while the\nbanner is leaving does nothing.\n\nRows scroll behind the navigation bar and the last one stops clear of it; the list ends at the keyboard and beside\na cutout; the top bar pads itself. The list is capped at `Weave.size.contentMaxWidth` and centred from Medium width on while\nthe screen's ground fills the window, and its scroll position survives rotation.",
+        "keywords": [
+            "changelog",
+            "what's new",
+            "release notes",
+            "version history",
+            "updates",
+            "app update",
+            "releases"
+        ],
+        "file": "templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveChangelogScreen.kt",
+        "parameters": [
+            {
+                "name": "releases",
+                "type": "List<WeaveRelease>",
+                "default": null,
+                "description": "the releases in reading order, newest first; the template does not sort them."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the outer screen."
+            },
+            {
+                "name": "onBack",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "called by the Back button; null hides the button."
+            },
+            {
+                "name": "current",
+                "type": "String?",
+                "default": "null",
+                "description": "the installed version; a release with this version shows the \"Installed\" badge. Null shows no badge."
+            },
+            {
+                "name": "onUpdate",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "when given, shows the \"Update available\" banner with its \"Update\" action calling this; null hides the banner."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveChangelogScreen(\n        releases = listOf(\n            WeaveRelease(\n                version = \"2.4.0\",\n                date = LocalDate.of(2025, 12, 10),\n                highlights = listOf(\"Offline receipts sync when you reconnect.\", \"Tamil and Hindi voice entry.\"),\n                markdown = \"Small fixes and performance work. [Full notes](https://example.com/releases/2.4.0)\",\n            ),\n            WeaveRelease(\n                version = \"2.3.0\",\n                date = LocalDate.of(2025, 11, 18),\n                highlights = listOf(\"Monthly budget alerts in ₹.\"),\n            ),\n        ),\n        onBack = {},\n        current = \"2.3.0\",\n        onUpdate = {},\n    )\n}"
     },
     {
         "name": "WeaveCheckbox",
@@ -5152,6 +5277,61 @@
             }
         ],
         "example": "WeavePreview {\n    WeaveSelectionBar(\n        count = 3,\n        onClear = {},\n        actions = listOf(\n            WeaveIconAction(Weave.icons.archive, \"Archive\", {}),\n            WeaveIconAction(Weave.icons.delete, \"Delete\", {}),\n        ),\n        onSelectAll = {},\n    )\n}"
+    },
+    {
+        "name": "WeaveSettingsScreen",
+        "category": "Templates",
+        "kind": "Settings",
+        "since": "0.2.0",
+        "summary": "A settings screen: a top bar with Back and an optional search field over lazily laid out sections the app builds\nfrom `weaveSection`, `weaveGroup` and `WeaveListRow`.\n\nThe template puts finished parts together and adds no look of its own. [content] is a [LazyListScope]: the\ntemplate owns the top bar, the search field, scroll behaviour, insets and the reading width, and the app owns the\nrows. The list applies `Weave.space.screenGutter` as its horizontal content padding, so items that bring their own\ntext inset (grouped `WeaveListRow`s, `WeaveSectionHeader`, `WeaveConnectionRow`) line up; don't pad them\nhorizontally yourself.\n\n**Search.** With [onQueryChange] the top bar carries a [WeaveSearchField]. The template can't filter an arbitrary\n[LazyListScope], so the app filters its sections and rows by [query] as it builds the content; when nothing matches,\nemit an empty-state item as usual. Typing keeps the field's focus and the keyboard while the rows change, also when\nno row is left. When [query] is non-blank, the Back button and system Back clear it first (through [onQueryChange]\nwith `\"\"`); only a blank search lets Back call [onBack].\n\n**Insets and reading width.** Rows scroll behind the navigation bar and the last one stops clear of it; the list ends\nat the keyboard and beside a cutout; the top bar pads itself. The content is capped at `Weave.size.contentMaxWidth`\nand centred from Medium width on while the screen's ground fills the window. The list keeps its scroll position\nacross rotation.",
+        "keywords": [
+            "settings",
+            "preferences",
+            "settings screen",
+            "search settings",
+            "account settings",
+            "toggle rows"
+        ],
+        "file": "templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveSettingsScreen.kt",
+        "parameters": [
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the outer screen."
+            },
+            {
+                "name": "title",
+                "type": "String",
+                "default": "\"Settings\"",
+                "description": "the screen title in the top bar."
+            },
+            {
+                "name": "onBack",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "called by the Back button; null hides the button."
+            },
+            {
+                "name": "query",
+                "type": "String?",
+                "default": "null",
+                "description": "the current search text; null or blank means no search. The app filters [content] with it."
+            },
+            {
+                "name": "onQueryChange",
+                "type": "((String) -> Unit)?",
+                "default": "null",
+                "description": "when given, shows the search field in the top bar and calls it with the new text."
+            },
+            {
+                "name": "content",
+                "type": "LazyListScope.() -> Unit",
+                "default": null,
+                "description": "the screen's lazy sections and rows, already filtered by [query]; each item's horizontal padding is\nthe list's own `Weave.space.screenGutter` content padding."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveSettingsScreen(\n        title = \"Settings\",\n        onBack = {},\n        query = \"\",\n        onQueryChange = {},\n    ) {\n        weaveSection(key = \"account\", title = \"Account\") {\n            weaveGroup(key = \"account-rows\", items = listOf(\"Ananya Iyer\"), itemKey = { it }) { name ->\n                WeaveListRow(name, subtitle = \"98765 43210\", chevron = true, onClick = {})\n            }\n        }\n        weaveSection(key = \"appearance\", title = \"Appearance\") {\n            weaveGroup(key = \"appearance-rows\", items = listOf(\"Theme\"), itemKey = { it }) { label ->\n                WeaveListRow(label, value = \"System\", chevron = true, onClick = {})\n            }\n        }\n    }\n}"
     },
     {
         "name": "WeaveSheet",
