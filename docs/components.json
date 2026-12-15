@@ -4387,7 +4387,7 @@
                 "name": "onLinkClick",
                 "type": "(String) -> Unit",
                 "default": "{}",
-                "description": "called with a link's URL when it is tapped."
+                "description": "called with a link's URL when it is tapped, or opened from a screen reader's actions."
             }
         ],
         "example": "WeavePreview { WeaveMarkdown(\"## Plan\\nShip **wave 1** with `weaveCheck` green.\\n- icons\\n- buttons\") }"

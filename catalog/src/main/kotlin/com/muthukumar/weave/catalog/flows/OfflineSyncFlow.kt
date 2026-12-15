@@ -29,10 +29,10 @@ import com.muthukumar.weave.templates.WeaveStatusScreen
 import java.time.Instant
 import kotlinx.coroutines.delay
 
-/** The offline flow's state, kept across rotation and process death by its saver (a running sync or save is not). */
+/** The offline flow's state, kept across rotation and process death by its saver (a running sync starts again). */
 @Composable
 internal fun rememberOfflineSyncState(now: () -> Instant = { Instant.now() }): OfflineSyncState =
-    rememberSaveable(saver = OfflineSyncState.Saver) { OfflineSyncState(now) }
+    rememberSaveable(saver = OfflineSyncState.saver(now)) { OfflineSyncState(now) }
 
 /**
  * Example flow F11, offline and sync: a [WeaveListScreen] of notes with a
@@ -53,7 +53,7 @@ internal fun rememberOfflineSyncState(now: () -> Instant = { Instant.now() }): O
  * @param syncDelayMillis how long a sync runs before it answers; tests pass zero.
  * @param saveDelayMillis how long a save runs before it answers; tests pass zero.
  * @param rateLimitMillis how long the rate-limited screen makes the person wait; tests pass zero or a short time.
- * @param onExit called by the notes screen's Back button at the root of the flow.
+ * @param onExit called by the notes screen's Back button at the root of the flow; null hides the button.
  */
 @Composable
 internal fun OfflineSyncFlow(
@@ -62,12 +62,12 @@ internal fun OfflineSyncFlow(
     syncDelayMillis: Long = 900L,
     saveDelayMillis: Long = 600L,
     rateLimitMillis: Long = 30_000L,
-    onExit: () -> Unit = {},
+    onExit: (() -> Unit)? = null,
 ) {
     // A finger interrupts a running sync or save: the effect is cancelled when the flag falls (going offline
     // stops a sync) and starts again from the top the next time the flag rises. Finishing is idempotent in the
     // state holder, so a late answer after an interruption does nothing.
-    LaunchedEffect(state.syncing) {
+    LaunchedEffect(state.syncing, state.syncRun) {
         if (state.syncing) {
             delay(syncDelayMillis)
             state.finishSync()
@@ -111,7 +111,7 @@ internal fun OfflineSyncFlow(
 private fun NotesHome(
     state: OfflineSyncState,
     rateLimitMillis: Long,
-    onExit: () -> Unit,
+    onExit: (() -> Unit)?,
 ) {
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     val form = rememberWeaveFormState()

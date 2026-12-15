@@ -233,3 +233,12 @@ A template is a whole screen: copy its recipe and fill the slots with your data.
 | I need… | Use |
 |---|---|
 | status screen, error page, offline, empty state, success page, maintenance, not found, forbidden, rate limited, quota, update required, retry | [`WeaveStatusScreen`](patterns/templates/WeaveStatusScreen.md) |
+
+## Flows
+
+A flow is a whole journey, screen by screen, running in the catalog's Flows tab.
+
+| I need… | Use |
+|---|---|
+| a whole task, start to finish | **F10 Settings and safety** (catalog's Flows tab) |
+| a whole task, start to finish | **F11 Offline and sync** (catalog's Flows tab) |

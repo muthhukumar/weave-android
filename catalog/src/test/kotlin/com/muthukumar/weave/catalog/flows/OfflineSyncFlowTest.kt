@@ -31,15 +31,12 @@ import com.muthukumar.weave.testing.weaveFrames
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.testing.weaveWindowSnapshot
-import java.io.File
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TestName
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -47,32 +44,6 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class OfflineSyncFlowTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
-    @get:Rule val testName = TestName()
-
-    /**
-     * The catalog module has no Roborazzi plugin yet (a shared-file request in the done report), so a plain
-     * test run would capture nothing. A picture test records only while its own pictures are missing; with
-     * them present the same properties verify them, pixel for pixel. Delete a picture's file (or its folder)
-     * and run its test again to re-record after an intentional look change.
-     */
-    @Before
-    fun roborazziRecordOrCompare() {
-        val root = File("src/test/snapshots/OfflineSyncFlow")
-        val goldens: List<File> = when (testName.methodName) {
-            "notesScreenInEveryTheme" -> root.walkTopDown().filter { it.isFile && it.name.contains("_font") && !it.name.contains("_tablet") }.toList()
-            "notesScreenOnATablet" -> root.walkTopDown().filter { it.isFile && it.name.contains("_tablet") }.toList()
-            "offlineNotesPictures" -> File(root, "offline").walkTopDown().filter { it.isFile }.toList()
-            "pendingNotesPictures" -> File(root, "pending").walkTopDown().filter { it.isFile }.toList()
-            "failedSyncPictures" -> File(root, "failed").walkTopDown().filter { it.isFile }.toList()
-            "emptyCachePictures" -> File(root, "emptyCache").walkTopDown().filter { it.isFile }.toList()
-            "rateLimitedPictures" -> File(root, "rateLimited").walkTopDown().filter { it.isFile }.toList()
-            "editFormPictures" -> File(root, "editForm").walkTopDown().filter { it.isFile }.toList()
-            else -> return
-        }
-        val record = goldens.isEmpty()
-        System.setProperty("roborazzi.test.record", record.toString())
-        System.setProperty("roborazzi.test.compare", (!record).toString())
-    }
 
     private fun pressBack() {
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
@@ -442,7 +413,8 @@ private fun OfflineAtEmptyCache() {
 /** The flow on its rate-limited status screen, for its picture. */
 @Composable
 private fun OfflineAtRateLimited() {
-    val state = remember { OfflineSyncState().apply { showRateLimited(30_000) } }
+    // The wait is over: a countdown reads the real clock, and its picture would differ on a busy machine.
+    val state = remember { OfflineSyncState().apply { showRateLimited(-1_000) } }
     OfflineSyncFlow(state = state)
 }
 

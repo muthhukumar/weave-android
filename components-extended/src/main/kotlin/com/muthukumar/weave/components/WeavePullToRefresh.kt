@@ -21,6 +21,9 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
@@ -32,7 +35,6 @@ import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.weaveA11yActions
-import com.muthukumar.weave.weaveLiveRegion
 
 /**
  * Pull down at the top of [content] to refresh: a spinner follows the pull, and letting go past
@@ -131,9 +133,8 @@ public fun WeavePullToRefresh(
             .weaveA11yActions(listOf(WeaveA11yAction(refreshLabel) { if (!refreshing) onRefresh() })),
     ) {
         Box(Modifier.graphicsLayer { translationY = pull }) { content() }
-        // Hidden from accessibility: the live region below says "Refreshing" once, so the spinner
-        // does not announce itself a second time. The wrapper merges the spinner's node into its
-        // own, so the hidden flag and the spinner's progress info land on the same node.
+        // The spinner's own node is cleared away: while the list refreshes this box says "Refreshing" once, and at
+        // rest it is hidden. A box without a size would never be offered to a screen reader.
         Box(
             Modifier
                 .align(Alignment.TopCenter)
@@ -143,17 +144,16 @@ public fun WeavePullToRefresh(
                     alpha = (pull / threshold).coerceIn(0f, 1f)
                     rotationZ = pull
                 }
-                .semantics(mergeDescendants = true) { hideFromAccessibility() },
+                .clearAndSetSemantics {
+                    if (refreshing) {
+                        text = AnnotatedString("Refreshing")
+                        liveRegion = LiveRegionMode.Polite
+                    } else {
+                        hideFromAccessibility()
+                    }
+                },
         ) {
-            WeaveSpinner()
-        }
-        if (refreshing) {
-            Box(
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .weaveLiveRegion()
-                    .semantics { text = AnnotatedString("Refreshing") },
-            )
+            Box(Modifier.semantics(mergeDescendants = true) { hideFromAccessibility() }) { WeaveSpinner() }
         }
     }
 }

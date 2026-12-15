@@ -22,7 +22,7 @@ internal data class SyncNote(
 internal val sampleNotes: List<SyncNote> = listOf(
     SyncNote(1, "Chai with Ananya", "Ask Ananya about the Mysore trip photos", "Edited 12m ago"),
     SyncNote(2, "Electricity bill ₹1,240", "TNEB due 28 Dec · pay from the UPI app", "Edited yesterday"),
-    SyncNote(3, "Train to Madurai", "Book a window seat · ticket shows 98765 43210", "Edited 2 days ago"),
+    SyncNote(3, "Train to Madurai", "Book a window seat · coach S4", "Edited 2 days ago"),
     SyncNote(4, "दवाई लेनी है", "Pharmacy near the station, before 9 PM", "Edited today"),
     SyncNote(5, "Gift for Amma", "Silk saree from T Nagar · ₹3,499", "Edited last week"),
 )
@@ -45,8 +45,8 @@ internal enum class OfflineRoute {
  * one succeeds and clears the waiting notes. A sync that is running ignores a second start, and finishing one
  * that never started does nothing.
  *
- * The stack, notes, connection and sync flags survive rotation and process death (see [Saver]); a sync or a
- * save that was running when the process died is simply not running after it, with its edits still pending.
+ * The stack, notes, connection and sync flags survive rotation and process death (see [saver]). A sync that was
+ * running starts again, so no edit waits forever; a save that was running is asked for again in the open form.
  */
 @Stable
 internal class OfflineSyncState(
@@ -74,6 +74,13 @@ internal class OfflineSyncState(
     var editingId: Int? by mutableStateOf(null)
 
     var saving: Boolean by mutableStateOf(false)
+
+    /** Counts the syncs that were started, so that one that follows another at once still gets its own run. */
+    var syncRun: Int by mutableStateOf(0)
+        private set
+
+    /** The notes as the running sync took them along. */
+    private var sending: List<SyncNote> = emptyList()
 
     private var saveTitle: String = ""
     private var saveBody: String = ""
@@ -103,13 +110,11 @@ internal class OfflineSyncState(
         if (pendingCount > 0) beginSync()
     }
 
-    fun toggleOnline() {
-        if (online) goOffline() else goOnline()
-    }
-
     /** Starts a sync when there is something to send; a second start while one runs does nothing. */
     fun beginSync() {
         if (!online || syncing || pendingCount == 0) return
+        sending = notes.filter { it.pending }
+        syncRun++
         syncing = true
         syncFailed = false
     }
@@ -118,7 +123,8 @@ internal class OfflineSyncState(
     fun retrySync() = beginSync()
 
     /**
-     * Ends the running sync: the first one fails, later ones clear the waiting edits and stamp the time.
+     * Ends the running sync: the first one fails, later ones clear the edits they sent and stamp the time. A note
+     * that was edited while the sync was on its way still waits, and goes out with a sync of its own.
      * Finishing a sync that never started (or was stopped by going offline) does nothing.
      */
     fun finishSync() {
@@ -129,8 +135,9 @@ internal class OfflineSyncState(
             syncFailed = true
         } else {
             syncFailed = false
-            notes = notes.map { if (it.pending) it.copy(pending = false) else it }
+            notes = notes.map { if (it in sending) it.copy(pending = false) else it }
             lastSyncedAt = now()
+            beginSync()
         }
     }
 
@@ -197,8 +204,11 @@ internal class OfflineSyncState(
     }
 
     internal companion object {
-        /** Saves the stack, notes, connection and sync flags; a running sync or save is not saved. */
-        val Saver: Saver<OfflineSyncState, Any> = Saver(
+        /**
+         * Saves the stack, notes, connection and sync flags. [now] is the clock of the restored state; a sync that
+         * was running starts again, because its edits never arrived.
+         */
+        fun saver(now: () -> Instant): Saver<OfflineSyncState, Any> = Saver(
             save = { state ->
                 ArrayList<Any>(
                     listOf(
@@ -219,7 +229,7 @@ internal class OfflineSyncState(
             },
             restore = { saved ->
                 val parts = saved as List<*>
-                OfflineSyncState().apply {
+                OfflineSyncState(now).apply {
                     stack = (parts.getOrNull(0) as? List<*>)?.mapNotNull { entry ->
                         (entry as? String)?.let { name -> OfflineRoute.entries.firstOrNull { it.name == name } }
                     }?.ifEmpty { listOf(OfflineRoute.Notes) } ?: listOf(OfflineRoute.Notes)
@@ -239,6 +249,7 @@ internal class OfflineSyncState(
                     lastSyncedAt = (parts.getOrNull(5) as? Long)?.takeIf { it >= 0 }?.let { Instant.ofEpochMilli(it) }
                     retryAt = (parts.getOrNull(6) as? Long)?.takeIf { it >= 0 }?.let { Instant.ofEpochMilli(it) }
                     editingId = (parts.getOrNull(7) as? Int)?.takeIf { it >= 0 }
+                    if (!syncFailed) beginSync()
                 }
             },
         )
