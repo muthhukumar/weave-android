@@ -110,6 +110,8 @@ import com.muthukumar.weave.catalog.demos.WeaveLazyGroupDemo
 import com.muthukumar.weave.catalog.demos.WeaveLinkifiedTextDemo
 import com.muthukumar.weave.catalog.demos.WeaveFilterSummaryDemo
 import com.muthukumar.weave.catalog.demos.WeaveSortControlDemo
+import com.muthukumar.weave.catalog.demos.WeaveBottomActionBarDemo
+import com.muthukumar.weave.catalog.demos.WeaveSelectionBarDemo
 // weave:catalog-imports (newComponent adds imports above this line)
 
 /** One component in the catalog app. */
@@ -235,5 +237,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     // Content
     CatalogEntry("WeaveConnectionRow", WeaveCategory.Content) { WeaveConnectionRowDemo() },
     CatalogEntry("WeaveNotificationRow", WeaveCategory.Content) { WeaveNotificationRowDemo() },
+    CatalogEntry("WeaveBottomActionBar", WeaveCategory.Navigation) { WeaveBottomActionBarDemo() },
+    CatalogEntry("WeaveSelectionBar", WeaveCategory.Navigation) { WeaveSelectionBarDemo() },
     // weave:catalog-entries (newComponent adds entries above this line)
 )
