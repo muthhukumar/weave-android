@@ -7,7 +7,10 @@
 The first run asks Gradle for the exact versions and downloads their official source jars from Google's and Maven's repositories into
 ~/.cache/weave-sources. Afterwards it needs no network and no Gradle until gradle/libs.versions.toml changes.
 """
-import concurrent.futures, hashlib, io, pathlib, re, shutil, subprocess, sys, urllib.error, urllib.request, zipfile
+import concurrent.futures, hashlib, io, os, pathlib, re, shutil, subprocess, sys, urllib.error, urllib.request, zipfile
+
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import oneatatime
 
 HOME = pathlib.Path.home() / ".cache/weave-sources"
 REPOS = ["https://dl.google.com/android/maven2", "https://repo1.maven.org/maven2"]
@@ -56,9 +59,9 @@ def folders(root):
     key = hashlib.sha256((root / "gradle/libs.versions.toml").read_bytes()).hexdigest()[:12]
     index = HOME / f"index-{key}.txt"
     if not index.exists():
-        wrapper = [str(root / "gradlew.bat")] if sys.platform == "win32" else ["./gradlew"]
+        wrapper = [sys.executable, str(pathlib.Path(__file__).with_name("oneatatime.py")), "gradlew.bat"] if sys.platform == "win32" else ["./gradlew"]
         r = subprocess.run([*wrapper, "-q", ":components:dependencies", "--configuration", "debugUnitTestRuntimeClasspath"], cwd=root,
-                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, "ONEATATIME_WAIT": "7200"})
         found = versions(r.stdout)
         if not found:
             sys.exit("libsrc: Gradle named no Compose library.\n" + (r.stderr or r.stdout)[-1500:])
@@ -98,4 +101,5 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    oneatatime.utf8_output()
     main(sys.argv[1:])
