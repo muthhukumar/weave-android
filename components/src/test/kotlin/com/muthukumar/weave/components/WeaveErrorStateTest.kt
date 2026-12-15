@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -45,7 +46,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -57,6 +60,7 @@ import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import kotlinx.coroutines.delay
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -166,6 +170,10 @@ class WeaveErrorStateTest {
         assertEquals("Collapsed", button.config[SemanticsProperties.StateDescription])
         val collapsedInfo = nodeInfo(view, button)
         assertTrue("the platform node is clickable", collapsedInfo.isClickable)
+        assertEquals("the platform node has no extra description", null, collapsedInfo.contentDescription?.toString())
+        val collapsedLabel = nodeInfo(view, compose.onAllNodesWithText("Show details", useUnmergedTree = true).fetchSemanticsNodes().single())
+        assertEquals("the platform label", "Show details", collapsedLabel.text?.toString())
+        assertEquals("the label is said once", null, collapsedLabel.contentDescription?.toString())
         assertEquals("Collapsed", collapsedInfo.stateDescription?.toString())
         assertTrue("TalkBack offers Expand", collapsedInfo.actionList.any { it.label?.toString() == "Expand" })
         compose.onNodeWithText("Show details").performClick()
@@ -176,6 +184,10 @@ class WeaveErrorStateTest {
         assertEquals("Expanded", expanded.config[SemanticsProperties.StateDescription])
         val expandedInfo = nodeInfo(view, expanded)
         assertTrue("the platform node is still clickable", expandedInfo.isClickable)
+        assertEquals("the platform node still has no extra description", null, expandedInfo.contentDescription?.toString())
+        val expandedLabel = nodeInfo(view, compose.onAllNodesWithText("Hide details", useUnmergedTree = true).fetchSemanticsNodes().single())
+        assertEquals("the platform label", "Hide details", expandedLabel.text?.toString())
+        assertEquals("the label is still said once", null, expandedLabel.contentDescription?.toString())
         assertEquals("Expanded", expandedInfo.stateDescription?.toString())
         assertTrue("TalkBack offers Collapse", expandedInfo.actionList.any { it.label?.toString() == "Collapse" })
         compose.assertWeaveA11y()
@@ -209,9 +221,20 @@ class WeaveErrorStateTest {
     @Test
     fun retryActsOncePerDoubleTapWindow() {
         var retries = 0
+        var view: View? = null
         compose.setWeaveContent {
+            view = LocalView.current
             WeaveErrorState("Couldn't load your tasks", details = details, onRetry = { retries++ })
         }
+        val retryNode = compose.onNodeWithText("Try again").fetchSemanticsNode()
+        val retryInfo = nodeInfo(view, retryNode)
+        assertTrue("the platform Retry node is clickable", retryInfo.isClickable)
+        assertTrue("the platform Retry node is enabled", retryInfo.isEnabled)
+        assertEquals("the Retry node has no extra description", null, retryInfo.contentDescription?.toString())
+        assertTrue("the platform Retry node accepts a click", retryInfo.actionList.any { it.id == AccessibilityNodeInfo.ACTION_CLICK })
+        val retryLabel = nodeInfo(view, compose.onAllNodesWithText("Try again", useUnmergedTree = true).fetchSemanticsNodes().single())
+        assertEquals("the platform Retry label", "Try again", retryLabel.text?.toString())
+        assertEquals("the Retry label is said once", null, retryLabel.contentDescription?.toString())
         compose.onNodeWithText("Try again").performTouchInput {
             click(center)
             click(center)
@@ -222,6 +245,29 @@ class WeaveErrorStateTest {
         compose.onNodeWithText("Try again").performClick()
         compose.waitForIdle()
         assertEquals("a later tap is heard again when the caller never answered", 2, retries)
+    }
+
+    /** A tap on Retry while it is leaving does nothing, so the exit animation cannot fire a second retry. */
+    @Test
+    fun aTapDuringRetryExitDoesNothing() {
+        var enabled by mutableStateOf(true)
+        var retries = 0
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent {
+            WeaveErrorState(
+                "Couldn't load your tasks",
+                onRetry = ({ retries++; enabled = false }).takeIf { enabled },
+            )
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithText("Try again").performClick()
+        Snapshot.sendApplyNotifications()
+        repeat(4) { compose.mainClock.advanceTimeByFrame() }
+        assertTrue("Retry is still visible during its exit", compose.onAllNodesWithText("Try again").fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithText("Try again").performClick()
+        repeat(40) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals("a tap during Retry's exit calls onRetry once", 1, retries)
+        assertEquals("Retry is gone after its exit", 0, compose.onAllNodesWithText("Try again").fetchSemanticsNodes().size)
     }
 
     /** A caller that swaps to a loading screen after 200 ms sees one retry, not two. */
@@ -291,6 +337,14 @@ class WeaveErrorStateTest {
             swipes++
         }
         assertTrue("after the details reach the end the page scrolls: value=${outer?.value} max=${outer?.maxValue} swipes=$swipes", (outer?.value ?: 0) > outerBefore)
+        val pageAtBottom = outer?.value ?: 0
+        var back = 0
+        while ((outer?.value ?: 0) == pageAtBottom && back < 60) {
+            compose.onNodeWithTag(WEAVE_ERROR_DETAILS_SCROLL_TAG).performTouchInput { swipeDown() }
+            compose.waitForIdle()
+            back++
+        }
+        assertTrue("at the details' top end the page scrolls back: value=${outer?.value} was $pageAtBottom back=$back", (outer?.value ?: 0) < pageAtBottom)
         compose.onNodeWithText("Try again").performScrollTo().performClick()
         compose.assertWeaveA11y()
     }
@@ -355,6 +409,53 @@ class WeaveErrorStateTest {
         compose.waitForIdle()
         val config = compose.onNodeWithTag(WEAVE_ERROR_DETAILS_BUTTON_TAG, useUnmergedTree = true).fetchSemanticsNode().config
         assertEquals(true, config.getOrNull(SemanticsProperties.Focused))
+    }
+
+    /** On a 320dp screen at 200% text both long actions stack whole inside the column, at least 48dp tall. */
+    @Test
+    fun bothLongButtonsStackWholeAt320DpAnd200PercentText() {
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                NorthstarTheme(reduceMotion = true) {
+                    Column(Modifier.width(320.dp).verticalScroll(rememberScrollState())) {
+                        WeaveErrorState(
+                            "Your payment couldn't be completed",
+                            Modifier.testTag("state"),
+                            message = "The card ending 4242 was declined by your bank.",
+                            retryText = "Try a different account",
+                            onRetry = {},
+                            secondaryText = "Use a different card",
+                            onSecondary = {},
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val root = compose.onNodeWithTag("state").fetchSemanticsNode().boundsInRoot
+        val primaryNode = compose.onNodeWithText("Try a different account").fetchSemanticsNode()
+        val secondaryNode = compose.onNodeWithText("Use a different card").fetchSemanticsNode()
+        val primary = primaryNode.boundsInRoot
+        val secondary = secondaryNode.boundsInRoot
+        assertTrue("the primary sits above the secondary", primary.bottom <= secondary.top + 1f)
+        assertTrue("the primary stays inside the 320dp window", primary.left >= root.left - 1f && primary.right <= root.right + 1f)
+        assertTrue("the secondary stays inside the 320dp window", secondary.left >= root.left - 1f && secondary.right <= root.right + 1f)
+        val density = primaryNode.layoutInfo.density.density
+        assertTrue("the primary is at least 48dp tall", primary.height / density >= 47.5f)
+        assertTrue("the secondary is at least 48dp tall", secondary.height / density >= 47.5f)
+        assertFalse("the long primary wraps whole", layout(compose.onNodeWithText("Try a different account")).let { it.didOverflowWidth || it.isLineEllipsized(it.lineCount - 1) })
+        assertTrue("the long primary wraps over more than one line", layout(compose.onNodeWithText("Try a different account")).lineCount > 1)
+        assertFalse("the long secondary wraps whole", layout(compose.onNodeWithText("Use a different card")).let { it.didOverflowWidth || it.isLineEllipsized(it.lineCount - 1) })
+        assertTrue("the long secondary wraps over more than one line", layout(compose.onNodeWithText("Use a different card")).lineCount > 1)
+        compose.assertWeaveA11y()
+    }
+
+    private fun layout(node: androidx.compose.ui.test.SemanticsNodeInteraction): TextLayoutResult {
+        val layouts = mutableListOf<TextLayoutResult>()
+        val action = requireNotNull(node.fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action) { "no text layout" }
+        assertTrue("the text layout was read", action(layouts))
+        return layouts.last()
     }
 
     /** In a short window the caller scrolls; in a LazyColumn item unbounded height does not crash. */

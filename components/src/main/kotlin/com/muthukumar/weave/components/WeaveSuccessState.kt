@@ -35,8 +35,9 @@ internal const val WEAVE_SUCCESS_TILE_TAG = "weave-success-tile"
  *
  * The layout is the shared state-view anatomy: a centred column capped at `Weave.size.contentMaxWidth` with
  * `space8` padding, a 64dp round `surfaceRaised` tile with the check in `successText`, a heading title, a
- * `callout` message, the primary action above the secondary one. It does not scroll itself: put it in a
- * scrollable container or a lazy item when the window is short.
+ * `callout` message, the primary action above the secondary one. Given a tall container (for example
+ * `Modifier.fillMaxSize()`) it is centred vertically. It does not scroll itself: put it in a scrollable container
+ * or a lazy item when the window is short.
  *
  * The check draws itself once when the view first appears, in `gentle()`. With [celebrate] true a one-shot ring
  * burst expands from the tile without being clipped and without taking any layout room; with [celebrate] false the
@@ -44,7 +45,7 @@ internal const val WEAVE_SUCCESS_TILE_TAG = "weave-success-tile"
  * plays the `confirm()` haptic. The haptic is played once on the first composition; coming back after a rotation,
  * from a covered screen or after scrolling out of and back into a lazy list (the "seen" flag is saved) shows the
  * settled check with no second draw, burst or haptic. A blank message is ignored and actions appear only when both
- * their text and callback are given.
+ * their text is not blank and their callback is given.
  *
  * @param title what finished, in a few words; it is the heading of the state.
  * @param modifier applied to the outer layout.

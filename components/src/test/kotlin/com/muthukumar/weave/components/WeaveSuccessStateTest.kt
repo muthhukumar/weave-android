@@ -1,6 +1,8 @@
 package com.muthukumar.weave.components
 
 import android.graphics.Bitmap
+import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
@@ -29,6 +32,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -242,6 +246,48 @@ class WeaveSuccessStateTest {
         assertEquals("the title is still there", 1, compose.onAllNodesWithText("Task created").fetchSemanticsNodes().size)
     }
 
+    /** Returning to a success screen whose state was saved shows the settled check at once, with no second draw, burst or buzz. */
+    @Test
+    fun savedSuccessShowsTheSettledCheckWithoutDrawingOrBurstingAgain() {
+        var show by mutableStateOf(true)
+        var background = Color.Unspecified
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent {
+            CompositionLocalProvider(LocalHapticFeedback provides recorder) {
+                NorthstarTheme(reduceMotion = false) {
+                    background = Weave.colors.background
+                    val holder = rememberSaveableStateHolder()
+                    if (show) {
+                        holder.SaveableStateProvider("success") {
+                            WeaveSuccessState("Task created", Modifier.testTag("state"), message = "It's now in your Today list.")
+                        }
+                    } else {
+                        WeaveText("Detail screen", Modifier.testTag("other"))
+                    }
+                }
+            }
+        }
+        repeat(55) { compose.mainClock.advanceTimeByFrame() }
+        val settled = tileBytes()
+        assertEquals(1, played.count { it == HapticFeedbackType.Confirm })
+        assertEquals("no burst at rest", 0, outsideTilePixels(background))
+        show = false
+        Snapshot.sendApplyNotifications()
+        repeat(2) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithTag("other").assertExists()
+        show = true
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeByFrame()
+        val firstFrameBack = tileBytes()
+        assertTrue("the check is already settled on the first frame back", firstFrameBack.contentEquals(settled))
+        val burstPixels = (0 until 20).map {
+            compose.mainClock.advanceTimeByFrame()
+            outsideTilePixels(background)
+        }
+        assertTrue("returning does not paint a second burst: $burstPixels", burstPixels.all { it == 0 })
+        assertEquals(1, played.count { it == HapticFeedbackType.Confirm })
+    }
+
     /** Scrolling out of a lazy list and back in does not celebrate or buzz again. */
     @Test
     fun lazyListScrollOutAndBackDoesNotCelebrateOrBuzzAgain() {
@@ -429,6 +475,37 @@ class WeaveSuccessStateTest {
         compose.waitForIdle()
         compose.onNodeWithText("Task created").assertExists()
         compose.onNodeWithText("View task").performScrollTo().performClick()
+        compose.assertWeaveA11y()
+    }
+
+    /** Both actions are enabled platform buttons that say their label once. */
+    @Test
+    fun actionsAreButtonsWithOneLabelOnThePlatform() {
+        var view: View? = null
+        compose.setWeaveContent(reduceMotion = true) {
+            view = LocalView.current
+            WeaveSuccessState(
+                "Task created",
+                message = "It's now in your Today list.",
+                actionText = "View task",
+                onAction = {},
+                secondaryText = "Add another",
+                onSecondary = {},
+            )
+        }
+        val provider = requireNotNull(view?.accessibilityNodeProvider) { "the window has no accessibility provider" }
+        for (label in listOf("View task", "Add another")) {
+            val node = compose.onNodeWithText(label).fetchSemanticsNode()
+            val info = requireNotNull(provider.createAccessibilityNodeInfo(node.id))
+            assertTrue("$label is clickable on the platform", info.isClickable)
+            assertTrue("$label is enabled on the platform", info.isEnabled)
+            assertEquals("$label has no extra description", null, info.contentDescription?.toString())
+            assertTrue("$label accepts a click", info.actionList.any { it.id == AccessibilityNodeInfo.ACTION_CLICK })
+            val textNode = compose.onAllNodesWithText(label, useUnmergedTree = true).fetchSemanticsNodes().single()
+            val textInfo = requireNotNull(provider.createAccessibilityNodeInfo(textNode.id))
+            assertEquals("$label is its own platform text node", label, textInfo.text?.toString())
+            assertEquals("$label is said once", null, textInfo.contentDescription?.toString())
+        }
         compose.assertWeaveA11y()
     }
 

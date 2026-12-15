@@ -132,7 +132,9 @@ class WeaveLoadStateTest {
     @Test
     fun retryTargetIs48DpAndATapActsOnce() {
         var retries = 0
+        var view: View? = null
         compose.setWeaveContent {
+            view = LocalView.current
             LazyColumn(Modifier.fillMaxSize()) {
                 weaveLoadState(WeaveLoadState.Error("Couldn't load more."), onRetry = { retries++ })
             }
@@ -143,6 +145,16 @@ class WeaveLoadStateTest {
         val bounds = retryNode.boundsInRoot
         assertTrue("Retry is ${bounds.width / density}dp wide", bounds.width / density >= 47.5f)
         assertTrue("Retry is ${bounds.height / density}dp tall", bounds.height / density >= 47.5f)
+        val provider = requireNotNull(view?.accessibilityNodeProvider) { "the window has no accessibility provider" }
+        val retryInfo = requireNotNull(provider.createAccessibilityNodeInfo(retryNode.id))
+        assertTrue("the platform Retry node is clickable", retryInfo.isClickable)
+        assertTrue("the platform Retry node is enabled", retryInfo.isEnabled)
+        assertEquals("the Retry node has no extra description", null, retryInfo.contentDescription?.toString())
+        assertTrue("the platform Retry node accepts a click", retryInfo.actionList.any { it.id == AccessibilityNodeInfo.ACTION_CLICK })
+        val retryLabel = compose.onAllNodesWithText("Retry", useUnmergedTree = true).fetchSemanticsNodes().single()
+        val retryLabelInfo = requireNotNull(provider.createAccessibilityNodeInfo(retryLabel.id))
+        assertEquals("the platform Retry label", "Retry", retryLabelInfo.text?.toString())
+        assertEquals("the Retry label is said once", null, retryLabelInfo.contentDescription?.toString())
         compose.onNodeWithText("Retry").performTouchInput {
             click(center)
             click(center)
@@ -153,6 +165,21 @@ class WeaveLoadStateTest {
         compose.onNodeWithText("Retry").performClick()
         compose.waitForIdle()
         assertEquals("a later tap is heard again", 2, retries)
+        compose.assertWeaveA11y()
+    }
+
+    /** A blank end text shows no words but still keeps the 48dp footer height. */
+    @Test
+    fun blankEndTextShowsNoWordsButKeepsTheRowHeight() {
+        compose.setWeaveContent(reduceMotion = true) {
+            LazyColumn(Modifier.fillMaxSize()) {
+                weaveLoadState(WeaveLoadState.End, onRetry = {}, endText = "   ")
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodesWithText("You're all caught up").fetchSemanticsNodes().size)
+        val node = compose.onNodeWithTag(WEAVE_LOAD_STATE_TAG).fetchSemanticsNode()
+        assertEquals("blank end keeps the footer height", 48f, node.size.height / node.layoutInfo.density.density, 1f)
         compose.assertWeaveA11y()
     }
 
