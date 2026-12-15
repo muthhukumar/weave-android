@@ -51,7 +51,7 @@ def prove(block, root, run=t.run_tests):
 
 
 def main(argv):
-    if len(argv) != 1:
+    if len(argv) != 1 or argv[0] in ("-h", "--help"):
         sys.exit(__doc__)
     root, good = t.repository(), True
     for block in blocks(pathlib.Path(argv[0]).read_text(encoding="utf-8").replace("\r\n", "\n")):

@@ -2,8 +2,6 @@ package com.muthukumar.weave.components
 
 import android.content.Context
 import android.content.ContextWrapper
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -15,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
@@ -73,8 +72,7 @@ public fun WeavePasswordField(
     val c = Weave.colors
     // Plain only while the eye is open; remember (not rememberSaveable) hides it again after rotation.
     var shown by remember { mutableStateOf(false) }
-    val source = remember { MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
+    var focused by remember { mutableStateOf(false) }
     val requester = remember { FocusRequester() }
     val owner = LocalContext.current.findLifecycleOwner()
     if (owner != null) {
@@ -116,7 +114,7 @@ public fun WeavePasswordField(
             )
         },
         contentType = if (newPassword) ContentType.NewPassword else ContentType.Password,
-        interactionSource = source,
+        fieldModifier = Modifier.onFocusChanged { focused = it.isFocused },
         focusRequester = requester,
     )
 }

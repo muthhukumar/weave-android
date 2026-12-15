@@ -73,6 +73,14 @@ class GateTest(unittest.TestCase):
         for s in ("other/B.kt is not owned", "looks like a probe", "own/T.kt adds @Ignore", "uncommitted files: own/x.txt"):
             self.assertIn(s, out)
 
+    def test_a_focus_picture_that_shows_no_focus_is_caught(self):
+        self.write("own/snapshots/Field_partly/a.png", "same"); self.write("own/snapshots/Field_focus/a_keyboard.png", "ring"); self.commit("pictures")
+        brief = self.root / "docs/program/briefs/T1.md"
+        self.git("switch", "-q", "weave-0.2"); self.write("docs/program/briefs/T1.md", brief.read_text().replace("own/*\n", "own/*\nown/**\n")); self.commit("brief")
+        self.git("switch", "-q", "pkg/T1"); self.git("merge", "-q", "weave-0.2", "-m", "m")
+        code, out = self.gate(); self.assertEqual(0, code, out)
+        self.write("own/snapshots/Field_focus/a_keyboard.png", "same"); self.commit("no ring"); self.fails("shows no focus")
+
     def test_a_failing_build_leaves_no_stamp(self):
         self.gradlew("echo boom; exit 1"); self.git("update-index", "--assume-unchanged", "gradlew")
         self.fails("boom"); self.assertNotIn("Gate:", (self.root / "reports/T1.md").read_text())

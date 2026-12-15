@@ -1131,6 +1131,86 @@
         "example": "WeavePreview { WeaveCodeBlock(\"fun main() = println(\\\"hi\\\")\", language = \"kotlin\") }"
     },
     {
+        "name": "WeaveCodeField",
+        "category": "Inputs",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "A row of cells for a one-time code or verification number, backed by one real text field so the keyboard,\nautofill, paste and a screen reader all see a single field.\n\nTyping on a number keyboard keeps only digits: spaces and dashes in a pasted \"123 456\" or \"123-456\" drop out\nand Devanagari, Tamil and other Unicode digits become 0 to 9. With a text keyboard letters stay as typed. Longer\ntext is cut at [length]. A value the app passes in may be longer or contain other signs; at most [length]\ncharacters are shown and nothing is called back because of it. The cursor is always at the end, and a tap anywhere\non the row focuses the field and opens the keyboard.\n\nThe cells share the row's width with equal gaps and shrink on a narrow window, never wrapping or scrolling; on a\nwide window they stay [Weave.size.touchMin] square and do not stretch. A cell's digit grows with the font scale\nuntil it would be cut in its cell, then it stops growing. The cells stay left to right in a right-to-left layout.\n\nThe text field is named [label] and carries \"N of M entered\" as its state. The cells are\nhidden from a screen reader so the code is said once, and the message is announced when it arrives; with [secure] the field is a password and its text is masked,\nso no digit is in the semantics text. [onComplete] runs once each time the code becomes full through the user's\ntyping, paste or autofill, also when a full code is replaced by another one: not for a value that is full at the start, not after rotation or recomposition, and not\nfor a value the app sets itself. Deleting a digit and typing it again fires it once more.\n\nWhen [error] arrives or changes to another text the row shakes sideways once, the cells turn `danger` and\n[Weave.haptics] plays `reject()` once; an error present at the start, after rotation or on recomposition does not\nrepeat. The shake moves only the drawing and is skipped under reduce motion, while the haptic stays. To show the\nsame wrong code twice, clear [error] in between (setting it to null and then to the same text is a new arrival).\nThe message opens and closes with motion and keeps its words while closing.\n\nUse it for an SMS code or verification code. For a PIN pad with a keypad use [WeaveKeypad] and [WeavePinDots].",
+        "keywords": [
+            "otp",
+            "verification code",
+            "one time code",
+            "pin",
+            "passcode",
+            "sms code",
+            "code field"
+        ],
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveCodeField.kt",
+        "parameters": [
+            {
+                "name": "value",
+                "type": "String",
+                "default": null,
+                "description": "the code, owned by the app."
+            },
+            {
+                "name": "onValueChange",
+                "type": "(String) -> Unit",
+                "default": null,
+                "description": "called with the cleaned code when the user types, pastes or autofills."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the column holding the row and the message."
+            },
+            {
+                "name": "length",
+                "type": "Int",
+                "default": "6",
+                "description": "the number of cells (at least 1; 4 to 8 fit a 320 dp screen whole)."
+            },
+            {
+                "name": "onComplete",
+                "type": "(String) -> Unit",
+                "default": "{}",
+                "description": "called with the full code each time the user makes it full."
+            },
+            {
+                "name": "error",
+                "type": "String?",
+                "default": "null",
+                "description": "the error message below the row, or null for no error."
+            },
+            {
+                "name": "enabled",
+                "type": "Boolean",
+                "default": "true",
+                "description": "false greys the field out, takes no focus and blocks input."
+            },
+            {
+                "name": "secure",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true masks the cells and the text field with dots and marks the field as a password."
+            },
+            {
+                "name": "label",
+                "type": "String",
+                "default": "\"Verification code\"",
+                "description": "the field's screen-reader name."
+            },
+            {
+                "name": "keyboardType",
+                "type": "KeyboardType",
+                "default": "KeyboardType.NumberPassword",
+                "description": "the keyboard to show; number types keep digits only, text types keep letters as typed."
+            }
+        ],
+        "example": "WeavePreview { WeaveCodeField(\"12\", {}) }"
+    },
+    {
         "name": "WeaveComposer",
         "category": "Inputs",
         "kind": null,
@@ -1310,6 +1390,49 @@
             }
         ],
         "example": "WeavePreview { WeaveCopyButton(\"npm install weave\") }"
+    },
+    {
+        "name": "WeaveCountdownText",
+        "category": "Text",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "A countdown that shows the time left until [until] and then swaps to [finished] (a \"Resend code\" text button).\n\nEvery value comes from until minus the current time, so after the app spends time in the background it\nresumes with the right value at once rather than catching up tick by tick. It ticks on the second's edge,\nrounds up (a fresh 30 seconds starts at \"0:30\"), and shows [finished] exactly when the time is over. An until\nalready in the past shows finished from the first frame with no animation. While finished is shown nothing\nticks; a new until starts the countdown over, with a fade through.\n\nThe running text is ordinary text and is not announced each second; when finished arrives it is a polite live\nregion, announced once. Under reduce motion the swap is a short fade and size change snaps.",
+        "keywords": [
+            "countdown",
+            "timer",
+            "resend code",
+            "otp",
+            "cooldown",
+            "time left"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveCountdownText.kt",
+        "parameters": [
+            {
+                "name": "until",
+                "type": "Instant",
+                "default": null,
+                "description": "the instant the countdown ends."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the content that swaps between the countdown and finished."
+            },
+            {
+                "name": "format",
+                "type": "(Duration) -> String",
+                "default": "{ \"Resend in ${WeaveFormat.duration(it, WeaveDurationStyle.Clock)}\" }",
+                "description": "how the time left is written; the duration is rounded up to whole seconds. Defaults to\n\"Resend in 0:30\"."
+            },
+            {
+                "name": "finished",
+                "type": "@Composable () -> Unit",
+                "default": null,
+                "description": "the content shown once the time is over."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveCountdownText(\n        until = Instant.now().plusSeconds(30),\n        finished = { WeaveButton(\"Resend code\", {}, kind = WeaveButtonKind.Text) },\n    )\n}"
     },
     {
         "name": "WeaveDateHeader",
@@ -3393,6 +3516,55 @@
         "example": "WeavePreview { WeaveInlineTextField(\"Water the plants\", {}, style = Weave.type.headline, singleLine = false) }"
     },
     {
+        "name": "WeaveKeypad",
+        "category": "Inputs",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "A numeric keypad of 3 × 4 round keys: 1 to 9, a left slot, 0 and backspace. It always reads left to right, also\nin a right-to-left layout.\n\nKeys are 64 dp and shrink together on a low or narrow window, never under the 48 dp touch target; in a wider\nplace the pad stands in the middle. Every key\nanswers at once: fast taps and two fingers on two keys each give their own digit, and each key plays one `tick()`.\nHolding backspace repeats, deleting a digit at a time with one `tick()` each, and stops when the finger leaves the\nkey or [enabled] turns false. Keys are buttons named \"1\", \"2\" … \"0\" and \"Delete\", and a hardware keyboard reaches\nthem with Tab in reading order.\n\nAn empty [leftKey] keeps its space and says nothing to a screen reader; use it for a biometric button. For the\ndots above the pad use [WeavePinDots]; for an editable SMS code use [WeaveCodeField].",
+        "keywords": [
+            "keypad",
+            "numeric keyboard",
+            "pin pad",
+            "digit keys",
+            "lock screen",
+            "passcode"
+        ],
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveKeypad.kt",
+        "parameters": [
+            {
+                "name": "onDigit",
+                "type": "(Char) -> Unit",
+                "default": null,
+                "description": "called with the digit '0'..'9' when its key is pressed."
+            },
+            {
+                "name": "onBackspace",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "called once for a tap, and once per deleted digit while the delete key is held."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the keypad grid."
+            },
+            {
+                "name": "leftKey",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "the bottom-left key's content, or null for an empty silent slot."
+            },
+            {
+                "name": "enabled",
+                "type": "Boolean",
+                "default": "true",
+                "description": "false ignores the pad's own keys, blocks Tab focus and stops a held backspace. [leftKey] is yours:\ndisable what you put there yourself, or leave it on (unlocking by fingerprint while the PIN is blocked)."
+            }
+        ],
+        "example": "WeavePreview { WeaveKeypad({}, {}) }"
+    },
+    {
         "name": "WeaveLineChart",
         "category": "Display",
         "kind": null,
@@ -4530,6 +4702,92 @@
             }
         ],
         "example": "WeavePreview { WeavePasswordField(\"hunter2\", {}, helper = \"At least 8 characters\") }"
+    },
+    {
+        "name": "WeavePasswordStrength",
+        "category": "Feedback",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "The four-bar meter and label for a password (or passphrase): bars, a matching word, and optional hints.\n\nIt never owns the password or decides the rules: pass the strength from [weaveEstimateStrength] and the hints\nyour app still wants met. The label is always shown in its matching *Text colour, so colour and bars never\ncarry the meaning alone. A screen reader hears one node, \"Password strength: Fair\", politely when the level\nchanges (not at every typed letter, and not when it first appears); hints stay reachable as ordinary texts.",
+        "keywords": [
+            "password strength",
+            "meter",
+            "password rules",
+            "sign up",
+            "passphrase",
+            "security"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeavePasswordStrength.kt",
+        "parameters": [
+            {
+                "name": "strength",
+                "type": "WeaveStrength",
+                "default": null,
+                "description": "the level to show; changing it changes the filled bars and the label with motion, without\nmoving the block."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the outer column."
+            },
+            {
+                "name": "hints",
+                "type": "List<String>",
+                "default": "emptyList()",
+                "description": "the remaining rules, one per line in the caption style; a hint that goes away closes with motion\nand keeps its words while leaving."
+            }
+        ],
+        "example": "WeavePreview {\n    WeavePasswordStrength(\n        WeaveStrength.Fair,\n        hints = listOf(\"Add a number\", \"Add a symbol\"),\n    )\n}"
+    },
+    {
+        "name": "WeavePinDots",
+        "category": "Inputs",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "A row of dots showing how much of a PIN or passcode has been entered; display only, never interactive.\n\nA dot fills with the theme's colour and a small scale motion, without moving its neighbours. Empty dots are a\nhairline in `borderStrong`; filled dots are `text`. With [error] the dots turn `danger`, the row shakes sideways\nonce (skipped under reduce motion) and `Weave.haptics` plays `reject()` once when the error arrives; an error\npresent at the start, after rotation or on recomposition does not repeat. Many dots on a 320 dp screen shrink\ntheir gaps first, then the dots if still too wide.\n\nA screen reader hears one sentence, \"[label], N of M entered\", and \", error\" when [error], announced politely\nwhen it changes. [filled] is clamped to 0..[length].\n\nUse it above [WeaveKeypad] on a lock screen. For a one-time code that is also edited in place use [WeaveCodeField].",
+        "keywords": [
+            "pin",
+            "passcode",
+            "dots",
+            "pin entry",
+            "lock screen",
+            "pin dots"
+        ],
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeavePinDots.kt",
+        "parameters": [
+            {
+                "name": "length",
+                "type": "Int",
+                "default": null,
+                "description": "the number of dots."
+            },
+            {
+                "name": "filled",
+                "type": "Int",
+                "default": null,
+                "description": "how many dots are filled; clamped to 0..[length]."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the dot row."
+            },
+            {
+                "name": "error",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true turns the dots `danger`, adds \"error\" to the spoken state and shakes on arrival."
+            },
+            {
+                "name": "label",
+                "type": "String",
+                "default": "\"PIN\"",
+                "description": "what the dots are, read before the count (\"PIN\")."
+            }
+        ],
+        "example": "WeavePreview { WeavePinDots(length = 6, filled = 3) }"
     },
     {
         "name": "WeaveProfileScreen",

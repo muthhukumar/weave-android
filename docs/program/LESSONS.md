@@ -61,6 +61,12 @@ The bottleneck is seldom the model's speed. In order: waiting for builds, many s
 | Workers can't measure time: their minutes are about two to three times the real ones | — | Minutes come from the log; the report asks only for tries (changed 15 Dec) | fixed |
 | `WeaveEqualWidthRow` can't be measured by a parent that asks for its size; the worker wrote its own | two tries (W1-09) | Give it intrinsic sizes in foundation | **open** |
 | An old test broke, so the worker wrote a private copy of a library helper to keep it green | two tries (W1-05) | The test was wrong. Say in the brief: when an old test stands in the way, report it, don't build around it. In rule 28 | fixed |
+| Six pictures named "focus" showed no ring, and the report said they did | found by the PC's reviewer (W1-44) | It was a real bug in every text field: an interaction source forgets a focus that came before anyone listened. Fields now use `onFocusChanged`; an architecture rule forbids the old way; the gate fails when a focus picture equals one without focus | fixed |
+| The first gate on the PC rejected files of merged packages | 3 min (W1-44) | `origin/weave-0.2` was older than the package's base. `git fetch origin` before each start | fixed |
+| 13 of 23 `t.py` calls failed, six or more by compile errors | about 11 min, estimated (W1-44) | Tests and code written in large pieces. Say in the brief: compile early, one file at a time | fixed |
+| `t.py --record Class` records all pictures of the class | about 10 min (W1-05) | `--record Class.test` records one test; now in the help | fixed |
+| A hint that came later popped in, so the worker built its own list with motion | 2 tries (W1-46) | `WeaveForEach` does exactly that and wasn't in the brief. Name the part in the notes | fixed |
+| After a change of the lifecycle with a stopped clock, the effect is cancelled only with the next frame | 2 tries (W1-46) | In rule 28 | fixed |
 
 ## 3. Builds and queue
 
@@ -190,8 +196,9 @@ Max or default thinking (per 1,000 added lines):
 | W4-05 (PC) | default | 92 | 1.3 | 7.9 |
 | W1-09 | default | 114 | 2.0 | 3.0 |
 | W1-05 | default | 94 | 3.0 | 6.0 |
+| W1-46 | default | 40 | 1.7 | 3.3 |
 | **All OpenCode packages at max** | max | 134 to 191 | 1.9 | 2.6 |
-| **All six at default** | default | 59 to 114 | about 2.2 | about 5.7 |
+| **All seven scored at default** | default | 40 to 114 | about 2.1 | about 5.4 |
 
 Result on 15 Dec, few packages and of different kinds: serious faults are about the same, default leaves about twice as many small ones and needs clearly less time. The review finds both kinds, so default stays. Count per 1,000 lines, not per package.
 Prompt variants (friendly, strict, examples and so on): under five tasks each, so no result yet.
@@ -250,6 +257,8 @@ One line each; details in the reviews. Faults are serious + small.
 | W4-05 | DeepSeek 1214, default, PC | 92 | 7 | three screens with one setup share one fault: put shared setup into one function. A part's fault (`WeaveSegmented` at 200 %) was hidden by swapping the part in the picture: show it and report it |
 | W1-09 | DeepSeek 1214, default | 114 | 5 | a part that takes over a duty (insets) from its callers must be tested with them, and inside itself; test a "hidden" thing by what the neighbours get, not only by where it is |
 | W1-05 | DeepSeek 1214, default | 94 | 3 | between typing and the next composition a callback sees old text: test "commit a word and press the key" without a frame between. Its own second look found four real faults |
+| W1-44 | DeepSeek 1214, default, PC | 100 | 5 | a focus set at the start isn't shown; a full code replaced by another; a hidden live region is silent; a chain of springs waits at each stop. The reviewer on the PC found all of these by reading |
+| W1-46 | DeepSeek 1214, default | 40 | 3 | try small inputs on an estimate ("Ab1!" was Good); "typing on never makes it weaker" needs a doubled password as a test |
 
 ## 11. Open ideas, best first
 

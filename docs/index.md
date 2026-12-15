@@ -12,6 +12,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | I need… | Use |
 |---|---|
 | A block of code: mono type on a raised ground, scrolling sideways for long lines, with the language and a copy button in a header | [`WeaveCodeBlock`](components.md#weavecodeblock) |
+| countdown, timer, resend code, otp, cooldown, time left | [`WeaveCountdownText`](components.md#weavecountdowntext) |
 | search, match, highlight, results, query, find | [`WeaveHighlightedText`](components.md#weavehighlightedtext) |
 | A short piece of code inside running text: mono type on a quiet ground | [`WeaveInlineCode`](components.md#weaveinlinecode) |
 | Tappable text in the accent text colour, underlined: "Learn more", a web address, an external link | [`WeaveLink`](components.md#weavelink) |
@@ -42,6 +43,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | checkbox, tristate, select all, mixed, partly checked | [`WeaveCheckbox`](components.md#weavecheckbox) |
 | chip, filter, tag, removable, input chip, facet, selected | [`WeaveChip`](components.md#weavechip) |
 | chip row, filters, chips, scrolling row, tags, removable, single choice | [`WeaveChipRow`](components.md#weavechiprow) |
+| otp, verification code, one time code, pin, passcode, sms code, code field | [`WeaveCodeField`](components.md#weavecodefield) |
 | The message composer of a chat screen: a rounded field that grows with its lines, a leading add button, an optional context chip above the text, and a primary… | [`WeaveComposer`](components.md#weavecomposer) |
 | A date picker in a WeaveDialog: the month name between previous / next buttons over a WeaveCalendarMonth; months slide sideways and the chosen day fills in | [`WeaveDatePicker`](components.md#weavedatepicker) |
 | Pick days of the week: a row of seven round toggles (S M T W T F S) | [`WeaveDayPicker`](components.md#weavedaypicker) |
@@ -50,7 +52,9 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | form, validation, submit, error summary, fields, sign up | [`WeaveForm`](components.md#weaveform) |
 | inline edit, title, notes, checklist, borderless, edit in place | [`WeaveInlineTextField`](components.md#weaveinlinetextfield) |
 | inline edit, title, notes, checklist, borderless, edit in place | [`WeaveInlineTextField`](components.md#weaveinlinetextfield) |
+| keypad, numeric keyboard, pin pad, digit keys, lock screen, passcode | [`WeaveKeypad`](components.md#weavekeypad) |
 | password, show password, hide password, sign in, new password, passcode | [`WeavePasswordField`](components.md#weavepasswordfield) |
+| pin, passcode, dots, pin entry, lock screen, pin dots | [`WeavePinDots`](components.md#weavepindots) |
 | radio, single choice, option, choose one, radio button | [`WeaveRadio`](components.md#weaveradio) |
 | radio list, single choice, options, choose one, settings | [`WeaveRadioList`](components.md#weaveradiolist) |
 | search, find, filter, query, clear, collapsible search | [`WeaveSearchField`](components.md#weavesearchfield) |
@@ -127,6 +131,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | empty, no results, nothing yet, blank state, placeholder | [`WeaveEmptyState`](components.md#weaveemptystate) |
 | error, failed, retry, details, problem, error page | [`WeaveErrorState`](components.md#weaveerrorstate) |
 | error summary, validation, form errors, fix errors, submit | [`WeaveErrorSummary`](components.md#weaveerrorsummary) |
+| password strength, meter, password rules, sign up, passphrase, security | [`WeavePasswordStrength`](components.md#weavepasswordstrength) |
 | progress bar, loading, upload, download, percent, buffered, indeterminate | [`WeaveProgressBar`](components.md#weaveprogressbar) |
 | progress ring, circular progress, loading, percent, indeterminate | [`WeaveProgressRing`](components.md#weaveprogressring) |
 | skeleton, loading, placeholder, shimmer, loading state | [`WeaveSkeleton`](components.md#weaveskeleton) |
