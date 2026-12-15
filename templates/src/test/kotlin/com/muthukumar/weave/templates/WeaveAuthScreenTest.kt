@@ -181,33 +181,33 @@ class WeaveAuthScreenTest {
     }
 
     @Test
-    fun signUpSnapshot() = compose.weaveSnapshot("WeaveAuthScreen_signup", weaveVariants(TestThemes.all)) {
+    fun signUpSnapshot() = compose.weaveSnapshot("WeaveAuthScreen/WeaveAuthScreen_signup", weaveVariants(TestThemes.all)) {
         Visual(mode = WeaveAuthMode.SignUp)
     }
 
     @Test
-    fun forgotSnapshot() = compose.weaveSnapshot("WeaveAuthScreen_forgot", weaveVariants(TestThemes.all)) {
+    fun forgotSnapshot() = compose.weaveSnapshot("WeaveAuthScreen/WeaveAuthScreen_forgot", weaveVariants(TestThemes.all)) {
         Visual(mode = WeaveAuthMode.ForgotPassword)
     }
 
     @Test
-    fun resetSentSnapshot() = compose.weaveSnapshot("WeaveAuthScreen_resetSent", weaveVariants(TestThemes.all)) {
+    fun resetSentSnapshot() = compose.weaveSnapshot("WeaveAuthScreen/WeaveAuthScreen_resetSent", weaveVariants(TestThemes.all)) {
         Visual(mode = WeaveAuthMode.ResetSent, prefill = false)
     }
 
     @Test
-    fun errorSnapshot() = compose.weaveSnapshot("WeaveAuthScreen_error", weaveVariants(TestThemes.all)) {
+    fun errorSnapshot() = compose.weaveSnapshot("WeaveAuthScreen/WeaveAuthScreen_error", weaveVariants(TestThemes.all)) {
         Visual(error = "That password doesn't match. Check it and try again.")
     }
 
     @Test
-    fun submittingSnapshot() = compose.weaveSnapshot("WeaveAuthScreen_submitting", weaveVariants(TestThemes.all)) {
+    fun submittingSnapshot() = compose.weaveSnapshot("WeaveAuthScreen/WeaveAuthScreen_submitting", weaveVariants(TestThemes.all)) {
         Visual(submitting = true)
     }
 
     @Test
     fun sizesSnapshot() = compose.weaveSnapshot(
-        "WeaveAuthScreen_sizes",
+        "WeaveAuthScreen/WeaveAuthScreen_sizes",
         weaveVariants(listOf(TestThemes.default), fontScales = listOf(1f), widths = WeaveTestWidth.all),
     ) {
         Visual()

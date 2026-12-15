@@ -103,18 +103,18 @@ class WeaveCodeVerifyScreenTest {
     }
 
     @Test
-    fun errorSnapshot() = compose.weaveSnapshot("WeaveCodeVerifyScreen_error", weaveVariants(TestThemes.all)) {
+    fun errorSnapshot() = compose.weaveSnapshot("WeaveCodeVerifyScreen/WeaveCodeVerifyScreen_error", weaveVariants(TestThemes.all)) {
         Visual(code = "123456", error = "That code doesn't match. Check the six digits and try again.")
     }
 
     @Test
-    fun verifyingSnapshot() = compose.weaveSnapshot("WeaveCodeVerifyScreen_verifying", weaveVariants(TestThemes.all)) {
+    fun verifyingSnapshot() = compose.weaveSnapshot("WeaveCodeVerifyScreen/WeaveCodeVerifyScreen_verifying", weaveVariants(TestThemes.all)) {
         Visual(code = "123456", verifying = true)
     }
 
     @Test
     fun longDestinationSnapshot() = compose.weaveSnapshot(
-        "WeaveCodeVerifyScreen_long",
+        "WeaveCodeVerifyScreen/WeaveCodeVerifyScreen_long",
         weaveVariants(listOf(TestThemes.default)),
     ) {
         Visual(destination = "ananya.iyer.ramaswamy@magnolia-tex.example.in")
@@ -122,7 +122,7 @@ class WeaveCodeVerifyScreenTest {
 
     @Test
     fun sizesSnapshot() = compose.weaveSnapshot(
-        "WeaveCodeVerifyScreen_sizes",
+        "WeaveCodeVerifyScreen/WeaveCodeVerifyScreen_sizes",
         weaveVariants(listOf(TestThemes.default), fontScales = listOf(1f), widths = com.muthukumar.weave.testing.WeaveTestWidth.all),
     ) {
         Visual()
