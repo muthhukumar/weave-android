@@ -46,6 +46,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * [WeaveTabs] where a tab must be out of reach.
  *
  * @param tabs the tabs, found by value; two equal values are a mistake the caller must not make.
+ *   Each value is also the key its page's state is saved under, so it must fit in a `Bundle`: a String, a number, an
+ *   enum or a Parcelable. Any other type crashes when the page is first shown.
  * @param selected the value of the page that is open; a value that is not in [tabs] marks nothing.
  * @param onSelect called once with the value of the page the pager settled on, for a tap or a swipe.
  * @param tab the label, icon and badge of a value.
