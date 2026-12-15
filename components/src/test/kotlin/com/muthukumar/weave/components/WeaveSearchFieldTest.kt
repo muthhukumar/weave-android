@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.WindowSize
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -51,6 +52,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.TextRange
@@ -62,7 +64,6 @@ import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.testing.WeaveTestWidth
 import com.muthukumar.weave.testing.assertWeaveA11y
-import androidx.compose.ui.test.performTouchInput
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
@@ -306,6 +307,46 @@ class WeaveSearchFieldTest {
         field().performImeAction()
         compose.waitForIdle()
         assertEquals(listOf("தமிழ்", "नमस्ते"), searches)
+    }
+
+    /** A keyboard commits its corrected word and presses Search in one go, before anything is composed again. */
+    @Test
+    fun aWordCommittedTogetherWithSearchIsSearchedFor() {
+        var query by mutableStateOf("")
+        val searches = mutableListOf<String>()
+        setSearch { WeaveSearchField(query, { query = it }, onSearch = { searches += it }) }
+        focusField()
+        val connection = compose.runOnUiThread {
+            requireNotNull(view?.onCreateInputConnection(android.view.inputmethod.EditorInfo())) { "no input connection" }
+        }
+        val search = requireNotNull(fieldConfig()[SemanticsActions.OnImeAction].action)
+        compose.runOnUiThread {
+            connection.commitText("milk", 1)
+            search()
+        }
+        compose.waitForIdle()
+        assertEquals("milk", query)
+        assertEquals(listOf("milk"), searches)
+    }
+
+    /** Closing the empty search with its X, while something else is being written, leaves that field alone. */
+    @Test
+    fun closingAnEmptySearchDoesNotTakeFocusFromAnotherField() {
+        var query by mutableStateOf("")
+        setSearch {
+            Column {
+                WeaveSearchField(query, { query = it }, collapsible = true)
+                WeaveInlineTextField("note", {}, Modifier.testTag("note"))
+            }
+        }
+        compose.onNodeWithContentDescription("Search").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("note").requestFocus()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Clear search").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Search").assertExists()
+        compose.onNodeWithTag("note").assertIsFocused()
     }
 
     /** Escape clears the text and keeps focus; Escape on an empty field leaves it, consuming both key edges. */
