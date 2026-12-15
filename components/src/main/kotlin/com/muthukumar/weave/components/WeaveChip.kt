@@ -25,17 +25,20 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.offset
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
+import com.muthukumar.weave.WeaveFormat
 import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeaveInteraction
 import com.muthukumar.weave.WeavePreview
@@ -68,13 +71,15 @@ import com.muthukumar.weave.weaveInteractive
  *   still shows the selected fill.
  * @param onRemove called when the × is tapped, or when a focused chip gets Backspace or Delete; null for a chip that
  *   stays.
+ * @param count a number after the label, e.g. how many results a filter has: "Tasks 12". Null shows none, 0 is shown. A
+ *   label too long for the chip ends in dots before it. A screen reader says "Tasks, 12".
  */
 @WeaveComponent(
     WeaveCategory.Inputs,
     since = "0.1.0",
     keywords = ["chip", "filter", "tag", "removable", "input chip", "facet", "selected"],
 )
-@WeaveChanged("0.2.0", "Adds `enabled` and `onRemove`: a removable input chip with its own 48dp × and keyboard removal.")
+@WeaveChanged("0.2.0", "Adds `count`, `enabled` and `onRemove`: a removable input chip with its own 48dp × and keyboard removal.")
 @Composable
 public fun WeaveChip(
     text: String,
@@ -85,6 +90,7 @@ public fun WeaveChip(
     leading: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     onRemove: (() -> Unit)? = null,
+    count: Int? = null,
 ) {
     val haptics = Weave.haptics
     val c = Weave.colors
@@ -105,8 +111,10 @@ public fun WeaveChip(
     val source = remember { MutableInteractionSource() }
     val ink = inkOf(group, key, enabled)
     val pillHeight = Modifier.heightIn(min = Weave.space.space8)
+    val number = count?.let { WeaveFormat.number(it.toDouble()) }
+    val spoken = if (number == null) Modifier else Modifier.semantics { contentDescription = "$text, $number" }
     if (onRemove == null) {
-        ChipPill(text, icon, leading, removable = false, enabled, selected, action, source, ink, modifier.chipCell(member).then(pillHeight))
+        ChipPill(text, number, icon, leading, removable = false, enabled, selected, action, source, ink, modifier.chipCell(member).then(spoken).then(pillHeight))
         return
     }
     val keyboard = Modifier.focusRequester(member.requester).onKeyEvent { event ->
@@ -136,9 +144,10 @@ public fun WeaveChip(
                 }
             }
             .then(keyboard)
+            .then(spoken)
             .weaveInteractive(action, source, enabled),
         content = {
-            ChipPill(text, icon, leading, removable = true, enabled, selected, action = null, source, ink, pillHeight)
+            ChipPill(text, number, icon, leading, removable = true, enabled, selected, action = null, source, ink, pillHeight)
             ChipRemove(if (text.isBlank()) "Remove" else "Remove $text", enabled, onRemove)
         },
     ) { measurables, constraints ->
@@ -164,6 +173,7 @@ public fun WeaveChip(
 @Composable
 private fun ChipPill(
     text: String,
+    number: String?,
     icon: ImageVector?,
     leading: (@Composable () -> Unit)?,
     removable: Boolean,
@@ -189,7 +199,7 @@ private fun ChipPill(
             ) {
                 WeaveVisible(leading) { it() }
                 WeaveVisible(icon) { ChipGlyph(it, ink) }
-                if (ink == null) WeaveText(text, style = Weave.type.label, maxLines = 1) else WeaveText(text, ink, style = Weave.type.label, maxLines = 1)
+                if (number == null) ChipWords(text, ink) else ChipCount(text, number, ink)
             }
             if (removable) {
                 Box(Modifier.matchParentSize().padding(end = Weave.space.space3), contentAlignment = Alignment.CenterEnd) { ChipGlyph(Weave.icons.close, ink) }
@@ -222,6 +232,41 @@ private fun ChipPill(
             // The ring and the pointer's layer belong to the pill, which is the shape a person sees lit.
             interaction = WeaveInteraction(interaction, WeaveIndication.NoRipple),
         ) { label() }
+    }
+}
+
+/**
+ * The label and its [number], which keeps its room: a label too long for both ends in dots. Not a `weight`, which gives the
+ * label nothing in a row that scrolls. The chip says both as one description.
+ */
+@Composable
+private fun ChipCount(text: String, number: String, ink: ColorProducer?) {
+    Layout(
+        modifier = Modifier.clearAndSetSemantics { },
+        content = {
+            ChipWords(text, ink)
+            // A space and not a dp gap: it grows with the text.
+            ChipWords("\u00A0$number", ink)
+        },
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val count = measurables[1].measure(loose)
+        val label = measurables[0].measure(loose.offset(horizontal = -count.width))
+        val height = maxOf(label.height, count.height)
+        layout(constraints.constrainWidth(label.width + count.width), constraints.constrainHeight(height)) {
+            label.placeRelative(0, (height - label.height) / 2)
+            count.placeRelative(label.width, (height - count.height) / 2)
+        }
+    }
+}
+
+/** Words of the chip in [ink], or in the surface's own content colour. */
+@Composable
+private fun ChipWords(words: String, ink: ColorProducer?, modifier: Modifier = Modifier) {
+    if (ink == null) {
+        WeaveText(words, modifier, style = Weave.type.label, maxLines = 1)
+    } else {
+        WeaveText(words, ink, modifier, style = Weave.type.label, maxLines = 1)
     }
 }
 
