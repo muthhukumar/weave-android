@@ -2,7 +2,6 @@ package com.muthukumar.weave.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -26,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -67,13 +67,13 @@ import com.muthukumar.weave.components.internal.rememberFieldCursor
 import com.muthukumar.weave.weaveInteractive
 
 /**
- * A search field with a search icon and a clear button that appears once there is text: a pill with the text fields'
- * one border, a hairline at rest and the focus ring while typing. A control that only looks like it and opens a search
- * screen is the overload with `onClick`. With
+ * A search field with a search icon and a clear button: a pill with the text fields' one border, a hairline at rest
+ * and the focus ring while typing. The clear button appears once there is text; on a [collapsible] field it is also
+ * there while the field is empty and shrinks the field back to the round search button. A control that only looks like
+ * it and opens a search screen is the overload with `onClick`. With
  * [collapsible] it starts as a round search button and grows into the field when tapped: one pill that
  * widens from its start edge with the icon pinned inside it, while the text fades in. Growing is the answer to
- * the tap, so it does not ripple. Its close button clears
- * the query, then shrinks it back.
+ * the tap, so it does not ripple.
  *
  * On an [WeaveWidthClass.Expanded] window [collapsible] is ignored: the field is always shown, without taking focus,
  * and its clear button shows only while there is text. Escape with focus in the field clears the text and keeps focus,
@@ -87,8 +87,9 @@ import com.muthukumar.weave.weaveInteractive
  * @param onSearch called with the text as it is when the keyboard's Search action or hardware Enter is pressed, also
  *   when empty or only spaces. The soft keyboard then hides and the field keeps focus. Null leaves the keyboard's key
  *   as it is.
- * @param label the field's screen-reader name; by default the placeholder. Only it is read, also by the collapsed
- *   round button; the placeholder is decorative.
+ * @param label the field's screen-reader name; by default the placeholder. The drawn placeholder is never read, so
+ *   an empty field says its label once and a filled field its text and its label. The collapsed round button is named
+ *   by the label.
  */
 @WeaveComponent(
     WeaveCategory.Inputs,
@@ -115,10 +116,12 @@ public fun WeaveSearchField(
     val expanded = Weave.window.width == WeaveWidthClass.Expanded
     val collapsibleNow = collapsible && !expanded
     var opened by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
-    val open = !collapsibleNow || opened || query.isNotEmpty()
     val focus = remember { FocusRequester() }
     val source = remember { MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
+    var focused by remember { mutableStateOf(false) }
+    // A field that is open because it has focus (an empty field on Expanded width, before the window narrows) stays
+    // open while focused, then collapses once it is left empty and unfocused.
+    val open = !collapsibleNow || opened || query.isNotEmpty() || focused
     val press = remember { MutableInteractionSource() }
     // The collapsed pill is a button: the surface draws its focus ring and hover in the pill's shape. While open the
     // field's own border is the focus line, so it takes no interaction (nothing would draw a second ring).
@@ -134,7 +137,7 @@ public fun WeaveSearchField(
     val focusManager = LocalFocusManager.current
     // Focus is asked for only when the person opens the collapsed button, never because the window grew or a
     // non-empty query arrived.
-    var focusOnOpen by remember { mutableStateOf(false) }
+    var focusOnOpen by remember { mutableStateOf(query.isNotEmpty() && collapsibleNow) }
     val latestQuery by rememberUpdatedState(query)
     val latestOnQueryChange by rememberUpdatedState(onQueryChange)
     val latestOnSearch by rememberUpdatedState(onSearch)
@@ -258,7 +261,11 @@ public fun WeaveSearchField(
                     WeaveBasicField(
                         value = cursor.value(query),
                         onValueChange = { cursor.change(it, onQueryChange) },
-                        modifier = Modifier.fillMaxWidth().focusRequester(focus).focusProperties { canFocus = !leaving },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(focus)
+                            .onFocusChanged { focused = it.isFocused }
+                            .focusProperties { canFocus = !leaving },
                         style = Weave.type.body,
                         color = c.text,
                         enabled = open,
@@ -284,6 +291,10 @@ public fun WeaveSearchField(
                         if (query.isEmpty()) {
                             opened = false
                             focusOnOpen = false
+                            leaving = true
+                        } else if (collapsibleNow) {
+                            // Clearing text keeps the field open, so a field filled elsewhere stays open after one tap.
+                            opened = true
                         }
                         onQueryChange("")
                     }, ground = false, tint = c.textSecondary)
@@ -295,7 +306,7 @@ public fun WeaveSearchField(
 
 /**
  * Keeps the drawn placeholder out of the accessibility tree: the field's hint says the label instead, so it is read
- * once. [weaveHidden] would do the same, but it also hides the placeholder node itself from tests that check the
+ * once. `weaveHidden()` would do the same, but it also hides the placeholder node itself from tests that check the
  * collapsing top bar hides its search field; TalkBack skips either.
  */
 @Suppress("DEPRECATION")

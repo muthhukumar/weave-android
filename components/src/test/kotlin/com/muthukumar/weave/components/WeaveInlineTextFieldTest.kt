@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.testing.weaveProbe
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
@@ -158,7 +159,12 @@ class WeaveInlineTextFieldTest {
         assertEquals("", node.text?.toString().orEmpty())
         assertNull("no description replaces the text", node.contentDescription)
         val placeholder = compose.onNodeWithText("Title", useUnmergedTree = true).fetchSemanticsNode()
-        assertTrue("the drawn placeholder is hidden", placeholder.config.contains(SemanticsProperties.HideFromAccessibility))
+        val placeholderInfo = view?.accessibilityNodeProvider?.createAccessibilityNodeInfo(placeholder.id)
+        assertFalse("the drawn placeholder is hidden from TalkBack", placeholderInfo?.isVisibleToUser == true)
+        assertTrue(
+            "Android is told the drawn placeholder is not offered",
+            compose.weaveProbe().lines().any { "\"Title\"" in it && "NOT OFFERED" in it },
+        )
         compose.runOnIdle { value = "Water the plants" }
         compose.waitForIdle()
         node = info("field")
@@ -188,6 +194,7 @@ class WeaveInlineTextFieldTest {
     fun disabledGreysTheTextAndBlocksInput() {
         var value by mutableStateOf("Locked title")
         compose.setContent {
+            view = LocalView.current
             NorthstarTheme(reduceMotion = true) {
                 Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
                     WeaveInlineTextField(value, { value = it }, Modifier.testTag("disabled"), enabled = false)
@@ -199,10 +206,15 @@ class WeaveInlineTextFieldTest {
         val node = compose.onNodeWithTag("disabled", useUnmergedTree = true)
         node.assertIsNotEnabled()
         assertTrue(fieldConfig("disabled").contains(SemanticsProperties.Disabled))
-        // The disabled text keeps its value; a disabled placeholder is drawn and hidden from TalkBack.
+        assertFalse("no text-input action reaches a disabled field", fieldConfig("disabled").contains(SemanticsActions.SetText))
+        assertFalse("TalkBack is told it is disabled", info("disabled").isEnabled)
+        // The disabled text keeps its value; the empty field keeps its label while blocking input.
         assertEquals("Locked title", fieldConfig("disabled")[SemanticsProperties.EditableText].text)
+        assertEquals("Notes", info("emptyDisabled").hintText.toString())
+        assertFalse(fieldConfig("emptyDisabled").contains(SemanticsActions.SetText))
         val placeholder = compose.onNodeWithText("Notes", useUnmergedTree = true).fetchSemanticsNode()
-        assertTrue(placeholder.config.contains(SemanticsProperties.HideFromAccessibility))
+        val placeholderInfo = view?.accessibilityNodeProvider?.createAccessibilityNodeInfo(placeholder.id)
+        assertFalse("the disabled placeholder is hidden from TalkBack", placeholderInfo?.isVisibleToUser == true)
         assertEquals("Locked title", value)
     }
 
