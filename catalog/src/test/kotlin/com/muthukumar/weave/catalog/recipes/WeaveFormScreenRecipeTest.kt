@@ -2,6 +2,7 @@ package com.muthukumar.weave.catalog.recipes
 
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -10,6 +11,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import com.muthukumar.weave.WeaveTheme
+import com.muthukumar.weave.catalog.TestThemes
 import com.muthukumar.weave.catalog.setWeaveContent
 import com.muthukumar.weave.catalog.weaveRenderCheck
 import com.muthukumar.weave.testing.assertWeaveA11y
@@ -173,5 +176,20 @@ class WeaveFormScreenRecipeTest {
         compose.onNodeWithText("Save").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Book plumber").assertExists()
+    }
+
+    @Test
+    fun aRotationKeepsThePickedListAndDateNotOnlyTheText() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent { WeaveTheme(TestThemes.default) { WeaveFormScreenRecipe() } }
+        compose.onNodeWithTag("task-list").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Errands").performClick()
+        compose.onNodeWithTag("quick-Tomorrow").performScrollTo().performClick()
+        compose.waitForIdle()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        compose.onNodeWithText("Errands").assertExists()
+        assertTrue("the field shows Tomorrow", compose.onAllNodesWithText("Tomorrow").fetchSemanticsNodes().size >= 2)
     }
 }

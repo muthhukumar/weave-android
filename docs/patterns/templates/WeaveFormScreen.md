@@ -43,9 +43,9 @@ Kind: Form · Since 0.2.0.
   back after the same short lock, and a failed save that sets `saving` true then false can be tried again once it is
   false and the short tap lock has passed, as long as the screen is still open. `saving` is the only way the template
   tells these apart.
-- While `saving` is true the action loads, X, Back and the discard prompt are refused, the fields cannot be focused
-  or tapped but stay readable and keep their text, and a screen reader hears "Saving" once through a polite live
-  region.
+- While `saving` is true the action loads, X, Back and the discard prompt are refused, and the fields can't be focused
+  or tapped but stay on screen with their text. A screen reader hears "Saving" once and isn't offered the fields until
+  the answer is there. Text the app sets meanwhile, also a reset, stays as the app set it.
 
 ## Closing
 
