@@ -496,6 +496,49 @@
         "example": "WeavePreview { WeaveBarChart(listOf(3f, 5f, 2f, 6f, 4f), listOf(\"M\", \"T\", \"W\", \"T\", \"F\")) }"
     },
     {
+        "name": "WeaveBottomActionBar",
+        "category": "Navigation",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "A sticky action bar at the bottom of an ordinary screen: a summary on the start side and the screen's actions\nat the end, on the background with a hairline on top. Use it for a checkout total and \"Pay\", or a detail\nscreen's \"Edit\" and \"Share\". Don't use it as a navigation bar (use [WeaveNavBar]) or during multi-selection\n(use [WeaveSelectionBar]).\n\nIt sits above the navigation bar and the keyboard, whichever is taller, without counting both, and its ground\nreaches the screen's edge under the navigation bar; a side navigation bar or a cutout insets its content, never\ncovering it. Inside a [WeaveScaffold] bottom slot its bottom inset is neither doubled nor lost: the scaffold\nlifts what floats over it by the part of the navigation bar the bar does not already cover. Taps on the bar's\nempty areas stay in the bar and never reach a list behind it.\n\n[leading] gives way first: it shrinks and wraps while the buttons stay whole. When that would leave it less than\nhalf of the bar, the buttons move to their own row under it, and buttons too wide for one row wrap, so nothing is cut at 200 % text or on a narrow screen. Without [leading]\nthe actions stand at the end; a single action with `Modifier.weight(1f)` fills the bar because both slots are a\nreal [RowScope]. On Medium and wider windows the content is capped at `Weave.size.contentMaxWidth` and centred,\nkeeping a total and its button together, while the ground still spans the window.",
+        "keywords": [
+            "bottom action bar",
+            "bottom bar",
+            "action bar",
+            "sticky bar",
+            "checkout",
+            "footer"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveBottomActionBar.kt",
+        "parameters": [
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the outermost surface."
+            },
+            {
+                "name": "divider",
+                "type": "Boolean",
+                "default": "true",
+                "description": "true draws a [WeaveDivider] hairline across the top; false leaves it out and it takes no room."
+            },
+            {
+                "name": "leading",
+                "type": "(@Composable RowScope.() -> Unit)?",
+                "default": "null",
+                "description": "a summary at the start, e.g. a [WeaveAmountText] total; null leaves the actions alone."
+            },
+            {
+                "name": "actions",
+                "type": "@Composable RowScope.() -> Unit",
+                "default": null,
+                "description": "the screen's actions at the end, usually one [WeaveButtonKind.Primary] button and optionally a\n[WeaveButtonKind.Secondary] one."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveBottomActionBar(\n        leading = {\n            Column {\n                WeaveText(\"Total\", style = Weave.type.caption, color = Weave.colors.textSecondary)\n                WeaveAmountText(1_299_00, \"INR\")\n            }\n        },\n        actions = { WeaveButton(\"Pay\", onClick = {}) },\n    )\n}"
+    },
+    {
         "name": "WeaveButton",
         "category": "Actions",
         "kind": null,
@@ -1039,6 +1082,73 @@
             }
         ],
         "example": "WeavePreview { WeaveComposer(\"\", {}, {}, onVoice = {}, onAdd = {}) }"
+    },
+    {
+        "name": "WeaveConnectionRow",
+        "category": "Content",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "One integration or connected account: a 40dp logo slot, the name, a status line with a coloured dot, the state\nword and an optional detail, and one action button. Use it in a list or a settings screen; for a single sync of the\ncurrent screen use [WeaveSyncIndicator].\n\nThe action's word follows [state] unless [actionText] overrides it: \"Connect\" when disconnected, \"Disconnect\" when\nconnected, \"Reconnect\" on error, \"Fix\" when attention is needed and \"Connecting\" with a spinner while connecting.\nA null [actionText] keeps that default; a blank one hides the button so there is never an empty control. With\n[state] [WeaveConnectionState.Connecting] the button is busy and ignores taps; two quick taps on any action call\n[onAction] once, also when the first one changes [state] at once. If the caller answers late or never, the button is\nready again after the platform double-tap window rather than staying stuck. The state is always written out beside the dot, so colour never carries it alone.\n\nWhen [onClick] is given the whole row is a second TalkBack stop beside the action button: the row opens with its\naction labelled \"Open <name>\" and the button says \"<action> <name>\" (for example \"Connect Google Calendar\"), not\nonly its verb. At 200 % text on a narrow screen the button keeps its whole label and the words wrap; when putting\nthe button beside the words would leave them less than half the row, or would split a word, the button moves under\nthem. A blank [detail] adds no separator; a null [icon] takes no room. Optional slots open and close their width\nwith the theme's motion. Right-to-left mirrors the row.",
+        "keywords": [
+            "connection",
+            "integration",
+            "connected account",
+            "connect",
+            "disconnect",
+            "reconnect"
+        ],
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveConnectionRow.kt",
+        "parameters": [
+            {
+                "name": "name",
+                "type": "String",
+                "default": null,
+                "description": "the integration or account name."
+            },
+            {
+                "name": "state",
+                "type": "WeaveConnectionState",
+                "default": null,
+                "description": "where the connection stands; also picks the default action word and the dot's colour."
+            },
+            {
+                "name": "onAction",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "called when the action button is tapped; ignored while [state] is [WeaveConnectionState.Connecting]\nand for a second quick tap."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the outermost row."
+            },
+            {
+                "name": "icon",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "an optional 40dp logo or icon slot; null shows no leading slot."
+            },
+            {
+                "name": "detail",
+                "type": "String?",
+                "default": "null",
+                "description": "an optional note after the state word (\"Last used yesterday\"); null or blank adds no separator."
+            },
+            {
+                "name": "actionText",
+                "type": "String?",
+                "default": "null",
+                "description": "overrides the state's action word; null uses the default, blank hides the button."
+            },
+            {
+                "name": "onClick",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "an optional tap on the whole row (for a detail screen); null makes the row a plain container."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveConnectionRow(\n        name = \"Google Calendar\",\n        state = WeaveConnectionState.Disconnected,\n        onAction = {},\n        icon = { WeaveIconTile(Weave.icons.calendar) },\n    )\n}"
     },
     {
         "name": "WeaveCopyButton",
@@ -3154,6 +3264,79 @@
         "example": "WeavePreview {\n    WeaveNavBar(listOf(WeaveNavItem(Weave.icons.check, \"Today\"), WeaveNavItem(Weave.icons.calendar, \"Upcoming\"), WeaveNavItem(Weave.icons.search, \"Search\")), 0, {})\n}"
     },
     {
+        "name": "WeaveNotificationRow",
+        "category": "Content",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "One notification: an optional leading avatar or icon tile, an unread dot and strong title when unread, an\noptional two-line body, the relative time and caller actions such as \"Accept\" and \"Decline\". Use it in a\nnotification centre; wrap it in the caller's `WeaveSwipeActions` when swiping should dismiss it.\n\nUnread is said first (\"Unread, <title>, …\") and takes no layout room: the dot is drawn in the gap the row already\nleaves before the title, fades when the row is read, and the title starts at the same place whether read or\nunread. The time follows [WeaveFormat] (\"5m ago\", \"Yesterday\", \"12 Dec 2025\") and moves once a minute only while\nthe row is on screen; a time ahead of the clock reads \"Just now\" rather than in the future. A null or blank\n[body] takes no room. [actions] wrap onto a second line at large text or narrow widths instead of squeezing their\nbuttons; a tap on an action never also opens the row. With [onDismiss] the row\noffers \"Dismiss\" to a screen reader; it runs once, and taps on the row or its actions do nothing while it leaves\n(until the row is removed, or for about a second if the caller keeps it). Swiping is the caller's\n`WeaveSwipeActions`.",
+        "keywords": [
+            "notification",
+            "inbox",
+            "unread",
+            "message",
+            "dismiss",
+            "alert"
+        ],
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveNotificationRow.kt",
+        "parameters": [
+            {
+                "name": "title",
+                "type": "String",
+                "default": null,
+                "description": "the heading; strong when [unread], wraps as many lines as it needs."
+            },
+            {
+                "name": "time",
+                "type": "Instant",
+                "default": null,
+                "description": "when the notification arrived; shown as relative time."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the outermost row."
+            },
+            {
+                "name": "body",
+                "type": "String?",
+                "default": "null",
+                "description": "supporting text, at most two lines; null or blank shows nothing."
+            },
+            {
+                "name": "unread",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true draws the accent dot, makes [title] `bodyStrong` and announces \"Unread\" before the title."
+            },
+            {
+                "name": "leading",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "an optional leading slot (a [WeaveAvatar] or [WeaveIconTile]); null takes no room."
+            },
+            {
+                "name": "onClick",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "makes the row tappable; action taps never reach it."
+            },
+            {
+                "name": "actions",
+                "type": "(@Composable RowScope.() -> Unit)?",
+                "default": "null",
+                "description": "inline actions laid out in a wrapping row (typically small [WeaveButton]s); null takes no room."
+            },
+            {
+                "name": "onDismiss",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "adds the \"Dismiss\" screen-reader action and guards taps after it runs; null offers no Dismiss."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveNotificationRow(\n        title = \"Priya shared the October budget\",\n        time = Instant.now().minusSeconds(300),\n        body = \"Please check the supplier invoices before Friday.\",\n        unread = true,\n        leading = { WeaveAvatar(\"Priya Nair\") },\n        onClick = {},\n    )\n}"
+    },
+    {
         "name": "WeaveOnboardingPage",
         "category": "Layout",
         "kind": null,
@@ -4091,6 +4274,61 @@
         "example": "WeavePreview { WeaveSegmented(listOf(\"Day\", \"Week\", \"Month\"), \"Week\", {}, label = { it }) }"
     },
     {
+        "name": "WeaveSelectionBar",
+        "category": "Navigation",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "The bottom bar shown while items are selected: a close button that leaves selection mode, the rolling count\n(\"3 selected\") read politely as one sentence, an optional \"Select all\", and up to four labelled actions (icon\nover caption). Use it in place of [WeaveNavBar] while [WeaveSelectionState] is active; the caller decides\nwhen it shows, and Back, or Escape while focus is inside the bar, calls [onClear] once while something is\nselected.\n\nThe count is always whole, never cut or covered: actions give way first, from the end into \"More\", with\n\"Select all\" moving there before them. Every visible action cell has the same width and at least a 48 × 48 dp\ntarget; a label that cannot fit on one line moves its action to \"More\" instead of being ellipsized. The \"More\"\nmenu keeps the order (dropped actions, then [overflow]) and leaves a disabled action visible and disabled, inline\nor behind \"More\". On a wide screen the bar fills the width; on a narrow one at 200 % text only \"More\" may remain\nbeside the close button and the whole count.\n\nWith `count = 0` the bar is leaving: it keeps showing the last positive count while the caller removes it, so\n\"0 selected\" never flashes and nothing turns grey; every control ignores taps and Back, and Escape does nothing. If it was never given a\npositive count it shows nothing and takes no room (the caller's [modifier] is still applied to the empty box).\nTwo quick taps on the same close, action or \"Select all\" act once; a caller that answers after a moment or not at\nall leaves the bar usable again after the double-tap window. While the bar leaves, taps, Back, and Escape\nwhile focus was inside it do nothing.",
+        "keywords": [
+            "selection bar",
+            "selection mode",
+            "bulk actions",
+            "select all",
+            "multi-select",
+            "action bar"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveSelectionBar.kt",
+        "parameters": [
+            {
+                "name": "count",
+                "type": "Int",
+                "default": null,
+                "description": "how many items are selected; 0 means the selection has been cleared and the bar is on its way out."
+            },
+            {
+                "name": "onClear",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "leaves selection mode: the close button, system Back and Escape call it once."
+            },
+            {
+                "name": "actions",
+                "type": "List<WeaveIconAction>",
+                "default": null,
+                "description": "the bulk actions as labelled icon cells, in order; at most four show inline and the rest move to\nthe \"More\" menu."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the outermost surface."
+            },
+            {
+                "name": "onSelectAll",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "adds every item to the selection, as an inline \"Select all\" button or in the \"More\" menu;\nnull leaves it out."
+            },
+            {
+                "name": "overflow",
+                "type": "List<WeaveIconAction>",
+                "default": "emptyList()",
+                "description": "extra actions that always live in the \"More\" menu, after the actions that did not fit."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveSelectionBar(\n        count = 3,\n        onClear = {},\n        actions = listOf(\n            WeaveIconAction(Weave.icons.archive, \"Archive\", {}),\n            WeaveIconAction(Weave.icons.delete, \"Delete\", {}),\n        ),\n        onSelectAll = {},\n    )\n}"
+    },
+    {
         "name": "WeaveSheet",
         "category": "Overlays",
         "kind": null,
@@ -4892,6 +5130,62 @@
             }
         ],
         "example": "WeavePreview { WeaveSwitch(checked = true, onCheckedChange = {}) }"
+    },
+    {
+        "name": "WeaveSyncIndicator",
+        "category": "Feedback",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "The state of a sync: a pill, a caption line, or an icon alone. The words always carry the state; colour and the\nicon only back them up. Use it in a bar or a dashboard header; use [WeaveConnectionRow] for an integration that\ncan be connected or disconnected.\n\nA [WeaveSyncState.Synced] indicator with [lastSynced] reads \"Synced · 5m ago\" and updates once a minute while it\nis on screen; with no [lastSynced] it reads just \"Synced\". A time ahead of the clock (a phone whose clock is\nwrong) reads \"Just now\" rather than a time in the future. [WeaveSyncState.Syncing] reads \"Syncing…\" with a\nturning refresh glyph, still under reduce motion. [WeaveSyncState.Pending] reads \"3 pending\" with the count\ngrouped in the current locale, or \"Pending\" when [pendingCount] is zero or less. [WeaveSyncState.Offline] reads\n\"Offline\" with a cloud-off glyph. [WeaveSyncState.Failed] reads \"Sync failed\", or \"Sync failed · Retry\" in\n`dangerText` when [onRetry] is given: the whole pill is then a real Retry button with a 48dp target, and a tap\ncalls [onRetry] once until [state] changes. Without [onRetry] the pill takes no tap and has no button role.\n\nThe words and icon cross-fade with the theme's motion and the pill's width moves with them; a fast Syncing that\nstarts and ends again never leaves a gap. Offline and Failed are polite live regions, announced once when they\nbegin; the minute tick, Syncing and Synced are silent. In [WeaveSyncStyle.Icon] the description carries the whole\nstate (\"Sync failed, tap to retry\" only when [onRetry] is given). Right-to-left mirrors the order; the turning\nglyph always turns clockwise.",
+        "keywords": [
+            "sync",
+            "offline",
+            "pending",
+            "last synced",
+            "retry",
+            "cloud",
+            "status"
+        ],
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSyncIndicator.kt",
+        "parameters": [
+            {
+                "name": "state",
+                "type": "WeaveSyncState",
+                "default": null,
+                "description": "the sync state to show."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the outermost element."
+            },
+            {
+                "name": "lastSynced",
+                "type": "Instant?",
+                "default": "null",
+                "description": "when the last sync finished; with [WeaveSyncState.Synced] it adds the relative time, null\nshows just \"Synced\", and other states ignore it."
+            },
+            {
+                "name": "pendingCount",
+                "type": "Int",
+                "default": "0",
+                "description": "how many changes wait with [WeaveSyncState.Pending]; zero or less shows \"Pending\" without\na count."
+            },
+            {
+                "name": "onRetry",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "called when Retry is tapped with [WeaveSyncState.Failed]; null shows no Retry and no button role."
+            },
+            {
+                "name": "style",
+                "type": "WeaveSyncStyle",
+                "default": "WeaveSyncStyle.Pill",
+                "description": "the pill, the quiet caption line or the icon alone."
+            }
+        ],
+        "example": "WeavePreview { WeaveSyncIndicator(WeaveSyncState.Synced, lastSynced = Instant.now().minusSeconds(300)) }"
     },
     {
         "name": "WeaveTabPager",

@@ -130,6 +130,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | snackbar, toast, undo, message, confirmation | [`WeaveSnackbar`](components.md#weavesnackbar) |
 | snackbar, toast, host, undo, dismiss | [`WeaveSnackbarHost`](components.md#weavesnackbarhost) |
 | spinner, loading, indeterminate, busy indicator, please wait | [`WeaveSpinner`](components.md#weavespinner) |
+| sync, offline, pending, last synced, retry, cloud, status | [`WeaveSyncIndicator`](components.md#weavesyncindicator) |
 | The "working on it" indicator for an assistant: a soft wave passes through three dots in the brand colour (each rises a few dp and brightens, then settles level… | [`WeaveThinking`](components.md#weavethinking) |
 | A small label that appears above content on long-press and hides again after a moment | [`WeaveTooltip`](components.md#weavetooltip) |
 
@@ -152,12 +153,21 @@ Nothing fits: compose the screen from smaller components, and report the missing
 
 | I need… | Use |
 |---|---|
+| bottom action bar, bottom bar, action bar, sticky bar, checkout, footer | [`WeaveBottomActionBar`](components.md#weavebottomactionbar) |
 | A push drawer: opening slides the drawer in from the start and pushes the screen aside under a scrim | [`WeaveDrawer`](components.md#weavedrawer) |
 | The bottom navigation bar: a pill slides behind the selected destination | [`WeaveNavBar`](components.md#weavenavbar) |
 | A screen's frame: top bar, content, bottom bar, a floating action at the bottom end and snackbars at the bottom | [`WeaveScaffold`](components.md#weavescaffold) |
 | An app's screens as a stack: shows the last entry of stack and moves between screens with the motion that fits what happened to it: - a screen was pushed, or… | [`WeaveScreens`](components.md#weavescreens) |
 | WeaveScreens driven by a WeaveScreensState: system back pops it, and the stack survives rotation when its routes can be saved (see rememberWeaveScreensState) | [`WeaveScreens`](components.md#weavescreens) |
+| selection bar, selection mode, bulk actions, select all, multi-select, action bar | [`WeaveSelectionBar`](components.md#weaveselectionbar) |
 | tab pager, swipeable tabs, pages, view pager, sections, category tabs | [`WeaveTabPager`](components.md#weavetabpager) |
 | The screens behind a bottom nav bar: one per tab, switched in place | [`WeaveTabScreens`](components.md#weavetabscreens) |
 | tabs, tab row, segmented pages, sections, switcher | [`WeaveTabs`](components.md#weavetabs) |
 | top bar, app bar, header, title, back, actions, collapse, selection | [`WeaveTopBar`](components.md#weavetopbar) |
+
+## Content
+
+| I need… | Use |
+|---|---|
+| connection, integration, connected account, connect, disconnect, reconnect | [`WeaveConnectionRow`](components.md#weaveconnectionrow) |
+| notification, inbox, unread, message, dismiss, alert | [`WeaveNotificationRow`](components.md#weavenotificationrow) |
