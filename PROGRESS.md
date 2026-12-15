@@ -4,11 +4,11 @@
 **Goal:** the 0.2.0 expansion in `docs/program/weave-0.2-spec.md`, cut to 54 packages by the user (`../weave-program/SCOPE.md`): reference screens decide which components get built, so that smaller models
 can build good apps with Weave. Claude orchestrates: briefs, dispatch, review, merge. Cheap workers write the code.
 
-**Done: 38 of 54, all on `weave-0.2`; `main` untouched.** Step 1 foundation 11 of 11. Step 2 "Browse and open" 22 of 22. Step 3 "Add, edit and settings" 4 of 8 (W1-04, W1-06, W1-15, W2-07). W2-15 is done too.
+**Done: 40 of 54, all on `weave-0.2`; `main` untouched.** Step 1 foundation 11 of 11. Step 2 "Browse and open" 22 of 22. Step 3 "Add, edit and settings" 7 of 8 (W1-09 is being built). Step 4 started: W1-05 is being built. W4-04 and W4-05 are merged, but the full check on them has not run yet: it waits until no worker builds on the Mac, and nothing is pushed before it passes.
 **W4-02 (max) and W2-07 (default) were merged on 2026-12-15.** Max against default: serious faults about the same per 1,000 lines, default has twice as many small ones and is much faster; new runs stay at default (numbers in `docs/program/LESSONS.md`, section 7).
 
 **Next:**
-1. Dispatch the rest of step 3, two on the Mac and one on the PC. Read "What slowed me down" in each report FIRST.
+1. Running since 13:20 on 2026-12-15, all at default: W1-09 and W4-04 on the Mac, W4-05 on the PC. Review and merge them; that completes step 3. Read "What slowed me down" in each report FIRST.
 2. Smaller: `WeaveBadgedBoxDemo.kt:42` still wraps an icon button (use the button's own `badge`); TalkBack check of swipe and refresh actions; `WeaveTopBar`'s selection row turns grey while it leaves.
 3. **Keep `docs/program/LESSONS.md` up to date** (owner): every issue, optimization and useful fact, from the PC too.
 4. How to review: end of `../weave-program/NOTES.md` and the last reviews in `../weave-program/reviews/`.
