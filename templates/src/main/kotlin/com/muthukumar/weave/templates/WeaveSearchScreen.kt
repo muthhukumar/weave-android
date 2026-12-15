@@ -29,6 +29,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -40,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -63,6 +65,7 @@ import com.muthukumar.weave.components.WeaveEmptyState
 import com.muthukumar.weave.components.WeaveErrorState
 import com.muthukumar.weave.components.WeaveGroup
 import com.muthukumar.weave.components.WeaveIconButton
+import com.muthukumar.weave.components.WeaveListRow
 import com.muthukumar.weave.components.WeaveScaffold
 import com.muthukumar.weave.components.WeaveSearchField
 import com.muthukumar.weave.components.WeaveSearchScopes
@@ -103,15 +106,16 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * | [query] is any other text, including a cleared field | Suggestions (the recents to show in a cleared field are the app's [suggestions] for an empty query) |
  * | A suggestion of kind [WeaveSuggestionKind.Result] is tapped | Nothing changes: only [onSuggestion] is called |
  *
- * A tap on a recent or suggestion also calls [onQueryChange] with its text (before [onSuggestion], so the app can
- * still adjust it) and keeps the field focused. To show results the app then searches that text and sets [results]
+ * A tap on a recent or suggestion also calls [onQueryChange] with its text, before [onSuggestion], keeps the
+ * field focused and hides the keyboard. To show results the app then searches that text and sets [results]
  * and [status]; the template shows a result only while [query] still equals the last searched text, so a late answer
  * to an earlier search never appears under a newer one — the app keeps [status] at [WeaveScreenStatus.Loading]
  * until the answer to the current search is ready.
  *
  * **Field and keyboard.** On an empty first appearance the field takes the focus and the keyboard comes up, once;
  * after a rotation it is not focused again. The keyboard's search key submits the text as it is at that moment
- * (also when empty, like [WeaveSearchField]) and hides the keyboard; [onSearch] is then called once with it.
+ * and hides the keyboard; [onSearch] is then called once with it. With nothing typed [onSearch] is called too, like in
+ * [WeaveSearchField], but the recents stay.
  * Scrolling the results hides the keyboard. The field never moves and does not lose its focus while the pages below
  * it change.
  *
@@ -128,11 +132,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * **Scopes and paging.** The scopes stand under the field, do not scroll away and show only in the results pages.
  * Choosing another scope keeps the query and starts the list at the top; another search also starts at the top,
  * while more pages and leaving and coming back keep the place. [scope] may be null (none chosen). [loadState] and
- * [onLoadMore] behave as in [WeaveListScreen]: one call per page near the end, again only after [loadState] left
- * [WeaveLoadState.Idle] and came back, with the footer retry calling [onLoadMore] again. Row keys that repeat do
+ * [onLoadMore] behave as in [WeaveListScreen]: one call per page near the end, again only when that page has come
+ * ([loadState] left [WeaveLoadState.Idle] and is back, or there are more rows) or for another search, with the footer retry calling [onLoadMore] again. Row keys that repeat do
  * not crash: [resultKey] values are made unique inside the list.
  *
- * **Screen reader.** Once per search the number of results is announced politely ("12 results", "1 result"), or the
+ * **Screen reader.** Once per search the number of results ([scopeCount] of the chosen scope, else the rows loaded) is announced politely
+ * ("12 results", "1 result"), or the
  * [noResultsTitle] when there are none, never while typing and never again when a further page arrives.
  *
  * @param query the current search text.
@@ -151,17 +156,17 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * @param scope the chosen scope by value; null with scopes given means none is chosen.
  * @param onScopeChange called with the tapped scope when it is not already chosen.
  * @param scopeLabel the visible name of a scope.
- * @param scopeCount the number shown after a scope's name; null shows none.
+ * @param scopeCount how many results a scope has in all, shown after its name and announced; null shows none.
  * @param results the rows of the current search, already filtered and ordered by the app for [scope].
  * @param resultKey a stable key for a result; repeats are made unique inside the list.
  * @param status what the search is doing: loading, content, empty, error or offline.
  * @param onRetry called by the error and offline error states' retry button.
  * @param loadState the state of the next page, shown by the paging footer.
- * @param onLoadMore asked once when the end comes near and again after [loadState] cycles through Loading and back;
+ * @param onLoadMore asked once when the end comes near, and again when that page has come;
  *   also the footer Retry action.
  * @param noResultsTitle the heading shown in the results pages when nothing matches.
- * @param noResultsMessage the line under the heading; the searched words are added to it (or, when null, the line
- *   is "Nothing matches" with the searched words).
+ * @param noResultsMessage advice after the line that names the searched words ("Nothing matches “chai”."); null shows
+ *   that line alone.
  * @param result one result row; highlighting the matched words (for example with `WeaveHighlightedText` against
  *   [query]) is the row's own work.
  */
@@ -204,7 +209,7 @@ public fun <S, T : Any> WeaveSearchScreen(
 
     // The text last searched, saved across a rotation. A screen that first appears with a query and results, or
     // with any status other than Content, starts as if that query had just been searched (a link into a search).
-    val startsWithResults = (query.isNotEmpty() && results.isNotEmpty()) || status != WeaveScreenStatus.Content
+    val startsWithResults = query.isNotBlank() && (results.isNotEmpty() || status != WeaveScreenStatus.Content)
     var searchedText by rememberSaveable { mutableStateOf(if (startsWithResults) query else "") }
     var hasSearched by rememberSaveable { mutableStateOf(startsWithResults) }
     var searches by rememberSaveable { mutableStateOf(0) }
@@ -226,11 +231,12 @@ public fun <S, T : Any> WeaveSearchScreen(
             submit(suggestion.text)
             onQueryChange(suggestion.text)
             fieldFocus.requestFocus()
+            keyboard?.hide() // the results need the room
         }
         onSuggestion(suggestion)
     }
     val submitSearch: (String) -> Unit = { text ->
-        submit(text)
+        if (text.isNotBlank()) submit(text) // nothing typed is no search: the recents stay
         onSearch(text)
     }
 
@@ -245,14 +251,19 @@ public fun <S, T : Any> WeaveSearchScreen(
         }
     }
 
-    // Another search and another scope start at the top; a rotation restarts these effects with the remembered
-    // values already current, so the place is kept.
+    // Paging, as in WeaveListScreen: once per page near the end, and again only when that page has come.
+    var pagingArmed by remember { mutableStateOf(loadState == WeaveLoadState.Idle) }
+    val latestLoadState by rememberUpdatedState(loadState)
+
+    // Another search and another scope start at the top, with paging of their own; a rotation restarts these effects
+    // with the remembered values already current, so the place is kept.
     val seenSearch = remember { arrayOf(searchedText to searches) }
     LaunchedEffect(searchedText, searches) {
         val now = searchedText to searches
         if (seenSearch[0] != now) {
             seenSearch[0] = now
             listState.scrollToItem(0)
+            pagingArmed = latestLoadState == WeaveLoadState.Idle
         }
     }
     val seenScope = remember { arrayOf<Any?>(scope) }
@@ -260,6 +271,7 @@ public fun <S, T : Any> WeaveSearchScreen(
         if (seenScope[0] != scope) {
             seenScope[0] = scope
             listState.scrollToItem(0)
+            pagingArmed = latestLoadState == WeaveLoadState.Idle
         }
     }
 
@@ -286,27 +298,20 @@ public fun <S, T : Any> WeaveSearchScreen(
     }
     val onResultsList = page.kind == SearchPageKind.Results
 
-    // Paging, exactly as in WeaveListScreen: once per page near the end, re-armed only after loadState has
-    // left Idle and come back.
-    var pagingArmed by remember { mutableStateOf(loadState == WeaveLoadState.Idle) }
+    // The page has come when loadState left Idle and is back, or when the list grew: a page that is there at once can
+    // go through Loading between two frames, where nothing sees it. Never while a page loads, nor after the last one.
     var seenLoadState by remember { mutableStateOf(loadState) }
-    LaunchedEffect(loadState) {
-        val previous = seenLoadState
+    var sizeAtCall by remember { mutableIntStateOf(rows.size) }
+    LaunchedEffect(loadState, rows.size) {
         if (loadState != WeaveLoadState.Idle) {
             pagingArmed = false
-        } else if (previous != WeaveLoadState.Idle) {
+        } else if (seenLoadState != WeaveLoadState.Idle || rows.size > sizeAtCall) {
             pagingArmed = true
         }
         seenLoadState = loadState
     }
     val latestLoadMore by rememberUpdatedState(onLoadMore)
-    // A page that arrives at once can take loadState from Loading back to Idle between two frames, so the cycle
-    // above never sees the Loading; the growth of the list itself re-arms paging in that case.
-    var sizeAtCall by remember { mutableStateOf(rows.size) }
     val latestRowsSize by rememberUpdatedState(rows.size)
-    LaunchedEffect(rows.size) {
-        if (!pagingArmed && rows.size > sizeAtCall) pagingArmed = true
-    }
     LaunchedEffect(listState, onResultsList, status, pagingArmed) {
         if (!onResultsList || status != WeaveScreenStatus.Content || !pagingArmed) {
             return@LaunchedEffect
@@ -320,11 +325,12 @@ public fun <S, T : Any> WeaveSearchScreen(
         }
     }
 
-    // The count is announced once per search, never while typing and not again for a further page.
+    // The count is announced once per search, never while typing and not again for a further page or a rotation.
     var announcement by remember { mutableStateOf("") }
-    var announcedFor by remember { mutableStateOf("") }
+    var announcedFor by rememberSaveable { mutableStateOf("") }
+    val found = scope?.let(scopeCount) ?: rows.size
     val announceText = when (page.kind) {
-        SearchPageKind.Results -> if (rows.size == 1) "1 result" else "${WeaveFormat.number(rows.size.toDouble())} results"
+        SearchPageKind.Results -> if (found == 1) "1 result" else "${WeaveFormat.number(found.toDouble())} results"
         SearchPageKind.NoResults -> noResultsTitle
         else -> ""
     }
@@ -335,8 +341,14 @@ public fun <S, T : Any> WeaveSearchScreen(
         } else if (announceText.isNotEmpty() && page.kind != SearchPageKind.Loading) {
             val key = "$searches|$searchedText|$scope|${page.kind}"
             if (key != announcedFor) {
-                announcedFor = key
+                // A screen reader speaks when the words change, so the same number needs a moment of nothing between.
+                if (announcement.isNotEmpty()) {
+                    announcement = ""
+                    withFrameNanos { }
+                    withFrameNanos { }
+                }
                 announcement = announceText
+                announcedFor = key
             }
         }
     }
@@ -429,10 +441,11 @@ public fun <S, T : Any> WeaveSearchScreen(
                             onClearRecents = onClearRecents?.let { clear ->
                                 { if (!leaving) clear() }
                             },
+                            safeBottom = safeBottom,
                         )
                         SearchLoadingPage -> LoadingHere()
-                        SearchErrorPage -> StateHere { ErrorHere { if (!leaving) onRetry() } }
-                        SearchOfflineErrorPage -> StateHere { OfflineErrorHere { if (!leaving) onRetry() } }
+                        SearchErrorPage -> StateHere(safeBottom) { ErrorHere { if (!leaving) onRetry() } }
+                        SearchOfflineErrorPage -> StateHere(safeBottom) { OfflineErrorHere { if (!leaving) onRetry() } }
                         is SearchResultsPage -> ResultsHere(
                             rows = shown.rows,
                             listState = listState,
@@ -441,7 +454,7 @@ public fun <S, T : Any> WeaveSearchScreen(
                             safeBottom = safeBottom,
                             result = result,
                         )
-                        is SearchNoResultsPage -> StateHere {
+                        is SearchNoResultsPage -> StateHere(safeBottom) {
                             NoResultsHere(
                                 searched = shown.searched,
                                 title = noResultsTitle,
@@ -598,12 +611,15 @@ private fun SuggestionsHere(
     onSelect: (WeaveSuggestion) -> Unit,
     onRemoveRecent: ((WeaveSuggestion) -> Unit)?,
     onClearRecents: (() -> Unit)?,
+    safeBottom: Dp,
 ) {
     Column(
         Modifier
             .fillMaxSize()
+            .weaveContentWidth()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space2),
+            .padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space2)
+            .padding(bottom = safeBottom), // the keyboard stands over this page: its last row scrolls clear of it
     ) {
         WeaveSearchSuggestions(
             query = query,
@@ -621,6 +637,7 @@ private fun LoadingHere() {
     Box(
         Modifier
             .fillMaxSize()
+            .weaveContentWidth()
             .clearAndSetSemantics { contentDescription = "Loading" },
     ) {
         Column(
@@ -635,7 +652,9 @@ private fun LoadingHere() {
                         WeaveSkeleton(
                             loading = true,
                             modifier = Modifier.fillMaxWidth().heightIn(min = Weave.size.rowHeight),
-                        ) { }
+                        ) {
+                            WeaveListRow("A result of usual length", subtitle = "What it is")
+                        }
                     }
                 }
             }
@@ -645,10 +664,10 @@ private fun LoadingHere() {
 
 /** A full-page state that scrolls in a short window and centres in a tall one. */
 @Composable
-private fun StateHere(content: @Composable () -> Unit) {
+private fun StateHere(safeBottom: Dp, content: @Composable () -> Unit) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().weaveContentWidth(),
-        contentPadding = PaddingValues(top = Weave.space.space2, bottom = Weave.space.space2),
+        contentPadding = PaddingValues(top = Weave.space.space2, bottom = safeBottom + Weave.space.space2),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -687,11 +706,7 @@ private fun <S> NoResultsHere(
     hasShowAll: Boolean,
     onScopeChange: (S) -> Unit,
 ) {
-    val shownMessage = when {
-        searched.isBlank() -> message
-        message != null -> message.trimEnd('.').trimEnd() + " for \"" + searched + "\"."
-        else -> "Nothing matches \"" + searched + "\"."
-    }
+    val shownMessage = listOfNotNull("Nothing matches “$searched”.", message).joinToString(" ")
     WeaveEmptyState(
         title = title,
         message = shownMessage,
@@ -745,7 +760,7 @@ private fun Modifier.blockTouches(): Modifier = pointerInput(Unit) {
     awaitPointerEventScope {
         while (true) {
             // Initial pass: what the leaving page's own controls do in the main pass sees consumed changes.
-            val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+            val event = awaitPointerEvent(PointerEventPass.Initial)
             event.changes.forEach { it.consume() }
         }
     }
