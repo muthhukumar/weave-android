@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -17,8 +19,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveTemplate
@@ -48,8 +53,8 @@ import com.muthukumar.weave.weaveContentWidth
  * no row is left. When [query] is non-blank, the Back button and system Back clear it first (through [onQueryChange]
  * with `""`); only a blank search lets Back call [onBack].
  *
- * **Insets and reading width.** Status bar, navigation bar, keyboard, cutout and horizontal safe-drawing insets are
- * applied once around the content; the top bar pads itself. The content is capped at `Weave.size.contentMaxWidth`
+ * **Insets and reading width.** Rows scroll behind the navigation bar and the last one stops clear of it; the list ends
+ * at the keyboard and beside a cutout; the top bar pads itself. The content is capped at `Weave.size.contentMaxWidth`
  * and centred from Medium width on while the screen's ground fills the window. The list keeps its scroll position
  * across rotation.
  *
@@ -109,9 +114,7 @@ public fun WeaveSettingsScreen(
         Box(
             Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
-                ),
+                .settingsListInsets(),
         ) {
             LazyColumn(
                 state = listState,
@@ -119,15 +122,30 @@ public fun WeaveSettingsScreen(
                     .fillMaxHeight()
                     .weaveContentWidth()
                     .nestedScroll(scroll.nestedScrollConnection),
-                contentPadding = PaddingValues(
-                    start = Weave.space.screenGutter,
-                    end = Weave.space.screenGutter,
-                    top = Weave.space.space2,
-                    bottom = Weave.space.sectionGap,
-                ),
+                contentPadding = settingsListPadding(Weave.space.screenGutter),
             ) { content() }
         }
     }
+}
+
+/** The room around a settings, about or changelog list: beside cutouts and above the keyboard, but not above the navigation bar. */
+internal fun Modifier.settingsListInsets(): Modifier = composed {
+    // The keyboard shortens the list instead of padding its end: a focused field then never scrolls under it.
+    windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).union(WindowInsets.ime.only(WindowInsetsSides.Bottom)))
+}
+
+/** The padding inside such a list: its rows pass behind the navigation bar and the last one can be scrolled clear of it. */
+@Composable
+internal fun settingsListPadding(horizontal: Dp): PaddingValues {
+    val density = LocalDensity.current
+    val underKeyboard = WindowInsets.ime.getBottom(density)
+    val bars = (WindowInsets.safeDrawing.getBottom(density) - underKeyboard).coerceAtLeast(0)
+    return PaddingValues(
+        start = horizontal,
+        end = horizontal,
+        top = Weave.space.space2,
+        bottom = with(density) { bars.toDp() } + Weave.space.sectionGap,
+    )
 }
 
 @Preview

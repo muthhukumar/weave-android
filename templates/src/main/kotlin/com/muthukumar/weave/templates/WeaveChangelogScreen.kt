@@ -8,19 +8,13 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -97,8 +91,8 @@ public data class WeaveRelease(
  * collapses out with the theme's motion and the list keeps its place. Its action calls [onUpdate]; a tap while the
  * banner is leaving does nothing.
  *
- * Safe-drawing horizontal and bottom insets (including the keyboard and cutout) are applied once around the list;
- * the top bar pads itself. The list is capped at `Weave.size.contentMaxWidth` and centred from Medium width on while
+ * Rows scroll behind the navigation bar and the last one stops clear of it; the list ends at the keyboard and beside
+ * a cutout; the top bar pads itself. The list is capped at `Weave.size.contentMaxWidth` and centred from Medium width on while
  * the screen's ground fills the window, and its scroll position survives rotation.
  *
  * @param releases the releases in reading order, newest first; the template does not sort them.
@@ -144,9 +138,7 @@ public fun WeaveChangelogScreen(
         Box(
             Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
-                ),
+                .settingsListInsets(),
         ) {
             LazyColumn(
                 state = listState,
@@ -154,7 +146,7 @@ public fun WeaveChangelogScreen(
                     .fillMaxHeight()
                     .weaveContentWidth()
                     .nestedScroll(scroll.nestedScrollConnection),
-                contentPadding = PaddingValues(top = Weave.space.space2, bottom = Weave.space.sectionGap),
+                contentPadding = settingsListPadding(Weave.space.space0),
             ) {
                 item(key = "changelog-update", contentType = "banner") {
                     WeaveVisible(
@@ -176,7 +168,11 @@ public fun WeaveChangelogScreen(
                         WeaveEmptyState(
                             title = "Nothing new yet",
                             modifier = Modifier.fillParentMaxSize(),
-                            message = "You're on the latest version. Release notes will appear here when a new version ships.",
+                            message = if (onUpdate == null) {
+                                "You're on the latest version. Release notes will appear here when a new version ships."
+                            } else {
+                                "Release notes will appear here when a new version ships."
+                            },
                             icon = Weave.icons.history,
                         )
                     }
@@ -258,7 +254,7 @@ private fun ReleaseNotes(
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                         WeaveText(
                             "•",
-                            Modifier.padding(end = Weave.space.space2),
+                            Modifier.padding(end = Weave.space.space2).weaveHidden(),
                             style = Weave.type.body,
                             color = Weave.colors.textSecondary,
                         )

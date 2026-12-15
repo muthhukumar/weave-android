@@ -49,8 +49,8 @@ icon and footer arrive and leave through `WeaveVisible` with the theme's motion.
 
 ## Insets, width and rotation
 
-- Safe-drawing horizontal and bottom insets (including the cutout and keyboard) are applied once around the list;
-  the top bar pads itself for the top and sides.
+- Rows scroll behind the navigation bar and the last one can be scrolled clear of it. The list ends at the keyboard and
+  beside a cutout. The top bar pads itself.
 - On Medium and wider windows the list is capped at `Weave.size.contentMaxWidth` (640 dp) and centred while the
   ground fills the window.
 - The scroll position survives rotation; right to left mirrors the bar and content.

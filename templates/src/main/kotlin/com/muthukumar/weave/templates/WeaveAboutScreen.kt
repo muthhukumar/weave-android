@@ -1,20 +1,15 @@
 package com.muthukumar.weave.templates
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -81,8 +76,8 @@ public data class WeaveLicense(
  * haptic and calls [onCopyVersion] once. The template never touches the clipboard; copy it in the callback. Without
  * [onCopyVersion] the version is plain text. The icon and the footer arrive and leave with the theme's motion.
  *
- * Safe-drawing horizontal and bottom insets (including the keyboard and cutout) are applied once around the list;
- * the top bar pads itself. The list is capped at `Weave.size.contentMaxWidth` and centred from Medium width on while
+ * Rows scroll behind the navigation bar and the last one stops clear of it; the list ends at the keyboard and beside
+ * a cutout; the top bar pads itself. The list is capped at `Weave.size.contentMaxWidth` and centred from Medium width on while
  * the screen's ground fills the window, and its scroll position survives rotation.
  *
  * @param appName the app's name, shown centred under the icon; it wraps instead of clipping.
@@ -137,9 +132,7 @@ public fun WeaveAboutScreen(
         Box(
             Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
-                ),
+                .settingsListInsets(),
         ) {
             LazyColumn(
                 state = listState,
@@ -147,12 +140,7 @@ public fun WeaveAboutScreen(
                     .fillMaxHeight()
                     .weaveContentWidth()
                     .nestedScroll(scroll.nestedScrollConnection),
-                contentPadding = PaddingValues(
-                    start = Weave.space.screenGutter,
-                    end = Weave.space.screenGutter,
-                    top = Weave.space.space2,
-                    bottom = Weave.space.sectionGap,
-                ),
+                contentPadding = settingsListPadding(Weave.space.screenGutter),
             ) {
                 item(key = "about-header", contentType = "header") {
                     Column(
@@ -160,15 +148,16 @@ public fun WeaveAboutScreen(
                             .fillMaxWidth()
                             .padding(top = Weave.space.space6, bottom = Weave.space.space2),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(Weave.space.space3),
                     ) {
-                        WeaveVisible(icon) { it() }
+                        // The gap belongs to the icon, so it comes and goes with the icon's motion.
+                        WeaveVisible(icon) { Box(Modifier.padding(bottom = Weave.space.space3)) { it() } }
                         WeaveText(
                             appName,
                             Modifier.fillMaxWidth().weaveHeading(),
                             style = Weave.type.headline,
                             textAlign = TextAlign.Center,
                         )
+                        Spacer(Modifier.height(Weave.space.space3))
                         if (onCopyVersion != null) {
                             VersionCopy(version) { latestCopy?.invoke() }
                         } else {

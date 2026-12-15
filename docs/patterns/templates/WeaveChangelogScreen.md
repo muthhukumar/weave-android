@@ -50,8 +50,8 @@ highlights keep their own place and never crash.
 
 ## Insets, width and rotation
 
-- Safe-drawing horizontal and bottom insets (including the cutout and keyboard) are applied once around the list;
-  the top bar pads itself for the top and sides.
+- Rows scroll behind the navigation bar and the last one can be scrolled clear of it. The list ends at the keyboard and
+  beside a cutout. The top bar pads itself.
 - On Medium and wider windows the list is capped at `Weave.size.contentMaxWidth` (640 dp) and centred while the
   ground fills the window; release rows and the banner share the same centred column.
 - The scroll position survives rotation; right to left mirrors the bar and places bullets on the right of the text.
