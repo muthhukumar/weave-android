@@ -34,11 +34,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.testing.assertWeaveA11y
+import com.muthukumar.weave.testing.setWeaveContent
 import com.muthukumar.weave.testing.weaveFrames
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
@@ -366,5 +368,27 @@ class WeaveErrorSummaryTest {
         val row = compose.onNodeWithTag("row").fetchSemanticsNode().size.height
         assertTrue("measured: $plain", plain > 0)
         assertEquals(plain, row)
+    }
+
+    /** The rows can be tapped, so they look like links and stand in line with the title, not between it and the icon. */
+    @Test
+    fun errorsAreUnderlinedAndStartWhereTheTitleStarts() {
+        var shown by mutableStateOf(LayoutDirection.Ltr)
+        compose.setWeaveContent(reduceMotion = true) {
+            CompositionLocalProvider(LocalLayoutDirection provides shown) {
+                WeaveErrorSummary(listOf("name" to "Enter your name"), {}, title = "Fix this first")
+            }
+        }
+        for (direction in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
+            compose.runOnIdle { shown = direction }
+            compose.waitForIdle()
+            val title = compose.onNodeWithText("Fix this first", useUnmergedTree = true).fetchSemanticsNode()
+            val row = compose.onNodeWithText("Enter your name", useUnmergedTree = true).fetchSemanticsNode()
+            val ltr = direction == LayoutDirection.Ltr
+            assertEquals("$direction", if (ltr) title.boundsInRoot.left else title.boundsInRoot.right, if (ltr) row.boundsInRoot.left else row.boundsInRoot.right, 1.5f)
+            val layout = mutableListOf<TextLayoutResult>()
+            row.config[SemanticsActions.GetTextLayoutResult].action!!(layout)
+            assertEquals(TextDecoration.Underline, layout.single().layoutInput.style.textDecoration)
+        }
     }
 }

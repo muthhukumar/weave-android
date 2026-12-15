@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
@@ -114,6 +115,7 @@ internal fun WeaveErrorSummaryCard(
                         contentDescription = null,
                         modifier = Modifier.padding(end = space.space3),
                         tint = tone.content,
+                        size = Weave.size.iconMd,
                     )
                 },
             ) {
@@ -144,7 +146,7 @@ internal fun WeaveErrorSummaryCard(
     }
 }
 
-/** One error as a full-width text button, at least a touch target tall, wrapping as many lines as it needs. */
+/** One error as a full-width text button, underlined like a link and in line with the title, at least a touch target tall, wrapping as many lines as it needs. */
 @Composable
 private fun ErrorSummaryRow(
     key: String,
@@ -163,10 +165,14 @@ private fun ErrorSummaryRow(
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = Weave.space.space2, vertical = Weave.space.space2),
+            // The words start under the title's; the whole row, also under the icon, takes the tap.
+            Modifier
+                .fillMaxWidth()
+                .padding(start = Weave.size.iconMd + Weave.space.space3, end = Weave.space.space2)
+                .padding(vertical = Weave.space.space2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            WeaveText(message, style = Weave.type.callout, color = contentColor)
+            WeaveText(message, style = Weave.type.callout.copy(textDecoration = TextDecoration.Underline), color = contentColor)
         }
     }
 }
