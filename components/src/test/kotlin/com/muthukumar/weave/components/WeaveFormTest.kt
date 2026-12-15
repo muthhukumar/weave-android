@@ -164,13 +164,10 @@ class WeaveFormTest {
         val form = rememberWeaveFormState()
         val name = form.field("name") { if (it.isBlank()) "Enter your full name" else null }
         val phone = form.field("phone") { if (it.filter { ch -> ch.isDigit() }.length != 10) "Enter a 10-digit mobile number" else null }
-        val email = form.field("email") { if (!it.contains("@")) "Enter a valid email address" else null }
         LaunchedEffect(Unit) { form.validateAll() }
         WeaveForm(form) {
             WeaveTextField(name.value, { name.value = it }, Modifier.weaveFormField(name), label = "Full name", error = name.error)
             WeaveTextField(phone.value, { phone.value = it }, Modifier.weaveFormField(phone), label = "Mobile number", error = phone.error)
-            WeaveTextField(email.value, { email.value = it }, Modifier.weaveFormField(email), label = "Email", error = email.error)
-            WeaveButton("Continue", { form.validateAll() }, fullWidth = true, size = WeaveButtonSize.Large)
         }
     }
 
@@ -247,7 +244,7 @@ class WeaveFormTest {
 
     @Test
     fun noErrorBeforeFirstBlurThenValidationRunsOnEveryChangeAfterBlur() {
-        lateinit var name: WeaveFormFieldState
+        lateinit var name: WeaveFieldState
         lateinit var focusManager: FocusManager
         compose.setWeaveContent(reduceMotion = true) {
             focusManager = LocalFocusManager.current
@@ -295,7 +292,7 @@ class WeaveFormTest {
             owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
             owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
         }
-        lateinit var field: WeaveFormFieldState
+        lateinit var field: WeaveFieldState
         lateinit var focusManager: FocusManager
         compose.setWeaveContent(reduceMotion = true) {
             CompositionLocalProvider(LocalLifecycleOwner provides owner) {
@@ -331,9 +328,9 @@ class WeaveFormTest {
     fun rotationSavesValuesIncludingPasswordTextTouchedAndSubmittedButNotTheOpenSummary() {
         val restoration = StateRestorationTester(compose)
         var form: WeaveFormState? = null
-        var name: WeaveFormFieldState? = null
-        var phone: WeaveFormFieldState? = null
-        var password: WeaveFormFieldState? = null
+        var name: WeaveFieldState? = null
+        var phone: WeaveFieldState? = null
+        var password: WeaveFieldState? = null
         lateinit var focusManager: FocusManager
         restoration.setContent {
             NorthstarTheme(reduceMotion = true) {
@@ -390,8 +387,8 @@ class WeaveFormTest {
     @Test
     fun resetClearsTextTouchedSubmittedAndSummaryWithoutFlashingAnError() {
         lateinit var form: WeaveFormState
-        lateinit var name: WeaveFormFieldState
-        lateinit var phone: WeaveFormFieldState
+        lateinit var name: WeaveFieldState
+        lateinit var phone: WeaveFieldState
         lateinit var focusManager: FocusManager
         compose.setWeaveContent(reduceMotion = true) {
             focusManager = LocalFocusManager.current
@@ -445,8 +442,8 @@ class WeaveFormTest {
     @Test
     fun focusInsideAFieldIsNotABlurAndRequestingFocusLandsOnTheTextInputWithTheKeyboard() {
         lateinit var form: WeaveFormState
-        lateinit var password: WeaveFormFieldState
-        lateinit var plain: WeaveFormFieldState
+        lateinit var password: WeaveFieldState
+        lateinit var plain: WeaveFieldState
         lateinit var focusManager: FocusManager
         var view: View? = null
         compose.setWeaveContent(reduceMotion = true) {
@@ -511,8 +508,8 @@ class WeaveFormTest {
 
     @Test
     fun requestFocusWorksForASwitchAndACheckbox() {
-        lateinit var switchField: WeaveFormFieldState
-        lateinit var checkField: WeaveFormFieldState
+        lateinit var switchField: WeaveFieldState
+        lateinit var checkField: WeaveFieldState
         lateinit var focusManager: FocusManager
         var ticked by mutableStateOf(false)
         compose.setWeaveContent(reduceMotion = true) {
@@ -552,7 +549,7 @@ class WeaveFormTest {
     fun fieldsAndErrorsFollowScreenOrderIncludingALateConditionalFieldThatComesAndGoes() {
         var showMiddle by mutableStateOf(false)
         lateinit var form: WeaveFormState
-        lateinit var b: WeaveFormFieldState
+        lateinit var b: WeaveFieldState
         compose.setWeaveContent(reduceMotion = true) {
             form = rememberWeaveFormState()
             val a = form.field("a") { if (it.isBlank()) "A is required" else null }
@@ -613,8 +610,8 @@ class WeaveFormTest {
     @Test
     fun newestValidateIsUsedAndCrossFieldErrorsFollowTheOtherField() {
         var minLength by mutableIntStateOf(3)
-        lateinit var first: WeaveFormFieldState
-        lateinit var confirm: WeaveFormFieldState
+        lateinit var first: WeaveFieldState
+        lateinit var confirm: WeaveFieldState
         lateinit var form: WeaveFormState
         compose.setWeaveContent(reduceMotion = true) {
             form = rememberWeaveFormState()
@@ -715,7 +712,7 @@ class WeaveFormTest {
     fun summaryIsAnnouncedOnceAssertivelyWithHeadingThenErrorButtons() {
         var view: View? = null
         lateinit var form: WeaveFormState
-        lateinit var name: WeaveFormFieldState
+        lateinit var name: WeaveFieldState
         compose.setWeaveContent(reduceMotion = true) {
             view = LocalView.current
             form = rememberWeaveFormState()
@@ -765,7 +762,7 @@ class WeaveFormTest {
     @Test
     fun validateAllSetsTouchedReturnsAtOnceFocusesFirstErrorAndFitsItBelowTheSummaryAndAboveTheKeyboard() {
         lateinit var form: WeaveFormState
-        lateinit var fields: List<WeaveFormFieldState>
+        lateinit var fields: List<WeaveFieldState>
         var density = 1f
         compose.setWeaveContent(reduceMotion = true) {
             density = LocalDensity.current.density
@@ -812,7 +809,7 @@ class WeaveFormTest {
     @Test
     fun firstErrorBelowTheVisibleAreaIsScrolledIntoViewAndFocused() {
         lateinit var form: WeaveFormState
-        lateinit var fields: List<WeaveFormFieldState>
+        lateinit var fields: List<WeaveFieldState>
         compose.setWeaveContent(reduceMotion = true) {
             form = rememberWeaveFormState()
             fields = (1..8).map { index ->
@@ -857,8 +854,8 @@ class WeaveFormTest {
     @Test
     fun hapticsRejectOncePerFailedCallAndValidSubmitIsSilentWithNoFocusChangeOrAnnouncement() {
         lateinit var form: WeaveFormState
-        lateinit var first: WeaveFormFieldState
-        lateinit var second: WeaveFormFieldState
+        lateinit var first: WeaveFieldState
+        lateinit var second: WeaveFieldState
         lateinit var focusManager: FocusManager
         compose.setContent {
             CompositionLocalProvider(LocalHapticFeedback provides recorder) {
@@ -916,7 +913,7 @@ class WeaveFormTest {
     fun formLeavingTheScreenDuringTheSubmitFocusRequestDoesNotCrash() {
         var shown by mutableStateOf(true)
         lateinit var form: WeaveFormState
-        lateinit var name: WeaveFormFieldState
+        lateinit var name: WeaveFieldState
         compose.mainClock.autoAdvance = false
         compose.setWeaveContent(reduceMotion = false) {
             form = rememberWeaveFormState()
@@ -975,8 +972,8 @@ class WeaveFormTest {
     @Test
     fun summaryShrinksAndClosesWithoutMovingFocusThenReopensOnlyOnTheNextFailedSubmit() {
         lateinit var form: WeaveFormState
-        lateinit var first: WeaveFormFieldState
-        lateinit var second: WeaveFormFieldState
+        lateinit var first: WeaveFieldState
+        lateinit var second: WeaveFieldState
         lateinit var focusManager: FocusManager
         compose.mainClock.autoAdvance = false
         compose.setWeaveContent(reduceMotion = false) {
@@ -1037,7 +1034,7 @@ class WeaveFormTest {
     @Test
     fun clickingASummaryErrorScrollsToAndFocusesThatField() {
         lateinit var form: WeaveFormState
-        lateinit var fields: List<WeaveFormFieldState>
+        lateinit var fields: List<WeaveFieldState>
         compose.setWeaveContent(reduceMotion = true) {
             form = rememberWeaveFormState()
             fields = (1..6).map { index -> form.field("f$index") { if (it.isBlank()) "Field $index is required" else null } }
@@ -1130,8 +1127,8 @@ class WeaveFormTest {
     @Test
     fun rightToLeftFollowsTheReadingOrderAcrossARowAndFitsEverything() {
         lateinit var form: WeaveFormState
-        lateinit var first: WeaveFormFieldState
-        lateinit var second: WeaveFormFieldState
+        lateinit var first: WeaveFieldState
+        lateinit var second: WeaveFieldState
         compose.setWeaveContent(reduceMotion = true) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 form = rememberWeaveFormState()
