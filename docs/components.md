@@ -511,6 +511,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `leading` | `(@Composable () -> Unit)?` | `null` | an optional slot before the label for something with its own colour: a project's dot, a small avatar. For a plain icon use [icon], which follows the selection. |
 | `enabled` | `Boolean` | `true` | false greys it out and ignores taps, on the chip and on its ×. A disabled chip that is selected still shows the selected fill. |
 | `onRemove` | `(() -> Unit)?` | `null` | called when the × is tapped, or when a focused chip gets Backspace or Delete; null for a chip that stays. |
+| `count` | `Int?` | `null` | a number after the label, e.g. how many results a filter has: "Tasks 12". Null shows none, 0 is shown. A label too long for the chip ends in dots before it. A screen reader says "Tasks, 12". |
 
 ```kotlin
 WeavePreview { WeaveChip("Today", selected = true, onClick = {}) }
@@ -984,6 +985,51 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 WeavePreview { WeaveRadioList(listOf("Light", "Dark", "System"), "System", {}, { it }) }
 ```
 
+### WeaveSavedViews
+
+A single-choice row of saved filters, with a trailing "Save view" button when [onSaveCurrent] is given. The chosen
+chip is lit; tapping the chosen chip again still calls [onSelect], so the app can clear the choice (pass
+`selected = null`).
+
+Rename and delete are offered in each chip's context menu (a long press or a right click) and to a screen reader as
+its "More options" action; with neither [onRename] nor [onDelete] there is no menu, no long press and no extra
+action. Delete is shown in the danger tone. Delete asks for nothing here — the app calls [onDelete] and offers undo
+itself (for example a snackbar with an Undo action). A view whose name is too long for the screen ends in an
+ellipsis inside its chip.
+
+The "Save view" chip stands last and is a button, not a choice: a screen reader does not read it as part of the
+single-choice group. With no views and no [onSaveCurrent] the component takes no room.
+
+Use it for filters a person saves and names. Don't use it for fixed scopes — use [WeaveSearchScopes] instead.
+
+Since 0.2.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSavedViews.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `views` | `List<WeaveSavedView>` | — | the saved views, in order. |
+| `selected` | `Any?` | — | the key of the chosen view, or null for none. |
+| `onSelect` | `(WeaveSavedView) -> Unit` | — | called with the tapped view, including when it is already chosen. |
+| `modifier` | `Modifier` | `Modifier` | applied to the chip row. |
+| `onSaveCurrent` | `(() -> Unit)?` | `null` | called when "Save view" is tapped; null hides the button. |
+| `onRename` | `((WeaveSavedView) -> Unit)?` | `null` | called when "Rename" is chosen for a view; null hides that menu item. |
+| `onDelete` | `((WeaveSavedView) -> Unit)?` | `null` | called when "Delete" is chosen for a view; null hides that menu item. |
+
+```kotlin
+WeavePreview {
+    WeaveSavedViews(
+        views = listOf(
+            WeaveSavedView("overdue", "Overdue", count = 4),
+            WeaveSavedView("week", "This week", count = 9),
+        ),
+        selected = "overdue",
+        onSelect = {},
+        onSaveCurrent = {},
+        onRename = {},
+        onDelete = {},
+    )
+}
+```
+
 ### WeaveSearchField
 
 A search field with a search icon and a clear button: a pill with the text fields' one border, a hairline at rest
@@ -1029,6 +1075,87 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 
 ```kotlin
 WeavePreview { WeaveSearchField("", {}) }
+```
+
+### WeaveSearchScopes
+
+A single-choice row of search scopes (for example "All", "Tasks 12", "Notes 3") that sits under a search field.
+The chosen chip is lit; tapping it again does nothing.
+
+Give each scope's [label] and optional [count]; the count sits after the name as "Tasks 12" and a screen reader
+reads it once as "Tasks, 12". A null count is left out, zero is shown. If [selected] is not in [scopes], no chip is
+selected and nothing crashes. When [selected] changes from outside the component (the app picks a scope), the
+chip is scrolled into view.
+
+Use it for the scopes above a search result list. Don't use it for saved filters that can be renamed or deleted —
+use [WeaveSavedViews] instead.
+
+Since 0.2.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSearchScopes.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `scopes` | `List<T>` | — | the choices, in order. |
+| `selected` | `T` | — | the chosen scope, by value; may be absent. |
+| `onSelect` | `(T) -> Unit` | — | called with the tapped scope when it is not already chosen. |
+| `label` | `(T) -> String` | — | the visible name of a scope. |
+| `modifier` | `Modifier` | `Modifier` | applied to the chip row. |
+| `count` | `(T) -> Int?` | `{ null }` | the number shown after a scope's name, or null to show no number (zero is shown as "0"). |
+
+```kotlin
+WeavePreview {
+    WeaveSearchScopes(
+        scopes = listOf("All", "Tasks", "Notes"),
+        selected = "Tasks",
+        onSelect = {},
+        label = { it },
+        count = { if (it == "All") 24 else if (it == "Tasks") 12 else 3 },
+    )
+}
+```
+
+### WeaveSearchSuggestions
+
+A plain column of search suggestions: recent searches first under a "Recent" heading with a "Clear" action, then
+suggestions, then results, each group keeping the order it was given.
+
+It is lazy-friendly: a plain [Column] of at most a few dozen rows that the caller puts inside its own vertical
+scroll (for example a screen below a [WeaveSearchField]). A row shows its text with the matching part of [query]
+highlighted (nothing is highlighted while [query] is empty). A recent row has the history icon and, when
+[onRemoveRecent] is given, a remove ×; other rows have the search icon and, when [onFill] is given, a "↖" button
+that puts the text in the field without searching. A row shows at most one trailing button, and the row, the × and
+the fill button are separate 48dp targets that never trigger each other.
+
+Removing a recent folds its row away (its words stay while it leaves), and tapping a leaving row does nothing; a
+removed row hands keyboard focus to the next row. "Clear" folds the whole Recent group with its heading. Changing
+suggestions or results while the person types swaps them at once, with no leaving rows; only recents fold.
+
+Since 0.2.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSearchSuggestions.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `query` | `String` | — | the text in the search field, used to highlight matches; empty highlights nothing. |
+| `suggestions` | `List<WeaveSuggestion>` | — | the rows to show, in any order; they are grouped into recent, suggestion and result rows in the order given. Rows with equal [WeaveSuggestion.key] are allowed. |
+| `onSelect` | `(WeaveSuggestion) -> Unit` | — | called with the tapped row. |
+| `modifier` | `Modifier` | `Modifier` | applied to the column. |
+| `onFill` | `((WeaveSuggestion) -> Unit)?` | `null` | called by the trailing "↖" button to put a row's text in the search field without searching; null hides the button. |
+| `onRemoveRecent` | `((WeaveSuggestion) -> Unit)?` | `null` | called by the trailing × of a recent row; null means a recent row shows the fill button instead when [onFill] is given. |
+| `onClearRecents` | `(() -> Unit)?` | `null` | called by the "Clear" action of the Recent heading; null hides the action. |
+
+```kotlin
+WeavePreview {
+    WeaveSearchSuggestions(
+        query = "chai",
+        suggestions = listOf(
+            WeaveSuggestion(1, "chai near Jayanagar", WeaveSuggestionKind.Recent),
+            WeaveSuggestion(2, "chai tapri Indiranagar", WeaveSuggestionKind.Suggestion, subtitle = "Tea stall"),
+            WeaveSuggestion(3, "Chai Point, MG Road", WeaveSuggestionKind.Result, subtitle = "Open until 11 pm"),
+        ),
+        onSelect = {},
+        onFill = {},
+        onRemoveRecent = {},
+        onClearRecents = {},
+    )
+}
 ```
 
 ### WeaveSegmented

@@ -57,8 +57,11 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | pin, passcode, dots, pin entry, lock screen, pin dots | [`WeavePinDots`](components.md#weavepindots) |
 | radio, single choice, option, choose one, radio button | [`WeaveRadio`](components.md#weaveradio) |
 | radio list, single choice, options, choose one, settings | [`WeaveRadioList`](components.md#weaveradiolist) |
+| saved views, saved filters, search, chips, context menu, filters | [`WeaveSavedViews`](components.md#weavesavedviews) |
 | search, find, filter, query, clear, collapsible search | [`WeaveSearchField`](components.md#weavesearchfield) |
 | search, find, open search, search screen | [`WeaveSearchField`](components.md#weavesearchfield) |
+| search scopes, filters, chips, single choice, segments, search | [`WeaveSearchScopes`](components.md#weavesearchscopes) |
+| search suggestions, recents, search, typeahead, autocomplete, recent searches | [`WeaveSearchSuggestions`](components.md#weavesearchsuggestions) |
 | segmented, toggle, switch views, tabs, filter, range, one of many | [`WeaveSegmented`](components.md#weavesegmented) |
 | A slider for a value in a range | [`WeaveSlider`](components.md#weaveslider) |
 | sort, sort control, sort direction, ascending, descending, order | [`WeaveSortControl`](components.md#weavesortcontrol) |

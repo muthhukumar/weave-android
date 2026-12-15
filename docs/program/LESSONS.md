@@ -67,6 +67,8 @@ The bottleneck is seldom the model's speed. In order: waiting for builds, many s
 | `t.py --record Class` records all pictures of the class | about 10 min (W1-05) | `--record Class.test` records one test; now in the help | fixed |
 | A hint that came later popped in, so the worker built its own list with motion | 2 tries (W1-46) | `WeaveForEach` does exactly that and wasn't in the brief. Name the part in the notes | fixed |
 | After a change of the lifecycle with a stopped clock, the effect is cancelled only with the next frame | 2 tries (W1-46) | In rule 28 | fixed |
+| A chip with a count wasn't possible, so the worker drew it by hand in two files, with its own touch target and size rules, about 100 lines twice | 3 tries (W2-24) | `WeaveChip(count)`; `WeaveChipRow` answers for its natural size. Before a dispatch, check that the parts can do what the brief asks (second time after W4-03) | fixed |
+| 38 to 57 small test runs a package | 17 to 20 min each package, plus the thinking between them (m: W1-05, W1-09, W2-24). W1-46 needed 15 runs and 40 min in all | Whole first version, compile, then all tests together and fixes in batches | proposed to the owner 15 Dec |
 
 ## 3. Builds and queue
 
@@ -197,8 +199,9 @@ Max or default thinking (per 1,000 added lines):
 | W1-09 | default | 114 | 2.0 | 3.0 |
 | W1-05 | default | 94 | 3.0 | 6.0 |
 | W1-46 | default | 40 | 1.7 | 3.3 |
+| W2-24 | default | 80 | 1.1 | 5.4 |
 | **All OpenCode packages at max** | max | 134 to 191 | 1.9 | 2.6 |
-| **All seven scored at default** | default | 40 to 114 | about 2.1 | about 5.4 |
+| **All eight scored at default** | default | 40 to 114 | about 2.0 | about 5.4 |
 
 Result on 15 Dec, few packages and of different kinds: serious faults are about the same, default leaves about twice as many small ones and needs clearly less time. The review finds both kinds, so default stays. Count per 1,000 lines, not per package.
 Prompt variants (friendly, strict, examples and so on): under five tasks each, so no result yet.
@@ -259,6 +262,7 @@ One line each; details in the reviews. Faults are serious + small.
 | W1-05 | DeepSeek 1214, default | 94 | 3 | between typing and the next composition a callback sees old text: test "commit a word and press the key" without a frame between. Its own second look found four real faults |
 | W1-44 | DeepSeek 1214, default, PC | 100 | 5 | a focus set at the start isn't shown; a full code replaced by another; a hidden live region is silent; a chain of springs waits at each stop. The reviewer on the PC found all of these by reading |
 | W1-46 | DeepSeek 1214, default | 40 | 3 | try small inputs on an estimate ("Ab1!" was Good); "typing on never makes it weaker" needs a doubled password as a test |
+| W2-24 | DeepSeek 1214, default | 80 | 6 | key rows by what stays the same, not by the whole item: a new count took the focus away; `bringIntoView` scrolls the page as well; `weight` in a row that scrolls gives nothing; a dp gap between words doesn't grow with the text |
 
 ## 11. Open ideas, best first
 
