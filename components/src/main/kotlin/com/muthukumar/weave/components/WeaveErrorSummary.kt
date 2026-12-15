@@ -96,26 +96,7 @@ internal fun WeaveErrorSummaryCard(
     val space = Weave.space
     val tone = WeaveTone.Danger.colors()
     val store = remember { SummaryRowStore() }
-    store.entries.removeAll { !it.present && it.state.isIdle && !it.state.currentState }
-    for (entry in store.entries) entry.present = false
-    val occurrences = HashMap<String, Int>()
-    val ordered = ArrayList<SummaryRowEntry>(errors.size + store.entries.size)
-    for ((key, message) in errors) {
-        val occurrence = occurrences.getOrDefault(key, 0)
-        occurrences[key] = occurrence + 1
-        val entry = store.entries.firstOrNull { it.key == key && it.occurrence == occurrence }
-            ?: SummaryRowEntry(key, occurrence, message).also { store.entries.add(it) }
-        entry.message = message
-        entry.present = true
-        entry.state.targetState = true
-        ordered.add(entry)
-    }
-    for (entry in store.entries) {
-        if (!entry.present) {
-            entry.state.targetState = false
-            ordered.add(entry)
-        }
-    }
+    val ordered = store.update(errors)
     WeaveSurface(
         modifier
             .fillMaxWidth()
@@ -191,11 +172,40 @@ private fun ErrorSummaryRow(
 }
 
 private class SummaryRowStore {
-    val entries = ArrayList<SummaryRowEntry>()
+    private var entries: List<SummaryRowEntry> = emptyList()
+    private var first = true
+
+    /**
+     * The rows to draw for [errors]: a row that left closes where it stood, and a new one opens with motion. The rows
+     * of the first call are there at once, because the whole block opens then.
+     */
+    fun update(errors: List<Pair<String, String>>): List<SummaryRowEntry> {
+        val before = entries.filterNot { !it.present && it.state.isIdle && !it.state.currentState }
+        for (entry in before) entry.present = false
+        val occurrences = HashMap<String, Int>()
+        val ordered = errors.mapTo(ArrayList()) { (key, message) ->
+            val occurrence = occurrences.getOrDefault(key, 0)
+            occurrences[key] = occurrence + 1
+            val entry = before.firstOrNull { it.key == key && it.occurrence == occurrence } ?: SummaryRowEntry(key, occurrence, message, shown = first)
+            entry.message = message
+            entry.present = true
+            entry.state.targetState = true
+            entry
+        }
+        before.forEachIndexed { index, entry ->
+            if (!entry.present) {
+                entry.state.targetState = false
+                ordered.add(if (index == 0) 0 else ordered.indexOf(before[index - 1]) + 1, entry)
+            }
+        }
+        entries = ordered
+        first = false
+        return ordered
+    }
 }
 
-private class SummaryRowEntry(val key: String, val occurrence: Int, var message: String) {
-    val state = MutableTransitionState(true)
+private class SummaryRowEntry(val key: String, val occurrence: Int, var message: String, shown: Boolean) {
+    val state = MutableTransitionState(shown)
     var present = true
 }
 

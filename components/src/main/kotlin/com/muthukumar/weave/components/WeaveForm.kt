@@ -68,7 +68,7 @@ import com.muthukumar.weave.rememberWhileOpen
  * @param onFocusChanged called by [weaveFormField] when focus enters or leaves the whole field.
  */
 @Stable
-public class WeaveFormFieldState internal constructor(
+public class WeaveFieldState internal constructor(
     internal val key: String,
     initialValue: String,
     initialTouched: Boolean,
@@ -93,17 +93,14 @@ public class WeaveFormFieldState internal constructor(
 
     private val validation = derivedStateOf {
         val text = valueState.value
-        if (visible) latestValidate(text) else null
+        if (touchedState.value) latestValidate(text) else null
     }
-
-    private val visible: Boolean
-        get() = touchedState.value || form.submittedState.value
 
     /**
      * The error to show, or null. Null until the field has been left or the form submitted; then the result of the
      * newest validation lambda for [value].
      */
-    public val error: String? get() = if (visible) validation.value else null
+    public val error: String? get() = validation.value
 
     /** Focuses the field's first focus target, scrolling [bringIntoViewRequester] first. */
     public val focusRequester: FocusRequester = FocusRequester()
@@ -192,7 +189,7 @@ public class WeaveFormFieldState internal constructor(
 }
 
 /** A request to scroll to and focus one field, made by [WeaveFormState.validateAll] or by clicking a summary error. */
-internal class WeaveFocusRequest(val field: WeaveFormFieldState)
+internal class WeaveFocusRequest(val field: WeaveFieldState)
 
 /**
  * The state of a [WeaveForm]: every field's text, touched flag and error, whether the form was submitted, and which
@@ -206,7 +203,8 @@ internal class WeaveFocusRequest(val field: WeaveFormFieldState)
  * when it comes back.
  *
  * **Validation.** A field validates after it is first left and on every change after that, or for every field when
- * [validateAll] is called. Calling `field(key, validate)` on every recomposition updates the holder's validation to
+ * [validateAll] is called. A field that appears after a failed submit starts calm: it shows no error before it was
+ * left or the next submit. Calling `field(key, validate)` on every recomposition updates the holder's validation to
  * the newest lambda without creating a second field. The validation lambda may read another field's [value], e.g.
  * `{ if (it != password.value) "Passwords don't match" else null }`; the error then also updates when that other
  * field changes. Validation is never caught or debounced, and a field whose value did not change is not validated
@@ -221,7 +219,7 @@ internal class WeaveFocusRequest(val field: WeaveFormFieldState)
 public class WeaveFormState internal constructor() {
     internal val submittedState = mutableStateOf(false)
 
-    /** True after [validateAll] has been called, until [reset]; keeps errors visible on every change. */
+    /** True after [validateAll] has been called, until [reset]. */
     public val submitted: Boolean get() = submittedState.value
 
     internal val summaryOpenState = mutableStateOf(false)
@@ -233,7 +231,7 @@ public class WeaveFormState internal constructor() {
     internal var haptics: WeaveHaptics? = null
     internal var rtl: Boolean = false
 
-    private val registry = LinkedHashMap<String, WeaveFormFieldState>()
+    private val registry = LinkedHashMap<String, WeaveFieldState>()
     private val activeCounts = HashMap<String, Int>()
     private var activeKeys = mutableListOf<String>()
     private val orderState = mutableStateOf<List<String>>(emptyList())
@@ -249,16 +247,16 @@ public class WeaveFormState internal constructor() {
      * @param key identifies the field for its value, saved state, [errors] and [WeaveErrorSummary] clicks.
      * @param validate returns the error message for the text, or null when it is valid.
      */
-    public fun field(key: String, validate: (String) -> String?): WeaveFormFieldState {
+    public fun field(key: String, validate: (String) -> String?): WeaveFieldState {
         val holder = registry.getOrPut(key) {
-            WeaveFormFieldState(key, savedValues[key] ?: "", savedTouched[key] ?: false, this)
+            WeaveFieldState(key, savedValues[key] ?: "", savedTouched[key] ?: false, this)
         }
         holder.latestValidate = validate
         return holder
     }
 
     /** The fields currently on screen, in screen order (see the class note on ordering). */
-    public val fields: List<WeaveFormFieldState>
+    public val fields: List<WeaveFieldState>
         get() = orderState.value.mapNotNull { registry[it] }
 
     /** Visible errors on screen, as key to message, in screen order; empty while no field shows an error. */
@@ -292,6 +290,8 @@ public class WeaveFormState internal constructor() {
      */
     public fun reset() {
         for (field in registry.values) field.reset()
+        savedValues.clear()
+        savedTouched.clear()
         submittedState.value = false
         summaryOpenState.value = false
         focusRequestState.value = null
@@ -377,6 +377,13 @@ public class WeaveFormState internal constructor() {
                     values.add(field.value)
                     touched.add(if (field.touched) 1 else 0)
                 }
+                // A field that was hidden ever since the last restore has no holder yet; its text must not be lost.
+                for ((key, value) in state.savedValues) {
+                    if (key in state.registry) continue
+                    keys.add(key)
+                    values.add(value)
+                    touched.add(if (state.savedTouched[key] == true) 1 else 0)
+                }
                 listOf<Any>(keys, values, touched, state.submitted)
             },
             restore = { saved ->
@@ -412,7 +419,7 @@ public fun rememberWeaveFormState(): WeaveFormState {
 }
 
 /**
- * Wires a field to its [WeaveFormFieldState]: its focus requester, its bring-into-view requester, blur tracking for the
+ * Wires a field to its [WeaveFieldState]: its focus requester, its bring-into-view requester, blur tracking for the
  * whole field and its registration while it is on screen. Put it on the field's outermost element — the element
  * that holds its label, input, buttons and error line — because that is where Weave's fields apply the caller's
  * modifier. Focus moving from the input to a button inside the same field keeps focus inside and is not a blur.
@@ -420,14 +427,14 @@ public fun rememberWeaveFormState(): WeaveFormState {
  *
  * @param field the holder returned by [WeaveFormState.field].
  */
-public fun Modifier.weaveFormField(field: WeaveFormFieldState): Modifier =
+public fun Modifier.weaveFormField(field: WeaveFieldState): Modifier =
     this
         .focusRequester(field.focusRequester)
         .bringIntoViewRequester(field.bringIntoViewRequester)
         .onFocusChanged { field.onFocusChanged(it.hasFocus) }
         .then(FieldAttachElement(field))
 
-private data class FieldAttachElement(val field: WeaveFormFieldState) : ModifierNodeElement<FieldAttachNode>() {
+private data class FieldAttachElement(val field: WeaveFieldState) : ModifierNodeElement<FieldAttachNode>() {
     override fun create(): FieldAttachNode = FieldAttachNode(field)
 
     override fun update(node: FieldAttachNode) {
@@ -435,7 +442,7 @@ private data class FieldAttachElement(val field: WeaveFormFieldState) : Modifier
     }
 }
 
-private class FieldAttachNode(private var field: WeaveFormFieldState) : Modifier.Node(), LayoutAwareModifierNode {
+private class FieldAttachNode(private var field: WeaveFieldState) : Modifier.Node(), LayoutAwareModifierNode {
     override fun onAttach() {
         field.attach()
     }
@@ -444,7 +451,7 @@ private class FieldAttachNode(private var field: WeaveFormFieldState) : Modifier
         field.detach()
     }
 
-    fun updateField(next: WeaveFormFieldState) {
+    fun updateField(next: WeaveFieldState) {
         if (next === field) return
         if (isAttached) field.detach()
         field = next
@@ -518,22 +525,27 @@ public fun WeaveForm(
     val request = state.focusRequestState.value
     LaunchedEffect(request) {
         if (request == null) return@LaunchedEffect
-        if (summary && summaryVisible) {
-            // Let the summary take its room before scrolling, so the field ends below the opened summary.
+        try {
+            if (summary && summaryVisible) {
+                // Let the summary take its room before scrolling, so the field ends below the opened summary.
+                withFrameNanos { }
+                while (!transition.isIdle) withFrameNanos { }
+                withFrameNanos { }
+            } else {
+                withFrameNanos { }
+            }
+            val field = request.field
+            if (!field.attached) return@LaunchedEffect
+            field.bringIntoViewRequester.bringIntoView()
+            if (!field.attached) return@LaunchedEffect
+            field.focusRequester.requestFocus()
+            // The keyboard (or the changed field error) may change the visible area after focus: bring it back fully.
             withFrameNanos { }
-            while (!transition.isIdle) withFrameNanos { }
-            withFrameNanos { }
-        } else {
-            withFrameNanos { }
+            if (field.attached) field.bringIntoViewRequester.bringIntoView()
+        } finally {
+            // Done, or the form left the screen: a form that comes back must not take the focus again.
+            if (state.focusRequestState.value === request) state.focusRequestState.value = null
         }
-        val field = request.field
-        if (!field.attached) return@LaunchedEffect
-        field.bringIntoViewRequester.bringIntoView()
-        if (!field.attached) return@LaunchedEffect
-        field.focusRequester.requestFocus()
-        // The keyboard (or the changed field error) may change the visible area after focus: bring it back fully.
-        withFrameNanos { }
-        if (field.attached) field.bringIntoViewRequester.bringIntoView()
     }
 
     Column(modifier) {
