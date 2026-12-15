@@ -193,3 +193,9 @@ A template is a whole screen: copy its recipe and fill the slots with your data.
 |---|---|
 | detail screen, detail page, record, task, expense, hero, bottom action bar | [`WeaveDetailScreen`](patterns/templates/WeaveDetailScreen.md) |
 | profile, person, account page, posts, likes, followers, header, tabs | [`WeaveProfileScreen`](patterns/templates/WeaveProfileScreen.md) |
+
+### Form
+
+| I need… | Use |
+|---|---|
+| form, create, edit, save, discard changes, validation, new task, entry | [`WeaveFormScreen`](patterns/templates/WeaveFormScreen.md) |
