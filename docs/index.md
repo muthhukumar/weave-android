@@ -159,8 +159,9 @@ Nothing fits: compose the screen from smaller components, and report the missing
 |---|---|
 | bottom action bar, bottom bar, action bar, sticky bar, checkout, footer | [`WeaveBottomActionBar`](components.md#weavebottomactionbar) |
 | A push drawer: opening slides the drawer in from the start and pushes the screen aside under a scrim | [`WeaveDrawer`](components.md#weavedrawer) |
-| The bottom navigation bar: a pill slides behind the selected destination | [`WeaveNavBar`](components.md#weavenavbar) |
-| A screen's frame: top bar, content, bottom bar, a floating action at the bottom end and snackbars at the bottom | [`WeaveScaffold`](components.md#weavescaffold) |
+| navigation bar, bottom navigation, tabs, tab bar, destinations, bottom bar | [`WeaveNavBar`](components.md#weavenavbar) |
+| navigation rail, side navigation, rail, navigation, tabs, destinations, tablet | [`WeaveNavRail`](components.md#weavenavrail) |
+| scaffold, screen frame, app shell, layout, top bar, bottom bar, navigation rail, insets | [`WeaveScaffold`](components.md#weavescaffold) |
 | An app's screens as a stack: shows the last entry of stack and moves between screens with the motion that fits what happened to it: - a screen was pushed, or… | [`WeaveScreens`](components.md#weavescreens) |
 | WeaveScreens driven by a WeaveScreensState: system back pops it, and the stack survives rotation when its routes can be saved (see rememberWeaveScreensState) | [`WeaveScreens`](components.md#weavescreens) |
 | selection bar, selection mode, bulk actions, select all, multi-select, action bar | [`WeaveSelectionBar`](components.md#weaveselectionbar) |
