@@ -75,14 +75,14 @@ class WeaveHapticsTest {
         var radio by mutableStateOf("Light")
         var segment by mutableStateOf(0)
         var tab by mutableStateOf(0)
-        var nav by mutableStateOf(0)
+        var nav by mutableStateOf("today")
         var chip by mutableStateOf(false)
         show {
             WeaveRadioList(listOf("Light", "Dark"), radio, { radio = it }, { it })
             WeaveSegmented(listOf("Day", "Week"), segment, { segment = it })
             WeaveTabs(listOf("Open", "Done"), tab, { tab = it })
             WeaveChip("Urgent", chip, { chip = !chip })
-            WeaveNavBar(listOf(WeaveNavItem(Weave.icons.check, "Today"), WeaveNavItem(Weave.icons.search, "Search")), nav, { nav = it })
+            WeaveNavBar(listOf(WeaveNavItem("today", "Today", Weave.icons.check), WeaveNavItem("search", "Search", Weave.icons.search)), nav, { nav = it })
         }
         for (option in listOf("Dark", "Week", "Done")) {
             plays(HapticFeedbackType.SegmentTick) { tap(option) }

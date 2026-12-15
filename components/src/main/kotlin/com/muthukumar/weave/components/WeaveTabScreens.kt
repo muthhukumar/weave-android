@@ -20,13 +20,13 @@ import com.muthukumar.weave.components.internal.ignoreInputWhen
  * fades the new tab in over the old one (`Weave.motion.tabSwitch()`), so the page never empties or flashes.
  *
  * ```
- * WeaveScaffold(bottomBar = { WeaveNavBar(items, tab.ordinal, { tab = Tab.entries[it] }) }) {
+ * WeaveScaffold(bottomBar = { WeaveNavBar(items, tab, { tab = it }) }) {
  *     WeaveTabScreens(tab) { t -> when (t) { Tab.Home -> HomeScreen(); Tab.Search -> SearchScreen() } }
  * }
  * ```
  *
  * @param selected the tab shown; its `toString()` keys its saved state, so tabs need distinct names
- *   (an enum is ideal).
+ *   (an enum or a data class is ideal).
  * @param modifier applied to the container.
  * @param screen the content of one tab.
  */

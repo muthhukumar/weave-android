@@ -133,6 +133,7 @@ public fun <T> WeaveProfileScreen(
     val heroTitle = rememberHeroTitle(inHero = bodyStatus == WeaveScreenStatus.Content)
 
     WeaveScaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0), // the list runs behind the navigation bar and pads itself
         modifier = modifier,
         topBar = {
             WeaveTopBar(name, heroTitle.bar, onBack = onBack, actions = actions, titleAlpha = heroTitle.alpha)
