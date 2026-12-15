@@ -76,6 +76,9 @@ import com.muthukumar.weave.catalog.demos.WeaveRollingNumberDemo
 import com.muthukumar.weave.catalog.demos.WeaveScaffoldDemo
 import com.muthukumar.weave.catalog.demos.WeaveScreensDemo
 import com.muthukumar.weave.catalog.demos.WeaveSearchFieldDemo
+import com.muthukumar.weave.catalog.demos.WeaveSearchScopesDemo
+import com.muthukumar.weave.catalog.demos.WeaveSearchSuggestionsDemo
+import com.muthukumar.weave.catalog.demos.WeaveSavedViewsDemo
 import com.muthukumar.weave.catalog.demos.WeaveSectionHeaderDemo
 import com.muthukumar.weave.catalog.demos.WeaveSegmentedDemo
 import com.muthukumar.weave.catalog.demos.WeaveSheetDemo
@@ -253,5 +256,8 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveSelectionBar", WeaveCategory.Navigation) { WeaveSelectionBarDemo() },
     CatalogEntry("WeaveForm", WeaveCategory.Inputs) { WeaveFormDemo() },
     CatalogEntry("WeaveErrorSummary", WeaveCategory.Feedback) { WeaveErrorSummaryDemo() },
+    CatalogEntry("WeaveSearchSuggestions", WeaveCategory.Inputs) { WeaveSearchSuggestionsDemo() },
+    CatalogEntry("WeaveSearchScopes", WeaveCategory.Inputs) { WeaveSearchScopesDemo() },
+    CatalogEntry("WeaveSavedViews", WeaveCategory.Inputs) { WeaveSavedViewsDemo() },
     // weave:catalog-entries (newComponent adds entries above this line)
 )
