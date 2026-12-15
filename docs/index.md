@@ -172,6 +172,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | scaffold, screen frame, app shell, layout, top bar, bottom bar, navigation rail, insets | [`WeaveScaffold`](components.md#weavescaffold) |
 | An app's screens as a stack: shows the last entry of stack and moves between screens with the motion that fits what happened to it: - a screen was pushed, or… | [`WeaveScreens`](components.md#weavescreens) |
 | WeaveScreens driven by a WeaveScreensState: system back pops it, and the stack survives rotation when its routes can be saved (see rememberWeaveScreensState) | [`WeaveScreens`](components.md#weavescreens) |
+| search, search bar, search page, suggestions, scopes, popover | [`WeaveSearchBar`](components.md#weavesearchbar) |
 | selection bar, selection mode, bulk actions, select all, multi-select, action bar | [`WeaveSelectionBar`](components.md#weaveselectionbar) |
 | tab pager, swipeable tabs, pages, view pager, sections, category tabs | [`WeaveTabPager`](components.md#weavetabpager) |
 | The screens behind a bottom nav bar: one per tab, switched in place | [`WeaveTabScreens`](components.md#weavetabscreens) |

@@ -3547,6 +3547,48 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 WeavePreview { WeaveScreens(listOf("Inbox", "Task")) { WeaveText(it) } }
 ```
 
+### WeaveSearchBar
+
+A search field that opens into a search page: the pill of [WeaveSearchField], grown into a full-screen layer on a
+phone or a popover under the bar on a wider window, with the field at the top, optional [scopes] and the
+suggestions or results in [content].
+
+[expanded] belongs to the caller: the trigger only asks for it with `onExpandedChange(true)`, and the back arrow,
+system Back or Escape ask for false. Collapsing keeps the query, and the trigger shows it as its words. While the
+layer is open the trigger keeps its room but is hidden, and the layer's field takes the focus; the focus goes back
+to the trigger once the layer is gone.
+
+On a Compact window the layer fills the screen over the bars, on the `background` ground: the field and the ground
+grow out of the trigger's place, and go back to it (wherever it is by then) when the layer closes. The content runs
+behind the navigation bar and ends at the keyboard. On Medium and wider it is a popover under the trigger's start
+edge, [Weave.size.dialogMaxWidth] wide and no taller than the room down to the keyboard; a tap outside collapses it.
+A window that changes between the two while expanded keeps the query, the focus and the scroll place; another query
+starts at the top again.
+
+[content] sits in a column that scrolls under the fixed [scopes] row. A lazy list cannot be put in it without a
+fixed height: a scrolling column gives its child unlimited height. Use a plain column of rows, or give the lazy
+list a fixed height.
+
+Since 0.2.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSearchBar.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `query` | `String` | — | the search text. |
+| `onQueryChange` | `(String) -> Unit` | — | called with the new text. |
+| `expanded` | `Boolean` | — | whether the search layer is open. |
+| `onExpandedChange` | `(Boolean) -> Unit` | — | asked for true by the trigger and for false by the back arrow, Back and Escape. |
+| `onSearch` | `(String) -> Unit` | — | called with the text as it is when the keyboard's search key is pressed; the layer stays open. |
+| `modifier` | `Modifier` | `Modifier` | applied to the search bar. |
+| `placeholder` | `String` | `"Search"` | shown while the query is empty; also the layer's screen-reader title. |
+| `scopes` | `(@Composable () -> Unit)?` | `null` | the scope chips under the field, e.g. [WeaveSearchScopes]; they stay while [content] scrolls. |
+| `content` | `@Composable ColumnScope.() -> Unit` | — | the suggestions or results under the field. |
+
+```kotlin
+WeavePreview {
+    WeaveSearchBar("", {}, expanded = false, onExpandedChange = {}, onSearch = {}) {}
+}
+```
+
 ### WeaveSelectionBar
 
 The bottom bar shown while items are selected: a close button that leaves selection mode, the rolling count
