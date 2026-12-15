@@ -204,6 +204,10 @@ Both are new; nothing breaks.
 
 `WeaveSyncIndicator`, `WeaveConnectionRow` and `WeaveNotificationRow` are new in `weave-components-extended`; nothing breaks.
 
+## Status screen
+
+- New template: `WeaveStatusScreen(kind, …)` for full-page errors, offline, success, empty, maintenance, limits and updates.
+
 ## Sign-in, code and lock screens
 
 - New templates: `WeaveAuthScreen`, `WeaveCodeVerifyScreen`, `WeaveLockScreen`. The app owns the e-mail, the code, the PIN and the
