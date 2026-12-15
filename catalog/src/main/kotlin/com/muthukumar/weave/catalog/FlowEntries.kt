@@ -3,6 +3,8 @@ package com.muthukumar.weave.catalog
 import androidx.compose.runtime.Composable
 import com.muthukumar.weave.catalog.flows.OfflineSyncFlow
 import com.muthukumar.weave.catalog.flows.SettingsSafetyFlow
+import com.muthukumar.weave.catalog.flows.RecordsCrudFlow
+import com.muthukumar.weave.catalog.flows.EntryFlow
 // weave:flow-imports (a flow package adds imports above this line)
 
 /**
@@ -15,5 +17,7 @@ internal class FlowEntry(val title: String, val content: @Composable () -> Unit)
 internal val flowEntries: List<FlowEntry> = listOf(
     FlowEntry("F10 Settings and safety") { SettingsSafetyFlow() },
     FlowEntry("F11 Offline and sync") { OfflineSyncFlow() },
+    FlowEntry("F1 Records CRUD") { RecordsCrudFlow() },
+    FlowEntry("F2 Entry") { EntryFlow() },
     // weave:flow-entries (a flow package adds entries above this line)
 )
