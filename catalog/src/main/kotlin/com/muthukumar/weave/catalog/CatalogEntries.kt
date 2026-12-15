@@ -122,6 +122,8 @@ import com.muthukumar.weave.catalog.demos.WeaveBottomActionBarDemo
 import com.muthukumar.weave.catalog.demos.WeaveSelectionBarDemo
 import com.muthukumar.weave.catalog.demos.WeaveFormDemo
 import com.muthukumar.weave.catalog.demos.WeaveErrorSummaryDemo
+import com.muthukumar.weave.catalog.demos.WeavePasswordStrengthDemo
+import com.muthukumar.weave.catalog.demos.WeaveCountdownTextDemo
 // weave:catalog-imports (newComponent adds imports above this line)
 
 /** One component in the catalog app. */
@@ -259,5 +261,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveSelectionBar", WeaveCategory.Navigation) { WeaveSelectionBarDemo() },
     CatalogEntry("WeaveForm", WeaveCategory.Inputs) { WeaveFormDemo() },
     CatalogEntry("WeaveErrorSummary", WeaveCategory.Feedback) { WeaveErrorSummaryDemo() },
+    CatalogEntry("WeavePasswordStrength", WeaveCategory.Feedback) { WeavePasswordStrengthDemo() },
+    CatalogEntry("WeaveCountdownText", WeaveCategory.Feedback) { WeaveCountdownTextDemo() },
     // weave:catalog-entries (newComponent adds entries above this line)
 )
