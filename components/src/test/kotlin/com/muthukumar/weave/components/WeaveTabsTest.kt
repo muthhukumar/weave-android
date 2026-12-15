@@ -433,21 +433,17 @@ class WeaveTabsTest {
         assertEquals("a tab composed once per moving frame", 0, composed)
     }
 
-    /** The old index call and the new value call both choose: including a value call whose type is Int. */
+    /** The value call chooses, including a value call whose type is Int. */
     @Test
-    fun theIndexShimAndTheValueCallBothChoose() {
-        var byIndex by mutableStateOf(0)
+    fun theValueCallChoosesForIntValues() {
         var numbers by mutableStateOf(1)
         compose.setWeaveContent(reduceMotion = true) {
             Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space4)) {
-                WeaveTabs(listOf("Open", "Done"), byIndex, { byIndex = it })
                 WeaveTabs(listOf(1, 2, 3), numbers, { numbers = it }, tab = { WeaveTab("Option $it") })
             }
         }
-        compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("Option 3").performClick()
         compose.waitForIdle()
-        assertEquals(1, byIndex)
         assertEquals(3, numbers)
     }
 

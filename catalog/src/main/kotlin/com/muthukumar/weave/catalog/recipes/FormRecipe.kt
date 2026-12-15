@@ -125,6 +125,7 @@ private fun TaskForm(form: TaskDraft) {
     var projectOpen by remember { mutableStateOf(false) }
     var repeatOpen by remember { mutableStateOf(false) }
     var dateOpen by remember { mutableStateOf(false) }
+    val priorities = listOf("Low", "Normal", "High")
     Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space4)) {
         WeaveTextField(
             form.title, { form.title = it; form.touched = true }, label = "Title", placeholder = "What needs doing?",
@@ -140,7 +141,7 @@ private fun TaskForm(form: TaskDraft) {
         WeaveDropdownField(form.dueText, { dateOpen = true }, label = "Due", placeholder = "No date")
         WeaveDropdownField(form.repeat, { repeatOpen = true }, label = "Repeat")
         WeaveVisible(form.repeat.takeIf { it == "Weekly" }) { WeaveDayPicker(form.days, { form.days = it }) }
-        WeaveSegmented(listOf("Low", "Normal", "High"), form.priority, { form.priority = it })
+        WeaveSegmented(priorities.indices.toList(), form.priority, { form.priority = it }, label = { priorities[it] })
         WeaveGroup {
             item { WeaveListRow("Remind me", subtitle = "At 9:00 on the due date", trailing = { WeaveSwitch(form.remind, { form.remind = it }) }) }
         }

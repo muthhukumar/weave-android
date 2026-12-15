@@ -31,8 +31,7 @@
 
 - `WeaveNavBadge.Dot` → `WeaveBadgeValue.Dot`, and `WeaveNavBadge.Count(value = n)` → `WeaveBadgeValue.Count(count = n)`,
   both in `com.muthukumar.weave`.
-- `com.muthukumar.weave.components.WeaveIconAction` → `com.muthukumar.weave.WeaveIconAction`. The old name stays as a
-  deprecated typealias for one release.
+- `com.muthukumar.weave.components.WeaveIconAction` → `com.muthukumar.weave.WeaveIconAction`. The old name is gone.
 - `WeaveIconAction(icon, "Close") { … }` → `WeaveIconAction(icon, "Close", onClick = { … })`: `enabled` is now the last
   parameter, so a trailing lambda no longer means `onClick`.
 
@@ -56,8 +55,7 @@
 
 ## Avatar and meta chip
 
-- `WeaveAvatar(size = 40.dp)` → `WeaveAvatar(size = WeaveAvatarSize.Md)`: Xs 24, Sm 32, Md 40, Lg 56, Xl 80. The `Dp` overload
-  still compiles, with a warning. Without a `size` an avatar is 40 dp, not 44.
+- `WeaveAvatar(size = 40.dp)` → `WeaveAvatar(size = WeaveAvatarSize.Md)`: Xs 24, Sm 32, Md 40, Lg 56, Xl 80. The `Dp` overload is gone. Without a `size` an avatar is 40 dp, not 44.
 - An avatar is a circle in every theme. Initials come from the first and the last word and don't grow with the text size.
 - New: `presence` (online, away, busy, offline) and `onEdit` (change photo).
 - `WeaveMetaChip` has no ground and no padding any more. For a pill, use `WeaveBadge`.
@@ -71,7 +69,8 @@
 
 ## Segments and tabs
 
-- Both choose by value, not by position. The old calls still compile, with a warning and a quick fix.
+- Both choose by value, not by position. The old calls are gone; an app that keeps an index writes
+  `WeaveSegmented(words.indices.toList(), index, { index = it }, label = { words[it] })`.
   `WeaveSegmented(listOf("Day", "Week"), index, { index = it })` → `WeaveSegmented(Range.entries, range, { range = it }, label = { it.title })`.
   `WeaveTabs(labels, index, { index = it })` → `WeaveTabs(sections, open, { open = it }, tab = { WeaveTab(it.title) })`.
 - `WeaveSegmented` has `icon` and `enabled`. `WeaveTab` has an icon, a badge and `enabled`; `scrollable = true` is for more than four tabs or long words.
@@ -93,8 +92,7 @@
 
 ## Swipe actions and pull to refresh
 
-- `WeaveSwipeActions(startAction = a, endAction = b)` → `WeaveSwipeActions(startActions = listOf(a), endActions = listOf(b))`. The old call still compiles, with a
-  warning. Two actions on a side: a short swipe runs the first, a long one the second.
+- `WeaveSwipeActions(startAction = a, endAction = b)` → `WeaveSwipeActions(startActions = listOf(a), endActions = listOf(b))`. The old call is gone. Two actions on a side: a short swipe runs the first, a long one the second.
 - Screen readers offer every swipe action, and "Refresh" for `WeavePullToRefresh` (`refreshLabel`), without the gesture. Remove your own buttons for that.
 - Right to left: "start" is on the right now.
 
@@ -203,6 +201,14 @@ Both are new; nothing breaks.
 ## Sync, connections, notifications
 
 `WeaveSyncIndicator`, `WeaveConnectionRow` and `WeaveNotificationRow` are new in `weave-components-extended`; nothing breaks.
+
+## First use
+
+- New templates: `WeaveOnboardingFlow`, `WeaveLaunchScreen`, `WeavePermissionScreen`.
+
+## Status screen
+
+- New template: `WeaveStatusScreen(kind, …)` for full-page errors, offline, success, empty, maintenance, limits and updates.
 
 ## Sign-in, code and lock screens
 

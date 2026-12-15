@@ -1,6 +1,5 @@
 package com.muthukumar.weave.catalog
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,11 +7,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.WeaveSurface
@@ -93,20 +90,6 @@ private fun SettingsSection(title: String, content: @Composable () -> Unit) {
         WeaveSectionHeader(title)
         content()
     }
-}
-
-/** A row of a flat lazy list drawn as part of a group: the group's ground, rounded at its first and last row. */
-@Composable
-internal fun GroupedRow(first: Boolean, last: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val corners = Weave.shapes.container
-    val shape = corners.copy(
-        topStart = if (first) corners.topStart else ZeroCornerSize,
-        topEnd = if (first) corners.topEnd else ZeroCornerSize,
-        bottomStart = if (last) corners.bottomStart else ZeroCornerSize,
-        bottomEnd = if (last) corners.bottomEnd else ZeroCornerSize,
-    )
-    val gap = if (last) Weave.space.space0 else Weave.space.space05
-    Box(modifier.fillMaxWidth().padding(bottom = gap).clip(shape).background(Weave.colors.surface)) { content() }
 }
 
 /** One component in the current theme's every mode, then in the current mode at full width. */
