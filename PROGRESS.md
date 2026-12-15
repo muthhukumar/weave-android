@@ -6,7 +6,7 @@ can build good apps with Weave. Claude orchestrates: briefs, dispatch, review, m
 
 **Done: 45 of 54, all on `weave-0.2`; `main` untouched.** Step 1 foundation 11 of 11. Step 2 "Browse and open" 22 of 22. Step 3 "Add, edit and settings" 8 of 8. Step 4 "First use, sign-in, search, status" 4 of 9 (W1-05, W1-44, W1-46, W2-24); W4-07 and W4-08 are being built. The full check passed and was pushed up to W1-09; what came after waits for the next one.
 
-**Paused by the owner on 15 Dec 2026: start nothing new until they say so.** To continue:
+**Paused by the owner on 15 Dec 2026: no new packages until they say so.** What was already started gets finished (steps 1 and 2); step 3 waits for the owner:
 1. Review and merge `pkg/W4-08` (Mac, worktree `../wt/W4-08`) and `pkg/W4-07` (PC), which were still being built at the pause.
 2. Full check on `weave-0.2` with no worker building, then push: nothing after W1-09 has had one, and nothing after it is pushed.
 3. Ask for the answer on the three speed changes (fewer but larger test runs, smaller packages, shorter briefs), then W3-07, W4-06, W4-09.
