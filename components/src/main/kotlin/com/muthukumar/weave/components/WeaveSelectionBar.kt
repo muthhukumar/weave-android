@@ -83,7 +83,7 @@ import kotlinx.coroutines.launch
  * beside the close button and the whole count.
  *
  * With `count = 0` the bar is leaving: it keeps showing the last positive count while the caller removes it, so
- * "0 selected" never flashes; every control ignores taps and Back, and Escape does nothing. If it was never given a
+ * "0 selected" never flashes and nothing turns grey; every control ignores taps and Back, and Escape does nothing. If it was never given a
  * positive count it shows nothing and takes no room (the caller's [modifier] is still applied to the empty box).
  * Two quick taps on the same close, action or "Select all" act once; a caller that answers after a moment or not at
  * all leaves the bar usable again after the double-tap window. While the bar leaves, taps, Back, and Escape
@@ -190,7 +190,6 @@ public fun WeaveSelectionBar(
                     CLEAR_SELECTION,
                     onClick = requestClear,
                     modifier = Modifier.testTag(SELECTION_BAR_CLOSE_TAG).selectionPart(SelectionPart.Close),
-                    enabled = active,
                     tint = colors.accentText,
                 )
                 CountLabel(
@@ -204,7 +203,6 @@ public fun WeaveSelectionBar(
                             onClick = { if (active) selectAllOnce.run(selectAll) },
                             modifier = Modifier.selectionPart(SelectionPart.SelectAll),
                             kind = WeaveButtonKind.Text,
-                            enabled = active,
                         )
                     }
                 }
@@ -281,11 +279,11 @@ private fun CountLabel(count: Int, modifier: Modifier) {
 @Composable
 private fun SelectionActionCell(action: WeaveIconAction, active: Boolean, modifier: Modifier) {
     val once = rememberSelectionActOnce()
-    val enabled = active && action.enabled
+    val enabled = action.enabled
     val colors = Weave.colors
     val ink = if (enabled) colors.accentText else colors.textDisabled
     WeaveSurface(
-        action = WeaveAction.Click({ if (enabled) once.run(action.onClick) }),
+        action = WeaveAction.Click({ if (active) once.run(action.onClick) }),
         indication = WeaveIndication.TonalRipple,
         modifier = modifier,
         enabled = enabled,
@@ -323,7 +321,6 @@ private fun SelectionMore(
             Weave.icons.more,
             MORE_ACTIONS,
             onClick = onOpen,
-            enabled = active,
             tint = colors.accentText,
         )
         WeaveMenu(expanded = open, onDismiss = onDismiss) {
@@ -334,7 +331,6 @@ private fun SelectionMore(
                         onDismiss()
                         onSelectAll()
                     },
-                    enabled = active,
                 )
             }
             (dropped + overflow).forEach { action ->
@@ -345,7 +341,7 @@ private fun SelectionMore(
                         if (active && action.enabled) action.onClick()
                     },
                     icon = action.icon,
-                    enabled = active && action.enabled,
+                    enabled = action.enabled,
                 )
             }
         }

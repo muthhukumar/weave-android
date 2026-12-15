@@ -35,6 +35,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.TextLayoutResult
@@ -50,11 +51,11 @@ import androidx.core.view.WindowInsetsCompat
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveTheme
 import com.muthukumar.weave.WeaveThemeDefinition
+import com.muthukumar.weave.testing.WeaveTestWidth
 import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.weaveKeyboardFocusSnapshot
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
-import com.muthukumar.weave.testing.WeaveTestWidth
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -828,5 +829,25 @@ class WeaveBottomActionBarTest {
         val systemBarsType = WindowInsetsCompat.Type.systemBars()
         val imeType = WindowInsetsCompat.Type.ime()
         val cutoutType = WindowInsetsCompat.Type.displayCutout()
+    }
+
+    @Test
+    fun twoLongButtonsAt200PercentOn320dpWrapWholeInsteadOfSqueezingTheLast() {
+        compose.setWeaveContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, 2f)) {
+                Box(Modifier.width(320.dp)) {
+                    WeaveBottomActionBar {
+                        WeaveButton("Cancel order", {}, kind = WeaveButtonKind.Secondary)
+                        WeaveButton("Confirm order", {})
+                    }
+                }
+            }
+        }
+        val (cancel, confirm) = listOf("Cancel order", "Confirm order").map {
+            compose.onNodeWithText(it, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        }
+        assertTrue("both words whole: $cancel, $confirm", confirm.width > cancel.width && cancel.width > 120f)
+        assertTrue("on two lines", confirm.top >= cancel.bottom)
+        assertEquals("both at the end", cancel.right, confirm.right, 1f)
     }
 }
