@@ -45,6 +45,8 @@ class WeaveConnectionRowDemoTest {
         compose.onNodeWithText("Figma").performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Row opens: 1").assertExists()
+        // Right after the first tap this one would be its double tap, which the row ignores.
+        compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithContentDescription("Disconnect Figma").performClick()
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Connect Figma").assertExists()
