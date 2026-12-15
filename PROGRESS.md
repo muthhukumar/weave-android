@@ -4,11 +4,11 @@
 **Goal:** the 0.2.0 expansion in `docs/program/weave-0.2-spec.md`, cut to 54 packages by the user (`../weave-program/SCOPE.md`): reference screens decide which components get built, so that smaller models
 can build good apps with Weave. Claude orchestrates: briefs, dispatch, review, merge. Cheap workers write the code.
 
-**Done: 35 of 54, all on `weave-0.2`; `main` untouched.** Step 1 foundation 11 of 11. Step 2 "Browse and open" 20 of 22 (left: W4-02, W4-03). Step 3 "Add, edit and settings" 3 of 8 (W1-04, W1-06, W1-15). W2-15 is done too.
-**Running since 10:46 on 2026-12-15:** W4-02 (max thinking) and W4-03 (default thinking), both OpenCode on the Mac. W2-07 (default thinking) was sent to the PC at about 11; its Claude session supervises and pushes `pkg/W2-07`. Everything the PC pushed before is merged.
+**Done: 36 of 54, all on `weave-0.2`; `main` untouched.** Step 1 foundation 11 of 11. Step 2 "Browse and open" 21 of 22 (left: W4-02). Step 3 "Add, edit and settings" 3 of 8 (W1-04, W1-06, W1-15). W2-15 is done too.
+**Running since 10:46 on 2026-12-15:** W4-02 (max thinking), OpenCode on the Mac. W4-03 is merged. W2-07 (default thinking) was sent to the PC at about 11; its Claude session supervises and pushes `pkg/W2-07`. Everything the PC pushed before is merged.
 
 **Next:**
-1. Review and merge both. Read "What slowed me down" in their reports FIRST, fix the causes before the next dispatch, and compare time and faults per 1,000 lines (max against default).
+1. Review and merge W4-02 and W2-07. Read "What slowed me down" in their reports FIRST, fix the causes before the next dispatch, and compare time and faults per 1,000 lines (max against default).
 2. Smaller: `WeaveBadgedBoxDemo.kt:42` still wraps an icon button (use the button's own `badge`); TalkBack check of swipe and refresh actions; `WeaveTopBar`'s selection row turns grey while it leaves.
 3. How to review: end of `../weave-program/NOTES.md` and the last reviews in `../weave-program/reviews/`.
 
