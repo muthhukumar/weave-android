@@ -15,7 +15,6 @@ one flow, not four screens that happen to share a button.
 ┌──────────────────────────────────┐
 │          [ brand ]               │
 │  Welcome back                    │  title for the mode
-│  Sign in · Sign up               │  mode switch
 ├──────────────────────────────────┤
 │  Email                           │
 │  ┌────────────────────────────┐  │
@@ -24,6 +23,7 @@ one flow, not four screens that happen to share a button.
 │  Password          ••••••••  👁  │
 │  Forgot password?                │
 │  [        Sign in        ]       │
+│        Create an account         │  link to the other mode
 ├──────────────────────────────────┤
 │  By continuing you agree to …    │  legal slot
 └──────────────────────────────────┘
@@ -54,14 +54,22 @@ private fun AuthEntrySample() {
     val form = rememberWeaveFormState()
     var mode by remember { mutableStateOf(WeaveAuthMode.SignIn) }
     val email = form.field("email") { if (!it.contains("@")) "Enter a valid email address" else null }
-    val password = form.field("password") { if (it.length < 8) "Use at least 8 characters" else null }
+    val password = form.field("password") {
+        when {
+            it.isEmpty() -> "Enter your password"
+            mode == WeaveAuthMode.SignUp && it.length < 8 -> "Use at least 8 characters"
+            else -> null
+        }
+    }
     WeaveAuthScreen(
         mode = mode,
         onModeChange = { mode = it },
         form = form,
-        onSubmit = { /* send the sign-in request */ },
-        title = "Welcome back",
-        fields = {
+        onSubmit = {
+            // Send the request for this mode here. A reset link ends on its own page and never signs anybody in.
+            if (mode == WeaveAuthMode.ForgotPassword) mode = WeaveAuthMode.ResetSent
+        },
+        fields = { shown ->
             WeaveTextField(
                 email.value,
                 { email.value = it },
@@ -69,14 +77,17 @@ private fun AuthEntrySample() {
                 label = "Email",
                 error = email.error,
             )
-            WeavePasswordField(
-                password.value,
-                { password.value = it },
-                Modifier.weaveFormField(password),
-                label = "Password",
-                error = password.error,
-                newPassword = mode == WeaveAuthMode.SignUp,
-            )
+            // A forgotten password needs only the e-mail.
+            if (shown != WeaveAuthMode.ForgotPassword) {
+                WeavePasswordField(
+                    password.value,
+                    { password.value = it },
+                    Modifier.weaveFormField(password),
+                    label = "Password",
+                    error = password.error,
+                    newPassword = shown == WeaveAuthMode.SignUp,
+                )
+            }
         },
     )
 }
@@ -88,7 +99,7 @@ private fun AuthEntrySample() {
 @Composable
 private fun LaunchSample() {
     WeaveLaunchScreen(
-        ready = false,
+        ready = false, // true once the app has loaded what its first screen needs
         brand = { WeaveText("Seva", style = Weave.type.display) },
         content = { WeaveText("Home") },
     )
@@ -146,6 +157,11 @@ private fun PermissionSample() {
 - Don't block the back gesture forever: on the forgot-password and reset pages,
   Back returns to sign in, as the auth screen already does.
 - Don't show the password strength on sign in: it is for a new password.
+
+## Whole journey
+
+[Entry](flows/EntryFlow.md) walks launch, onboarding, sign-up, a wrong and a right code and a
+permission as one runnable flow.
 
 ## Templates
 

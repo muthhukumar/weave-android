@@ -31,6 +31,7 @@ and a result list that says why each row matched.
 | Piece | What for |
 |---|---|
 | `WeaveSearchField` | The field with search icon, clear button and a search action; or the pill that opens a search screen. |
+| `WeaveSearchBar` | A field that opens into a search layer over the page: the whole window on a phone, a panel under the field on a wider one. |
 | `WeaveSearchScopes` | A single-choice row under the field: All, Tasks, Notes. |
 | `WeaveSearchSuggestions` | Recents with a Clear action, then suggestions, then results. |
 | `WeaveHighlightedText` | Shows the matching words in a result. |
@@ -38,9 +39,6 @@ and a result list that says why each row matched.
 | `WeaveEmptyState` | No results, with a way to clear the query. |
 | `WeaveTopBar` | Its `search` slot keeps the field under the title. |
 | `WeaveListScreen` | A list screen that already has search. |
-
-`WeaveSearchBar` is being merged now: it is a search field that grows into a
-search layer. Until the merge lands, use `WeaveSearchField`.
 
 ## Sample
 
@@ -66,6 +64,29 @@ private fun SearchSample() {
         }
         if (results.isEmpty()) {
             WeaveEmptyState(title = "No results", message = "Try a shorter search.", icon = Weave.icons.search)
+        }
+    }
+}
+```
+
+### Search that opens over the page
+
+```kotlin
+@Composable
+private fun SearchBarSample() {
+    var query by remember { mutableStateOf("") }
+    var open by remember { mutableStateOf(false) }
+    val notes = remember { listOf("Tamil class notes", "Water the plants", "Chai near Jayanagar") }
+    WeaveSearchBar(
+        query = query,
+        onQueryChange = { query = it },
+        expanded = open,
+        onExpandedChange = { open = it },
+        onSearch = {},
+        placeholder = "Search notes",
+    ) {
+        notes.filter { it.contains(query, ignoreCase = true) }.forEach { note ->
+            WeaveListRow(note, onClick = { open = false })
         }
     }
 }

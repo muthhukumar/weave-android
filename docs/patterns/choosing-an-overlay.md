@@ -44,6 +44,7 @@ private fun OverlayChoiceSample() {
     var filtersOpen by remember { mutableStateOf(false) }
     var editorOpen by remember { mutableStateOf(false) }
     var deleteOpen by remember { mutableStateOf(false) }
+    var title by remember { mutableStateOf("") }
     WeaveScaffold(
         topBar = {
             WeaveTopBar(
@@ -65,7 +66,7 @@ private fun OverlayChoiceSample() {
         WeaveButton("Show results", { filtersOpen = false }, fullWidth = true)
     }
     WeaveFullScreenSheet(editorOpen, { editorOpen = false }, "New task", "Save", { editorOpen = false }) {
-        WeaveTextField("", {}, label = "Title")
+        WeaveTextField(title, { title = it }, label = "Title")
     }
     WeaveDialog(
         deleteOpen,
