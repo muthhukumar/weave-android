@@ -440,7 +440,7 @@ class WeaveSearchBarTest {
     @Test
     fun aWindowThatChangesStaysExpandedWithQueryAndScroll() {
         var wide by mutableStateOf(false)
-        var query by mutableStateOf("")
+        var query by mutableStateOf("chai") // another query would start at the top
         compose.setContent {
             val window = if (wide) {
                 WeaveWindow(WeaveWidthClass.Expanded, WeaveHeightClass.Medium, 1280.dp, 800.dp, pointer = false, keyboard = false)
@@ -459,7 +459,6 @@ class WeaveSearchBarTest {
         compose.waitForIdle()
         val scrolled = scrollOf(SEARCH_CONTENT_TAG)
         assertTrue("the content scrolled: $scrolled", scrolled > 0f)
-        query = "chai"
         wide = true
         compose.waitForIdle()
         compose.onNodeWithTag(SEARCH_FIELD_TAG).assertExists()

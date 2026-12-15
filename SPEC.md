@@ -350,7 +350,7 @@ One meaning, one haptic. Core plays these by default through `Weave.haptics`, wh
   `WeaveTabs`, `WeaveTabPager`, `WeaveScaffold`, `WeaveScreens`, `WeaveBottomActionBar`, `WeaveSelectionBar`
 
 ### Tier 2 — `:components-extended` (Opt-in, fixed/rebuilt after Core is rock-solid)
-`WeaveCopyButton`, `WeaveCodeField`, `WeaveKeypad`, `WeavePinDots`, `WeaveSearchSuggestions`, `WeaveSearchScopes`, `WeaveSavedViews`, `WeaveSlider`, `WeaveStepper`, `WeaveDropdownField`, `WeaveDayPicker`,
+`WeaveCopyButton`, `WeaveCodeField`, `WeaveKeypad`, `WeavePinDots`, `WeaveSearchSuggestions`, `WeaveSearchScopes`, `WeaveSearchBar`, `WeaveSavedViews`, `WeaveSlider`, `WeaveStepper`, `WeaveDropdownField`, `WeaveDayPicker`,
 `WeaveSwatchPicker`, `WeaveDatePicker`, `WeaveTimePicker`, `WeaveCalendarMonth`, `WeaveComposer`, `WeaveOptionSheet`,
 `WeaveProgressRing`, `WeaveThinking`, `WeaveTooltip`, `WeaveDrawer`, `WeaveCanvas`, `WeaveAccordion`,
 `WeaveDisclosureRow`, `WeaveStatRow`, `WeaveMetaChip`, `WeaveThumbnailCard`, `WeaveCarousel`,

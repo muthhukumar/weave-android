@@ -38,11 +38,13 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -92,7 +94,8 @@ import kotlin.math.roundToInt
  * grow out of the trigger's place, and go back to it (wherever it is by then) when the layer closes. The content runs
  * behind the navigation bar and ends at the keyboard. On Medium and wider it is a popover under the trigger's start
  * edge, [Weave.size.dialogMaxWidth] wide and no taller than the room down to the keyboard; a tap outside collapses it.
- * A window that changes between the two while expanded keeps the query, the focus and the scroll place.
+ * A window that changes between the two while expanded keeps the query, the focus and the scroll place; another query
+ * starts at the top again.
  *
  * [content] sits in a column that scrolls under the fixed [scopes] row. A lazy list cannot be put in it without a
  * fixed height: a scrolling column gives its child unlimited height. Use a plain column of rows, or give the lazy
@@ -133,6 +136,14 @@ public fun WeaveSearchBar(
     val requestClose: () -> Unit = { if (latestExpanded) closeGate { onExpandedChange(false) } }
     val triggerFocus = remember { FocusRequester() }
     val scroll = rememberSaveable(saver = ScrollState.Saver) { ScrollState(0) }
+    // The results of another query start at the top; the same query after a rotation stays where it was.
+    val scrolledQuery = remember { arrayOf(query) }
+    LaunchedEffect(query) {
+        if (scrolledQuery[0] != query) {
+            scrolledQuery[0] = query
+            scroll.scrollTo(0)
+        }
+    }
     var trigger by remember { mutableStateOf(Rect.Zero) }
     var anchor by remember { mutableStateOf(Rect.Zero) }
     var layerDrawn by remember { mutableStateOf(false) }
@@ -248,6 +259,11 @@ private fun rememberSearchGrowth(
     var appeared by remember { mutableStateOf(false) }
     val returned by rememberUpdatedState(onReturned)
     LaunchedEffect(expanded, trigger, target, groundEnd) {
+        if (!expanded && growth.field.value == Rect.Zero) {
+            // Closed before it ever moved: there is no way back, and a window that waits for it would cover the app.
+            returned()
+            return@LaunchedEffect
+        }
         if (target.isEmpty || trigger.isEmpty || groundEnd.isEmpty) return@LaunchedEffect
         if (!appeared) {
             appeared = true
@@ -274,7 +290,7 @@ private fun rememberSearchGrowth(
                 growth.field.snapTo(target)
                 growth.ground.snapTo(groundEnd)
             }
-        } else if (growth.field.value != Rect.Zero) {
+        } else {
             growth.arrived = false
             val spec = motion.sharedBounds().createAnimationSpec(growth.field.value, trigger)
             coroutineScope {
@@ -369,8 +385,17 @@ private fun CompactSearchLayer(
                         placeholder = placeholder,
                         onSearch = onSearch,
                     )
-                    FocusOnOpen(fieldFocus)
-                    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.ime)) {
+                    FocusOnOpen(expanded, fieldFocus)
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .drawWithContent {
+                                // What is below the ground while it still grows stays hidden.
+                                val g = growth.ground.value.takeIf { !it.isEmpty } ?: trigger
+                                clipRect(g.left - origin.x, g.top - origin.y, g.right - origin.x, g.bottom - origin.y) { this@drawWithContent.drawContent() }
+                            }
+                            .windowInsetsPadding(WindowInsets.ime),
+                    ) {
                         Row(
                             Modifier
                                 .fillMaxWidth()
@@ -463,7 +488,7 @@ private fun PopoverSearchLayer(
                     onSearch = onSearch,
                 )
             }
-            FocusOnOpen(fieldFocus)
+            FocusOnOpen(expanded, fieldFocus)
             Scopes(scopes)
             Column(
                 Modifier
@@ -478,11 +503,12 @@ private fun PopoverSearchLayer(
     }
 }
 
-/** Asks for the field's focus and the keyboard once, after the window has laid it out. */
+/** Asks for the field's focus and the keyboard once per opening, also one that turns round a closing. */
 @Composable
-private fun FocusOnOpen(focus: FocusRequester) {
+private fun FocusOnOpen(expanded: Boolean, focus: FocusRequester) {
     val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(Unit) {
+    LaunchedEffect(expanded) {
+        if (!expanded) return@LaunchedEffect
         withFrameNanos { }
         focus.requestFocus()
         keyboard?.show()
