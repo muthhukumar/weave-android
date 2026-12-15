@@ -6,10 +6,10 @@ can build good apps with Weave. Claude orchestrates: briefs, dispatch, review, m
 
 **Done: 46 of 54, all on `weave-0.2`; `main` untouched.** Step 1 foundation 11 of 11. Step 2 "Browse and open" 22 of 22. Step 3 "Add, edit and settings" 8 of 8. Step 4 "First use, sign-in, search, status" 5 of 9 (W1-05, W1-44, W1-46, W2-24, W4-08); W4-07 is being finished on the PC. The full check passed with W4-08 merged, and everything up to there is pushed.
 
-**Paused by the owner on 15 Dec 2026: no new packages until they say so.** What was already started gets finished (steps 1 and 2); step 3 waits for the owner:
-1. Review and merge `pkg/W4-07` (PC). W4-08 is merged.
-2. Full check and push once more after W4-07.
-3. Ask for the answer on the three speed changes (fewer but larger test runs, smaller packages, shorter briefs), then W3-07, W4-06, W4-09.
+**Resumed by the owner on 15 Dec 2026, evening: finish the 54.** New runs use Muse Ember and SubQ Savant, both at max thinking, on the Mac and the PC (owner). Savant takes the hard packages, Ember the easier ones; Savant can't see
+pictures, so look at all of its yourself. Order: W3-07 (Savant) and W4-09 (Ember) now; W4-07 (PC, still DeepSeek) to review; then W4-06, W1-Z, W5-01, W5-04, W5-05.
+The question about smaller packages and shorter briefs is still unanswered.
+
 **W4-02 (max) and W2-07 (default) were merged on 2026-12-15.** Max against default: serious faults about the same per 1,000 lines, default has twice as many small ones and is much faster; new runs stay at default (numbers in `docs/program/LESSONS.md`, section 7).
 
 **Next:**
@@ -22,7 +22,7 @@ can build good apps with Weave. Claude orchestrates: briefs, dispatch, review, m
 Never run `weaveCheck` on `weave-0.2` while workers build: it took 14 min instead of 2 and held them all up. `../weave-program/worker_stats.py` shows model, queue and build time.
 **Pictures** must match exactly on the Mac (since 9b9316b); other machines keep 1 %.
 
-**Decisions by the user:** DeepSeek V4.1 Flash 1214, only in OpenCode, on both machines; new runs at default thinking, with a close record in `../weave-program/DEEPSEEK-1214.md`. Compact rupees K/L/Cr. Dialog with an icon is centred.
+**Decisions by the user:** workers only in OpenCode; models see above (until 15 Dec evening it was DeepSeek 1214 at default thinking, record in `../weave-program/DEEPSEEK-1214.md`). Compact rupees K/L/Cr. Dialog with an icon is centred.
 Don't ask about routine steps (pushing `weave-0.2` and `pkg/*`, worker models). The Northstar app repo stays untouched.
 
 **For later (Northstar, project "Weave 0.2"):** a skill made of this way of working; a way to use several computers without Claude Code on each.
