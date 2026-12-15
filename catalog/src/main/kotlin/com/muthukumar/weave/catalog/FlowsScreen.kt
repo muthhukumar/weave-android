@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -14,7 +13,6 @@ import androidx.compose.ui.Modifier
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.WeaveTheme
-import com.muthukumar.weave.animateWeaveItem
 import com.muthukumar.weave.components.WeaveEmptyState
 import com.muthukumar.weave.components.WeaveFootnote
 import com.muthukumar.weave.components.WeaveIconButton
@@ -23,6 +21,7 @@ import com.muthukumar.weave.components.WeaveScaffold
 import com.muthukumar.weave.components.WeaveSectionHeader
 import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.components.WeaveTopBar
+import com.muthukumar.weave.components.weaveGroup
 
 /**
  * The journeys in the catalog's Flows tab, one row each; a flow is a whole task, screen by screen.
@@ -33,7 +32,6 @@ import com.muthukumar.weave.components.WeaveTopBar
  */
 @Composable
 internal fun FlowsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit, entries: List<FlowEntry> = flowEntries) {
-    val motion = Weave.motion
     WeaveScaffold(
         topBar = {
             WeaveTopBar(
@@ -45,10 +43,8 @@ internal fun FlowsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit, entri
         },
     ) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4)) {
-            items(entries, key = { it.title }, contentType = { "row" }) { flow ->
-                GroupedRow(flow == entries.first(), flow == entries.last(), Modifier.animateWeaveItem(this, motion)) {
-                    WeaveListRow(flow.title, subtitle = "Runs with fake, in-memory data", chevron = true, onClick = { onOpen(flow.title) })
-                }
+            weaveGroup(key = "flows", items = entries, itemKey = { it.title }) { flow ->
+                WeaveListRow(flow.title, subtitle = "Runs with fake, in-memory data", chevron = true, onClick = { onOpen(flow.title) })
             }
             if (entries.isEmpty()) item(key = "empty", contentType = "empty") {
                 WeaveEmptyState(

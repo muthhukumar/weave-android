@@ -143,26 +143,22 @@ class WeaveSegmentedTest {
         compose.assertWeaveA11y()
     }
 
-    /** The old index call and the new value call both compile and both choose: the same control, found by value. */
+    /** The value call chooses whatever the option's type is: Int values and String values alike. */
     @Test
-    fun theIndexShimAndTheValueCallBothChoose() {
-        var byIndex by mutableStateOf(0)
+    fun theValueCallChoosesForIntAndForStringValues() {
         var numbers by mutableStateOf(2)
         var words by mutableStateOf("Inbox")
         compose.setWeaveContent {
             Column(Modifier.padding(Weave.space.space4), verticalArrangement = Arrangement.spacedBy(Weave.space.space4)) {
-                WeaveSegmented(listOf("Day", "Week", "Month"), byIndex, { byIndex = it })
-                // The type is Int, and the value call still has nothing in common with the index shim.
+                // The type is Int: the value itself is chosen, and the words come from label.
                 WeaveSegmented(listOf(1, 2, 3), numbers, { numbers = it }, label = { "Option $it" })
-                // The type is String, so the shim cannot take it either.
+                // The type is String: the word itself is the value.
                 WeaveSegmented(listOf("Inbox", "Sent"), words, { words = it }, label = { it })
             }
         }
-        compose.onNodeWithText("Week").performClick()
         compose.onNodeWithText("Option 3").performClick()
         compose.onNodeWithText("Sent").performClick()
         compose.waitForIdle()
-        assertEquals(1, byIndex)
         assertEquals(3, numbers)
         assertEquals("Sent", words)
     }

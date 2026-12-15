@@ -87,7 +87,7 @@ class WeaveTopBarTest {
         Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
             WeaveTopBar("Inbox", subtitle = "12 tasks", onBack = {}, actions = { WeaveIconButton(Weave.icons.more, "More", {}) })
             WeaveTopBar("Today", largeTitle = true, search = { WeaveSearchField("", {}) })
-            WeaveTabs(listOf("Open", "Done"), 1, {})
+            WeaveTabs(listOf("Open", "Done"), "Done", {}, tab = { WeaveTab(it) })
             WeaveNavBar(navItems, "today", {})
         }
     }
@@ -96,7 +96,7 @@ class WeaveTopBarTest {
         val dot: @Composable () -> Unit = { WeaveSurface(Modifier.size(Weave.space.space2), shape = Weave.shapes.pill, ground = Weave.colors.paletteColor(0)) {} }
         Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
             WeaveTopBar("Garden", subtitle = "Home", onBack = {}, titleLeading = dot)
-            WeaveTopBar("Ada", subtitle = "Online", onBack = {}, leading = { WeaveAvatar("Ada Lovelace", size = Weave.space.space10) })
+            WeaveTopBar("Ada", subtitle = "Online", onBack = {}, leading = { WeaveAvatar("Ada Lovelace", size = WeaveAvatarSize.Md) })
             WeaveTopBar("Today", subtitle = "3 of 5 done", largeTitle = true, leading = { WeaveAvatar("Me") }, titleLeading = dot)
             WeaveNavBar(
                 listOf(
