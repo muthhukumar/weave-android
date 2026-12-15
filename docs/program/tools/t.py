@@ -81,12 +81,8 @@ def summary(results, root):
     return "\n".join(lines), ran, failed
 
 
-def main(argv):
-    record = "--record" in argv
-    patterns = [a for a in argv if not a.startswith("--")]
-    if not patterns or set(argv) - set(patterns) - {"--record"}:
-        sys.exit(__doc__)
-    root = pathlib.Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, encoding="utf-8").stdout.strip())
+def run_tests(patterns, root, record=False):
+    """(answer as text, tests run, failures, Gradle succeeded, compile errors)"""
     args, results = command(patterns, root, record)
     for folder in results:
         shutil.rmtree(folder, ignore_errors=True)
@@ -95,21 +91,36 @@ def main(argv):
         run = [sys.executable, str(pathlib.Path(__file__).with_name("oneatatime.py")), "gradlew.bat", *run[1:]]
     elif shutil.which("buildq"):
         run = ["buildq", *run]
-    r = subprocess.run(run, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
-                       env={**os.environ, "ONEATATIME_WAIT": "7200"})
+    for _ in range(40):
+        r = subprocess.run(run, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
+                           env={**os.environ, "ONEATATIME_WAIT": "7200"})
+        if r.returncode != 75:  # 75: still queued, ask again
+            break
     (root / "build").mkdir(exist_ok=True)
     (root / "build/t.log").write_text(r.stdout, encoding="utf-8")
     errors = compile_errors(r.stdout, root)
     text, ran, failed = summary(results, root)
+    tail = "\n".join(r.stdout.splitlines()[-25:])
     if errors:
-        print(f"DOES NOT COMPILE, {len(errors)} errors; no test ran\n" + "\n".join("  " + e for e in errors[:MAX_ERRORS]))
-    elif ran:
-        print(text)
-        if r.returncode and not failed:
-            print("The tests passed but the build failed:\n" + "\n".join(r.stdout.splitlines()[-25:]))
-    else:
-        print("NO TEST RAN:\n" + "\n".join(r.stdout.splitlines()[-25:]))
-    return 1 if r.returncode or failed or not ran else 0
+        text = f"DOES NOT COMPILE, {len(errors)} errors; no test ran\n" + "\n".join("  " + e for e in errors[:MAX_ERRORS])
+    elif not ran:
+        text = "NO TEST RAN:\n" + tail
+    elif r.returncode and not failed:
+        text += "\nThe tests passed but the build failed:\n" + tail
+    return text, ran, failed, r.returncode == 0, errors
+
+
+def repository():
+    return pathlib.Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, encoding="utf-8").stdout.strip())
+
+
+def main(argv):
+    patterns = [a for a in argv if not a.startswith("--")]
+    if not patterns or set(argv) - set(patterns) - {"--record"}:
+        sys.exit(__doc__)
+    text, ran, failed, ok, _ = run_tests(patterns, repository(), "--record" in argv)
+    print(text)
+    return 0 if ok and ran and not failed else 1
 
 
 if __name__ == "__main__":

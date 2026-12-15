@@ -2,7 +2,7 @@
 import io, os, pathlib, subprocess, sys, tempfile, unittest, zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-import libsrc, oneatatime, t
+import libsrc, oneatatime, prove, t
 
 XML = """<testsuite name="com.x.ATest" tests="2"><testcase name="good"/><testcase name="bad"><failure>java.lang.AssertionError: the width
 expected 48
@@ -53,7 +53,7 @@ class Tools(unittest.TestCase):
         code = f"import sys; sys.path.insert(0, {str(here)!r}); import oneatatime; oneatatime.utf8_output(); print('₹ தமிழ் …')"
         r = subprocess.run([sys.executable, "-c", code], capture_output=True, env={**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"})
         self.assertEqual((0, "₹ தமிழ் …"), (r.returncode, r.stdout.decode("utf-8").strip()), r.stderr)
-        for tool in ("gate.py", "libsrc.py", "t.py"):
+        for tool in ("gate.py", "libsrc.py", "prove.py", "t.py"):
             self.assertIn("oneatatime.utf8_output()", (here / tool).read_text(encoding="utf-8"), tool)
 
     def test_a_script_in_the_folder_gets_its_full_path(self):
@@ -64,6 +64,23 @@ class Tools(unittest.TestCase):
     def test_only_a_living_daemon_counts(self):
         self.write("daemon-12.out.log", ""); self.write("daemon-34.out.log", ""); self.write("registry.bin", "")
         self.assertEqual({34}, oneatatime.running_daemons(self.root, {34, 56}))
+
+    def test_prove_breaks_the_code_for_the_test_only(self):
+        self.write("A.kt", "fun a() = 1\n"); seen = []
+        def run(failed, ran=1, errors=()):
+            def fake(tests, root):
+                seen.append((tests, (root / "A.kt").read_text())); return "", ran, failed, True, errors
+            return fake
+        (block,) = prove.blocks("### ATest.one\nA.kt\n<<<\n= 1\n===\n= 2\n>>>\n")
+        self.assertIn("CAUGHT     ATest.one", prove.prove(block, self.root, run(1))[1])
+        self.assertEqual((["ATest.one"], "fun a() = 2\n"), seen[0])
+        self.assertIn("NOT CAUGHT", prove.prove(block, self.root, run(0))[1])
+        self.assertIn("does not compile", prove.prove(block, self.root, run(0, 0, ["e"]))[1])
+        self.assertIn("0 times", prove.prove(("T", "A.kt", "zzz", ""), self.root, run(1))[1])
+        def stopped(*_): raise KeyboardInterrupt
+        with self.assertRaises(KeyboardInterrupt): prove.prove(block, self.root, stopped)
+        self.assertEqual("fun a() = 1\n", (self.root / "A.kt").read_text())
+        with self.assertRaises(SystemExit): prove.blocks("### half\nA.kt\n")
 
 
 if __name__ == "__main__":

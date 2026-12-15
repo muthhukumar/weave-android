@@ -154,3 +154,19 @@ Both are new; nothing breaks.
 
 - `WeaveFilterSummary`: the active filters above a list, as chips or as one line ("3 filters · Clear"). It takes no room without filters. Replaces a hand-built row of removable chips.
 - `WeaveSortControl`: "Sort: Due date ↑". The words open the menu, the arrow flips the direction.
+
+## Empty, error and success states, paging footer
+
+- `WeaveEmptyState`: existing calls need no change. New: `illustration` (wins over `icon`), `secondaryText` with `onSecondary`. Given a tall container it is now centred vertically. The title is a heading for screen readers.
+- `WeaveErrorState`: a failed screen with `details` behind "Show details" and a retry. Replaces `WeaveEmptyState` with an alert icon.
+- `WeaveSuccessState`: a finished task or flow; `celebrate = false` leaves out the ring burst.
+- `LazyListScope.weaveLoadState`: one footer for loading, failed and finished paging. Give each footer in one list its own `key`.
+
+## Bottom bars
+
+- `WeaveBottomActionBar`: a total and its buttons at the bottom of a screen. Replaces a hand-built row with inset padding.
+- `WeaveSelectionBar`: the bottom bar while items are selected. The app decides when it replaces the navigation bar.
+
+## Sync, connections, notifications
+
+`WeaveSyncIndicator`, `WeaveConnectionRow` and `WeaveNotificationRow` are new in `weave-components-extended`; nothing breaks.

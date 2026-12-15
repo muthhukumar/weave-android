@@ -2176,22 +2176,85 @@ WeavePreview { WeaveBanner("You're offline. Changes sync when you reconnect.", t
 
 ### WeaveEmptyState
 
-The message shown where a list or screen has nothing yet: an icon, a title, a line of help and an
-optional action ("No tasks yet · Add a task").
+The message shown where a list or screen has nothing yet: an icon or illustration, a title, a line of help and
+up to two actions ("No tasks yet · Add a task").
+
+The block is a centred column capped at `Weave.size.contentMaxWidth` with `space8` padding. Given a tall
+container (for example `Modifier.fillMaxSize()`) it is centred vertically. It does not scroll itself: in a short
+window (a landscape phone, the keyboard up, 200 % text or a 320 dp screen) put it in a scrollable container or a
+lazy item, which lets all of its actions be reached. Inside a `LazyColumn` item its height is unbounded and it
+lays out in full.
+
+When both [icon] and [illustration] are given, [illustration] wins and [icon] is not drawn; an icon and an
+illustration replace each other with motion. A blank [message] is ignored, and an action (primary or secondary)
+is shown only when its text is not blank and its callback is given, so half-given parameters never leave an
+empty gap or a dead button.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveEmptyState.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `title` | `String` | — | what is empty, in a few words. |
-| `modifier` | `Modifier` | `Modifier` | applied to the column; it centres its content. |
-| `message` | `String?` | `null` | one sentence on what to do next. |
-| `icon` | `ImageVector?` | `null` | an icon from `Weave.icons`. |
-| `actionText` | `String?` | `null` | the action button's label; shown with [onAction]. |
-| `onAction` | `(() -> Unit)?` | `null` | called when the action is tapped. |
+| `title` | `String` | — | what is empty, in a few words; it is the heading of the state. |
+| `modifier` | `Modifier` | `Modifier` | applied to the outer layout. |
+| `message` | `String?` | `null` | one sentence on what to do next; a blank message is ignored. |
+| `icon` | `ImageVector?` | `null` | an icon from `Weave.icons`, drawn in [Weave.colors.textTertiary]; ignored when [illustration] is given. |
+| `actionText` | `String?` | `null` | the primary action's label, shown with [onAction]. |
+| `onAction` | `(() -> Unit)?` | `null` | called when the primary action is tapped. |
+| `illustration` | `(@Composable () -> Unit)?` | `null` | a custom drawing shown instead of [icon]; takes precedence when both are given. |
+| `secondaryText` | `String?` | `null` | the secondary action's label, shown with [onSecondary]. |
+| `onSecondary` | `(() -> Unit)?` | `null` | called when the secondary action is tapped. |
 
 ```kotlin
 WeavePreview { WeaveEmptyState("No tasks yet", message = "Tasks you add show up here.", icon = Weave.icons.check, actionText = "Add a task", onAction = {}) }
+```
+
+### WeaveErrorState
+
+A full-page failure with a way forward: an alert icon in a raised tile, a heading, a line saying what happened,
+optional expandable details and a retry action ("Couldn't load your tasks" · "Try again").
+
+The layout is the shared state-view anatomy: a centred column capped at `Weave.size.contentMaxWidth` with
+`space8` padding, a 64dp round `surfaceRaised` tile with the icon in `dangerText`, a heading title, a
+`callout` message and the primary action above the secondary one. Given a tall container (for example
+`Modifier.fillMaxSize()`) it is centred vertically. It does not scroll itself: in a short window put it in a
+scrollable container or a lazy item so every action can be reached.
+
+The title is a polite live region, so a screen reader hears it when the error appears or its title changes, not
+on every recomposition or when details open. Details sit behind a "Show details" / "Hide details" text button
+that is an expandable node for TalkBack; the details text is selectable monospace in a box of limited height
+that scrolls on its own and hands the scroll on to the page at its ends. The open state survives rotation and
+new details do not close it.
+
+A second tap on Retry inside the system double-tap window is treated as part of the first press, so [onRetry]
+is called once while the caller swaps the state; after that window the button is ready again even if a caller
+never answered. A blank message or details text is ignored, and [retryText], [secondaryText] are shown only
+when their text is not blank and their callback is given, so no blank gaps or dead buttons appear.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveErrorState.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `title` | `String` | — | what failed, in a few words; it is the heading and the polite live region. |
+| `modifier` | `Modifier` | `Modifier` | applied to the outer layout. |
+| `message` | `String?` | `null` | one sentence on what happened; a blank message is ignored. |
+| `details` | `String?` | `null` | an optional technical detail (a stack trace, an error code); blank means no details button. |
+| `retryText` | `String` | `"Try again"` | the retry button's label; shown only with [onRetry]. |
+| `onRetry` | `(() -> Unit)?` | `null` | called when Retry is tapped, once per double-tap window. |
+| `secondaryText` | `String?` | `null` | the secondary action's label, shown with [onSecondary]. |
+| `onSecondary` | `(() -> Unit)?` | `null` | called when the secondary action is tapped. |
+| `icon` | `ImageVector` | `Weave.icons.alert` | the icon in the raised tile, tinted `dangerText`; defaults to `Weave.icons.alert`. |
+
+```kotlin
+WeavePreview {
+    WeaveErrorState(
+        "Couldn't load your tasks",
+        message = "Check your connection and try again.",
+        details = "java.net.UnknownHostException: api.example.com",
+        onRetry = {},
+        secondaryText = "Work offline",
+        onSecondary = {},
+    )
+}
 ```
 
 ### WeaveProgressBar
@@ -2356,6 +2419,51 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 
 ```kotlin
 WeavePreview { WeaveSpinner() }
+```
+
+### WeaveSuccessState
+
+A completed task or finished flow: a check in a raised tile, a heading, a line of confirmation and optional
+actions ("Task created" · "View task").
+
+The layout is the shared state-view anatomy: a centred column capped at `Weave.size.contentMaxWidth` with
+`space8` padding, a 64dp round `surfaceRaised` tile with the check in `successText`, a heading title, a
+`callout` message, the primary action above the secondary one. Given a tall container (for example
+`Modifier.fillMaxSize()`) it is centred vertically. It does not scroll itself: put it in a scrollable container
+or a lazy item when the window is short.
+
+The check draws itself once when the view first appears, in `gentle()`. With [celebrate] true a one-shot ring
+burst expands from the tile without being clipped and without taking any layout room; with [celebrate] false the
+check still draws, but there is no burst. Reduce motion shows the whole check at once and no burst, and still
+plays the `confirm()` haptic. The haptic is played once on the first composition; coming back after a rotation,
+from a covered screen or after scrolling out of and back into a lazy list (the "seen" flag is saved) shows the
+settled check with no second draw, burst or haptic. A blank message is ignored and actions appear only when both
+their text is not blank and their callback is given.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSuccessState.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `title` | `String` | — | what finished, in a few words; it is the heading of the state. |
+| `modifier` | `Modifier` | `Modifier` | applied to the outer layout. |
+| `message` | `String?` | `null` | one sentence of confirmation; a blank message is ignored. |
+| `actionText` | `String?` | `null` | the primary action's label, shown with [onAction]. |
+| `onAction` | `(() -> Unit)?` | `null` | called when the primary action is tapped. |
+| `secondaryText` | `String?` | `null` | the secondary action's label, shown with [onSecondary]. |
+| `onSecondary` | `(() -> Unit)?` | `null` | called when the secondary action is tapped. |
+| `celebrate` | `Boolean` | `true` | true plays the one-shot ring burst around the tile on first appearance; false draws the check without a burst. The check still draws in under normal motion when false. |
+
+```kotlin
+WeavePreview {
+    WeaveSuccessState(
+        "Task created",
+        message = "It's now in your Today list.",
+        actionText = "View task",
+        onAction = {},
+        secondaryText = "Add another",
+        onSecondary = {},
+    )
+}
 ```
 
 ### WeaveSyncIndicator

@@ -1704,48 +1704,145 @@
         "category": "Feedback",
         "kind": null,
         "since": "0.1.0",
-        "summary": "The message shown where a list or screen has nothing yet: an icon, a title, a line of help and an\noptional action (\"No tasks yet · Add a task\").",
-        "keywords": [],
+        "summary": "The message shown where a list or screen has nothing yet: an icon or illustration, a title, a line of help and\nup to two actions (\"No tasks yet · Add a task\").\n\nThe block is a centred column capped at `Weave.size.contentMaxWidth` with `space8` padding. Given a tall\ncontainer (for example `Modifier.fillMaxSize()`) it is centred vertically. It does not scroll itself: in a short\nwindow (a landscape phone, the keyboard up, 200 % text or a 320 dp screen) put it in a scrollable container or a\nlazy item, which lets all of its actions be reached. Inside a `LazyColumn` item its height is unbounded and it\nlays out in full.\n\nWhen both [icon] and [illustration] are given, [illustration] wins and [icon] is not drawn; an icon and an\nillustration replace each other with motion. A blank [message] is ignored, and an action (primary or secondary)\nis shown only when its text is not blank and its callback is given, so half-given parameters never leave an\nempty gap or a dead button.",
+        "keywords": [
+            "empty",
+            "no results",
+            "nothing yet",
+            "blank state",
+            "placeholder"
+        ],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveEmptyState.kt",
         "parameters": [
             {
                 "name": "title",
                 "type": "String",
                 "default": null,
-                "description": "what is empty, in a few words."
+                "description": "what is empty, in a few words; it is the heading of the state."
             },
             {
                 "name": "modifier",
                 "type": "Modifier",
                 "default": "Modifier",
-                "description": "applied to the column; it centres its content."
+                "description": "applied to the outer layout."
             },
             {
                 "name": "message",
                 "type": "String?",
                 "default": "null",
-                "description": "one sentence on what to do next."
+                "description": "one sentence on what to do next; a blank message is ignored."
             },
             {
                 "name": "icon",
                 "type": "ImageVector?",
                 "default": "null",
-                "description": "an icon from `Weave.icons`."
+                "description": "an icon from `Weave.icons`, drawn in [Weave.colors.textTertiary]; ignored when [illustration] is given."
             },
             {
                 "name": "actionText",
                 "type": "String?",
                 "default": "null",
-                "description": "the action button's label; shown with [onAction]."
+                "description": "the primary action's label, shown with [onAction]."
             },
             {
                 "name": "onAction",
                 "type": "(() -> Unit)?",
                 "default": "null",
-                "description": "called when the action is tapped."
+                "description": "called when the primary action is tapped."
+            },
+            {
+                "name": "illustration",
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "a custom drawing shown instead of [icon]; takes precedence when both are given."
+            },
+            {
+                "name": "secondaryText",
+                "type": "String?",
+                "default": "null",
+                "description": "the secondary action's label, shown with [onSecondary]."
+            },
+            {
+                "name": "onSecondary",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "called when the secondary action is tapped."
             }
         ],
         "example": "WeavePreview { WeaveEmptyState(\"No tasks yet\", message = \"Tasks you add show up here.\", icon = Weave.icons.check, actionText = \"Add a task\", onAction = {}) }"
+    },
+    {
+        "name": "WeaveErrorState",
+        "category": "Feedback",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "A full-page failure with a way forward: an alert icon in a raised tile, a heading, a line saying what happened,\noptional expandable details and a retry action (\"Couldn't load your tasks\" · \"Try again\").\n\nThe layout is the shared state-view anatomy: a centred column capped at `Weave.size.contentMaxWidth` with\n`space8` padding, a 64dp round `surfaceRaised` tile with the icon in `dangerText`, a heading title, a\n`callout` message and the primary action above the secondary one. Given a tall container (for example\n`Modifier.fillMaxSize()`) it is centred vertically. It does not scroll itself: in a short window put it in a\nscrollable container or a lazy item so every action can be reached.\n\nThe title is a polite live region, so a screen reader hears it when the error appears or its title changes, not\non every recomposition or when details open. Details sit behind a \"Show details\" / \"Hide details\" text button\nthat is an expandable node for TalkBack; the details text is selectable monospace in a box of limited height\nthat scrolls on its own and hands the scroll on to the page at its ends. The open state survives rotation and\nnew details do not close it.\n\nA second tap on Retry inside the system double-tap window is treated as part of the first press, so [onRetry]\nis called once while the caller swaps the state; after that window the button is ready again even if a caller\nnever answered. A blank message or details text is ignored, and [retryText], [secondaryText] are shown only\nwhen their text is not blank and their callback is given, so no blank gaps or dead buttons appear.",
+        "keywords": [
+            "error",
+            "failed",
+            "retry",
+            "details",
+            "problem",
+            "error page"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveErrorState.kt",
+        "parameters": [
+            {
+                "name": "title",
+                "type": "String",
+                "default": null,
+                "description": "what failed, in a few words; it is the heading and the polite live region."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the outer layout."
+            },
+            {
+                "name": "message",
+                "type": "String?",
+                "default": "null",
+                "description": "one sentence on what happened; a blank message is ignored."
+            },
+            {
+                "name": "details",
+                "type": "String?",
+                "default": "null",
+                "description": "an optional technical detail (a stack trace, an error code); blank means no details button."
+            },
+            {
+                "name": "retryText",
+                "type": "String",
+                "default": "\"Try again\"",
+                "description": "the retry button's label; shown only with [onRetry]."
+            },
+            {
+                "name": "onRetry",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "called when Retry is tapped, once per double-tap window."
+            },
+            {
+                "name": "secondaryText",
+                "type": "String?",
+                "default": "null",
+                "description": "the secondary action's label, shown with [onSecondary]."
+            },
+            {
+                "name": "onSecondary",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "called when the secondary action is tapped."
+            },
+            {
+                "name": "icon",
+                "type": "ImageVector",
+                "default": "Weave.icons.alert",
+                "description": "the icon in the raised tile, tinted `dangerText`; defaults to `Weave.icons.alert`."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveErrorState(\n        \"Couldn't load your tasks\",\n        message = \"Check your connection and try again.\",\n        details = \"java.net.UnknownHostException: api.example.com\",\n        onRetry = {},\n        secondaryText = \"Work offline\",\n        onSecondary = {},\n    )\n}"
     },
     {
         "name": "WeaveFab",
@@ -4973,6 +5070,72 @@
             }
         ],
         "example": "WeavePreview {\n    WeaveMenu(expanded = true, onDismiss = {}) {\n        WeaveSubmenuItem(\"Sort by\", icon = Weave.icons.sort) {\n            WeaveMenuItem(\"Newest first\", {})\n            WeaveMenuItem(\"Oldest first\", {})\n        }\n    }\n}"
+    },
+    {
+        "name": "WeaveSuccessState",
+        "category": "Feedback",
+        "kind": null,
+        "since": "0.2.0",
+        "summary": "A completed task or finished flow: a check in a raised tile, a heading, a line of confirmation and optional\nactions (\"Task created\" · \"View task\").\n\nThe layout is the shared state-view anatomy: a centred column capped at `Weave.size.contentMaxWidth` with\n`space8` padding, a 64dp round `surfaceRaised` tile with the check in `successText`, a heading title, a\n`callout` message, the primary action above the secondary one. Given a tall container (for example\n`Modifier.fillMaxSize()`) it is centred vertically. It does not scroll itself: put it in a scrollable container\nor a lazy item when the window is short.\n\nThe check draws itself once when the view first appears, in `gentle()`. With [celebrate] true a one-shot ring\nburst expands from the tile without being clipped and without taking any layout room; with [celebrate] false the\ncheck still draws, but there is no burst. Reduce motion shows the whole check at once and no burst, and still\nplays the `confirm()` haptic. The haptic is played once on the first composition; coming back after a rotation,\nfrom a covered screen or after scrolling out of and back into a lazy list (the \"seen\" flag is saved) shows the\nsettled check with no second draw, burst or haptic. A blank message is ignored and actions appear only when both\ntheir text is not blank and their callback is given.",
+        "keywords": [
+            "success",
+            "done",
+            "complete",
+            "confirmation",
+            "celebration"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveSuccessState.kt",
+        "parameters": [
+            {
+                "name": "title",
+                "type": "String",
+                "default": null,
+                "description": "what finished, in a few words; it is the heading of the state."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the outer layout."
+            },
+            {
+                "name": "message",
+                "type": "String?",
+                "default": "null",
+                "description": "one sentence of confirmation; a blank message is ignored."
+            },
+            {
+                "name": "actionText",
+                "type": "String?",
+                "default": "null",
+                "description": "the primary action's label, shown with [onAction]."
+            },
+            {
+                "name": "onAction",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "called when the primary action is tapped."
+            },
+            {
+                "name": "secondaryText",
+                "type": "String?",
+                "default": "null",
+                "description": "the secondary action's label, shown with [onSecondary]."
+            },
+            {
+                "name": "onSecondary",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "called when the secondary action is tapped."
+            },
+            {
+                "name": "celebrate",
+                "type": "Boolean",
+                "default": "true",
+                "description": "true plays the one-shot ring burst around the tile on first appearance; false draws the check\nwithout a burst. The check still draws in under normal motion when false."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveSuccessState(\n        \"Task created\",\n        message = \"It's now in your Today list.\",\n        actionText = \"View task\",\n        onAction = {},\n        secondaryText = \"Add another\",\n        onSecondary = {},\n    )\n}"
     },
     {
         "name": "WeaveSwatchPicker",
