@@ -1,11 +1,9 @@
 package com.muthukumar.weave.catalog.flows
 
 import androidx.activity.ComponentActivity
+import androidx.activity.ComponentDialog
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
@@ -47,6 +45,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowDialog
 
 /** F1 Records CRUD: the whole journey by the words on screen, plus its pictures and wrong turns. */
 @RunWith(RobolectricTestRunner::class)
@@ -61,6 +60,13 @@ class RecordsCrudFlowTest {
 
     private fun pressBack() {
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+    }
+
+    /** The edit form is a window of its own, and Android gives Back to the window on top. */
+    private fun pressBackInTheForm() {
+        val form = ShadowDialog.getShownDialogs().last { it.isShowing } as ComponentDialog
+        compose.runOnUiThread { form.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
     }
 
@@ -327,13 +333,13 @@ class RecordsCrudFlowTest {
         compose.waitForIdle()
         titleField().performTextReplacement("Changed but unsaved")
         compose.waitForIdle()
-        pressBack()
+        pressBackInTheForm()
         compose.onNodeWithText("Discard changes?").assertExists()
         compose.onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
         compose.waitForIdle()
         titleField().assert(hasText("Changed but unsaved"))
         assertEquals("Rent", state.bills.first { it.id == 1 }.title)
-        pressBack()
+        pressBackInTheForm()
         compose.onNodeWithText("Discard").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("DETAILS").assertExists()
@@ -388,27 +394,17 @@ class RecordsCrudFlowTest {
     }
 
     @Test
-    fun undoAfterItsMomentIsRefused() {
-        var fakeNow by mutableStateOf(noon)
+    fun anUndoWhoseMomentPassedIsNotShownAgainAfterARotation() {
+        // The state as a rotation a minute later restores it: the offer is still in it, its moment is over.
+        var fakeNow = noon
         val state = RecordsCrudState { fakeNow }
-        compose.setWeaveContent(reduceMotion = true) {
-            RecordsCrudFlow(state = state, saveDelayMillis = 0, undoWindowMillis = 8_000)
-        }
+        state.deleteBill(1)
+        fakeNow = noon.plusSeconds(60)
+        compose.setWeaveContent(reduceMotion = true) { RecordsCrudFlow(state = state, saveDelayMillis = 0) }
         compose.waitForIdle()
-        compose.onNodeWithText("Rent").performClick()
-        compose.waitForIdle()
-        compose.mainClock.autoAdvance = false
-        deleteOpenBillByDialog()
-        compose.weaveFrames(4) { }
-        compose.onNodeWithText("Undo").assertExists()
-        compose.runOnUiThread { fakeNow = noon.plusSeconds(60) }
-        compose.weaveFrames(4) { }
-        compose.onNodeWithText("Undo").performClick()
-        compose.weaveFrames(4) { }
-        compose.mainClock.autoAdvance = true
-        compose.waitForIdle()
-        assertTrue(state.bills.none { it.id == 1 })
+        compose.onNodeWithText("Undo").assertDoesNotExist()
         assertEquals(null, state.pendingUndo)
+        assertTrue(state.bills.none { it.id == 1 })
     }
 
     @Test
@@ -432,7 +428,7 @@ class RecordsCrudFlowTest {
         restoration.emulateSavedInstanceStateRestore()
         compose.waitForIdle()
         titleField().assert(hasText("Typed before rotation", substring = true))
-        pressBack()
+        pressBackInTheForm()
         compose.onNodeWithText("Discard").performClick()
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Back").performClick()

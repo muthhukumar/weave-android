@@ -48,7 +48,7 @@ internal fun entryPasswordHints(password: String): List<String> = buildList {
  * Everything the entry flow remembers, in one small holder with plain functions: no ViewModel and no library, so
  * the file can be copied into an app as it is. The stack, the launch hand-off, the name and e-mail being typed,
  * the auth step, the permission answer and the resend moment survive rotation and process death (see [saver]);
- * the password and the half-typed code do not — after a process restore the code cells start empty, and a code or
+ * the half-typed code does not, and the password is never in here — after a process restore the code cells start empty, and a code or
  * a sign-up that was on its way is asked for again by its effect, so nothing waits forever.
  *
  * Back is the holder's call, screen by screen: before any code was sent it steps back (onboarding's own pages
@@ -109,6 +109,7 @@ internal class EntryFlowState(
     fun goBack(): Boolean {
         if (stack.size <= 1) return false
         if (current == EntryRoute.Code || current == EntryRoute.Permission || current == EntryRoute.Home) return false
+        submitting = false // left behind: its answer must not open the code screen later
         stack = stack.dropLast(1)
         return true
     }
@@ -129,7 +130,10 @@ internal class EntryFlowState(
         submitting = true
     }
 
-    /** Ends the running submit: the name and e-mail are kept and the code screen opens with a fresh countdown. */
+    /**
+     * Ends the running submit: the name and e-mail are kept and the code screen opens with a fresh countdown. A
+     * forgotten password only gets its link; that never signs anybody in.
+     */
     fun finishSubmit(resendCooldownMillis: Long = 30_000L) {
         if (!submitting) return
         submitting = false
@@ -137,6 +141,10 @@ internal class EntryFlowState(
         email = pendingEmail
         pendingName = ""
         pendingEmail = ""
+        if (authMode == WeaveAuthMode.ForgotPassword) {
+            authMode = WeaveAuthMode.ResetSent
+            return
+        }
         code = ""
         codeError = null
         verifying = false
@@ -227,7 +235,7 @@ internal class EntryFlowState(
         /**
          * Saves the stack, launch hand-off, auth step, name and e-mail, a running submit or check (with the words
          * they captured), the resend moment and the permission answer. [now] is the clock of the restored state.
-         * The password and the half-typed code are never saved.
+         * The half-typed code isn't saved. The password isn't in this state; the form on the screen saves its own text.
          */
         fun saver(now: () -> Instant): Saver<EntryFlowState, Any> = Saver(
             save = { state ->

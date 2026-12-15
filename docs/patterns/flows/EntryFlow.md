@@ -19,7 +19,7 @@ and its fake data and state in
    (trimmed, blank refused), a new-password field with `WeavePasswordStrength` under it. Submitting captures the
    name and e-mail in the state and runs behind the flow's submit delay; the password never enters the state.
    Back before any code was sent steps back to onboarding; the name and e-mail are still there on return, the
-   password is cleared as the screen is left.
+   password is cleared as the screen is left. "Forgot password?" ends at "Check your email": a link never signs in.
 4. **Code** — [`WeaveCodeVerifyScreen`](../templates/WeaveCodeVerifyScreen.md) for the typed e-mail: the example
    code is **246810**. A wrong code shows its error (and shakes, in the template); Resend code appears after its
    countdown (`resendCooldownMillis`, read against the state's clock) and starts a fresh one. Back here goes
@@ -36,8 +36,9 @@ and its fake data and state in
 - **State**: one `@Stable` holder (`EntryFlowState`) with plain functions (`finishOnboarding`, `requestSubmit`,
   `finishVerify`, `resendCode`, `permissionRequest`, `skipPermission`), its clock as a constructor parameter,
   and the flows' delays as parameters of the composable — tests pin the clock and pass zero delays. The saver
-  keeps a running submit's or check's captured words so a rotation restarts it; the password and the half-typed
-  code are deliberately not saved.
+  keeps a running submit's or check's captured words so a rotation restarts it; the half-typed
+  code isn't saved. The password is only in the form, which saves its text with the screen, so the flow empties it as
+  soon as the code is accepted or the screen is left.
 - **Back**: before a code is sent, Back steps back one screen and typed words (never the password) survive the
   round trip. From the code-sent point on, the routes that must not go back carry their own `BackHandler` —
   copy that line with them, because it is also what stops a half-finished swipe previewing the screen behind.
