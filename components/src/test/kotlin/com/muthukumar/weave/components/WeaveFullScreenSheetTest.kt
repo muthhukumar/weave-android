@@ -69,7 +69,7 @@ class WeaveFullScreenSheetTest {
         WeaveFullScreenSheet(true, {}, "New task", "Create", {}) {
             WeaveTextField("Water the plants", {}, label = "Title")
             WeaveTextField("", {}, label = "Notes", singleLine = false, minLines = 3, helper = "Optional")
-            WeaveSegmented(listOf("Low", "Normal", "High"), 1, {})
+            WeaveSegmented(listOf("Low", "Normal", "High"), "Normal", {}, label = { it })
         }
     }
 
@@ -82,7 +82,7 @@ class WeaveFullScreenSheetTest {
         WeaveFullScreenSheet(true, {}, "New task", "Create", {}) {
             WeaveTextField("Water the plants", {}, label = "Title")
             WeaveTextField("", {}, label = "Notes", singleLine = false, minLines = 3, helper = "Optional")
-            WeaveSegmented(listOf("Low", "Normal", "High"), 1, {})
+            WeaveSegmented(listOf("Low", "Normal", "High"), "Normal", {}, label = { it })
         }
     }
 

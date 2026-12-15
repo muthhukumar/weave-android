@@ -62,7 +62,7 @@ import com.muthukumar.weave.weaveInteractive
 )
 @WeaveChanged(
     "0.2.0",
-    "Chooses by value, with an icon per option and a disabled control; the index call is a deprecated shim",
+    "Chooses by value, with an icon per option and a disabled control",
 )
 @Composable
 public fun <T : Any> WeaveSegmented(
@@ -85,41 +85,7 @@ public fun <T : Any> WeaveSegmented(
     )
 }
 
-/**
- * [WeaveSegmented] over a list of labels chosen by position, kept so a caller that counts its options still compiles.
- *
- * @param options the option labels, two to four.
- * @param selected the selected index; an index that is not in [options] draws no pill and crashes nothing.
- * @param onSelect called with the tapped index.
- * @param modifier applied to the control.
- */
-@WeaveComponent(
-    WeaveCategory.Inputs,
-    since = "0.1.0",
-    keywords = ["segmented", "toggle", "switch views", "tabs", "filter", "range", "one of many"],
-)
-@Deprecated(
-    message = "The segmented control chooses by value now. Pass selected = options[i], onSelect = { value -> … } and " +
-        "label = { it }.",
-    replaceWith = ReplaceWith(
-        "WeaveSegmented(options, options[selected], { onSelect(options.indexOf(it)) }, label = { it }, modifier = modifier)",
-        "com.muthukumar.weave.components.WeaveSegmented",
-    ),
-)
-@Composable
-public fun WeaveSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    SegmentedRow(
-        options = options,
-        selectedIndex = selected.takeIf { it in options.indices } ?: -1,
-        onSelectIndex = onSelect,
-        label = { it },
-        icon = { null },
-        modifier = modifier,
-        enabled = true,
-    )
-}
-
-/** The one segmented control behind both overloads: it is told which index is chosen (or -1) and answers with an index. */
+/** The one segmented control: it is told which index is chosen (or -1) and answers with an index. */
 @Composable
 private fun <T : Any> SegmentedRow(
     options: List<T>,

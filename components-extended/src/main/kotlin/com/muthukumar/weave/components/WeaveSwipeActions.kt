@@ -107,28 +107,6 @@ public fun WeaveSwipeActions(
     SwipeActionsImpl(modifier, emptyList(), emptyList(), content)
 }
 
-/**
- * A row that reveals an action when swiped: crossing the threshold blends the action's colour in with a
- * haptic tick; letting go past it slides the row off and triggers the action (remove the item in
- * [WeaveSwipeAction.onTrigger] and the list closes the gap). Letting go before it springs the row back.
- *
- * @param modifier applied to the row.
- * @param startAction revealed by swiping towards the end (e.g. archive).
- * @param endAction revealed by swiping towards the start (e.g. delete).
- * @param content the row.
- */
-@Deprecated("Use the startActions/endActions lists instead.", ReplaceWith("WeaveSwipeActions(modifier = modifier, startActions = listOfNotNull(startAction), endActions = listOfNotNull(endAction), content = content)"))
-@WeaveComponent(WeaveCategory.Layout, since = "0.1.0", keywords = ["swipe", "delete row", "archive row", "dismiss", "gesture action", "schedule"])
-@Composable
-public fun WeaveSwipeActions(
-    modifier: Modifier = Modifier,
-    startAction: WeaveSwipeAction? = null,
-    endAction: WeaveSwipeAction? = null,
-    content: @Composable () -> Unit,
-) {
-    SwipeActionsImpl(modifier, listOfNotNull(startAction), listOfNotNull(endAction), content)
-}
-
 @Composable
 private fun SwipeActionsImpl(
     modifier: Modifier,

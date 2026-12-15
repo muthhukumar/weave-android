@@ -93,7 +93,7 @@ class WeaveListRowTest {
                 item { WeaveListRow("Add deadline", quiet = true, chevron = true, onClick = {}) }
                 item { WeaveListRow("Must", selected = true, onClick = {}) }
                 item { WeaveListRow("Should", selected = false, onClick = {}) }
-                item { WeaveListRow("Density", control = { WeaveSegmented(listOf("Comfortable", "Compact"), 0, {}) }) }
+                item { WeaveListRow("Density", control = { WeaveSegmented(listOf("Comfortable", "Compact"), "Comfortable", {}, label = { it }) }) }
                 item { WeaveListRow("Sync") }
             }
         }

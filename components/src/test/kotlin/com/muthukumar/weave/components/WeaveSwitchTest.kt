@@ -88,7 +88,7 @@ class WeaveSwitchTest {
                     WeaveSurface(Modifier.size(Weave.space.space2), shape = Weave.shapes.pill, ground = Weave.colors.paletteColor(0)) {}
                 })
             }
-            WeaveSegmented(listOf("Day", "Week", "Month"), 1, {})
+            WeaveSegmented(listOf("Day", "Week", "Month"), "Week", {}, label = { it })
         }
     }
     @Test
