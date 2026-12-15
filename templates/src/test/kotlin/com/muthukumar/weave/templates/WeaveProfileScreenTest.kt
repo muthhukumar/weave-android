@@ -357,7 +357,7 @@ class WeaveProfileScreenTest {
     fun swipingTabsHorizontalContentAndSystemBackDoNotFight() {
         var selected by mutableStateOf("Posts")
         val selections = mutableListOf<String>()
-        var hScroll = 0
+        var scrollState: androidx.compose.foundation.ScrollState? = null
         var backPresses = 0
         compose.activity.onBackPressedDispatcher.addCallback(
             compose.activity,
@@ -367,7 +367,7 @@ class WeaveProfileScreenTest {
         )
         compose.setWeaveContent(reduceMotion = true) {
             val scroll = rememberScrollState()
-            hScroll = scroll.value
+            scrollState = scroll
             WeaveProfileScreen(
                 name = "Ananya Iyer",
                 modifier = Modifier.testTag("profile-screen"),
@@ -401,6 +401,7 @@ class WeaveProfileScreenTest {
         compose.waitForIdle()
         compose.onNodeWithTag("h-scroll").performTouchInput { swipeLeft() }
         compose.waitForIdle()
+        val hScroll = scrollState!!.value
         assertTrue("the horizontal row scrolled: " + hScroll, hScroll > 0)
         assertEquals("horizontal content does not switch tabs", "Posts", selected)
         compose.onNodeWithTag("page-area-Posts").performTouchInput {
