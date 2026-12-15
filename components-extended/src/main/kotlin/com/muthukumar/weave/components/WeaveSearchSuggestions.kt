@@ -376,8 +376,9 @@ private fun nextActiveRow(
     return null
 }
 
+/** Runs an action once for a quick double tap: the second one within the double-tap time is ignored. */
 @Composable
-private fun rememberTapGate(key: Any? = null): (() -> Unit) -> Unit {
+internal fun rememberTapGate(key: Any? = null): (() -> Unit) -> Unit {
     var acted by remember(key) { mutableStateOf(false) }
     val timeout = LocalViewConfiguration.current.doubleTapTimeoutMillis
     LaunchedEffect(acted, timeout) {
