@@ -4,6 +4,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -21,6 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
@@ -28,7 +32,7 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Measured
 import androidx.compose.ui.layout.ParentDataModifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
@@ -56,8 +60,8 @@ import com.muthukumar.weave.weaveContentWidth
  * lifts what floats over it by the part of the navigation bar the bar does not already cover. Taps on the bar's
  * empty areas stay in the bar and never reach a list behind it.
  *
- * [leading] gives way first: it shrinks and wraps while the buttons stay whole. When they cannot share one row the
- * buttons move to their own row under it, so nothing is cut at 200 % text or on a narrow screen. Without [leading]
+ * [leading] gives way first: it shrinks and wraps while the buttons stay whole. When that would leave it less than
+ * half of the bar, the buttons move to their own row under it, and buttons too wide for one row wrap, so nothing is cut at 200 % text or on a narrow screen. Without [leading]
  * the actions stand at the end; a single action with `Modifier.weight(1f)` fills the bar because both slots are a
  * real [RowScope]. On Medium and wider windows the content is capped at `Weave.size.contentMaxWidth` and centred,
  * keeping a total and its button together, while the ground still spans the window.
@@ -157,14 +161,29 @@ private fun BarRow(
                     verticalAlignment = Alignment.CenterVertically,
                 ) { leading(this) }
             }
-            Row(
+            // Buttons too wide for one line wrap onto the next, whole; a Row would squeeze the last one.
+            FlowRow(
                 Modifier.barPart(BarPart.Actions),
-                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(space.space2, Alignment.End),
-            ) { actions() }
+                verticalArrangement = Arrangement.spacedBy(space.space2),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                val flow = this
+                val row = remember(flow) { FlowAsRow(flow) }
+                row.actions()
+            }
         },
         measurePolicy = BarMeasurePolicy(gap),
     )
+}
+
+/** The actions slot promises a [RowScope]; a wrapping row answers each of its modifiers the same way. */
+private class FlowAsRow(private val flow: FlowRowScope) : RowScope {
+    override fun Modifier.weight(weight: Float, fill: Boolean): Modifier = with(flow) { this@weight.weight(weight, fill) }
+    override fun Modifier.align(alignment: Alignment.Vertical): Modifier = with(flow) { this@align.align(alignment) }
+    override fun Modifier.alignBy(alignmentLine: HorizontalAlignmentLine): Modifier = with(flow) { this@alignBy.alignBy(alignmentLine) }
+    override fun Modifier.alignBy(alignmentLineBlock: (Measured) -> Int): Modifier = with(flow) { this@alignBy.alignBy(alignmentLineBlock) }
+    override fun Modifier.alignByBaseline(): Modifier = with(flow) { this@alignByBaseline.alignByBaseline() }
 }
 
 private enum class BarPart { Leading, Actions }
@@ -200,7 +219,7 @@ private class BarMeasurePolicy(private val gap: Int) : MeasurePolicy {
         val height = if (constraints.hasBoundedHeight) constraints.maxHeight else 0
         val actionsNatural = actions.maxIntrinsicWidth(height)
         val leadingMin = leading.minIntrinsicWidth(height)
-        val inline = !bounded || actionsNatural.toLong() + gap + leadingMin.toLong() <= width.toLong()
+        val inline = !bounded || fitsBeside(actionsNatural, leadingMin, leading.maxIntrinsicWidth(height), width)
         if (inline) {
             val buttonRoom = if (bounded) (width - leadingMin - gap).coerceAtLeast(0) else Constraints.Infinity
             val actionsPlaceable = actions.measure(
@@ -236,6 +255,10 @@ private class BarMeasurePolicy(private val gap: Int) : MeasurePolicy {
         }
     }
 
+    /** One row only while the summary stays calm in it: whole on one line, or wrapped in at least half of the bar. */
+    private fun fitsBeside(actions: Int, leadingMin: Int, leadingWhole: Int, width: Int): Boolean =
+        actions.toLong() + gap + maxOf(leadingMin, minOf(leadingWhole, width / 2)) <= width
+
     override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
         intrinsicHeight(measurables, width, min = true)
 
@@ -250,7 +273,7 @@ private class BarMeasurePolicy(private val gap: Int) : MeasurePolicy {
         if (leading == null) return heightOf(actions, width)
         val actionsNatural = actions.maxIntrinsicWidth(0)
         val leadingMin = leading.minIntrinsicWidth(0)
-        val inline = width == Constraints.Infinity || actionsNatural.toLong() + gap + leadingMin.toLong() <= width.toLong()
+        val inline = width == Constraints.Infinity || fitsBeside(actionsNatural, leadingMin, leading.maxIntrinsicWidth(0), width)
         if (!inline) return heightOf(leading, width) + gap + heightOf(actions, width)
         val leadingRoom = if (width == Constraints.Infinity) Constraints.Infinity else (width - actionsNatural - gap).coerceAtLeast(0)
         return maxOf(heightOf(leading, leadingRoom), heightOf(actions, width))

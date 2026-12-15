@@ -90,6 +90,7 @@ import com.muthukumar.weave.testing.weaveKeyboardFocusSnapshot
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -98,7 +99,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.math.roundToInt
 
 /** The selection bar: its count, labelled actions, overflow, keyboard/Back, exit, insets, RTL and snapshots. */
 @RunWith(RobolectricTestRunner::class)
@@ -1511,5 +1511,22 @@ class WeaveSelectionBarTest {
         val systemBarsType = WindowInsetsCompat.Type.systemBars()
         val imeType = WindowInsetsCompat.Type.ime()
         val cutoutType = WindowInsetsCompat.Type.displayCutout()
+    }
+
+    @Test
+    fun aLeavingBarKeepsItsLooks() {
+        var count by mutableIntStateOf(3)
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent {
+            Box(Modifier.testTag("bar")) {
+                WeaveSelectionBar(count, {}, listOf(WeaveIconAction(Weave.icons.delete, "Delete", {})), onSelectAll = {})
+            }
+        }
+        compose.mainClock.advanceTimeBy(500)
+        val before = compose.onNodeWithTag("bar").captureToImage().toPixelMap().buffer.copyOf()
+        count = 0
+        Snapshot.sendApplyNotifications()
+        repeat(6) { compose.mainClock.advanceTimeByFrame() }
+        assertTrue("nothing turns grey", before.contentEquals(compose.onNodeWithTag("bar").captureToImage().toPixelMap().buffer))
     }
 }
