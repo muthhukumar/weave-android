@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import com.muthukumar.weave.WeaveTemplateKind
 import com.muthukumar.weave.catalog.recipes.WeaveDatedListScreenRecipe
 import com.muthukumar.weave.catalog.recipes.WeaveListScreenRecipe
+import com.muthukumar.weave.catalog.recipes.WeaveDetailScreenRecipe
+import com.muthukumar.weave.catalog.recipes.WeaveProfileScreenRecipe
 // weave:template-imports (newComponent --tier=templates adds imports above this line)
 
 /** One screen template in the catalog: its name, the shape of the screen, and the recipe that shows it with data. */
@@ -16,5 +18,7 @@ internal class TemplateEntry(val name: String, val kind: WeaveTemplateKind, val 
 internal val templateEntries: List<TemplateEntry> = listOf(
     TemplateEntry("WeaveListScreen", WeaveTemplateKind.Collection) { WeaveListScreenRecipe() },
     TemplateEntry("WeaveDatedListScreen", WeaveTemplateKind.Collection) { WeaveDatedListScreenRecipe() },
+    TemplateEntry("WeaveDetailScreen", WeaveTemplateKind.Detail) { WeaveDetailScreenRecipe() },
+    TemplateEntry("WeaveProfileScreen", WeaveTemplateKind.Detail) { WeaveProfileScreenRecipe() },
     // weave:template-entries (newComponent adds entries above this line)
 )

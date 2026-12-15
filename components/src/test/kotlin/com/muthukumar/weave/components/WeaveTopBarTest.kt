@@ -62,6 +62,9 @@ import com.muthukumar.weave.testing.weaveVariants
 import kotlin.math.pow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.height
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -824,5 +827,18 @@ class WeaveTopBarTest {
     private companion object {
         const val BAR = "bar"
         const val CONTENT = "content"
+    }
+
+    @Test
+    fun aTitleAtAlphaZeroKeepsItsRoomAndIsNotThere() {
+        var alpha by androidx.compose.runtime.mutableFloatStateOf(0f)
+        compose.setWeaveContent(reduceMotion = true) { WeaveTopBar("Project Alpha", onBack = {}, titleAlpha = { alpha }) }
+        compose.waitForIdle()
+        val height = compose.onRoot().getBoundsInRoot().height
+        assertFalse("not there at 0", compose.onNodeWithText("Project Alpha").fetchSemanticsNode().layoutInfo.isPlaced)
+        compose.runOnIdle { alpha = 1f }
+        compose.waitForIdle()
+        assertTrue("there at 1", compose.onNodeWithText("Project Alpha").fetchSemanticsNode().layoutInfo.isPlaced)
+        assertEquals("the bar keeps its height", height, compose.onRoot().getBoundsInRoot().height)
     }
 }

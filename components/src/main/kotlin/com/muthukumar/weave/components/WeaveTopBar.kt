@@ -16,6 +16,11 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -120,6 +125,9 @@ public data class WeaveTopBarSelection(
  * @param scrollBehavior the scroll state of the content below, for the collapsing title and the scrolled-under
  *   ground; null keeps the bar still.
  * @param selection the selection mode to show; null shows the title as usual.
+ * @param titleAlpha how visible the bar's title is, 0 to 1, for a page whose own heading says the title until it has
+ *   scrolled under the bar. At 0 the title keeps its room but isn't there for a reader. Read while placing, so it can
+ *   follow an animation. Null always shows it; with [largeTitle] and a [scrollBehavior] the bar fades it by itself.
  */
 @WeaveComponent(
     WeaveCategory.Navigation,
@@ -140,11 +148,12 @@ public fun WeaveTopBar(
     titleLeading: (@Composable () -> Unit)? = null,
     scrollBehavior: WeaveScrollBehavior? = null,
     selection: WeaveTopBarSelection? = null,
+    titleAlpha: (() -> Float)? = null,
 ) {
     // The selection stays composed while it fades out, so leaving it animates instead of cutting.
     val keptSelection = rememberWhileOpen(selection != null, selection)
     if (scrollBehavior == null) {
-        StillTopBar(title, modifier, subtitle, onBack, largeTitle, actions, search, leading, titleLeading, selection, keptSelection)
+        StillTopBar(title, modifier, subtitle, onBack, largeTitle, actions, search, leading, titleLeading, selection, keptSelection, titleAlpha)
         return
     }
     CollapsingTopBar(
@@ -152,6 +161,7 @@ public fun WeaveTopBar(
         scrollBehavior = scrollBehavior,
         selection = selection,
         keptSelection = keptSelection,
+        titleAlpha = titleAlpha,
     )
 }
 
@@ -172,6 +182,7 @@ private fun StillTopBar(
     titleLeading: (@Composable () -> Unit)?,
     selection: WeaveTopBarSelection?,
     keptSelection: WeaveTopBarSelection?,
+    titleAlpha: (() -> Float)?,
 ) {
     val c = Weave.colors
     val selecting = selection != null
@@ -183,7 +194,7 @@ private fun StillTopBar(
         contentColor = if (selecting) c.accentText else Weave.contentColor,
         propagateMinConstraints = true,
     ) {
-        Column(Modifier.statusBarsPadding()) {
+        Column(Modifier.statusBarsPadding().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
             ModeSwap(selecting, keptSelection ?: WeaveTopBarSelection(0, {}), active = selecting, onClear = { latestClear?.invoke() }) {
                 CompactRow(
                     title, subtitle, onBack, actions,
@@ -191,6 +202,7 @@ private fun StillTopBar(
                     titleLeading = titleLeading,
                     compactTitle = !largeTitle,
                     showSubtitle = !largeTitle,
+                    titleAlpha = titleAlpha,
                 )
             }
             WeaveVisible(title.takeIf { largeTitle && !selecting }) { text ->
@@ -219,6 +231,7 @@ private fun CollapsingTopBar(
     scrollBehavior: WeaveScrollBehavior,
     selection: WeaveTopBarSelection?,
     keptSelection: WeaveTopBarSelection?,
+    titleAlpha: (() -> Float)?,
 ) {
     val c = Weave.colors
     val motion = Weave.motion
@@ -272,7 +285,7 @@ private fun CollapsingTopBar(
         contentColor = if (selecting) c.accentText else Weave.contentColor,
         propagateMinConstraints = true,
     ) {
-        Column(Modifier.statusBarsPadding()) {
+        Column(Modifier.statusBarsPadding().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
             ModeSwap(selecting, keptSelection ?: WeaveTopBarSelection(0, {}), active = selecting, onClear = { latestClear?.invoke() }) {
                 CompactRow(
                     title, subtitle, onBack, actions,
@@ -280,7 +293,7 @@ private fun CollapsingTopBar(
                     titleLeading = titleLeading,
                     compactTitle = true,
                     showSubtitle = !largeTitle,
-                    titleAlpha = if (largeTitle) ({ compactTitleAlpha(scrollBehavior.collapsedFraction) }) else null,
+                    titleAlpha = if (largeTitle) ({ compactTitleAlpha(scrollBehavior.collapsedFraction) }) else titleAlpha,
                 )
             }
             if (largeTitle) {
