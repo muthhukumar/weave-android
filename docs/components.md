@@ -708,6 +708,10 @@ only the cursor appears. The boxed field of a form is [WeaveTextField].
 It starts with the cursor after the text, so a field that is focused by code is ready to continue typing; a tap puts
 the cursor where the finger is. For a cursor of your own, use the overload with a [TextFieldValue].
 
+[placeholder] doubles as the field's screen-reader label, filled or empty; it is never read twice. Without a
+placeholder the field has no label, so the caller names it with `Modifier.semantics` (for example a title field
+with no visible placeholder). TalkBack then reads the name before the text as "<label>, edit box".
+
 Leave the field in place all the time instead of swapping a text for it. Give a short line a bigger target with
 `Modifier.heightIn(min = Weave.size.touchMin)`: the text stays centred in it and the whole height takes the tap.
 A title that wraps but takes no line breaks: `singleLine = false`, drop `"\n"` in [onValueChange], `ImeAction.Done`.
@@ -719,7 +723,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `value` | `String` | — | the text. |
 | `onValueChange` | `(String) -> Unit` | — | called with the new text. |
 | `modifier` | `Modifier` | `Modifier` | applied to the field. |
-| `placeholder` | `String?` | `null` | shown in the same place while the field is empty. |
+| `placeholder` | `String?` | `null` | shown in the same place while the field is empty, and the field's screen-reader label. |
 | `style` | `TextStyle` | `Weave.type.body` | the type role the text is read in (`Weave.type.headline` for a title). |
 | `color` | `Color` | `Weave.colors.text` | the text's colour. |
 | `singleLine` | `Boolean` | `true` | false lets the text wrap; the field grows with its lines. |
@@ -744,7 +748,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `value` | `TextFieldValue` | — | the text with its selection. |
 | `onValueChange` | `(TextFieldValue) -> Unit` | — | called with the new text and selection. |
 | `modifier` | `Modifier` | `Modifier` | applied to the field. |
-| `placeholder` | `String?` | `null` | shown in the same place while the field is empty. |
+| `placeholder` | `String?` | `null` | shown in the same place while the field is empty, and the field's screen-reader label. |
 | `style` | `TextStyle` | `Weave.type.body` | the type role the text is read in. |
 | `color` | `Color` | `Weave.colors.text` | the text's colour. |
 | `singleLine` | `Boolean` | `true` | false lets the text wrap; the field grows with its lines. |
@@ -845,13 +849,17 @@ WeavePreview { WeaveRadioList(listOf("Light", "Dark", "System"), "System", {}, {
 
 ### WeaveSearchField
 
-A search field with a search icon and a clear button that appears once there is text: a pill with the text fields'
-one border, a hairline at rest and the focus ring while typing. A control that only looks like it and opens a search
-screen is the overload with `onClick`. With
+A search field with a search icon and a clear button: a pill with the text fields' one border, a hairline at rest
+and the focus ring while typing. The clear button appears once there is text; on a [collapsible] field it is also
+there while the field is empty and shrinks the field back to the round search button. A control that only looks like
+it and opens a search screen is the overload with `onClick`. With
 [collapsible] it starts as a round search button and grows into the field when tapped: one pill that
 widens from its start edge with the icon pinned inside it, while the text fades in. Growing is the answer to
-the tap, so it does not ripple. Its close button clears
-the query, then shrinks it back.
+the tap, so it does not ripple.
+
+On an [WeaveWidthClass.Expanded] window [collapsible] is ignored: the field is always shown, without taking focus,
+and its clear button shows only while there is text. Escape with focus in the field clears the text and keeps focus,
+or, when the field is empty, leaves it and closes a collapsible field to the round button.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSearchField.kt`
 
@@ -861,7 +869,9 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `onQueryChange` | `(String) -> Unit` | — | called with the new text. |
 | `modifier` | `Modifier` | `Modifier` | applied to the field. |
 | `placeholder` | `String` | `"Search"` | shown while empty. |
-| `collapsible` | `Boolean` | `false` | true starts collapsed to an icon button. |
+| `collapsible` | `Boolean` | `false` | true starts collapsed to an icon button on Compact and Medium windows; ignored on Expanded. |
+| `onSearch` | `((String) -> Unit)?` | `null` | called with the text as it is when the keyboard's Search action or hardware Enter is pressed, also when empty or only spaces. The soft keyboard then hides and the field keeps focus. Null leaves the keyboard's key as it is. |
+| `label` | `String` | `placeholder` | the field's screen-reader name; by default the placeholder. The drawn placeholder is never read, so an empty field says its label once and a filled field its text and its label. The collapsed round button is named by the label. |
 
 ```kotlin
 WeavePreview { WeaveSearchField("", {}) }
@@ -3035,40 +3045,140 @@ WeavePreview { WeaveDrawer(open = false, onOpenChange = {}, drawerContent = { We
 
 ### WeaveNavBar
 
-The bottom navigation bar: a pill slides behind the selected destination. Destinations show icon and
-label, or icons only when the theme says so (`style.navLabels`: then the bar sits on the background
-with no divider, as in Quill). Taps do not ripple: the pill moving, with a haptic tick, is the feedback. It collapses away
-while the keyboard is open. Labels grow with the system font size up to 1.3×; a screen reader always gets them whole.
+The bottom navigation bar: primary destinations, with a pill behind the selected one, or a floating pill
+with a separate 56dp action beside it. Use it for three to five destinations at the bottom of a compact
+window; use [WeaveNavRail] on Medium and Expanded widths.
+
+Destinations are chosen by value: [selected] is one of [WeaveNavItem.key], and a key that is not in [items]
+shows no pill and crashes nothing. Keys should be unique; if two items share a key, the first is the one
+that can be selected and the later one is never marked selected. Items may change order or number while the
+bar is open: the pill glides to the selected destination on [Weave.motion.snappy]. Changing a selected item's
+[WeaveNavItem.selectedIcon] fades the glyph in place without moving the icon or label.
+
+In the [Docked] style destinations show icon and label, or icons only when the theme says so
+(`style.navLabels`: then the bar sits on the background with no divider, as in Quill). Taps do not ripple:
+moving the pill, with a haptic tick, is the feedback. It collapses away while the keyboard is open. Labels
+grow with the system font size up to `metrics.navLabelMaxScale`; a screen reader always gets them whole.
+
+In the [Floating] style the pill is inset by `screenGutter` from the sides and bottom, sits above the
+navigation bar, and is at most `size.contentMaxWidth` wide on a tablet. Its [action] is a separate round
+56dp button at the end of the bar with its own name and its own focus stop; it is ignored in the Docked
+style. With five items and the action at 200 % text on a 320 dp screen, labels ellipsize first and then the
+gaps shrink, while every destination and the action keep a touch target of at least 48 dp. The space beside
+a floating bar is empty (it has no surface and takes no taps), so touches there reach what lies behind it. In
+[WeaveScaffold]'s `bottomBar` the content ends above the bar; to let a list run behind it, put the bar over the list
+in a `Box` and give the list the bar's height as content padding.
+
+With a [scrollBehavior] the bar slides out as the content scrolls (`hiddenFraction`, read only while laying out) and
+leaves its room to the content. A bar moved off screen does not exist for TalkBack, so it stays in place while touch
+exploration is on or while keyboard focus is inside the bar.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavBar.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `items` | `List<WeaveNavItem>` | — | the destinations, three to five, each with an optional [WeaveBadgeValue]. |
-| `selected` | `Int` | — | the selected index. |
-| `onSelect` | `(Int) -> Unit` | — | called with the tapped index. |
+| `items` | `List<WeaveNavItem<T>>` | — | the destinations, each with a value [WeaveNavItem.key], label, icon and optional selected icon and badge. |
+| `selected` | `T` | — | the key of the chosen destination; a key that is not in [items] leaves nothing selected. |
+| `onSelect` | `(T) -> Unit` | — | called with the tapped destination's key when it changes. |
 | `modifier` | `Modifier` | `Modifier` | applied to the bar. |
+| `style` | `WeaveNavBarStyle` | `WeaveNavBarStyle.Docked` | [WeaveNavBarStyle.Docked] for the full-width bar or [WeaveNavBarStyle.Floating] for the pill. |
+| `scrollBehavior` | `WeaveScrollBehavior?` | `null` | the scroll state of the content, for hiding the bar on scroll; null keeps it still. |
+| `action` | `WeaveIconAction?` | `null` | the separate round action button of the Floating style; null leaves it out and is ignored when [style] is Docked. |
 
 ```kotlin
 WeavePreview {
-    WeaveNavBar(listOf(WeaveNavItem(Weave.icons.check, "Today"), WeaveNavItem(Weave.icons.calendar, "Upcoming"), WeaveNavItem(Weave.icons.search, "Search")), 0, {})
+    WeaveNavBar(
+        listOf(
+            WeaveNavItem("today", "Today", Weave.icons.check),
+            WeaveNavItem("upcoming", "Upcoming", Weave.icons.calendar),
+            WeaveNavItem("search", "Search", Weave.icons.search),
+        ),
+        "today",
+        {},
+    )
+}
+```
+
+### WeaveNavRail
+
+Primary navigation on a Medium or Expanded window: a [Weave.size.railWidth]-wide column on the background
+with an optional [header] (a FAB or menu button), destinations, and an optional [footer] (settings, account).
+Use it beside the content on wide windows; use [WeaveNavBar] along the bottom of a Compact window.
+
+Destinations are chosen by value: [selected] is one of [WeaveNavItem.key], and a key that is not in [items]
+shows no pill and crashes nothing. Keys should be unique; if two items share a key, the first is the one that
+can be selected and the later one is never marked selected. Each destination is a tab for TalkBack: it says
+its label, whether it is selected, and its badge ("3 new") once, and its touch target is at least 48 dp.
+
+The selected destination has a 56 × 32 dp pill in `navSelected` behind its 24 dp icon; selecting another
+hands the pill over single-owner (the old one clears before the new one lights). The label below the icon is
+`caption`, centred and allowed two lines before it ends in dots; it grows with the system font size up to
+`metrics.navLabelMaxScale`, and a screen reader always gets it whole. When the rail is shorter than its
+destinations at a large font scale, the destinations scroll while [header] and [footer] stay in place.
+
+The rail pads itself for the start, top and bottom safe-drawing insets, so its ground reaches the screen edge
+under a cutout or the status bar; in right-to-left layouts it stands on the right. Place it at the start of the
+screen (for example in [WeaveScaffold]'s `navRail` slot).
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveNavRail.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `items` | `List<WeaveNavItem<T>>` | — | the destinations, each with a value [WeaveNavItem.key], label, icon and optional selected icon and badge. |
+| `selected` | `T` | — | the key of the chosen destination; a key that is not in [items] leaves nothing selected. |
+| `onSelect` | `(T) -> Unit` | — | called with the tapped destination's key when it changes. |
+| `modifier` | `Modifier` | `Modifier` | applied to the rail surface. |
+| `header` | `(@Composable () -> Unit)?` | `null` | an optional slot above the destinations, e.g. a menu button or FAB; null leaves it out. |
+| `footer` | `(@Composable () -> Unit)?` | `null` | an optional slot below the destinations, e.g. settings or the account button; null leaves it out. |
+
+```kotlin
+WeavePreview {
+    WeaveNavRail(
+        listOf(
+            WeaveNavItem("today", "Today", Weave.icons.check),
+            WeaveNavItem("upcoming", "Upcoming", Weave.icons.calendar),
+            WeaveNavItem("inbox", "Inbox", Weave.icons.mail),
+        ),
+        "today",
+        {},
+        header = { WeaveFab(Weave.icons.add, "New task", {}) },
+        footer = { WeaveIconButton(Weave.icons.settings, "Settings", {}) },
+    )
 }
 ```
 
 ### WeaveScaffold
 
-A screen's frame: top bar, content, bottom bar, a floating action at the bottom end and snackbars at
-the bottom. Tab screens pass a [WeaveNavBar] as [bottomBar]; detail screens a [WeaveTopBar] with back.
+A screen's frame: an optional side rail, top bar, content, bottom bar, a floating action at the bottom end
+and snackbars at the bottom. Tab screens pass a [WeaveNavBar] as [bottomBar]; detail screens a [WeaveTopBar]
+with back; on Medium and Expanded windows pass a [WeaveNavRail] as [navRail] and leave the bottom slot empty.
+The caller picks between bottom bar and rail from [Weave.window]; the content stays the same node in both,
+so its scroll position and state survive a fold or rotation.
+
+The [navRail] slot sits at the start edge, never over the content, and the top and bottom bars occupy the
+rest of the width; a [WeaveTopBar] is not pushed in — its ground starts after the rail and reaches the screen
+edge under a cutout. [contentWindowInsets] (safe drawing by default) pads the content edges that no bar
+covers — the start and end for cutouts in landscape and the bottom when no bar covers it — and is consumed
+for the content subtree, so a child that asks for the same insets with `windowInsetsPadding`, or a scaffold inside
+this one, gets nothing more. For a list that runs behind the navigation bar pass `WindowInsets(0, 0, 0, 0)` and give
+the list that inset as content padding; the floating action and snackbar clear the navigation bar either way. The floating action and snackbar sit inside that padded area,
+clear of the rail, bars, cutouts and keyboard; a snackbar stands below the FAB and lifts it while it shows.
+
+[scrollBehavior] installs its `nestedScroll` connection on the content container; bars follow it only when
+the caller passes the same behaviour to them.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveScaffold.kt`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `modifier` | `Modifier` | `Modifier` | applied to the screen. |
-| `topBar` | `@Composable () -> Unit` | `{}` | the top bar. |
-| `bottomBar` | `@Composable () -> Unit` | `{}` | the bottom bar. |
-| `floatingAction` | `@Composable () -> Unit` | `{}` | a [WeaveFab]. |
+| `modifier` | `Modifier` | `Modifier` | applied to the screen surface. |
+| `topBar` | `@Composable () -> Unit` | `{}` | the top bar; a [WeaveTopBar] pads itself for the status bar and sides. |
+| `bottomBar` | `@Composable () -> Unit` | `{}` | the bottom bar, usually a [WeaveNavBar] or a [WeaveBottomActionBar]; empty on a rail layout. |
+| `floatingAction` | `@Composable () -> Unit` | `{}` | a [WeaveFab]; empty leaves the space out. |
 | `snackbarHostState` | `WeaveSnackbarHostState?` | `null` | where snackbars show; null for none. |
+| `navRail` | `@Composable () -> Unit` | `{}` | the side rail at the start edge, usually a [WeaveNavRail]; empty leaves it out. |
+| `contentWindowInsets` | `WindowInsets` | `WindowInsets.safeDrawing` | the insets padded around the content where bars do not cover them; safe drawing by default. Consumed for the content subtree. |
+| `scrollBehavior` | `WeaveScrollBehavior?` | `null` | the screen's scroll behaviour; its nested-scroll connection is installed on the content container. Pass it to bars and the FAB yourself; it is null by default and wires nothing. |
 | `content` | `@Composable () -> Unit` | — | the screen's content. |
 
 ```kotlin
@@ -3238,7 +3348,7 @@ The screens behind a bottom nav bar: one per tab, switched in place. Each tab ke
 fades the new tab in over the old one (`Weave.motion.tabSwitch()`), so the page never empties or flashes.
 
 ```
-WeaveScaffold(bottomBar = { WeaveNavBar(items, tab.ordinal, { tab = Tab.entries[it] }) }) {
+WeaveScaffold(bottomBar = { WeaveNavBar(items, tab, { tab = it }) }) {
 WeaveTabScreens(tab) { t -> when (t) { Tab.Home -> HomeScreen(); Tab.Search -> SearchScreen() } }
 }
 ```
@@ -3247,7 +3357,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `selected` | `T` | — | the tab shown; its `toString()` keys its saved state, so tabs need distinct names (an enum is ideal). |
+| `selected` | `T` | — | the tab shown; its `toString()` keys its saved state, so tabs need distinct names (an enum or a data class is ideal). |
 | `modifier` | `Modifier` | `Modifier` | applied to the container. |
 | `screen` | `@Composable (T) -> Unit` | — | the content of one tab. |
 

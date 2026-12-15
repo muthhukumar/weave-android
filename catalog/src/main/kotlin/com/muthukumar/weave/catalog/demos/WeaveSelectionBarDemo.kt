@@ -128,11 +128,11 @@ private fun SelectionScreen() {
                     } else {
                         WeaveNavBar(
                             listOf(
-                                WeaveNavItem(Weave.icons.check, "Today"),
-                                WeaveNavItem(Weave.icons.calendar, "Upcoming"),
-                                WeaveNavItem(Weave.icons.search, "Search"),
+                                WeaveNavItem("today", "Today", Weave.icons.check),
+                                WeaveNavItem("upcoming", "Upcoming", Weave.icons.calendar),
+                                WeaveNavItem("search", "Search", Weave.icons.search),
                             ),
-                            selected = 0,
+                            selected = "today",
                             onSelect = {},
                         )
                     }
