@@ -1,5 +1,7 @@
 package com.muthukumar.weave.testing
 
+import android.annotation.SuppressLint
+import android.os.Build
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ViewRootForTest
@@ -84,13 +86,14 @@ private fun layoutOf(node: SemanticsNode): String {
     return " ${layout.lineCount} ${if (layout.lineCount == 1) "line" else "lines"}${if (cut) ", CUT" else ""}"
 }
 
+@SuppressLint("VisibleForTests") // this module is only used by tests
 private fun androidSays(node: SemanticsNode): String {
     val root: RootForTest = node.root ?: return ""
     val info = (root as? ViewRootForTest)?.view?.accessibilityNodeProvider?.createAccessibilityNodeInfo(node.id) ?: return ""
     val says = listOfNotNull(
         info.text?.let { "text=$it" },
         info.contentDescription?.let { "description=$it" },
-        info.stateDescription?.let { "state=$it" },
+        (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) info.stateDescription else null)?.let { "state=$it" },
         "clickable".takeIf { info.isClickable },
         "checked=${info.isChecked}".takeIf { info.isCheckable },
         "disabled".takeIf { !info.isEnabled },
