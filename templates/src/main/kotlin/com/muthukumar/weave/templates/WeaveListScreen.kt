@@ -33,6 +33,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -476,11 +477,14 @@ internal fun <T : Any> WeaveListScreenEngine(
     // Error when a refresh or a new search starts the list again.
     var pagingArmed by remember { mutableStateOf(loadState == WeaveLoadState.Idle) }
     var seenLoadState by remember { mutableStateOf(loadState) }
-    LaunchedEffect(loadState) {
+    // A page that is there at once can go through Loading between two frames, where nothing sees it: more rows count too.
+    var sizeAtCall by remember { mutableIntStateOf(groups.keys.size) }
+    val latestSize by rememberUpdatedState(groups.keys.size)
+    LaunchedEffect(loadState, groups.keys.size) {
         val previous = seenLoadState
         if (loadState != WeaveLoadState.Idle) {
             pagingArmed = false
-        } else if (previous != WeaveLoadState.Idle) {
+        } else if (previous != WeaveLoadState.Idle || groups.keys.size > sizeAtCall) {
             pagingArmed = true
         }
         seenLoadState = loadState
@@ -493,6 +497,7 @@ internal fun <T : Any> WeaveListScreenEngine(
         snapshotFlow { listState.nearEnd() }.distinctUntilChanged().collect { near ->
             if (near && pagingArmed) {
                 pagingArmed = false
+                sizeAtCall = latestSize
                 latestLoadMore()
             }
         }

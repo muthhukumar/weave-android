@@ -15,6 +15,7 @@ import com.muthukumar.weave.catalog.recipes.WeaveLockScreenRecipe
 import com.muthukumar.weave.catalog.recipes.WeaveOnboardingFlowRecipe
 import com.muthukumar.weave.catalog.recipes.WeavePermissionScreenRecipe
 import com.muthukumar.weave.catalog.recipes.WeaveProfileScreenRecipe
+import com.muthukumar.weave.catalog.recipes.WeaveSearchScreenRecipe
 import com.muthukumar.weave.catalog.recipes.WeaveSettingsScreenRecipe
 import com.muthukumar.weave.catalog.recipes.WeaveStatusScreenRecipe
 // weave:template-imports (newComponent --tier=templates adds imports above this line)
@@ -42,5 +43,6 @@ internal val templateEntries: List<TemplateEntry> = listOf(
     TemplateEntry("WeaveCodeVerifyScreen", WeaveTemplateKind.Entry) { WeaveCodeVerifyScreenRecipe() },
     TemplateEntry("WeaveLockScreen", WeaveTemplateKind.Entry) { WeaveLockScreenRecipe() },
     TemplateEntry("WeaveStatusScreen", WeaveTemplateKind.Status) { WeaveStatusScreenRecipe() },
+    TemplateEntry("WeaveSearchScreen", WeaveTemplateKind.Search) { WeaveSearchScreenRecipe() },
     // weave:template-entries (newComponent adds entries above this line)
 )

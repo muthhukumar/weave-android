@@ -6165,6 +6165,165 @@
         "example": "WeavePreview {\n    WeaveSearchScopes(\n        scopes = listOf(\"All\", \"Tasks\", \"Notes\"),\n        selected = \"Tasks\",\n        onSelect = {},\n        label = { it },\n        count = { if (it == \"All\") 24 else if (it == \"Tasks\") 12 else 3 },\n    )\n}"
     },
     {
+        "name": "WeaveSearchScreen",
+        "category": "Templates",
+        "kind": "Search",
+        "since": "0.2.0",
+        "summary": "A whole search page: a field at the top, recent searches and live suggestions while typing, and scopes over the\nresults once a search is made. Use it for a screen that is the search page itself; for a field that opens over\nanother page use `WeaveSearchBar` instead.\n\nThe template puts finished parts together — `WeaveScaffold`, `WeaveSearchField`, `WeaveSearchSuggestions`,\n`WeaveSearchScopes`, `WeaveSkeleton`, `WeaveEmptyState`, `WeaveErrorState` and the `weaveLoadState` footer — and\nowns the layout, the scroll and the state plumbing between them; the app owns the query, the suggestions, the\nfiltering and what one result row looks like. Unlike the fold-out search bar it is a page in the app's navigation:\nits back arrow and system Back leave the page at once (the first system Back may only close the keyboard, as\nAndroid does), and what was here — scroll place included — is still here on return.\n\n**When are results shown?** There is no \"submitted\" flag in the signature. The template remembers (saved across a\nrotation) the text that was last searched, set by the keyboard's search key and by a tap on a suggestion of kind\n[WeaveSuggestionKind.Recent] or [WeaveSuggestionKind.Suggestion] (its text). The pages are:\n\n| Situation | Page shown |\n|---|---|\n| The screen first appears empty | Recents and suggestions, field focused with the keyboard up |\n| The screen first appears with a query and with results, or with a [status] other than [WeaveScreenStatus.Content] | Scopes and results (a link into a search) |\n| [query] is the last searched text | Scopes and results |\n| [query] is any other text, including a cleared field | Suggestions (the recents to show in a cleared field are the app's [suggestions] for an empty query) |\n| A suggestion of kind [WeaveSuggestionKind.Result] is tapped | Nothing changes: only [onSuggestion] is called |\n\nA tap on a recent or suggestion also calls [onQueryChange] with its text, before [onSuggestion], keeps the\nfield focused and hides the keyboard. To show results the app then searches that text and sets [results]\nand [status]; the template shows a result only while [query] still equals the last searched text, so a late answer\nto an earlier search never appears under a newer one — the app keeps [status] at [WeaveScreenStatus.Loading]\nuntil the answer to the current search is ready.\n\n**Field and keyboard.** On an empty first appearance the field takes the focus and the keyboard comes up, once;\nafter a rotation it is not focused again. The keyboard's search key submits the text as it is at that moment\nand hides the keyboard; [onSearch] is then called once with it. With nothing typed [onSearch] is called too, like in\n[WeaveSearchField], but the recents stay.\nScrolling the results hides the keyboard. The field never moves and does not lose its focus while the pages below\nit change.\n\n**Results states.** While [status] is [WeaveScreenStatus.Loading] the page shows skeleton rows shaped like\nresults under one \"Loading\" announcement; [WeaveScreenStatus.Error] shows [WeaveErrorState] with a retry calling\n[onRetry]; [WeaveScreenStatus.Offline] keeps the loaded results under an offline banner, or an offline error\nstate when there are none; [WeaveScreenStatus.Content] (and [WeaveScreenStatus.Empty]) with no results shows\n[noResultsTitle] and a message naming the searched words, with a \"Show all\" action — calling\n`onScopeChange(scopes.first())` — only while a scope other than the first is chosen. \"No results\" is never shown\nwhile the status is still loading, and never before a search. Changes between the suggestions, skeleton, results,\nempty and error pages cross-fade with `fadeThrough`; the page that leaves keeps its own content, is hidden from\nscreen readers and cannot be tapped.\n\n**Scopes and paging.** The scopes stand under the field, do not scroll away and show only in the results pages.\nChoosing another scope keeps the query and starts the list at the top; another search also starts at the top,\nwhile more pages and leaving and coming back keep the place. [scope] may be null (none chosen). [loadState] and\n[onLoadMore] behave as in [WeaveListScreen]: one call per page near the end, again only when that page has come\n([loadState] left [WeaveLoadState.Idle] and is back, or there are more rows) or for another search, with the footer retry calling [onLoadMore] again. Row keys that repeat do\nnot crash: [resultKey] values are made unique inside the list.\n\n**Screen reader.** Once per search the number of results ([scopeCount] of the chosen scope, else the rows loaded) is announced politely\n(\"12 results\", \"1 result\"), or the\n[noResultsTitle] when there are none, never while typing and never again when a further page arrives.",
+        "keywords": [
+            "search screen",
+            "search page",
+            "search",
+            "suggestions",
+            "recents",
+            "scopes",
+            "results",
+            "find"
+        ],
+        "file": "templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveSearchScreen.kt",
+        "parameters": [
+            {
+                "name": "query",
+                "type": "String",
+                "default": null,
+                "description": "the current search text."
+            },
+            {
+                "name": "onQueryChange",
+                "type": "(String) -> Unit",
+                "default": null,
+                "description": "called with the new text; also called with a tapped recent's or suggestion's text, and never\nfor a tapped result."
+            },
+            {
+                "name": "onSearch",
+                "type": "(String) -> Unit",
+                "default": null,
+                "description": "called once with the text as it is when the keyboard's search key is pressed."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the outer screen."
+            },
+            {
+                "name": "onBack",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "when given, shows the back arrow and is called by it and by system Back at once, also from the\nresults; null shows no arrow and leaves system Back untouched. Two quick presses act once."
+            },
+            {
+                "name": "suggestions",
+                "type": "List<WeaveSuggestion>",
+                "default": "emptyList()",
+                "description": "the rows shown while typing: recents for an empty query, live suggestions otherwise, and\nresult rows the app offers as suggestions."
+            },
+            {
+                "name": "onSuggestion",
+                "type": "(WeaveSuggestion) -> Unit",
+                "default": "{}",
+                "description": "called with the tapped suggestion or result row."
+            },
+            {
+                "name": "onRemoveRecent",
+                "type": "((WeaveSuggestion) -> Unit)?",
+                "default": "null",
+                "description": "called by a recent row's remove button; null hides it."
+            },
+            {
+                "name": "onClearRecents",
+                "type": "(() -> Unit)?",
+                "default": "null",
+                "description": "called by the Recents heading's Clear action; null hides it."
+            },
+            {
+                "name": "scopes",
+                "type": "List<S>",
+                "default": "emptyList()",
+                "description": "the scope choices shown under the field in the results pages, in order."
+            },
+            {
+                "name": "scope",
+                "type": "S?",
+                "default": "null",
+                "description": "the chosen scope by value; null with scopes given means none is chosen."
+            },
+            {
+                "name": "onScopeChange",
+                "type": "(S) -> Unit",
+                "default": "{}",
+                "description": "called with the tapped scope when it is not already chosen."
+            },
+            {
+                "name": "scopeLabel",
+                "type": "(S) -> String",
+                "default": "{ it.toString() }",
+                "description": "the visible name of a scope."
+            },
+            {
+                "name": "scopeCount",
+                "type": "(S) -> Int?",
+                "default": "{ null }",
+                "description": "how many results a scope has in all, shown after its name and announced; null shows none."
+            },
+            {
+                "name": "results",
+                "type": "List<T>",
+                "default": "emptyList()",
+                "description": "the rows of the current search, already filtered and ordered by the app for [scope]."
+            },
+            {
+                "name": "resultKey",
+                "type": "(T) -> Any",
+                "default": "{ it }",
+                "description": "a stable key for a result; repeats are made unique inside the list."
+            },
+            {
+                "name": "status",
+                "type": "WeaveScreenStatus",
+                "default": "WeaveScreenStatus.Content",
+                "description": "what the search is doing: loading, content, empty, error or offline."
+            },
+            {
+                "name": "onRetry",
+                "type": "() -> Unit",
+                "default": "{}",
+                "description": "called by the error and offline error states' retry button."
+            },
+            {
+                "name": "loadState",
+                "type": "WeaveLoadState",
+                "default": "WeaveLoadState.Idle",
+                "description": "the state of the next page, shown by the paging footer."
+            },
+            {
+                "name": "onLoadMore",
+                "type": "() -> Unit",
+                "default": "{}",
+                "description": "asked once when the end comes near, and again when that page has come;\nalso the footer Retry action."
+            },
+            {
+                "name": "noResultsTitle",
+                "type": "String",
+                "default": "\"No results\"",
+                "description": "the heading shown in the results pages when nothing matches."
+            },
+            {
+                "name": "noResultsMessage",
+                "type": "String?",
+                "default": "\"Try different words or fewer filters.\"",
+                "description": "advice after the line that names the searched words (\"Nothing matches “chai”.\"); null shows\nthat line alone."
+            },
+            {
+                "name": "result",
+                "type": "@Composable LazyItemScope.(T) -> Unit",
+                "default": null,
+                "description": "one result row; highlighting the matched words (for example with `WeaveHighlightedText` against\n[query]) is the row's own work."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveSearchScreen(\n        query = \"\",\n        onQueryChange = {},\n        onSearch = {},\n        onBack = {},\n        suggestions = listOf(\n            WeaveSuggestion(\"r1\", \"pay electricity bill\", WeaveSuggestionKind.Recent),\n            WeaveSuggestion(\"r2\", \"call Amma\", WeaveSuggestionKind.Recent),\n        ),\n        onRemoveRecent = {},\n        onClearRecents = {},\n        scopes = listOf(\"All\"),\n        scope = \"All\",\n        results = listOf(\"Pay electricity bill\"),\n        result = { },\n    )\n}"
+    },
+    {
         "name": "WeaveSearchSuggestions",
         "category": "Inputs",
         "kind": null,

@@ -50,6 +50,7 @@ Use the transitions through the pieces that already own them (`WeaveScreens`,
 | can be long | `LazyColumn` with a stable `key` per item | Without a key, added and removed rows lose focus and skip their motion. |
 | is rows of settings | `WeaveGroup` inside `WeaveSectionHeader` sections | A bare column of rows has no shared corners or dividers. |
 | is a screen of records | [WeaveListScreen](patterns/templates/WeaveListScreen.md) | It already has search, filters, pull to refresh, paging and selection. |
+| is what a search found | [WeaveSearchScreen](patterns/templates/WeaveSearchScreen.md) | It already has recents, suggestions, scopes and paging. |
 | is grouped by day | [WeaveDatedListScreen](patterns/templates/WeaveDatedListScreen.md) | It already has sticky date headers and day totals. |
 | is a grid or a board | `LazyVerticalGrid` / `LazyRow` with `WeaveCard` | Rows are for one thing per line; a board needs cells. |
 | is items that come and go on screen | `LazyColumn` with `Modifier.animateWeaveItem` | Plain scrolling stays plain; items that change need placement motion. |
