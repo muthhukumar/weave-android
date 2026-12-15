@@ -290,6 +290,7 @@ One line each; details in the reviews. Faults are serious + small.
 | W3-07 | SubQ Savant 1.4, max | 121 | 4 | close in the first frames after opening is the test that finds stuck windows; its own list of troubles with windows (bounds across windows, `absoluteOffset`, several roots) is worth reading before the next overlay |
 | W5-01 | Muse Ember 1.1, max | 48 | 7 | look at what leaves: a screen that reads "the open item" turns into something else once it is gone; empty the list and rotate; walk every mode of a template (forgot password), not only the main one |
 | W5-05 | SubQ Savant 1.4, max (PC) | 54 (round 2) | 4 (+7 by the PC's reviewer) | a second reader on the other machine found the broken install code; a length cap must leave out pages with several samples |
+| W4-06 | Muse Ember 1.1, max | 43 | 8 (+1 in WeaveListScreen) | a page under the keyboard: scroll its last row clear of it; paging: the last page, rows before their loadState, a new search while a page is on its way; a live region that gets the same words says nothing |
 
 ## 11. Open ideas, best first
 
@@ -321,3 +322,5 @@ One line each; details in the reviews. Faults are serious + small.
 - `WeaveSearchField` (read-only): a way to show a filled value; the closed `WeaveSearchBar` shows the query in placeholder grey. A chosen `WeaveChip` on a raised ground (popover, dark Northstar) has the colour of the ground and only its text tells it is chosen (W3-07).
 - The catalog's bottom bar cut "Components" and "Templates" on a phone: now "Parts" and "Screens" (owner). `WeaveNavBar` with five tabs has room for about eight letters each.
 - An Undo snackbar covers the bottom action bar of the next screen for its eight seconds (records flow, W5-01).
+- `onNodeWithText` finds a highlighted suggestion row twice (the row and its text): use the `weave-suggestion-N` and `weave-scope-N` tags (W4-06).
+- Grouped loading rows are solid blocks over the whole row (list and search screens): the owner may want lines of text instead.
