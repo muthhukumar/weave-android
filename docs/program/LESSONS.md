@@ -148,7 +148,7 @@ What a worker there must know stands in `WINDOWS.md`; this is the history.
 - Claude's own usage is the scarce thing: workers' time isn't. Measure Claude's reading and writing per accepted package. **Open: not measured yet.**
 - Two Claude sessions: word-for-word prompts, exact commands, what to send back and what not to touch worked well. "This commit or later" avoids a check. Say what to do in both cases when something may change on the way.
   "Our user asked" isn't the user's yes on the other side: for settings and downloads the user is asked there. Rules sent only in a message are forgotten with the session; put them in the repo (the ban on `--standalone` was lost that way).
-- `../weave-program/` (briefs' sources, reviews, logs, scripts) is in no Git repository, so it has no backup. **Open.**
+- `../weave-program/` (briefs' sources, reviews, logs, scripts) had no backup until 15 Dec. Now it is a private repository; `backup.sh` scans for keys, commits and pushes. Run it after every review.
 
 ## 7. Models and thinking
 
@@ -218,7 +218,7 @@ One line each; details in the reviews. Faults are serious + small.
 
 ## 11. Open ideas, best first
 
-1. Put `../weave-program/` into a private Git repository (backup, and the PC could read it).
+1. ~~Put `../weave-program/` into a private Git repository~~ Done 15 Dec.
 2. `t.py` stops a test after a time limit and says which one hung.
 3. The gate lists words that `weaveProbe` finds cut or squeezed in the package's own pictures or demos.
 4. Lint for `place(` in place of `placeRelative(`, and for several buttons in a plain `Row`.
