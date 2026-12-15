@@ -51,22 +51,22 @@ after a swipe delete:
 @Composable
 private fun UndoDeleteSample() {
     var tasks by remember { mutableStateOf(listOf("Pay rent", "Book the cab", "Buy milk")) }
-    var deleted by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(deleted) {
-        if (deleted != null) {
-            delay(Weave.timing.snackbarLong)
-            deleted = null
-        }
-    }
-    Column {
+    val snackbar = remember { WeaveSnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    WeaveScaffold(snackbarHostState = snackbar) {
         WeaveGroup {
             tasks.forEach { task ->
                 item(key = task) {
                     WeaveSwipeActions(
                         endActions = listOf(
                             WeaveSwipeAction(Weave.icons.delete, "Delete", WeaveTone.Danger) {
+                                val index = tasks.indexOf(task)
                                 tasks = tasks - task
-                                deleted = task
+                                scope.launch {
+                                    if (snackbar.show("Task deleted", "Undo") == WeaveSnackbarResult.ActionPerformed) {
+                                        tasks = tasks.toMutableList().apply { add(index.coerceAtMost(size), task) }
+                                    }
+                                }
                             },
                         ),
                     ) {
@@ -74,16 +74,6 @@ private fun UndoDeleteSample() {
                     }
                 }
             }
-        }
-        WeaveVisible(deleted) { task ->
-            WeaveSnackbar(
-                message = "Task deleted",
-                actionLabel = "Undo",
-                onAction = {
-                    tasks = tasks + task
-                    deleted = null
-                },
-            )
         }
     }
 }

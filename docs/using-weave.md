@@ -21,9 +21,21 @@ group `com.muthukumar.weave`:
 | `weave-testing` | Screenshot, render-check and accessibility helpers for your tests |
 | plugin `com.muthukumar.weave.app` | Fails the build if a Weave lint rule is turned off, ignored or baselined |
 
-In `settings.gradle.kts`, add the Weave repository with credentials and make `libs`
-Weave's catalog. The token comes from `WEAVE_PACKAGES_TOKEN`, the `gpr.key`
-property, or `~/.config/weave/packages-token`; never commit it.
+Copy `settings.gradle.kts` from the app template. It does three things:
+
+1. It adds the Weave Maven repository with credentials. The username comes from the
+   `gpr.user` Gradle property or `GITHUB_ACTOR`. The token comes from, in this order:
+   the `gpr.key` Gradle property, `WEAVE_PACKAGES_TOKEN`, or a file at
+   `~/.config/weave/packages-token`.
+2. It makes `libs` Weave's catalog: `from("com.muthukumar.weave:weave-catalog:<version>")`.
+   Delete the app's own `gradle/libs.versions.toml`, because Gradle would register
+   it as `libs` too. Libraries only the app needs go in as plain coordinates.
+3. It can build in local mode: with `weave.local=true` in `local.properties` (and
+   `weave.dir=<path>` when the checkout is not `../weave`) the app builds against
+   the Weave sources instead of the packages.
+
+Never put the plaintext token in `~/.gradle/gradle.properties`: the file source
+above is the supported local path.
 
 ```text
 dependencyResolutionManagement {
@@ -32,24 +44,30 @@ dependencyResolutionManagement {
             url = uri("https://maven.pkg.github.com/muthhukumar/weave-android")
             credentials {
                 username = providers.gradleProperty("gpr.user").orElse(System.getenv("GITHUB_ACTOR")).get()
+                // In this order: the gpr.key property, WEAVE_PACKAGES_TOKEN, then the token file.
                 password = providers.gradleProperty("gpr.key")
-                    .orElse(System.getenv("WEAVE_PACKAGES_TOKEN")).get()
+                    .orElse(System.getenv("WEAVE_PACKAGES_TOKEN"))
+                    .orElse(providers.provider {
+                        File(System.getProperty("user.home"), ".config/weave/packages-token")
+                            .takeIf { it.exists() }?.readText()?.trim()
+                    })
+                    .get()
             }
         }
     }
     versionCatalogs {
-        create("libs") { from("com.muthukumar.weave:weave-catalog:$weaveVersion") }
+        create("libs") { from("com.muthukumar.weave:weave-catalog:<weave-version>") }
     }
 }
 ```
 
-In `app/build.gradle.kts`, apply the app plugin and depend on what you use:
+In `app/build.gradle.kts`, apply the app plugin, set the SDK levels Weave builds
+with, and depend on what you use:
 
 ```text
-plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.weave.app)
+android {
+    compileSdk { version = release(37) { minorApiLevel = 1 } } // what Weave compiles against
+    defaultConfig { minSdk = 26; targetSdk = 37 }
 }
 
 dependencies {
@@ -83,7 +101,7 @@ runtime with a message that says how to fix it.
 ## The rules
 
 1. **Never build UI that Weave has.** Search first; a Weave row, field or screen is
-   already themed, accessible and tested.
+   already built for you.
 2. **Search `docs/index.md` by keyword first.** It maps "I need…" words like `otp`,
    `swipe`, `settings`, `empty` to the piece. Then open that piece's page.
 3. **Start a screen from a template recipe** when one fits: a whole screen you copy
@@ -162,6 +180,6 @@ searched. It can then be added to Weave once, for every app.
 
 ## Upgrading Weave
 
-Change `weaveVersion` in `settings.gradle.kts`: that one line moves Weave and the
-whole toolchain together. Then build, run lint, and fix what the new rules name.
+Change the Weave version in `settings.gradle.kts`: that one line moves Weave and
+the whole toolchain together. Then build, run lint, and fix what the new rules name.
 Check `docs/migration-0.2.md` for renamed APIs.

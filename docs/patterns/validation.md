@@ -44,7 +44,7 @@ when the list is long. Weave does the focus, the summary and the motion; you wri
 | `WeavePasswordField` | A masked field with show/hide and an error line. |
 | `WeavePasswordStrength` | The meter under a new password with its hints. |
 | `WeaveCodeField` | A one-time code with an error state for a wrong code. |
-| `WeaveDropdownField` | A picker that can show an error and a helper. |
+| `WeaveDropdownField` | A picker showing the current choice; it opens a menu or an option sheet. |
 | `WeaveCheckbox` | A required agreement, with `error` when it was not ticked. |
 | `WeaveErrorState` | A whole screen that failed, with a retry. |
 

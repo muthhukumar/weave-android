@@ -44,10 +44,12 @@ delete three drafts, share two files.
 private fun SelectionModeSample() {
     val messages = remember { listOf("Design review", "Weekly invoice", "Trip to Chennai") }
     val selection = rememberWeaveSelectionState<String>()
+    val compact = Weave.window.width == WeaveWidthClass.Compact
+    var opened by remember { mutableStateOf<String?>(null) }
     Column {
         WeaveTopBar(
             "Inbox",
-            selection = if (selection.active) {
+            selection = if (!compact && selection.active) {
                 WeaveTopBarSelection(
                     count = selection.count,
                     onClear = { selection.clear() },
@@ -62,14 +64,20 @@ private fun SelectionModeSample() {
             WeaveListRow(
                 message,
                 checked = selection.isSelected(message).takeIf { selection.active },
-                onClick = { if (selection.active) selection.toggle(message) else selection.select(message) },
+                onClick = { if (selection.active) selection.toggle(message) else opened = message },
                 onLongClick = {
                     selection.enter()
                     selection.select(message)
                 },
             )
         }
-        if (selection.active) {
+        WeaveText(
+            opened?.let { "Opened $it" } ?: "Tap a row to open it; long-press to select.",
+            Modifier.padding(Weave.space.space2),
+            style = Weave.type.caption,
+            color = Weave.colors.textSecondary,
+        )
+        if (compact && selection.active) {
             WeaveSelectionBar(
                 count = selection.count,
                 onClear = { selection.clear() },

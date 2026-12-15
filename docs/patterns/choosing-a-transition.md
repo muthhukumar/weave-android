@@ -13,7 +13,7 @@ page, showing a menu, expanding a section.
 ```
 same level, new content      fadeThrough      loading → content, a status change
 one step deeper / back       screenPush       parent → detail, detail → parent
-peer places                  tabSwitch        bottom-nav and top tabs
+bottom-nav tabs              tabSwitch        WeaveTabScreens
 steps in one task            sharedAxis       checkout, wizard, onboarding
 a modal task                 modalSheet       sheet, full-screen sheet
 an interruption              dialog           confirm, alert
@@ -26,7 +26,7 @@ a new root                   crossDissolve    sign-in, account switch
 | Piece | What for |
 |---|---|
 | `Weave.motion.screenPush(forward)` | Parent to child, and back. |
-| `Weave.motion.tabSwitch()` | Between peer tabs. |
+| `Weave.motion.tabSwitch()` | Between the bottom-nav tabs of `WeaveTabScreens`. |
 | `Weave.motion.sharedAxis(WeaveAxis.X, forward)` | Steps inside one container. |
 | `Weave.motion.fadeThrough()` | One content replacing another in place. |
 | `Weave.motion.crossDissolve()` | A new root. |
@@ -34,7 +34,8 @@ a new root                   crossDissolve    sign-in, account switch
 | `Weave.motion.popover(origin)` | Menus and tooltips. |
 | `Weave.motion.expandCollapse()` | A section opening or closing. |
 | `WeaveScreens` | A stack that already uses screenPush and predictive back. |
-| `WeaveTabs` / `WeaveTabPager` | Tabs that already use tabSwitch and swipe. |
+| `WeaveTabScreens` | Bottom-nav tabs that already cross-fade with tabSwitch. |
+| `WeaveTabs` / `WeaveTabPager` | The tab row and swipeable pages; `WeaveTabs` does not animate its content. |
 | `WeaveVisible` | Content that comes and goes with expandCollapse. |
 
 ## Sample
@@ -60,7 +61,7 @@ private fun TransitionSample() {
 
 ## Do / Don't
 
-- Do let the component own the transition: `WeaveScreens`, `WeaveTabs`, `WeaveSheet`
+- Do let the component own the transition: `WeaveScreens`, `WeaveTabScreens`, `WeaveSheet`
   and `WeaveVisible` already play the right one.
 - Do pass `forward` from the real order (`targetState > initialState`), so Back
   plays the same motion backwards.

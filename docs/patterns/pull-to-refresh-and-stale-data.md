@@ -44,17 +44,19 @@ while refreshing:
 @Composable
 private fun PullToRefreshSample() {
     var refreshing by remember { mutableStateOf(false) }
-    var rows by remember { mutableStateOf(listOf("₹1,240 · Electricity", "₹450 · Groceries")) }
+    var nextId by remember { mutableIntStateOf(3) }
+    var rows by remember { mutableStateOf(listOf(1 to "₹1,240 · Electricity", 2 to "₹450 · Groceries")) }
     LaunchedEffect(refreshing) {
         if (refreshing) {
             delay(800)
-            rows = rows + "₹2,000 · Rent"
+            rows = rows + (nextId to "₹2,000 · Rent")
+            nextId++
             refreshing = false
         }
     }
     WeavePullToRefresh(refreshing, onRefresh = { refreshing = true }) {
         LazyColumn(Modifier.fillMaxSize()) {
-            items(rows, key = { it }) { row -> WeaveListRow(row, onClick = {}) }
+            items(rows, key = { it.first }) { (_, text) -> WeaveListRow(text, onClick = {}) }
         }
     }
 }

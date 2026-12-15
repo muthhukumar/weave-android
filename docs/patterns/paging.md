@@ -29,6 +29,7 @@ reaches the end. The list stays put; only the footer changes.
 | Piece | What for |
 |---|---|
 | `WeaveLoadState` | `Idle`, `Loading`, `Error(message)`, `End` for the footer. |
+| `weaveLoadState` | The one lazy-list footer: spinner, error with Retry, or the end line. |
 | `WeaveSpinner` | The footer while the next page loads. |
 | `WeaveButton` | A "Load more" or "Try again" footer. |
 | `WeaveProgressBar` | A known part, when the total is known. |
@@ -44,29 +45,33 @@ reaches the end. The list stays put; only the footer changes.
 private fun PagingSample() {
     val invoices = remember { (1..40).map { "Invoice $it" } }
     var loaded by remember { mutableIntStateOf(8) }
-    var loading by remember { mutableStateOf(false) }
-    LaunchedEffect(loading) {
-        if (loading) {
+    var state by remember { mutableStateOf<WeaveLoadState>(WeaveLoadState.Idle) }
+    LaunchedEffect(state) {
+        if (state == WeaveLoadState.Loading) {
             delay(800)
             loaded = (loaded + 8).coerceAtMost(invoices.size)
-            loading = false
+            state = if (loaded == invoices.size) WeaveLoadState.End else WeaveLoadState.Idle
         }
     }
-    LazyColumn(Modifier.fillMaxSize()) {
-        items(invoices.take(loaded), key = { it }) { invoice ->
-            WeaveListRow(invoice, subtitle = "₹1,200", onClick = {})
-        }
-        item {
-            when {
-                loaded == invoices.size -> WeaveText(
-                    "That's everything.",
-                    Modifier.padding(Weave.space.space3),
-                    style = Weave.type.caption,
-                    color = Weave.colors.textSecondary,
-                )
-                loading -> WeaveSpinner(Modifier.padding(Weave.space.space3))
-                else -> WeaveButton("Load more", { loading = true }, kind = WeaveButtonKind.Secondary, fullWidth = true)
+    Column(Modifier.fillMaxSize()) {
+        WeaveText(
+            "$loaded of ${invoices.size} shown",
+            Modifier.padding(Weave.space.space2),
+            style = Weave.type.caption,
+            color = Weave.colors.textSecondary,
+        )
+        // In a real screen the list calls this when its end comes into view.
+        WeaveButton(
+            "Load more",
+            { state = WeaveLoadState.Loading },
+            kind = WeaveButtonKind.Secondary,
+            enabled = state != WeaveLoadState.Loading,
+        )
+        LazyColumn(Modifier.fillMaxSize()) {
+            items(invoices.take(loaded), key = { it }) { invoice ->
+                WeaveListRow(invoice, subtitle = "₹1,200", onClick = {})
             }
+            weaveLoadState(state, onRetry = { state = WeaveLoadState.Loading })
         }
     }
 }

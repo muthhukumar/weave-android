@@ -82,8 +82,7 @@ private fun SettingsSample() {
 
 ## Do / Don't
 
-- Do give the search field a query and a change callback together: the screen shows
-  the field only when both are there.
+- Do pass `onQueryChange` to get the search field: the query itself may be empty.
 - Do know what Back does: with text in the search it clears the search first, and
   only the next Back leaves the screen.
 - Do keep the change immediate and undoable where you can; settings have no Save.
@@ -91,6 +90,11 @@ private fun SettingsSample() {
 - Don't put a trailing switch on a row that also has an `onClick`: two actions on
   one row confuse a tap.
 - Don't use a settings screen as a menu: it is for state that persists.
+
+## Whole journey
+
+[Settings and safety](flows/SettingsSafetyFlow.md) walks settings, a theme switch,
+an app lock and the about pages as one runnable flow.
 
 ## Templates
 

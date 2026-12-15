@@ -21,7 +21,7 @@ screen
 ```
 
 Usually one panel at a time. A full-screen sheet may open a picker, a menu or a
-confirm over itself; two unrelated overlays never stack.
+confirm over itself; don't stack two unrelated overlays.
 
 ## Weave pieces
 

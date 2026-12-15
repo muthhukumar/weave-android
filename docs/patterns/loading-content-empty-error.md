@@ -16,6 +16,9 @@ so nothing jumps when the answer arrives.
 Don't show a spinner in the middle of the screen for a first load when you know the
 shape of the content: a skeleton is calmer and does not jump.
 
+`WeaveLoadState.End` means everything loaded, not nothing there: show the empty
+state only when the loaded list has no rows, and the end line when it has some.
+
 ## Anatomy
 
 ```
@@ -55,6 +58,7 @@ shape of the content: a skeleton is calmer and does not jump.
 ```kotlin
 @Composable
 private fun LoadStatesSample() {
+    val tasks = remember { emptyList<String>() }
     var state by remember { mutableStateOf<WeaveLoadState>(WeaveLoadState.Loading) }
     Column {
         when (val current = state) {
@@ -66,13 +70,17 @@ private fun LoadStatesSample() {
                 retryText = "Try again",
                 onRetry = { state = WeaveLoadState.Loading },
             )
-            WeaveLoadState.End -> WeaveEmptyState(
-                title = "No tasks yet",
-                message = "Tasks you add show up here.",
-                icon = Weave.icons.check,
-                actionText = "Add a task",
-                onAction = {},
-            )
+            WeaveLoadState.End -> if (tasks.isEmpty()) {
+                WeaveEmptyState(
+                    title = "No tasks yet",
+                    message = "Tasks you add show up here.",
+                    icon = Weave.icons.check,
+                    actionText = "Add a task",
+                    onAction = {},
+                )
+            } else {
+                WeaveText("That's everything.")
+            }
         }
         WeaveButton("Load again", { state = WeaveLoadState.Loading }, kind = WeaveButtonKind.Text)
     }
