@@ -252,7 +252,7 @@ class WeaveLockScreenTest {
         compose.onNodeWithText("Wrong PIN. Try again.").assertExists()
         val probe = compose.weaveProbe()
         assertEquals("the error message is on screen once", 1, probe.lines().count { "Wrong PIN. Try again." in it })
-        assertEquals("one live region (the dots)", 1, probe.lines().count { it.contains("live=") })
+        assertEquals("two live regions: the count in the dots and the words of the error", 2, probe.lines().count { it.contains("live=") })
         val dotsInfo = nodeInfo(compose.onNodeWithTag("weave-pin-dots").fetchSemanticsNode())
         assertEquals("PIN, 3 of 6 entered, error", dotsInfo.contentDescription?.toString())
         assertTrue("the dots announce the error once", (dotsInfo.contentDescription?.toString().orEmpty().split("error").size - 1) == 1)
