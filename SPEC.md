@@ -340,7 +340,7 @@ One meaning, one haptic. Core plays these by default through `Weave.haptics`, wh
 ### Tier 1 — `:components` (Core, ~25 components — 100% Harmony Gate)
 - **Base:** `WeaveText`, `WeaveRollingNumber`, `WeaveIcon`, `WeaveDivider`, `WeaveImage`, `WeaveVisible`, `WeaveHighlightedText`, `WeaveLinkifiedText`
 - **Actions:** `WeaveButton`, `WeaveToggleButton`, `WeaveIconButton`, `WeaveIconToggleButton`, `WeaveIconButtonPair`, `WeaveFab`
-- **Inputs:** `WeaveTextField`, `WeaveFilterSummary`, `WeaveSortControl`, `WeavePasswordField`, `WeaveSearchField`, `WeaveSwitch`, `WeaveCheckbox`, `WeaveRadio`, `WeaveRadioList`,
+- **Inputs:** `WeaveTextField`, `WeaveFilterSummary`, `WeaveSortControl`, `WeavePasswordField`, `WeavePasswordStrength`, `WeaveSearchField`, `WeaveSwitch`, `WeaveCheckbox`, `WeaveRadio`, `WeaveRadioList`,
   `WeaveChip`, `WeaveChipRow`, `WeaveSegmented`
 - **Lists & Layout:** `WeaveListRow`, `WeaveGroup`, `weaveGroup` and `weaveSection` (lazy lists), `WeaveSectionHeader`, `WeaveDateHeader`, `WeaveFootnote`, `WeaveCard`,
   `WeaveDetailGroup`, `WeaveDetailRow`, `WeaveHeroHeader`
@@ -350,7 +350,7 @@ One meaning, one haptic. Core plays these by default through `Weave.haptics`, wh
   `WeaveTabs`, `WeaveTabPager`, `WeaveScaffold`, `WeaveScreens`, `WeaveBottomActionBar`, `WeaveSelectionBar`
 
 ### Tier 2 — `:components-extended` (Opt-in, fixed/rebuilt after Core is rock-solid)
-`WeaveCopyButton`, `WeaveSlider`, `WeaveStepper`, `WeaveDropdownField`, `WeaveDayPicker`,
+`WeaveCopyButton`, `WeaveCodeField`, `WeaveKeypad`, `WeavePinDots`, `WeaveSlider`, `WeaveStepper`, `WeaveDropdownField`, `WeaveDayPicker`,
 `WeaveSwatchPicker`, `WeaveDatePicker`, `WeaveTimePicker`, `WeaveCalendarMonth`, `WeaveComposer`, `WeaveOptionSheet`,
 `WeaveProgressRing`, `WeaveThinking`, `WeaveTooltip`, `WeaveDrawer`, `WeaveCanvas`, `WeaveAccordion`,
 `WeaveDisclosureRow`, `WeaveStatRow`, `WeaveMetaChip`, `WeaveThumbnailCard`, `WeaveCarousel`,

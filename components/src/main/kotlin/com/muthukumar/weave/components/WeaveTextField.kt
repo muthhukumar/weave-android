@@ -3,8 +3,6 @@ package com.muthukumar.weave.components
 import android.icu.lang.UCharacter
 import android.icu.lang.UProperty
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +29,7 @@ import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.InputMode
@@ -210,16 +209,15 @@ internal fun WeaveTextFieldCore(
     success: Boolean = false,
     contentType: ContentType? = null,
     successMessage: String = "Valid",
-    interactionSource: MutableInteractionSource? = null,
     focusRequester: FocusRequester? = null,
     fieldModifier: Modifier = Modifier,
 ) {
     val c = Weave.colors
     val space = Weave.space
     val motion = Weave.motion
-    val ownSource = remember { MutableInteractionSource() }
-    val source = interactionSource ?: ownSource
-    val focused by source.collectIsFocusedAsState()
+    // Heard from the focus itself: an interaction source tells nothing to who starts listening a moment later, and a
+    // field that gets the focus as the screen opens would stand there without its ring.
+    var focused by remember { mutableStateOf(false) }
     val ownFocus = remember { FocusRequester() }
     val fieldFocus = focusRequester ?: ownFocus
     val field = remember { TextFieldMemory(value) }
@@ -339,7 +337,7 @@ internal fun WeaveTextFieldCore(
         WeaveBasicField(
             value = shown,
             onValueChange = { next -> field.edit(next, maxLength, enabled, readOnly, onValueChange) },
-            modifier = Modifier.fillMaxWidth().focusRequester(fieldFocus).then(fieldModifier).then(passwordSemantics),
+            modifier = Modifier.fillMaxWidth().focusRequester(fieldFocus).onFocusChanged { focused = it.isFocused }.then(fieldModifier).then(passwordSemantics),
             style = textStyle,
             color = c.text,
             enabled = enabled,
@@ -354,7 +352,6 @@ internal fun WeaveTextFieldCore(
             semanticHelper = semanticHelper,
             semanticError = errorMessage,
             contentType = if (readOnly) null else contentType,
-            interactionSource = source,
             decoration = { inner ->
                 // One border: the resting hairline grows and turns the focus (or danger/success) colour in place. A
                 // trailing control reaches the field's edges with its whole touch target and leaves the field's height

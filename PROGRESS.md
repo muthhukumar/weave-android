@@ -4,7 +4,7 @@
 **Goal:** the 0.2.0 expansion in `docs/program/weave-0.2-spec.md`, cut to 54 packages by the user (`../weave-program/SCOPE.md`): reference screens decide which components get built, so that smaller models
 can build good apps with Weave. Claude orchestrates: briefs, dispatch, review, merge. Cheap workers write the code.
 
-**Done: 42 of 54, all on `weave-0.2`; `main` untouched.** Step 1 foundation 11 of 11. Step 2 "Browse and open" 22 of 22. Step 3 "Add, edit and settings" 8 of 8. Step 4 "First use, sign-in, search, status" 1 of 9 (W1-05); W1-44, W1-46 and W2-24 are being built. The full check passed and was pushed up to W1-09; W1-05 is merged after it.
+**Done: 44 of 54, all on `weave-0.2`; `main` untouched.** Step 1 foundation 11 of 11. Step 2 "Browse and open" 22 of 22. Step 3 "Add, edit and settings" 8 of 8. Step 4 "First use, sign-in, search, status" 3 of 9 (W1-05, W1-44, W1-46); W2-24, W4-07 and W4-08 are being built. The full check passed and was pushed up to W1-09; what came after waits for the next one.
 **W4-02 (max) and W2-07 (default) were merged on 2026-12-15.** Max against default: serious faults about the same per 1,000 lines, default has twice as many small ones and is much faster; new runs stay at default (numbers in `docs/program/LESSONS.md`, section 7).
 
 **Next:**

@@ -30,6 +30,19 @@ def fail(problems):
     sys.exit(1)
 
 
+def same_picture(focused):
+    """A picture of the same component without focus that is the same to the byte, or None."""
+    component = focused.parent.name.split("_focus")[0]
+    data = focused.read_bytes()
+    for folder in focused.parent.parent.glob(f"{component}*"):
+        if "_focus" in folder.name or not (folder.name == component or folder.name.startswith(component + "_")):
+            continue
+        for other in folder.glob("*.png"):
+            if other.stat().st_size == len(data) and other.read_bytes() == data:
+                return other.as_posix()
+    return None
+
+
 def owned_by(path, patterns):
     return any(fnmatch.fnmatchcase(path, p) for p in patterns)
 
@@ -94,6 +107,11 @@ def main(argv):
             problems.append(f"{path} is not owned by {pid}. Fix: git restore --source={base[:9]} -- '{path}', and put it in the report as a shared-file request")
         if re.search(r"Probe\w*\.(kt|md)$", path) and pathlib.Path(path).exists():
             problems.append(f"{path} looks like a probe. Fix: delete it and its registry line")
+    for path in git("diff", "--name-only", "--diff-filter=AM", base, "HEAD", "--", "*_focus*/*.png").splitlines():
+        twin = same_picture(pathlib.Path(path))
+        if twin:
+            problems.append(f"{path} is the same picture as {twin}, so it shows no focus. Fix: find out why the ring is missing; "
+                            "the component may not show it")
     path = None
     for line in git("diff", "-U0", "--no-renames", base, "HEAD", "--", "*.kt").splitlines():
         if line.startswith("+++ "):

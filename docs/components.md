@@ -23,6 +23,37 @@ Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/
 WeavePreview { WeaveCodeBlock("fun main() = println(\"hi\")", language = "kotlin") }
 ```
 
+### WeaveCountdownText
+
+A countdown that shows the time left until [until] and then swaps to [finished] (a "Resend code" text button).
+
+Every value comes from until minus the current time, so after the app spends time in the background it
+resumes with the right value at once rather than catching up tick by tick. It ticks on the second's edge,
+rounds up (a fresh 30 seconds starts at "0:30"), and shows [finished] exactly when the time is over. An until
+already in the past shows finished from the first frame with no animation. While finished is shown nothing
+ticks; a new until starts the countdown over, with a fade through.
+
+The running text is ordinary text and is not announced each second; when finished arrives it is a polite live
+region, announced once. Under reduce motion the swap is a short fade and size change snaps.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveCountdownText.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `until` | `Instant` | — | the instant the countdown ends. |
+| `modifier` | `Modifier` | `Modifier` | applied to the content that swaps between the countdown and finished. |
+| `format` | `(Duration) -> String` | `{ "Resend in ${WeaveFormat.duration(it, WeaveDurationStyle.Clock)}" }` | how the time left is written; the duration is rounded up to whole seconds. Defaults to "Resend in 0:30". |
+| `finished` | `@Composable () -> Unit` | — | the content shown once the time is over. |
+
+```kotlin
+WeavePreview {
+    WeaveCountdownText(
+        until = Instant.now().plusSeconds(30),
+        finished = { WeaveButton("Resend code", {}, kind = WeaveButtonKind.Text) },
+    )
+}
+```
+
 ### WeaveHighlightedText
 
 Text with the words that match a search underlined by the theme's highlight ground, so a result shows why it was
@@ -513,6 +544,54 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 WeavePreview { WeaveChipRow(singleChoice = true) { WeaveChip("All", true, {}); WeaveChip("Open", false, {}) } }
 ```
 
+### WeaveCodeField
+
+A row of cells for a one-time code or verification number, backed by one real text field so the keyboard,
+autofill, paste and a screen reader all see a single field.
+
+Typing on a number keyboard keeps only digits: spaces and dashes in a pasted "123 456" or "123-456" drop out
+and Devanagari, Tamil and other Unicode digits become 0 to 9. With a text keyboard letters stay as typed. Longer
+text is cut at [length]. A value the app passes in may be longer or contain other signs; at most [length]
+characters are shown and nothing is called back because of it. The cursor is always at the end, and a tap anywhere
+on the row focuses the field and opens the keyboard.
+
+The cells share the row's width with equal gaps and shrink on a narrow window, never wrapping or scrolling; on a
+wide window they stay [Weave.size.touchMin] square and do not stretch. A cell's digit grows with the font scale
+until it would be cut in its cell, then it stops growing. The cells stay left to right in a right-to-left layout.
+
+The text field is named [label] and carries "N of M entered" as its state. The cells are
+hidden from a screen reader so the code is said once, and the message is announced when it arrives; with [secure] the field is a password and its text is masked,
+so no digit is in the semantics text. [onComplete] runs once each time the code becomes full through the user's
+typing, paste or autofill, also when a full code is replaced by another one: not for a value that is full at the start, not after rotation or recomposition, and not
+for a value the app sets itself. Deleting a digit and typing it again fires it once more.
+
+When [error] arrives or changes to another text the row shakes sideways once, the cells turn `danger` and
+[Weave.haptics] plays `reject()` once; an error present at the start, after rotation or on recomposition does not
+repeat. The shake moves only the drawing and is skipped under reduce motion, while the haptic stays. To show the
+same wrong code twice, clear [error] in between (setting it to null and then to the same text is a new arrival).
+The message opens and closes with motion and keeps its words while closing.
+
+Use it for an SMS code or verification code. For a PIN pad with a keypad use [WeaveKeypad] and [WeavePinDots].
+
+Since 0.2.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveCodeField.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `value` | `String` | — | the code, owned by the app. |
+| `onValueChange` | `(String) -> Unit` | — | called with the cleaned code when the user types, pastes or autofills. |
+| `modifier` | `Modifier` | `Modifier` | applied to the column holding the row and the message. |
+| `length` | `Int` | `6` | the number of cells (at least 1; 4 to 8 fit a 320 dp screen whole). |
+| `onComplete` | `(String) -> Unit` | `{}` | called with the full code each time the user makes it full. |
+| `error` | `String?` | `null` | the error message below the row, or null for no error. |
+| `enabled` | `Boolean` | `true` | false greys the field out, takes no focus and blocks input. |
+| `secure` | `Boolean` | `false` | true masks the cells and the text field with dots and marks the field as a password. |
+| `label` | `String` | `"Verification code"` | the field's screen-reader name. |
+| `keyboardType` | `KeyboardType` | `KeyboardType.NumberPassword` | the keyboard to show; number types keep digits only, text types keep letters as typed. |
+
+```kotlin
+WeavePreview { WeaveCodeField("12", {}) }
+```
+
 ### WeaveComposer
 
 The message composer of a chat screen: a rounded field that grows with its lines, a leading add
@@ -762,6 +841,35 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 WeavePreview { WeaveInlineTextField("Water the plants", {}, style = Weave.type.headline, singleLine = false) }
 ```
 
+### WeaveKeypad
+
+A numeric keypad of 3 × 4 round keys: 1 to 9, a left slot, 0 and backspace. It always reads left to right, also
+in a right-to-left layout.
+
+Keys are 64 dp and shrink together on a low or narrow window, never under the 48 dp touch target; in a wider
+place the pad stands in the middle. Every key
+answers at once: fast taps and two fingers on two keys each give their own digit, and each key plays one `tick()`.
+Holding backspace repeats, deleting a digit at a time with one `tick()` each, and stops when the finger leaves the
+key or [enabled] turns false. Keys are buttons named "1", "2" … "0" and "Delete", and a hardware keyboard reaches
+them with Tab in reading order.
+
+An empty [leftKey] keeps its space and says nothing to a screen reader; use it for a biometric button. For the
+dots above the pad use [WeavePinDots]; for an editable SMS code use [WeaveCodeField].
+
+Since 0.2.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveKeypad.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `onDigit` | `(Char) -> Unit` | — | called with the digit '0'..'9' when its key is pressed. |
+| `onBackspace` | `() -> Unit` | — | called once for a tap, and once per deleted digit while the delete key is held. |
+| `modifier` | `Modifier` | `Modifier` | applied to the keypad grid. |
+| `leftKey` | `(@Composable () -> Unit)?` | `null` | the bottom-left key's content, or null for an empty silent slot. |
+| `enabled` | `Boolean` | `true` | false ignores the pad's own keys, blocks Tab focus and stops a held backspace. [leftKey] is yours: disable what you put there yourself, or leave it on (unlocking by fingerprint while the PIN is blocked). |
+
+```kotlin
+WeavePreview { WeaveKeypad({}, {}) }
+```
+
 ### WeavePasswordField
 
 A password field: a [WeaveTextField] whose text is masked, with an eye button that shows or hides it.
@@ -792,6 +900,35 @@ Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 
 ```kotlin
 WeavePreview { WeavePasswordField("hunter2", {}, helper = "At least 8 characters") }
+```
+
+### WeavePinDots
+
+A row of dots showing how much of a PIN or passcode has been entered; display only, never interactive.
+
+A dot fills with the theme's colour and a small scale motion, without moving its neighbours. Empty dots are a
+hairline in `borderStrong`; filled dots are `text`. With [error] the dots turn `danger`, the row shakes sideways
+once (skipped under reduce motion) and `Weave.haptics` plays `reject()` once when the error arrives; an error
+present at the start, after rotation or on recomposition does not repeat. Many dots on a 320 dp screen shrink
+their gaps first, then the dots if still too wide.
+
+A screen reader hears one sentence, "[label], N of M entered", and ", error" when [error], announced politely
+when it changes. [filled] is clamped to 0..[length].
+
+Use it above [WeaveKeypad] on a lock screen. For a one-time code that is also edited in place use [WeaveCodeField].
+
+Since 0.2.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeavePinDots.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `length` | `Int` | — | the number of dots. |
+| `filled` | `Int` | — | how many dots are filled; clamped to 0..[length]. |
+| `modifier` | `Modifier` | `Modifier` | applied to the dot row. |
+| `error` | `Boolean` | `false` | true turns the dots `danger`, adds "error" to the spoken state and shakes on arrival. |
+| `label` | `String` | `"PIN"` | what the dots are, read before the count ("PIN"). |
+
+```kotlin
+WeavePreview { WeavePinDots(length = 6, filled = 3) }
 ```
 
 ### WeaveRadio
@@ -2351,6 +2488,32 @@ WeavePreview {
             "phone" to "Enter a 10-digit mobile number",
         ),
         onErrorClick = {},
+    )
+}
+```
+
+### WeavePasswordStrength
+
+The four-bar meter and label for a password (or passphrase): bars, a matching word, and optional hints.
+
+It never owns the password or decides the rules: pass the strength from [weaveEstimateStrength] and the hints
+your app still wants met. The label is always shown in its matching *Text colour, so colour and bars never
+carry the meaning alone. A screen reader hears one node, "Password strength: Fair", politely when the level
+changes (not at every typed letter, and not when it first appears); hints stay reachable as ordinary texts.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeavePasswordStrength.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `strength` | `WeaveStrength` | — | the level to show; changing it changes the filled bars and the label with motion, without moving the block. |
+| `modifier` | `Modifier` | `Modifier` | applied to the outer column. |
+| `hints` | `List<String>` | `emptyList()` | the remaining rules, one per line in the caption style; a hint that goes away closes with motion and keeps its words while leaving. |
+
+```kotlin
+WeavePreview {
+    WeavePasswordStrength(
+        WeaveStrength.Fair,
+        hints = listOf("Add a number", "Add a symbol"),
     )
 }
 ```
