@@ -4,7 +4,7 @@
 **Goal:** the 0.2.0 expansion in `docs/program/weave-0.2-spec.md`, cut to 54 packages by the user (`../weave-program/SCOPE.md`): reference screens decide which components get built, so that smaller models
 can build good apps with Weave. Claude orchestrates: briefs, dispatch, review, merge. Cheap workers write the code.
 
-**Done: all 54, all on `weave-0.2`; `main` untouched.** Step 1 foundation 11 of 11. Step 2 "Browse and open" 22 of 22. Step 3 "Add, edit and settings" 8 of 8. Step 4 "First use, sign-in, search, status" 9 of 9. Step 5 "Whole-app examples and guide" 4 of 4. The full check passed with W5-05 merged, and everything up to there is pushed.
+**Done: all 54, all on `weave-0.2` and merged into `main` on 15 Dec 2026 (4c6997fd, GitHub's check passed).** 0.2.0 is not published yet: that needs the owner's go (tag `v0.2.0`, steps in `docs/releasing.md`). Next, 16 Dec: the app template, by DeepSeek; moving it to 0.2.0 needs the release first. The owner's walk through the catalog comes later. Step 1 foundation 11 of 11. Step 2 "Browse and open" 22 of 22. Step 3 "Add, edit and settings" 8 of 8. Step 4 "First use, sign-in, search, status" 9 of 9. Step 5 "Whole-app examples and guide" 4 of 4. The full check passed with W5-05 merged, and everything up to there is pushed.
 
 **Resumed by the owner on 15 Dec 2026, evening: finish the 54.** New runs use Muse Ember and SubQ Savant, both at max thinking, on the Mac and the PC (owner). Savant takes the hard packages, Ember the easier ones; Savant can't see
 pictures, so look at all of its yourself. The first catalog preview is on GitHub for Parcel (tag `catalog-v0.2.0-preview1`). Next: the second catalog preview, the owner's walk through the catalog on the phone, and the 0.2.0 release.
