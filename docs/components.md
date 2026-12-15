@@ -151,7 +151,7 @@ Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/
 |---|---|---|---|
 | `markdown` | `String` | — | the text. |
 | `modifier` | `Modifier` | `Modifier` | applied to the column. |
-| `onLinkClick` | `(String) -> Unit` | `{}` | called with a link's URL when it is tapped. |
+| `onLinkClick` | `(String) -> Unit` | `{}` | called with a link's URL when it is tapped, or opened from a screen reader's actions. |
 
 ```kotlin
 WeavePreview { WeaveMarkdown("## Plan\nShip **wave 1** with `weaveCheck` green.\n- icons\n- buttons") }
