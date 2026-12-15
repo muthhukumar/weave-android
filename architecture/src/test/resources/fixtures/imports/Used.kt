@@ -8,8 +8,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.width as wide
 import kotlin.math.abs
+import com.example.Selection
 
-/** Uses [remember] in KDoc only. */
+/** Uses [remember] and [Selection.active] in KDoc only. */
 fun used() {
     val a by lazy { 1 }
     key(a) { }

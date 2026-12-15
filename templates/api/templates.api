@@ -1,3 +1,14 @@
+public final class com/muthukumar/weave/templates/WeaveScreenStatus : java/lang/Enum {
+	public static final field Content Lcom/muthukumar/weave/templates/WeaveScreenStatus;
+	public static final field Empty Lcom/muthukumar/weave/templates/WeaveScreenStatus;
+	public static final field Error Lcom/muthukumar/weave/templates/WeaveScreenStatus;
+	public static final field Loading Lcom/muthukumar/weave/templates/WeaveScreenStatus;
+	public static final field Offline Lcom/muthukumar/weave/templates/WeaveScreenStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/templates/WeaveScreenStatus;
+	public static fun values ()[Lcom/muthukumar/weave/templates/WeaveScreenStatus;
+}
+
 public final class com/muthukumar/weave/templates/WeaveTemplatesInfo {
 	public static final field $stable I
 	public static final field INSTANCE Lcom/muthukumar/weave/templates/WeaveTemplatesInfo;

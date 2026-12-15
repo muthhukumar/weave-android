@@ -123,13 +123,15 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | I need… | Use |
 |---|---|
 | banner, notice, offline, inline message, alert | [`WeaveBanner`](components.md#weavebanner) |
-| The message shown where a list or screen has nothing yet: an icon, a title, a line of help and an optional action ("No tasks yet · Add a task") | [`WeaveEmptyState`](components.md#weaveemptystate) |
+| empty, no results, nothing yet, blank state, placeholder | [`WeaveEmptyState`](components.md#weaveemptystate) |
+| error, failed, retry, details, problem, error page | [`WeaveErrorState`](components.md#weaveerrorstate) |
 | progress bar, loading, upload, download, percent, buffered, indeterminate | [`WeaveProgressBar`](components.md#weaveprogressbar) |
 | progress ring, circular progress, loading, percent, indeterminate | [`WeaveProgressRing`](components.md#weaveprogressring) |
 | skeleton, loading, placeholder, shimmer, loading state | [`WeaveSkeleton`](components.md#weaveskeleton) |
 | snackbar, toast, undo, message, confirmation | [`WeaveSnackbar`](components.md#weavesnackbar) |
 | snackbar, toast, host, undo, dismiss | [`WeaveSnackbarHost`](components.md#weavesnackbarhost) |
 | spinner, loading, indeterminate, busy indicator, please wait | [`WeaveSpinner`](components.md#weavespinner) |
+| success, done, complete, confirmation, celebration | [`WeaveSuccessState`](components.md#weavesuccessstate) |
 | sync, offline, pending, last synced, retry, cloud, status | [`WeaveSyncIndicator`](components.md#weavesyncindicator) |
 | The "working on it" indicator for an assistant: a soft wave passes through three dots in the brand colour (each rises a few dp and brightens, then settles level… | [`WeaveThinking`](components.md#weavethinking) |
 | A small label that appears above content on long-press and hides again after a moment | [`WeaveTooltip`](components.md#weavetooltip) |

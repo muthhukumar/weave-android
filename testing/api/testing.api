@@ -2,6 +2,11 @@ public final class com/muthukumar/weave/testing/WeaveA11yKt {
 	public static final fun assertWeaveA11y (Landroidx/compose/ui/test/junit4/ComposeContentTestRule;)V
 }
 
+public final class com/muthukumar/weave/testing/WeaveProbeKt {
+	public static final fun weaveFrames (Landroidx/compose/ui/test/junit4/ComposeContentTestRule;ILkotlin/jvm/functions/Function1;)Ljava/util/List;
+	public static final fun weaveProbe (Landroidx/compose/ui/test/junit4/ComposeContentTestRule;)Ljava/lang/String;
+}
+
 public final class com/muthukumar/weave/testing/WeaveTestWidth : java/lang/Enum {
 	public static final field Companion Lcom/muthukumar/weave/testing/WeaveTestWidth$Companion;
 	public static final field Foldable Lcom/muthukumar/weave/testing/WeaveTestWidth;

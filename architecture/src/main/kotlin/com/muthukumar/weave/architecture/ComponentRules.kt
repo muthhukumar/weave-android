@@ -402,7 +402,7 @@ object ComponentRules {
     private fun isUsed(name: String, code: String, body: String): Boolean {
         val q = Regex.escape(name)
         if (name in OPERATORS) return name !in setOf("getValue", "setValue", "provideDelegate") || Regex("""\bby\b""").containsMatchIn(code)
-        if (Regex("""\[$q]""").containsMatchIn(body)) return true
+        if (Regex("""\[$q(\.\w+)*]""").containsMatchIn(body)) return true // KDoc: [Name] and [Name.member]
         if (name in INFIX) return Regex("""\s$q\s""").containsMatchIn(code)
         if (name.first().isUpperCase()) return Regex("""(?<![\w$])$q(?![\w$])""").containsMatchIn(code)
         return Regex("""(?<![\w$])$q(?![\w$])""").findAll(code).any { hit ->
