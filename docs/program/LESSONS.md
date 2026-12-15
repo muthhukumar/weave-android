@@ -81,6 +81,8 @@ The bottleneck is seldom the model's speed. In order: waiting for builds, many s
 | PC: first Gradle run silent for 5.5 min; a long heredoc lost its end; the brief says `python3`, Windows has `python` | some minutes | say so in the PC brief; write files with the write tool | note for PC briefs |
 | The optimised release build was broken for days and no check noticed: one private class name in two modules, same package | would have hit every app at the 0.2 release | architecture rule "no two modules declare the same class"; a full check before a merge now also runs `:catalog:assembleRelease` | fixed |
 | A test of a dialog or popup with a still clock passed without the window ever opening (my own, W3-07) | false comfort for two tests | after each frame also `waitForIdle()`, and assert once that the window is really there | in the notes |
+| Tests pressed Back on the activity while a form (a window of its own) was open (W5-01) | hid a needless second "Discard?" dialog and a wrong "library fault" in the report | Back goes to the top window: `ShadowDialog.getShownDialogs().last { it.isShowing }` as in `WeaveFormScreenTest` | in the notes |
+| Generated docs went stale after the reviewer edited a guide page (W5-01) | one full check, 6 min | run `weaveDocs` after every edit under `docs/`, before the check | known |
 
 ## 3. Builds and queue
 
@@ -282,6 +284,7 @@ One line each; details in the reviews. Faults are serious + small.
 | W1-Z | Muse Ember 1.1, max | 14 | 0 | a clean-up with a compiler as guide is ideal for Ember; name the exact function in the brief (`LazyListScope.weaveGroup`, not "Modifier.weaveGroup") |
 | W5-04 | Muse Ember 1.1, max | 36 | 6 (+3 in older parts) | flows find faults that single screens don't: Back swipe over a lock, edits during a sync, rotation in the middle of work; a worker's remark about another part (Markdown links) was right, so check each one |
 | W3-07 | SubQ Savant 1.4, max | 121 | 4 | close in the first frames after opening is the test that finds stuck windows; its own list of troubles with windows (bounds across windows, `absoluteOffset`, several roots) is worth reading before the next overlay |
+| W5-01 | Muse Ember 1.1, max | 48 | 7 | look at what leaves: a screen that reads "the open item" turns into something else once it is gone; empty the list and rotate; walk every mode of a template (forgot password), not only the main one |
 
 ## 11. Open ideas, best first
 
@@ -311,3 +314,5 @@ One line each; details in the reviews. Faults are serious + small.
 - `components.json` misses public types that aren't components (`WeaveSnackbarResult`): a worker can't know that they exist (W5-05).
 - The app template (`android-app-template`) is behind: its README and the comment at the top of `settings.gradle.kts` say to put the token in `~/.gradle/gradle.properties`, which the code below warns against; `weaveVersion` is 0.1.0; the local build doesn't substitute the new `templates` module. To fix when 0.2 is released; needs the user's yes.
 - `WeaveSearchField` (read-only): a way to show a filled value; the closed `WeaveSearchBar` shows the query in placeholder grey. A chosen `WeaveChip` on a raised ground (popover, dark Northstar) has the colour of the ground and only its text tells it is chosen (W3-07).
+- The catalog's bottom bar cuts "Components" and "Templates" on a phone (owner asked for a choice: shorter words or smaller text).
+- An Undo snackbar covers the bottom action bar of the next screen for its eight seconds (records flow, W5-01).
