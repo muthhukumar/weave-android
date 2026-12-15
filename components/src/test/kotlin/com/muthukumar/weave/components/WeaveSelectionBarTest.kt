@@ -1208,10 +1208,10 @@ class WeaveSelectionBarTest {
                                 } else {
                                     WeaveNavBar(
                                         listOf(
-                                            WeaveNavItem(Weave.icons.check, "Today"),
-                                            WeaveNavItem(Weave.icons.calendar, "Upcoming"),
+                                            WeaveNavItem("today", "Today", Weave.icons.check),
+                                            WeaveNavItem("upcoming", "Upcoming", Weave.icons.calendar),
                                         ),
-                                        0,
+                                        "today",
                                         {},
                                     )
                                 }
