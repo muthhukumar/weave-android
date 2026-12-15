@@ -21,6 +21,7 @@ import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveSurface
@@ -103,6 +104,17 @@ internal fun EntryFlow(
     val signInPasswordField = authForm.field("signin-password") { if (it.isEmpty()) "Enter your password" else null }
     val signUpPasswordField = authForm.field("signup-password") { entryPasswordError(it) }
 
+    // Empties the form (its errors too) and puts back what may stay. The form saves its text with the screen, so a
+    // password must not stay in it longer than it is needed.
+    val forgetPasswords = {
+        authForm.reset()
+        nameField.value = state.name
+        emailField.value = state.email
+    }
+    LaunchedEffect(state.current) {
+        if (state.current == EntryRoute.Permission || state.current == EntryRoute.Home) forgetPasswords()
+    }
+
     LaunchedEffect(state.launchReady) {
         if (!state.launchReady) {
             delay(launchDelayMillis)
@@ -149,7 +161,12 @@ internal fun EntryFlow(
                     WeaveIcon(Weave.icons.wallet, contentDescription = null, tint = Weave.colors.accent, size = Weave.size.iconXl)
                 }
                 WeaveText("Seva", style = Weave.type.display)
-                WeaveText("Household bills, without the slips of paper", style = Weave.type.body, color = Weave.colors.textSecondary)
+                WeaveText(
+                    "Household bills, without the slips of paper",
+                    style = Weave.type.body,
+                    color = Weave.colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                )
             }
         },
         content = {
@@ -159,9 +176,7 @@ internal fun EntryFlow(
                 // Past the code-sent point (and once signed in) a back swipe must not preview the screen behind:
                 // those routes carry their own BackHandler below, registered after this stack's.
                 onBack = {
-                    if (state.current == EntryRoute.Auth) signUpPasswordField.value = ""
-                    if (state.current == EntryRoute.Auth) signInPasswordField.value = ""
-                    state.goBack()
+                    if (state.goBack()) forgetPasswords()
                 },
             ) { route ->
                 when (route) {
@@ -197,6 +212,7 @@ internal fun EntryFlow(
                                         label = "Name",
                                         placeholder = "Your name",
                                         error = nameField.error,
+                                        contentType = ContentType.PersonFullName,
                                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                                     )
                                     WeaveTextField(
@@ -206,7 +222,7 @@ internal fun EntryFlow(
                                         label = "Email",
                                         placeholder = "you@example.in",
                                         contentType = ContentType.Username,
-                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                                         error = emailField.error,
                                     )
                                     WeavePasswordField(
@@ -236,7 +252,7 @@ internal fun EntryFlow(
                                         label = "Email",
                                         placeholder = "you@example.in",
                                         contentType = ContentType.Username,
-                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                                         error = emailField.error,
                                     )
                                     WeavePasswordField(
@@ -261,7 +277,7 @@ internal fun EntryFlow(
                                         label = "Email",
                                         placeholder = "you@example.in",
                                         contentType = ContentType.Username,
-                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
                                         keyboardActions = KeyboardActions(onDone = {
                                             if (!state.submitting && authForm.validateAll()) {
                                                 state.requestSubmit(nameField.value, emailField.value)
@@ -288,8 +304,7 @@ internal fun EntryFlow(
                             error = state.codeError,
                             onBack = null,
                             onChangeDestination = {
-                                signUpPasswordField.value = ""
-                                signInPasswordField.value = ""
+                                forgetPasswords()
                                 state.wrongAddress()
                             },
                         )
@@ -321,7 +336,7 @@ internal fun EntryFlow(
 
 @Composable
 private fun EntryHome(state: EntryFlowState) {
-    val displayName = state.name.trim().ifBlank { "there" }
+    val name = state.name.trim()
     WeaveScaffold(topBar = { WeaveTopBar("Home") }) {
         Column(
             Modifier
@@ -330,14 +345,14 @@ private fun EntryHome(state: EntryFlowState) {
                 .padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space6),
             verticalArrangement = Arrangement.spacedBy(Weave.space.space4),
         ) {
-            WeaveText("Welcome, $displayName", style = Weave.type.headline, modifier = Modifier.weaveHeading())
+            WeaveText(if (name.isEmpty()) "Welcome" else "Welcome, $name", style = Weave.type.headline, modifier = Modifier.weaveHeading())
             WeaveText(
                 "You are signed in. Electricity bill ₹1,240 is due on 28 Dec.",
                 style = Weave.type.body,
                 color = Weave.colors.textSecondary,
             )
             WeaveDetailGroup {
-                row("Name", displayName)
+                if (name.isNotEmpty()) row("Name", name)
                 row("Account", state.email.ifBlank { "you@example.in" })
                 row("Next bill", "Electricity bill ₹1,240 · 28 Dec")
             }
@@ -359,7 +374,7 @@ private fun EntryIllustration(icon: ImageVector) {
     }
 }
 
-/** The three onboarding pages: rupees, rent, and a Hindi and Tamil bill line each a person can read as printed. */
+/** The three onboarding pages: what the app does, with a line in Hindi and one in Tamil. */
 @Composable
 private fun entryOnboardingSteps(): List<WeaveOnboardingStep> =
     listOf(
@@ -390,7 +405,7 @@ private fun entryOnboardingSteps(): List<WeaveOnboardingStep> =
             bullets = listOf(
                 WeaveBullet(Weave.icons.bell, "Reminders two days before"),
                 WeaveBullet(Weave.icons.calendar, "EMI and bill dates in one list"),
-                WeaveBullet(Weave.icons.phone, "We sent the code to 98765 43210"),
+                WeaveBullet(Weave.icons.clock, "At the time of day you choose"),
             ),
         ),
     )

@@ -52,14 +52,14 @@ internal enum class BillSort(val label: String) {
     NameAZ("Name A to Z"),
 }
 
-/** Every screen in the records flow, root first. */
-internal enum class RecordsRoute {
-    RecordsList,
-    BillDetail,
-    BillEdit,
+/** Every screen in the records flow, root first. The edit form is a sheet over the detail, not a screen of its own. */
+internal sealed interface RecordsRoute {
+    data object RecordsList : RecordsRoute
+
+    data class BillDetail(val id: Int) : RecordsRoute
 }
 
-/** What one Undo can bring back: the removed bills, where each one stood, and until when Undo is still honest. */
+/** What one Undo can bring back: the removed bills, where each one stood, and until when a rotation shows it again. */
 @Immutable
 internal data class PendingUndo(
     val token: Int,
@@ -73,8 +73,8 @@ internal data class PendingUndo(
  * Everything the records flow remembers, in one small holder with plain functions: no ViewModel and no library,
  * so the file can be copied into an app as it is. The stack, the bills, the search, the filter and the sort survive
  * rotation and process death (see [saver]); a save that was running is asked for again, and an Undo that was showing
- * comes back with the time it had left, checked against [now] — after its moment, Undo refuses instead of quietly
- * restoring a bill nobody was offered any more.
+ * comes back with the time it had left by [now]. An Undo that is on screen always works: people who set Android to
+ * give them more time see it longer than [PendingUndo.expiresAtMillis].
  *
  * Removing is one-way in the holder: deleting or archiving a bill that is already gone does nothing, so two quick
  * taps (or a tap and a queued second tap) remove it once. Only the newest removal can be undone: a second delete
@@ -91,7 +91,12 @@ internal class RecordsCrudState(
 
     var bills: List<Bill> by mutableStateOf(sampleBills)
 
-    var detailId: Int? by mutableStateOf(null)
+    /** The bill of the detail screen on top, or null on the list. */
+    val detailId: Int? get() = (current as? RecordsRoute.BillDetail)?.id
+
+    /** True while the edit form stands over the detail screen. */
+    var editing: Boolean by mutableStateOf(false)
+        private set
 
     var query: String by mutableStateOf("")
 
@@ -142,32 +147,27 @@ internal class RecordsCrudState(
         return filtered.sortedWith(compareByDescending<Bill> { YearMonth.from(it.due) }.then(bySort))
     }
 
-    /** Goes back one screen; the edit screen is settled by its form, not here. False at the root. */
+    /** Goes back one screen; an open edit form is closed by itself first, not here. False at the root. */
     fun goBack(): Boolean {
-        if (stack.size <= 1 || current == RecordsRoute.BillEdit) return false
+        if (stack.size <= 1 || editing) return false
         stack = stack.dropLast(1)
-        if (current == RecordsRoute.RecordsList) detailId = null
         return true
     }
 
-    /** Opens a bill's detail; opening the bill already open (a second tap) does nothing. */
+    /** Opens a bill's detail; a second tap while one is open does nothing. */
     fun openBill(id: Int) {
-        if (saving || bills.none { it.id == id }) return
-        if (current == RecordsRoute.BillDetail && detailId == id) return
-        detailId = id
-        if (current == RecordsRoute.RecordsList) stack = stack + RecordsRoute.BillDetail
+        if (bills.none { it.id == id }) return
+        if (current == RecordsRoute.RecordsList) stack = stack + RecordsRoute.BillDetail(id)
     }
 
     /** Opens the edit form for the bill on the detail screen. */
     fun openEdit() {
-        if (saving || current != RecordsRoute.BillDetail || detailBill == null) return
-        stack = stack + RecordsRoute.BillEdit
+        if (detailBill != null) editing = true
     }
 
     /** Leaves the edit form without saving; refused while a save runs. */
     fun cancelEdit() {
-        if (saving || current != RecordsRoute.BillEdit) return
-        stack = stack.dropLast(1)
+        if (!saving) editing = false
     }
 
     /**
@@ -194,7 +194,7 @@ internal class RecordsCrudState(
             if (bill.id == id) bill.copy(title = saveTitle, payee = savePayee, note = saveNote) else bill
         }
         saveId = null
-        if (current == RecordsRoute.BillEdit) stack = stack.dropLast(1)
+        editing = false
     }
 
     /** Removes one bill and offers it back; a bill already gone does nothing. False when nothing was removed. */
@@ -203,7 +203,7 @@ internal class RecordsCrudState(
 
     /** Deletes the open bill and returns to the list, where its Undo is showing. */
     fun deleteBillAndLeave(id: Int, undoWindowMillis: Long = 8_000L) {
-        if (deleteBill(id, undoWindowMillis)) stack = listOf(RecordsRoute.RecordsList)
+        if (deleteBill(id, undoWindowMillis)) backToList()
     }
 
     /** Archives bills (the selection, or the one open bill) and offers them back. None present does nothing. */
@@ -213,8 +213,13 @@ internal class RecordsCrudState(
         val removed = removeBills(wanted, undoWindowMillis) { bill ->
             if (wanted.size == 1) "Archived “${bill.title}”" else "Archived ${wanted.size} bills"
         }
-        if (removed && detailId in wanted) stack = listOf(RecordsRoute.RecordsList)
+        if (removed && detailId in wanted) backToList()
         return removed
+    }
+
+    private fun backToList() {
+        editing = false
+        stack = listOf(RecordsRoute.RecordsList)
     }
 
     private inline fun removeBills(
@@ -239,13 +244,12 @@ internal class RecordsCrudState(
     }
 
     /**
-     * Brings the offered bills back where they stood. After the Undo moment has passed it refuses and offers
-     * nothing, however the tap arrived. False when there was nothing to bring back.
+     * Brings the offered bills back where they stood, for as long as Undo is on offer ([dismissUndo] ends it).
+     * False when there was nothing to bring back.
      */
     fun undoPending(): Boolean {
         val pending = pendingUndo ?: return false
         pendingUndo = null
-        if (now().toEpochMilli() > pending.expiresAtMillis) return false
         val restored = bills.toMutableList()
         pending.bills.zip(pending.indices).sortedBy { it.second }.forEach { (bill, index) ->
             if (restored.none { it.id == bill.id }) restored.add(index.coerceIn(0, restored.size), bill)
@@ -268,14 +272,14 @@ internal class RecordsCrudState(
 
         /**
          * Saves the stack, bills, search, filter, sort, a running save and the Undo on offer. [now] is the clock
-         * of the restored state, so an Undo restored after its moment refuses instead of restoring.
+         * of the restored state: an Undo whose moment passed meanwhile isn't shown again.
          */
         fun saver(now: () -> Instant): Saver<RecordsCrudState, Any> = Saver(
             save = { state ->
                 ArrayList<Any>(
                     listOf(
-                        ArrayList(state.stack.map { it.name }),
                         state.detailId ?: -1,
+                        state.editing,
                         ArrayList(
                             state.bills.map { bill ->
                                 ArrayList<Any>(
@@ -338,14 +342,9 @@ internal class RecordsCrudState(
                 }
                 RecordsCrudState(now).apply {
                     val billsPart = (parts.getOrNull(2) as? List<*>)?.mapNotNull { billFrom(it) }
-                    bills = billsPart?.ifEmpty { sampleBills } ?: sampleBills
-                    detailId = (parts.getOrNull(1) as? Int)?.takeIf { it >= 0 }
-                    stack = (parts.getOrNull(0) as? List<*>)?.mapNotNull { entry ->
-                        (entry as? String)?.let { name -> RecordsRoute.entries.firstOrNull { it.name == name } }
-                    }?.filter { route ->
-                        route == RecordsRoute.RecordsList || bills.any { it.id == detailId }
-                    }?.ifEmpty { listOf(RecordsRoute.RecordsList) } ?: listOf(RecordsRoute.RecordsList)
-                    if (current == RecordsRoute.RecordsList) detailId = null
+                    bills = billsPart ?: sampleBills
+                    (parts.getOrNull(0) as? Int)?.let { openBill(it) }
+                    if (parts.getOrNull(1) == true) openEdit()
                     query = parts.getOrNull(3) as? String ?: ""
                     filter = (parts.getOrNull(4) as? String)?.let { name ->
                         BillFilter.entries.firstOrNull { it.name == name }

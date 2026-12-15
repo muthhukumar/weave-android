@@ -1,6 +1,5 @@
 package com.muthukumar.weave.catalog.flows
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,7 +74,7 @@ internal fun rememberRecordsCrudState(now: () -> Instant = { Instant.now() }): R
 
 /**
  * Example flow F1, records CRUD: a [WeaveListScreen] of household bills (search, a filter sheet, a sort sheet and
- * sections by month) whose rows open a [WeaveDetailScreen]; Edit opens a [WeaveFormScreen] where a blank title is
+ * sections by month) whose rows open a [WeaveDetailScreen]; Edit opens a [WeaveFormScreen] over it where a blank title is
  * refused and a fixed one saves back to the detail; Delete asks in a dialog and returns to the list with an Undo
  * snackbar that puts the bill back where it stood; a long press starts selection, and Archive takes the chosen
  * bills away with an Undo of their own.
@@ -85,13 +84,13 @@ internal fun rememberRecordsCrudState(now: () -> Instant = { Instant.now() }): R
  * [com.muthukumar.weave.catalog.flows.fake.RecordsCrudFlowData] into an app, replace the fake bills with a real
  * store behind the same plain functions, and keep the stack.
  *
- * Time is a parameter: the state's clock answers "is Undo still in time", and [undoWindowMillis] is how long it
- * stays. [saveDelayMillis] is how long a save runs; tests pass zero. Nothing here touches a network or the device.
+ * Time is a parameter: the state's clock says how long an Undo has left after a rotation, [undoWindowMillis] how long it
+ * has in all. [saveDelayMillis] is how long a save runs; tests pass zero. Nothing here touches a network or the device.
  *
  * @param modifier applied to the outer screen.
  * @param state the flow's state; the default is remembered and saved.
  * @param saveDelayMillis how long a save runs before it lands; tests pass zero.
- * @param undoWindowMillis how long Undo stays honest after a delete or an archive.
+ * @param undoWindowMillis how long after a delete or an archive a rotation still shows Undo again.
  * @param onExit called by the list's Back button at the root of the flow; null hides the button.
  */
 @Composable
@@ -114,8 +113,7 @@ internal fun RecordsCrudFlow(
         }
     }
     // One Undo at a time, held by the state: a second delete replaces it (the first bill stays deleted), and a
-    // rotation re-shows the same Undo with the time it had left. Tapping Undo after its moment is refused by
-    // the state, not rediscovered here.
+    // rotation re-shows the same Undo with the time it had left.
     LaunchedEffect(state.pendingUndo?.token) {
         val pending = state.pendingUndo ?: return@LaunchedEffect
         val remaining = pending.expiresAtMillis - state.nowMillis()
@@ -148,21 +146,11 @@ internal fun RecordsCrudFlow(
                     undoWindowMillis = undoWindowMillis,
                     onExit = onExit,
                 )
-                RecordsRoute.BillDetail -> {
-                    val bill = state.detailBill
-                    if (bill != null) {
-                        BillDetail(state, bill, undoWindowMillis)
-                    } else {
-                        RecordsList(state, selection, undoWindowMillis, onExit)
-                    }
-                }
-                RecordsRoute.BillEdit -> {
-                    val bill = state.detailBill
-                    if (bill != null) {
-                        BillEdit(state, bill)
-                    } else if (state.current == RecordsRoute.BillEdit) {
-                        RecordsList(state, selection, undoWindowMillis, onExit)
-                    }
+                is RecordsRoute.BillDetail -> {
+                    // A bill that is deleted or archived stays on its screen until that has left.
+                    val shown = remember { arrayOfNulls<Bill>(1) }
+                    state.bills.firstOrNull { it.id == route.id }?.let { shown[0] = it }
+                    shown[0]?.let { BillDetail(state, it, undoWindowMillis) }
                 }
             }
         }
@@ -219,8 +207,8 @@ private fun RecordsList(
         section = { it.section },
         empty = {
             WeaveEmptyState(
-                title = "No bills yet",
-                message = "Add a bill and it will be listed here by month.",
+                title = "No bills left",
+                message = "All of them are archived or deleted.",
                 icon = Weave.icons.receipt,
             )
         },
@@ -346,7 +334,7 @@ private fun BillDetail(state: RecordsCrudState, bill: Bill, undoWindowMillis: Lo
                         row("Title", bill.title)
                         row("Paid to", bill.payee)
                         row("Amount", WeaveFormat.amount(bill.amountMinor, "INR"), emphasis = true)
-                        row("Due", bill.dueLabel())
+                        row("Due", bill.dueLabel().removePrefix("Due "))
                         row("Status", if (bill.paid) "Paid" else "Due")
                         row("Category", bill.category)
                         if (bill.note.isNotBlank()) row("Note", bill.note)
@@ -368,6 +356,7 @@ private fun BillDetail(state: RecordsCrudState, bill: Bill, undoWindowMillis: Lo
         danger = true,
         icon = Weave.icons.delete,
     )
+    BillEdit(state, bill)
 }
 
 @Composable
@@ -376,40 +365,26 @@ private fun BillEdit(state: RecordsCrudState, bill: Bill) {
     val titleField = form.field("title") { if (it.isBlank()) "Give the bill a title" else null }
     val payeeField = form.field("payee") { null }
     val noteField = form.field("note") { null }
-    // A fresh form for the bill opened, filled here once — never while the sheet is closing, and never again
-    // after a rotation (the form's own saved state and filledFor both survive it).
-    var filledFor by rememberSaveable { mutableStateOf<Int?>(null) }
-    LaunchedEffect(bill.id) {
-        if (filledFor != bill.id) {
+    // Filled once per opening: not again after a rotation, and not while it closes.
+    var filled by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.editing) {
+        if (state.editing && !filled) {
             form.reset()
             titleField.value = bill.title
             payeeField.value = bill.payee
             noteField.value = bill.note
-            filledFor = bill.id
         }
+        filled = state.editing
     }
-    var discardAsk by rememberSaveable { mutableStateOf(false) }
-    val formDirty = titleField.value != bill.title || payeeField.value != bill.payee || noteField.value != bill.note
-    // Back on the form is this handler's, registered after the stack's: a dirty form asks here (the form's own
-    // X asks the same question from inside), a clean one just pops, and a saving one refuses.
-    BackHandler(enabled = true) {
-        when {
-            state.saving -> Unit
-            formDirty -> discardAsk = true
-            else -> state.cancelEdit()
-        }
-    }
+    // The form asks by itself before unsaved words are dropped, for its X and for system Back.
     WeaveFormScreen(
-        visible = true,
+        visible = state.editing,
         title = "Edit bill",
         form = form,
         onSave = { state.requestSave(titleField.value, payeeField.value, noteField.value) },
-        onDismiss = {
-            state.cancelEdit()
-            filledFor = null
-        },
+        onDismiss = { state.cancelEdit() },
         saving = state.saving,
-        dirty = formDirty,
+        dirty = titleField.value != bill.title || payeeField.value != bill.payee || noteField.value != bill.note,
     ) {
         WeaveTextField(
             titleField.value,
@@ -441,18 +416,6 @@ private fun BillEdit(state: RecordsCrudState, bill: Bill) {
             maxLength = BillNoteMaxLength,
         )
     }
-    WeaveDialog(
-        visible = discardAsk,
-        onDismiss = { discardAsk = false },
-        title = "Discard changes?",
-        text = "Your changes to this bill have not been saved.",
-        confirmText = "Discard",
-        onConfirm = {
-            discardAsk = false
-            state.cancelEdit()
-        },
-        danger = true,
-    )
 }
 
 /** The title limit the edit form carries, from the fake data's own constant. */
