@@ -22,3 +22,11 @@ For a worker, and for the session that starts it, on the Windows PC. Why each ru
 - Nobody types into the worker's session while it runs: that can start a second loop on the same files.
 - "The inference service is overloaded": wait, check that the session is idle, continue the same session with the same model.
 - Keep the PC awake. The lid and the power button still put it to sleep.
+
+## Removing an old worktree
+
+Only between packages, never while a worker builds. First check that the worktree is clean and its last commit is on origin.
+
+1. Stop the idle Gradle daemon you started: it keeps jars of old worktrees open. The next build starts cold.
+2. `git worktree remove <folder>`. "Filename too long" means that Git has forgotten the worktree but left files behind.
+3. Look at what is left and check that it has no links. Then delete exactly that folder through a `\\?\` path.

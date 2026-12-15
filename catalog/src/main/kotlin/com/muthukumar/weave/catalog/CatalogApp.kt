@@ -224,14 +224,14 @@ private fun CatalogShell(settings: CatalogSettings, changer: CatalogChanger) {
 @Composable
 private fun CatalogTabs(nav: CatalogNavigation, settings: CatalogSettings, onSettings: () -> Unit) {
     val items = listOf(
-        WeaveNavItem(Weave.icons.menu, "Components"),
-        WeaveNavItem(Weave.icons.folder, "Templates"),
-        WeaveNavItem(Weave.icons.forward, "Flows"),
-        WeaveNavItem(Weave.icons.file, "Patterns"),
-        WeaveNavItem(Weave.icons.refresh, "Motion"),
+        WeaveNavItem(CatalogTab.Components, "Components", Weave.icons.menu),
+        WeaveNavItem(CatalogTab.Templates, "Templates", Weave.icons.folder),
+        WeaveNavItem(CatalogTab.Flows, "Flows", Weave.icons.forward),
+        WeaveNavItem(CatalogTab.Patterns, "Patterns", Weave.icons.file),
+        WeaveNavItem(CatalogTab.Motion, "Motion", Weave.icons.refresh),
     )
     WeaveScaffold(
-        bottomBar = { WeaveNavBar(items, nav.tab.ordinal, { nav.tab = CatalogTab.entries[it] }) },
+        bottomBar = { WeaveNavBar(items, nav.tab, { nav.tab = it }) },
     ) {
         // Every tab keeps its own state (scroll position, search) while the user is on another tab.
         WeaveTabScreens(nav.tab) { tab ->
