@@ -25,6 +25,10 @@ public final class com/muthukumar/weave/templates/WeaveFabSpec {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/muthukumar/weave/templates/WeaveFormScreenKt {
+	public static final fun WeaveFormScreen (ZLjava/lang/String;Lcom/muthukumar/weave/components/WeaveFormState;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZZLjava/lang/String;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+}
+
 public final class com/muthukumar/weave/templates/WeaveListScreenKt {
 	public static final fun WeaveListScreen (Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/templates/WeaveScreenStatus;Lkotlin/jvm/functions/Function0;Lcom/muthukumar/weave/WeaveLoadState;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lcom/muthukumar/weave/WeaveSelectionState;Ljava/util/List;ZLkotlin/jvm/functions/Function0;Lcom/muthukumar/weave/templates/WeaveFabSpec;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;IIII)V
 }
