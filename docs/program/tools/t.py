@@ -37,9 +37,10 @@ def command(patterns, root, record):
             by_module.setdefault(m, []).append(p)
     args, results = [], []
     for m, ps in sorted(by_module.items()):
-        jvm = "kotlin.jvm" in root.joinpath(*m, "build.gradle.kts").read_text(encoding="utf-8")
+        gradle = root.joinpath(*m, "build.gradle.kts").read_text(encoding="utf-8")
+        jvm, pictures = "kotlin.jvm" in gradle, "roborazzi" in gradle  # a module without pictures has no record task
         test = "test" if jvm else "testDebugUnitTest"
-        args.append(":" + ":".join(m) + ":" + ("recordRoborazziDebug" if record and not jvm else test))
+        args.append(":" + ":".join(m) + ":" + ("recordRoborazziDebug" if record and pictures else test))
         for p in ps:
             args += ["--tests", "*" + p.lstrip("*")]
         results.append(root.joinpath(*m, "build", "test-results", test))

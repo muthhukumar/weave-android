@@ -21,8 +21,12 @@ public class Sheet {
     public static void main(String[] a) throws Exception {
         if (a.length == 0) { System.err.println("usage: java docs/program/tools/Sheet.java <WeaveName>... | --changed"); System.exit(2); }
         Path out = Paths.get("build/sheets");
-        if (Files.exists(out)) try (var old = Files.list(out)) { for (Path p : old.toList()) Files.delete(p); }
         Files.createDirectories(out);
+        // Only this run's old sheets: those of another component stay.
+        Set<String> mine = new HashSet<>(List.of(a)); mine.add("changed");
+        try (var old = Files.list(out)) {
+            for (Path p : old.toList()) if (mine.contains(p.getFileName().toString().replaceAll("-\\d+\\.png$", ""))) Files.delete(p);
+        }
         if (a[0].equals("--changed")) { changed(out); return; }
         for (String name : a) {
             List<Path> pictures = new ArrayList<>();
