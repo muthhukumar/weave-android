@@ -1,0 +1,89 @@
+# Search
+
+Finding one thing in a lot: type, narrow, open. Search is a field, a few scopes,
+and a result list that says why each row matched.
+
+## When
+
+- Use it when a list can be long, or when a person knows the name of what they want.
+- Don't add search to a screen with five rows: the list itself is faster.
+- Don't search on every keystroke over the network without a debounce
+  (`Weave.timing.searchDebounce` is 250 ms).
+
+## Anatomy
+
+```
+┌──────────────────────────────────┐
+│ 🔍  chai                        ✕│  search field
+├──────────────────────────────────┤
+│ All 24   Tasks 12   Notes 3      │  scopes
+├──────────────────────────────────┤
+│ Recent                 Clear    │  suggestions, recents first
+│ chai near Jayanagar             │
+├──────────────────────────────────┤
+│ Chai Point, MG Road             │  results
+│ Open until 11 pm · 1.2 km       │
+└──────────────────────────────────┘
+```
+
+## Weave pieces
+
+| Piece | What for |
+|---|---|
+| `WeaveSearchField` | The field with search icon, clear button and a search action; or the pill that opens a search screen. |
+| `WeaveSearchScopes` | A single-choice row under the field: All, Tasks, Notes. |
+| `WeaveSearchSuggestions` | Recents with a Clear action, then suggestions, then results. |
+| `WeaveHighlightedText` | Shows the matching words in a result. |
+| `WeaveSavedViews` | Saved searches beside the field. |
+| `WeaveEmptyState` | No results, with a way to clear the query. |
+| `WeaveTopBar` | Its `search` slot keeps the field under the title. |
+| `WeaveListScreen` | A list screen that already has search. |
+
+`WeaveSearchBar` is being merged now: it is a search field that grows into a
+search layer. Until the merge lands, use `WeaveSearchField`.
+
+## Sample
+
+```kotlin
+@Composable
+private fun SearchSample() {
+    var query by remember { mutableStateOf("") }
+    var scope by remember { mutableStateOf("All") }
+    val tasks = remember { listOf("Water the plants", "Water the balcony", "Book the van", "Buy milk") }
+    val results = tasks.filter { query.isBlank() || it.contains(query, ignoreCase = true) }
+    Column {
+        WeaveSearchField(query, { query = it }, placeholder = "Search tasks", onSearch = {})
+        WeaveSearchScopes(
+            scopes = listOf("All", "Tasks", "Notes"),
+            selected = scope,
+            onSelect = { scope = it },
+            label = { it },
+            count = { if (it == "All") results.size else null },
+        )
+        results.forEach { task ->
+            WeaveListRow(task, leading = { WeaveIcon(Weave.icons.search, null) }, onClick = {})
+        }
+        if (results.isEmpty()) {
+            WeaveEmptyState(title = "No results", message = "Try a shorter search.", icon = Weave.icons.search)
+        }
+    }
+}
+```
+
+## Do / Don't
+
+- Do keep the query when the person opens a result and comes back.
+- Do show the count per scope when you have it; a scope with 0 is still useful.
+- Do clear both the query and the results with the clear button.
+- Don't keep a stale result list under a new query: show the old one only while a
+  new one loads, and say it is loading.
+- Don't put the search field inside the scrolling list: it should stay reachable.
+  `WeaveTopBar(search = …)` keeps it pinned.
+- Do remember that on a tablet a collapsible search field stays open: it only
+  collapses on compact widths.
+- Don't search case-sensitively: "Chai" and "chai" are the same search.
+
+## Templates
+
+[WeaveListScreen](templates/WeaveListScreen.md) (search, filters and no-results)
+· [WeaveDatedListScreen](templates/WeaveDatedListScreen.md) (search over day groups).
