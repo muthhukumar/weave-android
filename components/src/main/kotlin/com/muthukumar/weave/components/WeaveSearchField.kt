@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -45,7 +46,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
@@ -64,6 +64,7 @@ import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.WeaveWidthClass
 import com.muthukumar.weave.components.internal.rememberFieldCursor
+import com.muthukumar.weave.weaveHidden
 import com.muthukumar.weave.weaveInteractive
 
 /**
@@ -135,16 +136,19 @@ public fun WeaveSearchField(
     val touch = Weave.size.touchMin
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
-    // Focus is asked for only when the person opens the collapsed button, never because the window grew or a
-    // non-empty query arrived.
+    // Focus is asked for when the person opens the collapsed button, and once when a collapsible field starts with
+    // text; never because the window grew or text arrived later.
     var focusOnOpen by remember { mutableStateOf(query.isNotEmpty() && collapsibleNow) }
+    val cursor = rememberFieldCursor(query)
+    val value = cursor.value(query)
     val latestQuery by rememberUpdatedState(query)
     val latestOnQueryChange by rememberUpdatedState(onQueryChange)
     val latestOnSearch by rememberUpdatedState(onSearch)
     val keyboardOptions = if (onSearch != null) KeyboardOptions.Default.copy(imeAction = ImeAction.Search) else KeyboardOptions.Default
     val keyboardActions = if (onSearch != null) {
         KeyboardActions(onSearch = {
-            latestOnSearch?.invoke(latestQuery)
+            // What has been typed up to now: a keyboard can commit a word and press Search before the next composition.
+            latestOnSearch?.invoke(cursor.text)
             keyboard?.hide()
         })
     } else {
@@ -154,10 +158,11 @@ public fun WeaveSearchField(
     // In keyboard mode clearing focus lets Android refocus the first focusable (the field itself when it is alone).
     // Keeping the field unfocusable for the frame focus is cleared stops that jump; it is focusable again next frame.
     var leaving by remember { mutableStateOf(false) }
+    val focusInside = remember { BooleanArray(1) }
     LaunchedEffect(leaving) {
         if (leaving) {
             withFrameNanos { }
-            focusManager.clearFocus()
+            if (focusInside[0]) focusManager.clearFocus() // closed with its X, it may never have had the focus
             withFrameNanos { }
             leaving = false
         }
@@ -205,6 +210,7 @@ public fun WeaveSearchField(
     WeaveSurface(
         modifier
             .pillSize(pill, round, touch) { if (expanded) 1f else width.value }
+            .onFocusChanged { focusInside[0] = it.hasFocus }
             .then(enterRepeatGuard)
             .then(
                 if (open) {
@@ -255,11 +261,10 @@ public fun WeaveSearchField(
                     Modifier.weight(1f).graphicsLayer { alpha = if (expanded) 1f else fade.value },
                 ) {
                     if (query.isEmpty()) {
-                        WeaveText(placeholder, Modifier.decorativePlaceholder(), color = c.textTertiary, maxLines = 1)
+                        WeaveText(placeholder, Modifier.weaveHidden(), color = c.textTertiary, maxLines = 1)
                     }
-                    val cursor = rememberFieldCursor(query)
                     WeaveBasicField(
-                        value = cursor.value(query),
+                        value = value,
                         onValueChange = { cursor.change(it, onQueryChange) },
                         modifier = Modifier.fillMaxWidth().focusRequester(focus).focusProperties { canFocus = !leaving },
                         style = Weave.type.body,
@@ -299,14 +304,6 @@ public fun WeaveSearchField(
         }
     }
 }
-
-/**
- * Keeps the drawn placeholder out of the accessibility tree: the field's hint says the label instead, so it is read
- * once. `weaveHidden()` would do the same, but it also hides the placeholder node itself from tests that check the
- * collapsing top bar hides its search field; TalkBack skips either.
- */
-@Suppress("DEPRECATION")
-private fun Modifier.decorativePlaceholder(): Modifier = semantics(mergeDescendants = true) { invisibleToUser() }
 
 /** The full width of a pill that is growing from a round button, shared by the pill and its content while measuring. */
 private class ExpandingPill {
