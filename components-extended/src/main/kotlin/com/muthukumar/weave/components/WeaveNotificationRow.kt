@@ -59,10 +59,10 @@ import kotlinx.coroutines.delay
  * unread. The time follows [WeaveFormat] ("5m ago", "Yesterday", "12 Dec 2025") and moves once a minute only while
  * the row is on screen; a time ahead of the clock reads "Just now" rather than in the future. A null or blank
  * [body] takes no room. [actions] wrap onto a second line at large text or narrow widths instead of squeezing their
- * buttons; a tap on an action never also opens the row. A blank or null [onDismiss] offers no dismiss gesture; when
- * [onDismiss] is given the row offers "Dismiss" to a screen reader; it runs once, and taps on the row or its actions
- * do nothing while it leaves (until the row is removed, or the platform double-tap window passes if the caller keeps
- * it).
+ * buttons; a tap on an action never also opens the row. With [onDismiss] the row
+ * offers "Dismiss" to a screen reader; it runs once, and taps on the row or its actions do nothing while it leaves
+ * (until the row is removed, or for about a second if the caller keeps it). Swiping is the caller's
+ * `WeaveSwipeActions`.
  *
  * @param title the heading; strong when [unread], wraps as many lines as it needs.
  * @param time when the notification arrived; shown as relative time.
@@ -97,7 +97,7 @@ public fun WeaveNotificationRow(
     val doubleTap = LocalViewConfiguration.current.doubleTapTimeoutMillis
     LaunchedEffect(gate.dismissed) {
         if (!gate.dismissed) return@LaunchedEffect
-        delay(doubleTap)
+        delay(doubleTap * LEAVING_WINDOWS)
         gate.dismissed = false
     }
     val clickNow by rememberUpdatedState(onClick)
@@ -159,7 +159,7 @@ public fun WeaveNotificationRow(
                 )
                 WeaveVisible(actions) { slot ->
                     FlowRow(
-                        Modifier.fillMaxWidth().padding(top = Weave.space.space2),
+                        Modifier.saidOnlyWhen(!gate.dismissed).fillMaxWidth().padding(top = Weave.space.space2),
                         horizontalArrangement = Arrangement.spacedBy(Weave.space.space2, Alignment.Start),
                         verticalArrangement = Arrangement.spacedBy(Weave.space.space1),
                     ) {
@@ -224,6 +224,9 @@ private class DismissGate {
 }
 
 private const val DISMISS = "Dismiss"
+
+/** How many double-tap windows a dismissed row ignores taps: about a second, longer than any exit animation. */
+private const val LEAVING_WINDOWS = 3
 private const val UNREAD = "Unread"
 
 /** "Unread", said before the title and taking no room; it merges into the row's own node ahead of the title. */

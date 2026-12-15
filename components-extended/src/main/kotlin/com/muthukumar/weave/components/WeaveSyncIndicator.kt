@@ -29,13 +29,20 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.LayoutModifier
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
@@ -51,6 +58,7 @@ import com.muthukumar.weave.weaveLiveRegion
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
+import androidx.lifecycle.compose.LifecycleStartEffect
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
@@ -226,7 +234,7 @@ private fun SyncPill(
             ) { shown ->
                 val tint = shown.tone.colors().content
                 Row(
-                    Modifier.padding(horizontal = Weave.space.space3),
+                    Modifier.saidOnlyWhen(shown == look).padding(horizontal = Weave.space.space3),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
                 ) {
@@ -279,6 +287,7 @@ private fun SyncInline(
             ) { shown ->
                 WeaveText(
                     shown.text,
+                    Modifier.saidOnlyWhen(shown == look),
                     style = Weave.type.caption,
                     color = shown.tone.colors().content,
                     maxLines = 1,
@@ -375,6 +384,9 @@ private fun SyncGlyph(
     )
 }
 
+/** Words that are fading out in a cross-fade are still drawn, but a screen reader hears only the new ones. */
+internal fun Modifier.saidOnlyWhen(current: Boolean): Modifier = if (current) this else clearAndSetSemantics {}
+
 // region optional slot reveal, shared by the rows
 
 /**
@@ -391,7 +403,8 @@ internal fun rememberRevealOpen(present: Boolean, label: String): State<Float> {
  * Shows [value] with motion, keeping the last value drawn while its place collapses. [WeaveVisible] opens only
  * vertically; inside a row a leading icon or trailing control must give back its width too, gap included in its
  * content, or the words beside it jump the last frame of the change. The size follows the gentle spring via [open]
- * and the ink fades with the enter spring; both snap/fade down under reduce motion.
+ * and the ink fades with the enter spring; both snap/fade down under reduce motion. The intrinsic width is always the
+ * full one, so a parent that chooses its layout by it doesn't change its mind halfway.
  */
 @Composable
 internal fun <T : Any> RevealSlot(
@@ -412,15 +425,28 @@ internal fun <T : Any> RevealSlot(
     Box(
         modifier
             .clipToBounds()
-            .layout { measurable, constraints ->
-                val placeable = measurable.measure(constraints)
-                val width = if (horizontal) (placeable.width * open.value).roundToInt().coerceAtLeast(0) else placeable.width
-                val height = if (vertical) (placeable.height * open.value).roundToInt().coerceAtLeast(0) else placeable.height
-                layout(width, height) {
-                    placeable.placeRelativeWithLayer(0, 0) { alpha = fade.value.coerceIn(0f, 1f) }
-                }
-            },
+            .then(RevealSize(open, fade, horizontal, vertical)),
     ) { content(shown) }
+}
+
+private class RevealSize(
+    private val open: State<Float>,
+    private val fade: State<Float>,
+    private val horizontal: Boolean,
+    private val vertical: Boolean,
+) : LayoutModifier {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val placeable = measurable.measure(constraints)
+        return layout(if (horizontal) part(placeable.width) else placeable.width, if (vertical) part(placeable.height) else placeable.height) {
+            placeable.placeRelativeWithLayer(0, 0) { alpha = fade.value.coerceIn(0f, 1f) }
+        }
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int = measurable.minIntrinsicWidth(height)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int = measurable.maxIntrinsicWidth(height)
+
+    private fun part(whole: Int): Int = (whole * open.value).roundToInt().coerceAtLeast(0)
 }
 
 private class RevealLast<T : Any> {
@@ -443,12 +469,16 @@ internal fun rememberRelativeTime(instant: Instant): String {
     val clock by rememberUpdatedState(localClock)
     val zone = remember { ZoneId.systemDefault() }
     var now by remember(instant) { mutableStateOf(nowFrom(localClock)) }
-    LaunchedEffect(instant) {
-        while (true) {
-            val current = now
-            val wait = millisUntilRelativeChange(instant, current, zone)
-            delay(wait)
+    // Off screen nothing ticks, and [delay] stands still while the phone sleeps: coming back reads the clock again.
+    var started by remember { mutableStateOf(true) }
+    LifecycleStartEffect(Unit) {
+        started = true
+        onStopOrDispose { started = false }
+    }
+    LaunchedEffect(instant, started) {
+        while (started) {
             now = nowFrom(clock)
+            delay(millisUntilRelativeChange(instant, now, zone))
         }
     }
     return relativeTimeText(instant, now, zone)

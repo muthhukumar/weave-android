@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -27,17 +28,22 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import com.muthukumar.weave.Weave
@@ -512,14 +518,14 @@ class WeaveConnectionRowTest {
         repeat(2) { compose.mainClock.advanceTimeByFrame() }
         compose.runOnIdle { detail = "Work account" }
         Snapshot.sendApplyNotifications()
-        compose.mainClock.advanceTimeByFrame()
-        compose.mainClock.advanceTimeByFrame()
-        val old = compose.onAllNodesWithText("Disconnected", useUnmergedTree = true).fetchSemanticsNodes()
-        val new = compose.onAllNodesWithText("Disconnected · Work account", useUnmergedTree = true).fetchSemanticsNodes()
-        assertTrue("the old status is still drawn while the new fades in", old.isNotEmpty())
-        assertTrue("the new status is arriving", new.isNotEmpty())
+        // By pixels: the old words are still drawn while they fade, but a screen reader no longer finds them.
+        val looks = (1..12).map {
+            compose.mainClock.advanceTimeByFrame()
+            compose.onRoot().captureToImage().toPixelMap().buffer.contentHashCode()
+        }
+        assertTrue("the words change over several frames: ${looks.distinct().size}", looks.distinct().size > 4)
         compose.mainClock.advanceTimeBy(1_000)
-        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithText("Disconnected · Work account").assertExists()
         assertTrue(
             "the old status leaves once the new one covers it",
             compose.onAllNodesWithText("Disconnected", useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
@@ -605,5 +611,61 @@ class WeaveConnectionRowTest {
         val results = mutableListOf<TextLayoutResult>()
         node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
         return requireNotNull(results.lastOrNull()) { "no text layout for $text" }
+    }
+
+    @Test
+    fun aDoubleTapDoesNotUndoWhatItsFirstTapDid() {
+        var state by mutableStateOf(WeaveConnectionState.Disconnected)
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent {
+            WeaveConnectionRow("Drive", state, {
+                state = if (state == WeaveConnectionState.Connected) WeaveConnectionState.Disconnected else WeaveConnectionState.Connected
+            })
+        }
+        compose.mainClock.advanceTimeByFrame()
+        val button = compose.onNode(hasClickAction())
+        button.performTouchInput { click() }
+        repeat(6) { compose.mainClock.advanceTimeByFrame() }
+        button.performTouchInput { click() }
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals(WeaveConnectionState.Connected, state)
+    }
+
+    @Test
+    fun aButtonThatEndsUnderTheWordsOpensThereAndNeverBesideThem() {
+        var word by mutableStateOf("")
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent {
+            Box(Modifier.width(260.dp)) {
+                WeaveConnectionRow("Drive", WeaveConnectionState.Error, {}, detail = "Check", actionText = word)
+            }
+        }
+        compose.mainClock.advanceTimeBy(500)
+        word = "Reconnect this account"
+        val tops = mutableListOf<Float>()
+        repeat(40) {
+            compose.mainClock.advanceTimeByFrame()
+            compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+                ?.takeIf { it.height > 1f }?.let { tops += it.top }
+        }
+        assertTrue("the button opens over several frames: $tops", tops.distinct().size > 3)
+        val words = compose.onNodeWithText("Drive").getBoundsInRoot().bottom.value
+        assertTrue("always under the name (its end is at $words): $tops", tops.all { it >= words })
+    }
+
+    @Test
+    fun aScreenReaderHearsOnlyTheNewStateWhileTheWordsCrossFade() {
+        var state by mutableStateOf(WeaveConnectionState.Connecting)
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent { WeaveConnectionRow("Drive", state, {}, actionText = "") }
+        compose.mainClock.advanceTimeBy(500)
+        state = WeaveConnectionState.Connected
+        val heard = (1..20).map {
+            compose.mainClock.advanceTimeByFrame()
+            compose.onAllNodes(hasText("Connect", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+                .flatMap { node -> node.config[SemanticsProperties.Text].map { it.text } }
+        }
+        assertTrue("one state at a time: $heard", heard.all { it.size == 1 })
+        assertEquals(listOf("Connected"), heard.last())
     }
 }
