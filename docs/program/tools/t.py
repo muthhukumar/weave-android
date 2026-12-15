@@ -5,6 +5,7 @@
   python3 docs/program/tools/t.py WeaveButtonTest.aDoubleTapSavesOnce   one test
   python3 docs/program/tools/t.py WeaveButtonTest WeaveButtonDemoTest   several, also from several modules
   python3 docs/program/tools/t.py --record WeaveButtonTest              record their pictures
+  python3 docs/program/tools/t.py --record WeaveButtonTest.focusState   record one test's pictures only (much faster)
 
 Use println(...) in a test to look at a value: it is shown below the result. Old results are removed first, so what you see is
 always from this run. The whole Gradle log is in build/t.log. It waits for its turn by itself; never wrap it in anything.

@@ -5,7 +5,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,7 +27,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveTemplate
 import com.muthukumar.weave.WeaveTemplateKind
@@ -210,10 +208,11 @@ public fun WeaveFormScreen(
             }
             if (saving) {
                 // Taps must not reach the fields; a drag still scrolls the form around it.
-                Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { } })
+                // It also says "Saving": a node without a size is never offered to a screen reader.
                 Box(
                     Modifier
-                        .size(0.dp)
+                        .matchParentSize()
+                        .pointerInput(Unit) { detectTapGestures { } }
                         .clearAndSetSemantics {
                             contentDescription = SAVING_LABEL
                             liveRegion = LiveRegionMode.Polite

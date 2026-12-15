@@ -21,6 +21,7 @@ import com.muthukumar.weave.WeaveTemplate
 import com.muthukumar.weave.WeaveTemplateKind
 import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.weaveHidden
+import kotlin.random.Random
 
 /**
  * The in-app branded hand-off after the system splash: [brand] is centred on the theme's `background` until [ready]
@@ -29,8 +30,8 @@ import com.muthukumar.weave.weaveHidden
  *
  * With [ready] true on the first frame the screen shows [content] at once: neither [brand] nor the transition is
  * composed. [content] is never composed before [ready] is true. Once [content] has been shown it stays for the life
- * of the screen, also if [ready] turns false again and after rotation or process death: the shown flag and the
- * content's saved state survive both, so the first screen is never lost or re-created. While the brand is fading out
+ * of the screen, also if [ready] turns false again and after a rotation. When Android closed the app in the
+ * background, what it had loaded is gone: the brand shows again until [ready], and [content] then gets its saved state. While the brand is fading out
  * it takes no touches and is hidden from accessibility; [content] sits on an opaque `background` so the leaving
  * brand never shows through. [brand] is the app's slot and the app names it for TalkBack (for example a visible app
  * name or a content description on its logo); a decorative logo alone should have no description.
@@ -58,10 +59,13 @@ public fun WeaveLaunchScreen(
     brand: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    var shown by rememberSaveable { mutableStateOf(ready) }
+    // Saved with the process it happened in: a rotation keeps the content, a new process waits for `ready` again,
+    // because what the app had loaded is gone.
+    var shownIn by rememberSaveable { mutableStateOf(if (ready) launchProcess else null) }
     LaunchedEffect(ready) {
-        if (ready) shown = true
+        if (ready) shownIn = launchProcess
     }
+    val shown = shownIn == launchProcess
     val motion = Weave.motion
     WeaveSurface(modifier.fillMaxSize(), ground = Weave.colors.background) {
         AnimatedContent(
@@ -122,3 +126,6 @@ private fun WeaveLaunchScreenPreview() {
         )
     }
 }
+
+/** Tells one run of the app from the next; a test changes it to play a new process. */
+internal var launchProcess: Long = Random.nextLong()

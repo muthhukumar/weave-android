@@ -23,6 +23,37 @@ Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/
 WeavePreview { WeaveCodeBlock("fun main() = println(\"hi\")", language = "kotlin") }
 ```
 
+### WeaveCountdownText
+
+A countdown that shows the time left until [until] and then swaps to [finished] (a "Resend code" text button).
+
+Every value comes from until minus the current time, so after the app spends time in the background it
+resumes with the right value at once rather than catching up tick by tick. It ticks on the second's edge,
+rounds up (a fresh 30 seconds starts at "0:30"), and shows [finished] exactly when the time is over. An until
+already in the past shows finished from the first frame with no animation. While finished is shown nothing
+ticks; a new until starts the countdown over, with a fade through.
+
+The running text is ordinary text and is not announced each second; when finished arrives it is a polite live
+region, announced once. Under reduce motion the swap is a short fade and size change snaps.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveCountdownText.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `until` | `Instant` | — | the instant the countdown ends. |
+| `modifier` | `Modifier` | `Modifier` | applied to the content that swaps between the countdown and finished. |
+| `format` | `(Duration) -> String` | `{ "Resend in ${WeaveFormat.duration(it, WeaveDurationStyle.Clock)}" }` | how the time left is written; the duration is rounded up to whole seconds. Defaults to "Resend in 0:30". |
+| `finished` | `@Composable () -> Unit` | — | the content shown once the time is over. |
+
+```kotlin
+WeavePreview {
+    WeaveCountdownText(
+        until = Instant.now().plusSeconds(30),
+        finished = { WeaveButton("Resend code", {}, kind = WeaveButtonKind.Text) },
+    )
+}
+```
+
 ### WeaveHighlightedText
 
 Text with the words that match a search underlined by the theme's highlight ground, so a result shows why it was
@@ -480,6 +511,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `leading` | `(@Composable () -> Unit)?` | `null` | an optional slot before the label for something with its own colour: a project's dot, a small avatar. For a plain icon use [icon], which follows the selection. |
 | `enabled` | `Boolean` | `true` | false greys it out and ignores taps, on the chip and on its ×. A disabled chip that is selected still shows the selected fill. |
 | `onRemove` | `(() -> Unit)?` | `null` | called when the × is tapped, or when a focused chip gets Backspace or Delete; null for a chip that stays. |
+| `count` | `Int?` | `null` | a number after the label, e.g. how many results a filter has: "Tasks 12". Null shows none, 0 is shown. A label too long for the chip ends in dots before it. A screen reader says "Tasks, 12". |
 
 ```kotlin
 WeavePreview { WeaveChip("Today", selected = true, onClick = {}) }
@@ -511,6 +543,54 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 
 ```kotlin
 WeavePreview { WeaveChipRow(singleChoice = true) { WeaveChip("All", true, {}); WeaveChip("Open", false, {}) } }
+```
+
+### WeaveCodeField
+
+A row of cells for a one-time code or verification number, backed by one real text field so the keyboard,
+autofill, paste and a screen reader all see a single field.
+
+Typing on a number keyboard keeps only digits: spaces and dashes in a pasted "123 456" or "123-456" drop out
+and Devanagari, Tamil and other Unicode digits become 0 to 9. With a text keyboard letters stay as typed. Longer
+text is cut at [length]. A value the app passes in may be longer or contain other signs; at most [length]
+characters are shown and nothing is called back because of it. The cursor is always at the end, and a tap anywhere
+on the row focuses the field and opens the keyboard.
+
+The cells share the row's width with equal gaps and shrink on a narrow window, never wrapping or scrolling; on a
+wide window they stay [Weave.size.touchMin] square and do not stretch. A cell's digit grows with the font scale
+until it would be cut in its cell, then it stops growing. The cells stay left to right in a right-to-left layout.
+
+The text field is named [label] and carries "N of M entered" as its state. The cells are
+hidden from a screen reader so the code is said once, and the message is announced when it arrives; with [secure] the field is a password and its text is masked,
+so no digit is in the semantics text. [onComplete] runs once each time the code becomes full through the user's
+typing, paste or autofill, also when a full code is replaced by another one: not for a value that is full at the start, not after rotation or recomposition, and not
+for a value the app sets itself. Deleting a digit and typing it again fires it once more.
+
+When [error] arrives or changes to another text the row shakes sideways once, the cells turn `danger` and
+[Weave.haptics] plays `reject()` once; an error present at the start, after rotation or on recomposition does not
+repeat. The shake moves only the drawing and is skipped under reduce motion, while the haptic stays. To show the
+same wrong code twice, clear [error] in between (setting it to null and then to the same text is a new arrival).
+The message opens and closes with motion and keeps its words while closing.
+
+Use it for an SMS code or verification code. For a PIN pad with a keypad use [WeaveKeypad] and [WeavePinDots].
+
+Since 0.2.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveCodeField.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `value` | `String` | — | the code, owned by the app. |
+| `onValueChange` | `(String) -> Unit` | — | called with the cleaned code when the user types, pastes or autofills. |
+| `modifier` | `Modifier` | `Modifier` | applied to the column holding the row and the message. |
+| `length` | `Int` | `6` | the number of cells (at least 1; 4 to 8 fit a 320 dp screen whole). |
+| `onComplete` | `(String) -> Unit` | `{}` | called with the full code each time the user makes it full. |
+| `error` | `String?` | `null` | the error message below the row, or null for no error. |
+| `enabled` | `Boolean` | `true` | false greys the field out, takes no focus and blocks input. |
+| `secure` | `Boolean` | `false` | true masks the cells and the text field with dots and marks the field as a password. |
+| `label` | `String` | `"Verification code"` | the field's screen-reader name. |
+| `keyboardType` | `KeyboardType` | `KeyboardType.NumberPassword` | the keyboard to show; number types keep digits only, text types keep letters as typed. |
+
+```kotlin
+WeavePreview { WeaveCodeField("12", {}) }
 ```
 
 ### WeaveComposer
@@ -762,6 +842,35 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 WeavePreview { WeaveInlineTextField("Water the plants", {}, style = Weave.type.headline, singleLine = false) }
 ```
 
+### WeaveKeypad
+
+A numeric keypad of 3 × 4 round keys: 1 to 9, a left slot, 0 and backspace. It always reads left to right, also
+in a right-to-left layout.
+
+Keys are 64 dp and shrink together on a low or narrow window, never under the 48 dp touch target; in a wider
+place the pad stands in the middle. Every key
+answers at once: fast taps and two fingers on two keys each give their own digit, and each key plays one `tick()`.
+Holding backspace repeats, deleting a digit at a time with one `tick()` each, and stops when the finger leaves the
+key or [enabled] turns false. Keys are buttons named "1", "2" … "0" and "Delete", and a hardware keyboard reaches
+them with Tab in reading order.
+
+An empty [leftKey] keeps its space and says nothing to a screen reader; use it for a biometric button. For the
+dots above the pad use [WeavePinDots]; for an editable SMS code use [WeaveCodeField].
+
+Since 0.2.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveKeypad.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `onDigit` | `(Char) -> Unit` | — | called with the digit '0'..'9' when its key is pressed. |
+| `onBackspace` | `() -> Unit` | — | called once for a tap, and once per deleted digit while the delete key is held. |
+| `modifier` | `Modifier` | `Modifier` | applied to the keypad grid. |
+| `leftKey` | `(@Composable () -> Unit)?` | `null` | the bottom-left key's content, or null for an empty silent slot. |
+| `enabled` | `Boolean` | `true` | false ignores the pad's own keys, blocks Tab focus and stops a held backspace. [leftKey] is yours: disable what you put there yourself, or leave it on (unlocking by fingerprint while the PIN is blocked). |
+
+```kotlin
+WeavePreview { WeaveKeypad({}, {}) }
+```
+
 ### WeavePasswordField
 
 A password field: a [WeaveTextField] whose text is masked, with an eye button that shows or hides it.
@@ -792,6 +901,35 @@ Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 
 ```kotlin
 WeavePreview { WeavePasswordField("hunter2", {}, helper = "At least 8 characters") }
+```
+
+### WeavePinDots
+
+A row of dots showing how much of a PIN or passcode has been entered; display only, never interactive.
+
+A dot fills with the theme's colour and a small scale motion, without moving its neighbours. Empty dots are a
+hairline in `borderStrong`; filled dots are `text`. With [error] the dots turn `danger`, the row shakes sideways
+once (skipped under reduce motion) and `Weave.haptics` plays `reject()` once when the error arrives; an error
+present at the start, after rotation or on recomposition does not repeat. Many dots on a 320 dp screen shrink
+their gaps first, then the dots if still too wide.
+
+A screen reader hears one sentence, "[label], N of M entered", and ", error" when [error], announced politely
+when it changes. [filled] is clamped to 0..[length].
+
+Use it above [WeaveKeypad] on a lock screen. For a one-time code that is also edited in place use [WeaveCodeField].
+
+Since 0.2.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeavePinDots.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `length` | `Int` | — | the number of dots. |
+| `filled` | `Int` | — | how many dots are filled; clamped to 0..[length]. |
+| `modifier` | `Modifier` | `Modifier` | applied to the dot row. |
+| `error` | `Boolean` | `false` | true turns the dots `danger`, adds "error" to the spoken state and shakes on arrival. |
+| `label` | `String` | `"PIN"` | what the dots are, read before the count ("PIN"). |
+
+```kotlin
+WeavePreview { WeavePinDots(length = 6, filled = 3) }
 ```
 
 ### WeaveRadio
@@ -847,6 +985,51 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 WeavePreview { WeaveRadioList(listOf("Light", "Dark", "System"), "System", {}, { it }) }
 ```
 
+### WeaveSavedViews
+
+A single-choice row of saved filters, with a trailing "Save view" button when [onSaveCurrent] is given. The chosen
+chip is lit; tapping the chosen chip again still calls [onSelect], so the app can clear the choice (pass
+`selected = null`).
+
+Rename and delete are offered in each chip's context menu (a long press or a right click) and to a screen reader as
+its "More options" action; with neither [onRename] nor [onDelete] there is no menu, no long press and no extra
+action. Delete is shown in the danger tone. Delete asks for nothing here — the app calls [onDelete] and offers undo
+itself (for example a snackbar with an Undo action). A view whose name is too long for the screen ends in an
+ellipsis inside its chip.
+
+The "Save view" chip stands last and is a button, not a choice: a screen reader does not read it as part of the
+single-choice group. With no views and no [onSaveCurrent] the component takes no room.
+
+Use it for filters a person saves and names. Don't use it for fixed scopes — use [WeaveSearchScopes] instead.
+
+Since 0.2.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSavedViews.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `views` | `List<WeaveSavedView>` | — | the saved views, in order. |
+| `selected` | `Any?` | — | the key of the chosen view, or null for none. |
+| `onSelect` | `(WeaveSavedView) -> Unit` | — | called with the tapped view, including when it is already chosen. |
+| `modifier` | `Modifier` | `Modifier` | applied to the chip row. |
+| `onSaveCurrent` | `(() -> Unit)?` | `null` | called when "Save view" is tapped; null hides the button. |
+| `onRename` | `((WeaveSavedView) -> Unit)?` | `null` | called when "Rename" is chosen for a view; null hides that menu item. |
+| `onDelete` | `((WeaveSavedView) -> Unit)?` | `null` | called when "Delete" is chosen for a view; null hides that menu item. |
+
+```kotlin
+WeavePreview {
+    WeaveSavedViews(
+        views = listOf(
+            WeaveSavedView("overdue", "Overdue", count = 4),
+            WeaveSavedView("week", "This week", count = 9),
+        ),
+        selected = "overdue",
+        onSelect = {},
+        onSaveCurrent = {},
+        onRename = {},
+        onDelete = {},
+    )
+}
+```
+
 ### WeaveSearchField
 
 A search field with a search icon and a clear button: a pill with the text fields' one border, a hairline at rest
@@ -892,6 +1075,87 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 
 ```kotlin
 WeavePreview { WeaveSearchField("", {}) }
+```
+
+### WeaveSearchScopes
+
+A single-choice row of search scopes (for example "All", "Tasks 12", "Notes 3") that sits under a search field.
+The chosen chip is lit; tapping it again does nothing.
+
+Give each scope's [label] and optional [count]; the count sits after the name as "Tasks 12" and a screen reader
+reads it once as "Tasks, 12". A null count is left out, zero is shown. If [selected] is not in [scopes], no chip is
+selected and nothing crashes. When [selected] changes from outside the component (the app picks a scope), the
+chip is scrolled into view.
+
+Use it for the scopes above a search result list. Don't use it for saved filters that can be renamed or deleted —
+use [WeaveSavedViews] instead.
+
+Since 0.2.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSearchScopes.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `scopes` | `List<T>` | — | the choices, in order. |
+| `selected` | `T` | — | the chosen scope, by value; may be absent. |
+| `onSelect` | `(T) -> Unit` | — | called with the tapped scope when it is not already chosen. |
+| `label` | `(T) -> String` | — | the visible name of a scope. |
+| `modifier` | `Modifier` | `Modifier` | applied to the chip row. |
+| `count` | `(T) -> Int?` | `{ null }` | the number shown after a scope's name, or null to show no number (zero is shown as "0"). |
+
+```kotlin
+WeavePreview {
+    WeaveSearchScopes(
+        scopes = listOf("All", "Tasks", "Notes"),
+        selected = "Tasks",
+        onSelect = {},
+        label = { it },
+        count = { if (it == "All") 24 else if (it == "Tasks") 12 else 3 },
+    )
+}
+```
+
+### WeaveSearchSuggestions
+
+A plain column of search suggestions: recent searches first under a "Recent" heading with a "Clear" action, then
+suggestions, then results, each group keeping the order it was given.
+
+It is lazy-friendly: a plain [Column] of at most a few dozen rows that the caller puts inside its own vertical
+scroll (for example a screen below a [WeaveSearchField]). A row shows its text with the matching part of [query]
+highlighted (nothing is highlighted while [query] is empty). A recent row has the history icon and, when
+[onRemoveRecent] is given, a remove ×; other rows have the search icon and, when [onFill] is given, a "↖" button
+that puts the text in the field without searching. A row shows at most one trailing button, and the row, the × and
+the fill button are separate 48dp targets that never trigger each other.
+
+Removing a recent folds its row away (its words stay while it leaves), and tapping a leaving row does nothing; a
+removed row hands keyboard focus to the next row. "Clear" folds the whole Recent group with its heading. Changing
+suggestions or results while the person types swaps them at once, with no leaving rows; only recents fold.
+
+Since 0.2.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSearchSuggestions.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `query` | `String` | — | the text in the search field, used to highlight matches; empty highlights nothing. |
+| `suggestions` | `List<WeaveSuggestion>` | — | the rows to show, in any order; they are grouped into recent, suggestion and result rows in the order given. Rows with equal [WeaveSuggestion.key] are allowed. |
+| `onSelect` | `(WeaveSuggestion) -> Unit` | — | called with the tapped row. |
+| `modifier` | `Modifier` | `Modifier` | applied to the column. |
+| `onFill` | `((WeaveSuggestion) -> Unit)?` | `null` | called by the trailing "↖" button to put a row's text in the search field without searching; null hides the button. |
+| `onRemoveRecent` | `((WeaveSuggestion) -> Unit)?` | `null` | called by the trailing × of a recent row; null means a recent row shows the fill button instead when [onFill] is given. |
+| `onClearRecents` | `(() -> Unit)?` | `null` | called by the "Clear" action of the Recent heading; null hides the action. |
+
+```kotlin
+WeavePreview {
+    WeaveSearchSuggestions(
+        query = "chai",
+        suggestions = listOf(
+            WeaveSuggestion(1, "chai near Jayanagar", WeaveSuggestionKind.Recent),
+            WeaveSuggestion(2, "chai tapri Indiranagar", WeaveSuggestionKind.Suggestion, subtitle = "Tea stall"),
+            WeaveSuggestion(3, "Chai Point, MG Road", WeaveSuggestionKind.Result, subtitle = "Open until 11 pm"),
+        ),
+        onSelect = {},
+        onFill = {},
+        onRemoveRecent = {},
+        onClearRecents = {},
+    )
+}
 ```
 
 ### WeaveSegmented
@@ -2351,6 +2615,32 @@ WeavePreview {
             "phone" to "Enter a 10-digit mobile number",
         ),
         onErrorClick = {},
+    )
+}
+```
+
+### WeavePasswordStrength
+
+The four-bar meter and label for a password (or passphrase): bars, a matching word, and optional hints.
+
+It never owns the password or decides the rules: pass the strength from [weaveEstimateStrength] and the hints
+your app still wants met. The label is always shown in its matching *Text colour, so colour and bars never
+carry the meaning alone. A screen reader hears one node, "Password strength: Fair", politely when the level
+changes (not at every typed letter, and not when it first appears); hints stay reachable as ordinary texts.
+
+Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeavePasswordStrength.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `strength` | `WeaveStrength` | — | the level to show; changing it changes the filled bars and the label with motion, without moving the block. |
+| `modifier` | `Modifier` | `Modifier` | applied to the outer column. |
+| `hints` | `List<String>` | `emptyList()` | the remaining rules, one per line in the caption style; a hint that goes away closes with motion and keeps its words while leaving. |
+
+```kotlin
+WeavePreview {
+    WeavePasswordStrength(
+        WeaveStrength.Fair,
+        hints = listOf("Add a number", "Add a symbol"),
     )
 }
 ```
@@ -4073,5 +4363,283 @@ WeavePreview {
             }
         }
     }
+}
+```
+
+## Templates · Entry
+
+### WeaveAuthScreen
+
+A sign-in, sign-up, forgot-password or reset-sent screen: an optional brand slot, a title for the mode, an error
+banner, the app's fields inside a [WeaveForm], a primary submit button, optional provider buttons, the mode links
+and an optional legal slot.
+
+The template puts finished parts together and adds no look of its own. It never owns a field: build the fields
+in [fields] for the [WeaveAuthMode] it is given, register each with [WeaveFormState.field] and wire it with
+`Modifier.weaveFormField(field)`. The recipe shows autofill: pass `ContentType.Username` for the e-mail field,
+a [WeavePasswordField] with `newPassword = false` for the current password in [WeaveAuthMode.SignIn] and
+`newPassword = true` for the new password in [WeaveAuthMode.SignUp]. On [WeaveAuthMode.SignUp] it also shows
+[WeavePasswordStrength].
+
+**Submitting.** The button first runs [WeaveFormState.validateAll] and only calls [onSubmit] when the form is
+valid; a failed submit opens the form's error summary and focuses the first wrong field without calling
+[onSubmit]. Two quick taps call [onSubmit] once: a second tap within the system double-tap time does
+nothing, nor does a tap while [submitting]. While [submitting] is true the button shows its loading state, the fields cannot
+be focused or tapped but stay on screen with their text, and the mode links and provider buttons are disabled.
+The text the app sets meanwhile stays as the app set it.
+
+**Changing mode.** The fields of the new mode come with [com.muthukumar.weave.WeaveMotion.fadeThrough]; the outgoing
+mode leaves first. The app keeps the e-mail; the template never carries field text between modes, and a field that
+has left the screen is forgotten by [WeaveFormState], so it no longer blocks the next submit and its old error
+does not stand in the new mode. System Back is handled only in [WeaveAuthMode.ForgotPassword] and
+[WeaveAuthMode.ResetSent], where it goes to [WeaveAuthMode.SignIn]; [WeaveAuthMode.SignIn] and
+[WeaveAuthMode.SignUp] leave Back to the app.
+
+**Reset sent.** [WeaveAuthMode.ResetSent] shows [WeaveSuccessState] with the resolved title, a confirmation line
+and a "Back to sign in" action, without fields, providers or legal text. It does not offer an "Open email app"
+action because the template has no callback for one.
+
+**Error.** [error] is a danger [WeaveBanner] above the fields. It opens and closes with motion and its message is a
+polite live region, so a screen reader announces it once; the page scrolls to it when it is out of sight. The app clears it; the template never hides or clears it
+on its own. No provider buttons are shown in [WeaveAuthMode.ForgotPassword] or [WeaveAuthMode.ResetSent].
+
+The whole screen scrolls in a reading-width column centred from Medium width on; the focused field and the submit
+button scroll clear of the keyboard and system bars.
+
+Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveAuthScreen.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `mode` | `WeaveAuthMode` | — | which step of the flow is showing. |
+| `onModeChange` | `(WeaveAuthMode) -> Unit` | — | called when the person picks a mode link or Back leaves ForgotPassword or ResetSent; pass the new mode to this template. |
+| `form` | `WeaveFormState` | — | the form state from [rememberWeaveFormState]; the fields are built in [fields]. |
+| `onSubmit` | `() -> Unit` | — | called by the submit button after [form] validated, once; usually starts the work and sets [submitting] true. Never called while [submitting] is true or for [WeaveAuthMode.ResetSent]. |
+| `modifier` | `Modifier` | `Modifier` | applied to the screen. |
+| `title` | `String?` | `null` | the heading for this mode, or null for the default ("Welcome back", "Create your account", "Reset password", "Check your email"). |
+| `brand` | `(@Composable () -> Unit)?` | `null` | an optional brand mark or wordmark shown above the mode's content. |
+| `submitting` | `Boolean` | `false` | true while the app is submitting: the button loads, the fields and links cannot be used and their text stays. |
+| `error` | `String?` | `null` | a server or flow error shown as a banner above the fields; null hides the banner. |
+| `providers` | `List<WeaveAuthProvider>` | `emptyList()` | the password-free alternatives shown in SignIn and SignUp, in order. |
+| `onProvider` | `(WeaveAuthProvider) -> Unit` | `{}` | called with the chosen provider when its button is tapped; disabled while [submitting]. |
+| `fields` | `@Composable ColumnScope.(WeaveAuthMode) -> Unit` | — | the fields for the current mode, in screen order, built with [WeaveForm]'s rules. |
+| `legal` | `(@Composable () -> Unit)?` | `null` | optional fine print shown under the mode links in the form modes; null hides it. |
+
+```kotlin
+WeavePreview {
+    val form = rememberWeaveFormState()
+    val email = form.field("preview-email") { if (it.isBlank()) "Enter your email" else null }
+    val password = form.field("preview-password") { if (it.isEmpty()) "Enter your password" else null }
+    WeaveAuthScreen(
+        mode = WeaveAuthMode.SignIn,
+        onModeChange = {},
+        form = form,
+        onSubmit = {},
+        fields = {
+            WeaveTextField(
+                email.value,
+                { email.value = it },
+                Modifier.weaveFormField(email),
+                label = "Email",
+                contentType = ContentType.Username,
+                error = email.error,
+            )
+            WeavePasswordField(
+                password.value,
+                { password.value = it },
+                Modifier.weaveFormField(password),
+                error = password.error,
+            )
+        },
+    )
+}
+```
+
+### WeaveCodeVerifyScreen
+
+A one-time code verification screen: a heading, the destination the code was sent to, a [WeaveCodeField], a
+"Verify" button, a resend countdown and an optional "Wrong address?" link.
+
+The screen opens with focus in the code field and the soft keyboard up. When the code becomes full the field's
+[WeaveCodeField.onComplete] calls [onVerify] once; the "Verify" button is off until the code is full and calls
+[onVerify] with the code too. While [verifying] is true the field is disabled, the button shows its loading state
+and neither a second button tap nor a completed code calls [onVerify] again; a new full code after a wrong code
+calls [onVerify] again without a tap. When [error] arrives (and [verifying] is false) focus returns to the code
+field so the person can type again. Two quick taps on "Verify" or "Resend code" call [onResend] or [onVerify]
+once: each locks for the system double-tap time.
+
+[destination] is shown whole in a single wrapping sentence ("We sent a 6-digit code to …"); a long address wraps
+instead of being cut. [resendAvailableAt] in the past shows "Resend code" at once; a future instant shows
+[WeaveCountdownText]'s countdown. The "Wrong address?" link appears only when [onChangeDestination] is given. A
+back button appears only when [onBack] is given. The screen has one heading; the destination sentence says what
+was sent where, and [WeaveCodeField] announces its state and any error.
+
+The screen scrolls in a reading-width column centred from Medium width on; the field and the Verify button scroll
+clear of the keyboard and system bars.
+
+Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveCodeVerifyScreen.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `destination` | `String` | — | where the code was sent, shown whole and allowed to wrap ("ana@example.in" or "98765 43210"). |
+| `code` | `String` | — | the code, owned by the app. |
+| `onCodeChange` | `(String) -> Unit` | — | called with the cleaned code as the person types, pastes or autofills. |
+| `onVerify` | `(String) -> Unit` | — | called with the full code when the field completes it and when "Verify" is tapped; never called while [verifying] is true. |
+| `onResend` | `() -> Unit` | — | called when "Resend code" is tapped, once per double tap; usually sets a new [resendAvailableAt]. |
+| `resendAvailableAt` | `Instant` | — | the instant the resend cooldown ends; in the past "Resend code" shows at once. |
+| `modifier` | `Modifier` | `Modifier` | applied to the screen. |
+| `length` | `Int` | `6` | the number of code digits, passed to [WeaveCodeField]. |
+| `verifying` | `Boolean` | `false` | true while the app is checking the code: the field is disabled, the button loads and no second call is made. |
+| `error` | `String?` | `null` | the wrong-code message; passed to [WeaveCodeField] (which shows it and shakes once) and brings focus back to the field when the app clears [verifying]. |
+| `onBack` | `(() -> Unit)?` | `null` | called by the back button; null hides the button. |
+| `onChangeDestination` | `(() -> Unit)?` | `null` | called by "Wrong address?"; null hides the link. |
+
+```kotlin
+WeavePreview {
+    WeaveCodeVerifyScreen(
+        destination = "98765 43210",
+        code = "",
+        onCodeChange = {},
+        onVerify = {},
+        onResend = {},
+        resendAvailableAt = Instant.EPOCH,
+        onChangeDestination = {},
+    )
+}
+```
+
+### WeaveLockScreen
+
+A lock screen: a centred title and subtitle (or error), PIN dots and [WeaveKeypad] with an optional biometric key,
+or a passphrase [WeavePasswordField] with an "Unlock" button, plus an optional "Forgot?" link.
+
+**PIN.** The app owns the PIN: the template only receives [entered] and forwards digits and deletes through
+[onDigit] and [onBackspace]. Once [entered] reaches [pinLength] the keypad takes no more digits (they are ignored),
+while delete still works; a digit is never stored or changed by the template. [error] turns the dots to danger and
+shakes them once through [WeavePinDots]; to show the same error twice the app clears [error] between the two.
+[subtitle] and [error] share one slot under the title, so the dots and keypad do not move when an error of one
+line appears or leaves; a longer one wraps and is never cut. A screen reader says the error when it arrives. The biometric key appears only when [onBiometric] is given and is named "Unlock with
+biometrics"; the template never calls [onBiometric] itself, so the app starts its BiometricPrompt when it chooses.
+
+**Passphrase.** With [passphrase] true the screen shows [WeavePasswordField] (label "Passphrase") with [error]
+under the field, an "Unlock" button that is off while [passphraseValue] is empty, and the keyboard's Done action
+submits through [onSubmitPassphrase]. Two quick taps on Unlock or repeats of Done call [onSubmitPassphrase] once
+until the system double-tap time passes or [error] arrives. The passphrase is never stored in saved state, never
+logged and never put in semantics text by the template; [WeavePasswordField] masks it and keeps it out of
+accessibility while hidden.
+
+**Windows and layout.** On an ordinary window the content is a scrolling reading-width column centred from Medium
+width on, with the title, status line and controls centred horizontally. On a low window (Compact height, such as
+a phone in landscape) in PIN mode the title, dots and links sit beside the keypad; keys are never smaller than the
+48 dp touch target and nothing is clipped at 200% text. In a right-to-left layout the keypad keeps its left-to-right
+digit order. "Forgot?" appears only when [onForgot] is given.
+
+Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveLockScreen.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `title` | `String` | — | the lock screen's title, its one heading. |
+| `modifier` | `Modifier` | `Modifier` | applied to the screen. |
+| `pinLength` | `Int` | `6` | the number of PIN digits. |
+| `entered` | `Int` | `0` | how many PIN digits the app has accepted; clamped by [WeavePinDots]. |
+| `onDigit` | `(Char) -> Unit` | `{}` | called with a pressed digit while [entered] is below [pinLength]; ignored once the PIN is full. |
+| `onBackspace` | `() -> Unit` | `{}` | called by the delete key, also when the PIN is full. |
+| `onBiometric` | `(() -> Unit)?` | `null` | called by the biometric key; null hides the key. The template never calls it on its own. |
+| `biometricIcon` | `ImageVector` | `Weave.icons.fingerprint` | the icon on the biometric key, from `Weave.icons`. |
+| `error` | `String?` | `null` | the wrong-PIN or wrong-passphrase message; null for no error. |
+| `subtitle` | `String?` | `null` | a hint under the title in PIN mode, sharing its line with [error]. |
+| `onForgot` | `(() -> Unit)?` | `null` | called by "Forgot?"; null hides the link. |
+| `passphrase` | `Boolean` | `false` | true shows the passphrase field and Unlock button instead of dots and keypad. |
+| `passphraseValue` | `String` | `""` | the passphrase text, owned by the app; never saved or logged by the template. |
+| `onPassphraseChange` | `(String) -> Unit` | `{}` | called with the new passphrase text. |
+| `onSubmitPassphrase` | `() -> Unit` | `{}` | called by "Unlock" and the keyboard's Done action when the passphrase is not empty. |
+
+```kotlin
+WeavePreview {
+    WeaveLockScreen(
+        title = "Welcome back",
+        pinLength = 4,
+        entered = 2,
+        subtitle = "Enter your PIN",
+        onBiometric = {},
+        onForgot = {},
+    )
+}
+```
+
+## Templates · Status
+
+### WeaveStatusScreen
+
+A full-page status: an optional top bar whose only job is going back, and one centred state —
+[WeaveSuccessState] for [WeaveStatusKind.Success], [WeaveEmptyState] for [WeaveStatusKind.Empty] and
+[WeaveErrorState] with the kind's icon for every other kind.
+
+The template puts finished parts together and adds no look of its own. The block is centred in the room
+below the top bar; when it is taller than the window (landscape, 200 % text, long details) it scrolls from
+the top and nothing is cut. Safe-drawing insets are taken once: the top bar pads the top when it is there,
+and the content pads the sides and bottom (and the top when there is no bar).
+
+**Defaults.** A null [title], [message] or [primaryText] takes the kind's English default:
+
+| Kind | Default title | Default message | Default primary |
+| --- | --- | --- | --- |
+| Error | Something went wrong | Check your connection and try again. | Try again |
+| Offline | You're offline | Showing what's saved on this device. | Try again |
+| Success | Done | Everything went through successfully. | Continue |
+| Empty | Nothing here yet | There's nothing to show yet. Check back later. | Try again |
+| Maintenance | We'll be back soon | This is down for scheduled maintenance. Please try again later. | Try again |
+| NotFound | Page not found | This page may have moved or been deleted. | Go back |
+| Forbidden | You don't have access | You don't have permission to view this. Ask the owner for access. | Go back |
+| RateLimited | Too many requests | Please wait a moment and try again. | Try again |
+| QuotaReached | You've used this month's limit | You've reached your monthly limit. Upgrade to continue, or wait until next month. | See plans |
+| UpdateRequired | Update required | This version is no longer supported. Update the app to continue. | Update now |
+
+A blank [title] takes the default, so the one heading is never empty. An empty [message] hides the
+message line; a blank [primaryText] hides the primary button even when [onPrimary] is given.
+
+**Buttons.** A button exists only with its callback: the default primary text without [onPrimary] draws
+nothing, and [secondaryText] without [onSecondary] — or the other way round — draws no secondary button.
+Two quick taps on a button (or the back button) call it once while the system double-tap window runs;
+after that window the button is ready again, even if the caller never answered or changed the kind.
+Changing [kind] cross-fades with fadeThrough: the page that leaves keeps its own words, icon and
+buttons for the fade, is hidden from a screen reader and cannot be tapped.
+
+**Details, usage and waiting.** [details] is the technical text of [WeaveErrorState] — its "Show details"
+button, its own scrolling box and selectable text. [WeaveStatusKind.Success] and [WeaveStatusKind.Empty]
+have no details part, so on those kinds [details] is ignored and shown nowhere. [usage] is a plain slot
+shown below the state, above the buttons (the recipe fills it with a progress bar and a text on
+[WeaveStatusKind.QuotaReached]); giving it — or giving [retryAt] — moves the buttons below it so the
+order stays message, usage, countdown, primary, secondary. With [retryAt] the countdown from
+[WeaveCountdownText] stands in the page and the primary button is disabled until that instant, then
+usable on the spot without a new screen and without the button appearing or moving. The running
+seconds are not announced; the end is announced once as "You can try again now". A [retryAt] already in
+the past is usable at once and announces nothing.
+
+**Reading.** The state's title is the one heading. The top bar carries the same title but never shows or
+says it (titleAlpha 0), so the title is on screen and read once. A kind change is announced politely
+once — through [WeaveErrorState]'s title live region on the error kinds, and through a polite live
+region on the success and empty states — and the screen adds no announcement of its own when it opens.
+[onBack] null draws no top bar at all; system Back is never handled here.
+
+Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveStatusScreen.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `kind` | `WeaveStatusKind` | — | which status is showing; drives the state view, its icon and the defaults. |
+| `modifier` | `Modifier` | `Modifier` | applied to the screen. |
+| `title` | `String?` | `null` | the heading; null or blank takes the kind's default. |
+| `message` | `String?` | `null` | one sentence on what to do next; null takes the kind's default, empty hides the line. |
+| `details` | `String?` | `null` | technical text for the error kinds, shown by [WeaveErrorState]'s details section; ignored on Success and Empty, which have no details part. |
+| `primaryText` | `String?` | `null` | the primary button's label; null takes the kind's default, blank hides the button. |
+| `onPrimary` | `(() -> Unit)?` | `null` | called by the primary button; null draws no primary button. Disabled until [retryAt] while a countdown runs. |
+| `secondaryText` | `String?` | `null` | the secondary button's label; shown only with [onSecondary]. |
+| `onSecondary` | `(() -> Unit)?` | `null` | called by the secondary button; shown only with a non-blank [secondaryText]. |
+| `onBack` | `(() -> Unit)?` | `null` | called by the top bar's back button; null draws no top bar at all. |
+| `retryAt` | `Instant?` | `null` | the instant the primary may be used again; null shows no countdown and no waiting. |
+| `usage` | `(@Composable () -> Unit)?` | `null` | extra content below the state and above the buttons, usually a progress bar with a text; null shows none. |
+
+```kotlin
+WeavePreview {
+    WeaveStatusScreen(WeaveStatusKind.Error, onPrimary = {})
 }
 ```

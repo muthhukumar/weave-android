@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
@@ -38,7 +37,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.WeavePreview
@@ -111,13 +109,14 @@ private class PageTurn {
  * room, so the page does not jump, and then it is neither read by TalkBack nor reachable with Tab. With [onSkip]
  * null there is no Skip at all. [onSkip] defaults to [onFinish], so Skipping leaves the flow the same way as Finish.
  *
- * **Back and state.** System Back goes to the previous page; on the first page the template doesn't handle Back, so
+ * **Back and state.** System Back goes to the page before the one the flow is heading for, also in the middle
+ * of a page turn; on the first page the template doesn't handle Back, so
  * the app or system does. The current page survives rotation and process death. If [steps] shrinks while open, the
  * page is kept in range; if it becomes empty nothing is shown and [onFinish] is never called by the template on its
  * own. One step shows no dots and its single button reads [finishText].
  *
- * **Accessibility and motion.** Each page's title is a heading. A polite live region says "Page 2 of 3" when the page
- * changes without taking focus. Pages beside the current one are hidden from accessibility and cannot take keyboard
+ * **Accessibility and motion.** Each page's title is a heading. The dots say "Page 2 of 3" politely when the page
+ * changes, without taking focus. Pages beside the current one are hidden from accessibility and cannot take keyboard
  * focus. Bullets and steps are keyed by position, so equal titles or bullet texts never collide. Right-to-left mirrors
  * the swipe direction, the dots and the Skip/action edges. Under reduce motion pages change without sliding. The
  * illustration is never given a description by the template; the app describes it if it carries meaning.
@@ -197,13 +196,20 @@ public fun WeaveOnboardingFlow(
             }
         }
     }
-    val previous: () -> Unit = {
+    fun turnTo(page: Int) {
+        val destination = page.coerceIn(0, steps.lastIndex)
         turn.job?.cancel()
-        actionTarget = null
-        scope.launch {
-            val destination = (pager.currentPage - 1).coerceAtLeast(0)
-            pager.animateScrollToPage(destination, animationSpec = motion.gentle())
+        actionTarget = destination
+        turn.job = scope.launch {
+            try {
+                pager.animateScrollToPage(destination, animationSpec = motion.gentle())
+            } finally {
+                if (actionTarget == destination) actionTarget = null
+            }
         }
+    }
+    val previous: () -> Unit = {
+        turnTo((actionTarget ?: pager.targetPage) - 1)
     }
     val primary: () -> Unit = {
         // Read the state when the tap happens, not the value captured when this button last composed: two quick taps
@@ -212,22 +218,14 @@ public fun WeaveOnboardingFlow(
         if (last >= 0) {
             val heading = (actionTarget ?: pager.targetPage).coerceIn(0, last)
             if (heading < last) {
-                val destination = heading + 1
-                turn.job?.cancel()
-                actionTarget = destination
-                turn.job = scope.launch {
-                    try {
-                        pager.animateScrollToPage(destination, animationSpec = motion.gentle())
-                    } finally {
-                        if (actionTarget == destination) actionTarget = null
-                    }
-                }
+                turnTo(heading + 1)
             } else if (actionTarget == null && pager.settledPage == last && !pager.isScrollInProgress) {
                 finishOnce()
             }
         }
     }
-    BackHandler(enabled = currentPage > 0) { previous() }
+    // By the page it heads for: Back halfway through the first turn returns to page 1 and doesn't leave the flow.
+    BackHandler(enabled = targetPage > 0) { previous() }
 
     WeaveScaffold(modifier = modifier, contentWindowInsets = WindowInsets(0, 0, 0, 0)) {
         Box(Modifier.fillMaxSize()) {
@@ -282,10 +280,14 @@ public fun WeaveOnboardingFlow(
                         Box(
                             Modifier
                                 .fillMaxWidth()
-                                .testTag(ONBOARDING_DOTS_TAG),
+                                .testTag(ONBOARDING_DOTS_TAG)
+                                .clearAndSetSemantics {
+                                    contentDescription = "Page ${targetPage + 1} of ${steps.size}"
+                                    liveRegion = LiveRegionMode.Polite
+                                },
                             contentAlignment = Alignment.Center,
                         ) {
-                            WeavePageDots(count = steps.size, current = currentPage)
+                            WeavePageDots(count = steps.size, current = targetPage)
                         }
                         Spacer(Modifier.height(Weave.space.space4))
                     }
@@ -299,14 +301,6 @@ public fun WeaveOnboardingFlow(
                     )
                 }
             }
-            Box(
-                Modifier
-                    .size(0.dp)
-                    .clearAndSetSemantics {
-                        contentDescription = "Page ${currentPage + 1} of ${steps.size}"
-                        liveRegion = LiveRegionMode.Polite
-                    },
-            )
         }
     }
 }
