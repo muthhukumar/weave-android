@@ -472,6 +472,28 @@ class WeaveCheckboxTest {
         assertEquals("off is empty", 0, markPixels(pixels()))
     }
 
+    /** A reader hears what is wrong only when there is something wrong, the box can be used, and the app gave words. */
+    @Test
+    fun theErrorMessageIsSaidOnlyWhileItApplies() {
+        val words = "Accept the terms to continue"
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                Column {
+                    WeaveCheckbox(false, {}, Modifier.testTag("wrong"), label = "I accept", error = true, errorMessage = words)
+                    WeaveCheckbox(ToggleableState.Off, {}, Modifier.testTag("wrongThree"), label = "All", error = true, errorMessage = words)
+                    WeaveCheckbox(false, {}, Modifier.testTag("fine"), label = "Fine", errorMessage = words)
+                    WeaveCheckbox(false, {}, Modifier.testTag("disabled"), label = "Disabled", enabled = false, error = true, errorMessage = words)
+                    WeaveCheckbox(false, {}, Modifier.testTag("wordless"), label = "Wordless", error = true)
+                }
+            }
+        }
+        fun said(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Error)
+        assertEquals(words, said("wrong"))
+        assertEquals(words, said("wrongThree"))
+        for (tag in listOf("fine", "disabled", "wordless")) assertEquals(tag, null, said(tag))
+        compose.assertWeaveA11y()
+    }
+
     /** Error colours only the outline of an unchecked box; a filled box and a disabled box ignore it. */
     @Test
     fun errorColoursOnlyTheUncheckedEnabledOutline() {

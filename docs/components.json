@@ -756,6 +756,12 @@
                 "type": "Boolean",
                 "default": "false",
                 "description": "true colours the outline of an unticked box in the danger colour; a ticked or mixed box stays filled.\nA disabled box keeps its disabled look."
+            },
+            {
+                "name": "errorMessage",
+                "type": "String?",
+                "default": "null",
+                "description": "what a screen reader says is wrong (\"Accept the terms to continue\"), while [error] is true and the\nbox is enabled. It is not drawn: show the same words near the box. Without it the error is only a colour."
             }
         ],
         "example": "WeavePreview { WeaveCheckbox(checked = true, onCheckedChange = {}, label = \"Don't ask again\") }"
@@ -810,6 +816,12 @@
                 "type": "Boolean",
                 "default": "false",
                 "description": "true colours the outline of an unticked box in the danger colour; a ticked or mixed box stays filled."
+            },
+            {
+                "name": "errorMessage",
+                "type": "String?",
+                "default": "null",
+                "description": "what a screen reader says is wrong, while [error] is true and the box is enabled. It is not drawn:\nshow the same words near the box."
             }
         ],
         "example": "WeavePreview { WeaveCheckbox(checked = true, onCheckedChange = {}, label = \"Don't ask again\") }"
@@ -2786,7 +2798,7 @@
                 "name": "enabled",
                 "type": "Boolean",
                 "default": "true",
-                "description": "false greys the text and the checkbox and ignores taps."
+                "description": "false greys the title, the subtitle and the checkbox and ignores taps."
             },
             {
                 "name": "control",
@@ -5337,6 +5349,12 @@
                 "type": "ContentType?",
                 "default": "null",
                 "description": "what autofill may offer here, e.g. `ContentType.EmailAddress`; ignored when [readOnly]."
+            },
+            {
+                "name": "successMessage",
+                "type": "String",
+                "default": "\"Valid\"",
+                "description": "what a screen reader says after the label while the success check shows (\"Username is free\");\nnot drawn. Pass it in the app's language; empty says nothing."
             }
         ],
         "example": "WeavePreview { WeaveTextField(\"\", {}, label = \"Title\", placeholder = \"What needs doing?\", helper = \"Keep it short\") }"

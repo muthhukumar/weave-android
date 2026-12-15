@@ -156,9 +156,15 @@ private fun VariantCell(variant: WeaveVariant, fill: Boolean, content: @Composab
     }
 }
 
-/** Small anti-aliasing differences between machines (macOS vs CI Linux) are not regressions. */
+/**
+ * How much of a picture may differ. On a Mac, where the pictures are recorded, nothing: 1% of a phone picture is about
+ * 2,300 pixels and hid a header 4 px too high. Other machines (CI on Linux, Windows) draw edges a little differently,
+ * so they keep the 1%.
+ */
 public val WeaveRoborazziOptions: RoborazziOptions = RoborazziOptions(
-    compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01f),
+    compareOptions = RoborazziOptions.CompareOptions(
+        changeThreshold = if (System.getProperty("os.name").orEmpty().startsWith("Mac")) 0f else 0.01f,
+    ),
 )
 
 /**

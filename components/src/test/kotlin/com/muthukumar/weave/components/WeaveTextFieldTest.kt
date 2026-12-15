@@ -169,6 +169,32 @@ class WeaveTextFieldTest {
         compose.assertWeaveA11y()
     }
 
+    /** The check is silent, so the field says it: "Valid", the app's own words, or nothing — and never beside an error. */
+    @Test
+    fun aSuccessIsSaidAfterTheLabel() {
+        var error by mutableStateOf<String?>(null)
+        var words by mutableStateOf<String?>(null)
+        setField {
+            val said = words
+            if (said == null) {
+                WeaveTextField("asha", {}, label = "Username", helper = "Others see it", error = error, success = true)
+            } else {
+                WeaveTextField("asha", {}, label = "Username", helper = "Others see it", success = true, successMessage = said)
+            }
+        }
+        fun hint(): String {
+            compose.waitForIdle()
+            return nodeInfo().hintText.toString()
+        }
+        assertEquals("Username, Valid, Others see it", hint())
+        error = "Taken"
+        assertEquals("Username, Others see it", hint())
+        words = "Username is free"
+        assertEquals("Username, Username is free, Others see it", hint())
+        words = ""
+        assertEquals("Username, Others see it", hint())
+    }
+
     @Test
     fun placeholderLeavesTheMomentTextArrives() {
         var text by mutableStateOf("")

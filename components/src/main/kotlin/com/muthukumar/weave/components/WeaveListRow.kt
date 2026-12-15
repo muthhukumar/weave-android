@@ -82,7 +82,7 @@ import kotlin.math.roundToInt
  * @param trailing an optional trailing slot (a [WeaveSwitch], [WeaveBadge], [WeaveProgressRing]). A control with a
  *   tap of its own keeps it; a long press on it never reaches the row.
  * @param onClick makes the row tappable; in selection mode it is the toggle.
- * @param enabled false greys the text and the checkbox and ignores taps.
+ * @param enabled false greys the title, the subtitle and the checkbox and ignores taps.
  * @param control an optional control for this setting on a line of its own, as wide as the row's content (a slider).
  *   The row spaces it: do not pad it.
  * @param quiet true writes the title in the secondary colour: a value that isn't set yet ("Add deadline").
@@ -186,7 +186,7 @@ public fun WeaveListRow(
                                 WeaveText(
                                     it,
                                     style = Weave.type.caption,
-                                    color = colors.textSecondary,
+                                    color = if (enabled) colors.textSecondary else colors.textDisabled,
                                     maxLines = subtitleMaxLines.coerceIn(1, 2),
                                 )
                             }

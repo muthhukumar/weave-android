@@ -16,6 +16,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -629,6 +630,24 @@ class WeaveListRowTest {
         assertEquals(listOf("Mark as read"), actions.map { it.label })
         assertEquals(true, actions.first().action())
         assertEquals(1, marked)
+    }
+
+    /** A disabled row is muted as a whole: its subtitle is as faint as its title, not darker. */
+    @Test
+    fun aDisabledRowGreysItsSubtitleToo() {
+        show {
+            Column {
+                WeaveListRow("On", subtitle = "Synced today", onClick = {})
+                WeaveListRow("Off", subtitle = "Never synced", enabled = false, onClick = {})
+            }
+        }
+        fun darkest(text: String): Float {
+            val map = compose.onNodeWithText(text, useUnmergedTree = true).captureToImage().toPixelMap()
+            return (0 until map.width).minOf { x -> (0 until map.height).minOf { y -> map[x, y].luminance() } }
+        }
+        val on = darkest("Synced today")
+        val off = darkest("Never synced")
+        assertTrue("enabled $on, disabled $off", off > on + 0.1f)
     }
 
     @Test

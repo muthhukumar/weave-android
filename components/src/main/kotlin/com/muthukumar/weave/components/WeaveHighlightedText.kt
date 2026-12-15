@@ -5,6 +5,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.LayoutModifier
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
@@ -23,6 +29,7 @@ import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.weaveHidden
 import java.text.Normalizer
+import kotlin.math.ceil
 import kotlin.math.max
 
 /**
@@ -69,14 +76,52 @@ public fun WeaveHighlightedText(
     // The cut needs the room the text has, so it is measured here, in composition, once per width: the untrimmed
     // text is never composed, so it can never flash for a frame before the window appears.
     // A reader hears the whole text, never the "…" we put in to cut it: the visible lines are only a view of it.
-    BoxWithConstraints(modifier.semantics { this.text = AnnotatedString(text) }) {
+    val measurer = rememberTextMeasurer()
+    val sizes = remember(text, ranges, maxLines, style, measurer) {
+        // Colours don't change a size, so any will do here.
+        WindowSizes(AnnotatedString(text), style, measurer) { width ->
+            measurer.measure(
+                windowedText(text, ranges, width, maxLines, style, measurer, Color.Unspecified, Color.Unspecified),
+                style,
+                overflow = TextOverflow.Ellipsis,
+                maxLines = maxLines,
+                constraints = Constraints(maxWidth = width),
+            ).size.height
+        }
+    }
+    BoxWithConstraints(modifier.semantics { this.text = AnnotatedString(text) }.then(sizes)) {
         val width = constraints.maxWidth
-        val measurer = rememberTextMeasurer()
         val shown = remember(text, ranges, width, maxLines, style, ground, ink) {
             windowedText(text, ranges, width, maxLines, style, measurer, ground, ink)
         }
         WeaveText(shown, Modifier.weaveHidden(), style = style, color = color, maxLines = maxLines)
     }
+}
+
+/**
+ * Answers a parent that asks for the text's size (`height(IntrinsicSize.Min)`) before `BoxWithConstraints` is asked: that
+ * one can't answer, and the app would crash.
+ */
+private class WindowSizes(
+    private val text: AnnotatedString,
+    private val style: TextStyle,
+    private val measurer: TextMeasurer,
+    private val heightAt: (width: Int) -> Int,
+) : LayoutModifier {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val placeable = measurable.measure(constraints)
+        return layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int = heightAt(width)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int = heightAt(width)
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int =
+        ceil(measurer.measure(text, style).multiParagraph.minIntrinsicWidth).toInt()
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int =
+        ceil(measurer.measure(text, style).multiParagraph.maxIntrinsicWidth).toInt()
 }
 
 /**

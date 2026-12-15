@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.vector.VectorGroup
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
@@ -58,6 +60,8 @@ import kotlinx.coroutines.launch
  * @param enabled false mutes it and ignores taps.
  * @param error true colours the outline of an unticked box in the danger colour; a ticked or mixed box stays filled.
  *   A disabled box keeps its disabled look.
+ * @param errorMessage what a screen reader says is wrong ("Accept the terms to continue"), while [error] is true and the
+ *   box is enabled. It is not drawn: show the same words near the box. Without it the error is only a colour.
  */
 @WeaveComponent(
     WeaveCategory.Inputs,
@@ -73,6 +77,7 @@ public fun WeaveCheckbox(
     label: String? = null,
     enabled: Boolean = true,
     error: Boolean = false,
+    errorMessage: String? = null,
 ) {
     val haptics = Weave.haptics
     CheckboxSurface(
@@ -82,6 +87,7 @@ public fun WeaveCheckbox(
         label = label,
         enabled = enabled,
         error = error,
+        errorMessage = errorMessage,
     )
 }
 
@@ -99,6 +105,8 @@ public fun WeaveCheckbox(
  * @param label optional text after the box.
  * @param enabled false mutes it and ignores taps.
  * @param error true colours the outline of an unticked box in the danger colour; a ticked or mixed box stays filled.
+ * @param errorMessage what a screen reader says is wrong, while [error] is true and the box is enabled. It is not drawn:
+ *   show the same words near the box.
  */
 @WeaveComponent(
     WeaveCategory.Inputs,
@@ -113,6 +121,7 @@ public fun WeaveCheckbox(
     label: String? = null,
     enabled: Boolean = true,
     error: Boolean = false,
+    errorMessage: String? = null,
 ) {
     val haptics = Weave.haptics
     // The caller decides what a tap does, so the haptic follows the state that actually arrived, not an assumption.
@@ -146,6 +155,7 @@ public fun WeaveCheckbox(
         label = label,
         enabled = enabled,
         error = error,
+        errorMessage = errorMessage,
     )
 }
 
@@ -158,6 +168,7 @@ private fun CheckboxSurface(
     label: String?,
     enabled: Boolean,
     error: Boolean,
+    errorMessage: String?,
 ) {
     val c = Weave.colors
     val on = if (enabled) c.accent else c.textDisabled
@@ -167,11 +178,14 @@ private fun CheckboxSurface(
         error && enabled -> c.danger
         else -> c.borderStrong
     }
+    val problem = errorMessage?.takeIf { error && enabled && it.isNotBlank() }
     // NoRipple: the box filling and the mark drawing are the feedback. The row (box and label) is the touch target.
     WeaveSurface(
         action,
         WeaveIndication.NoRipple,
-        modifier.heightIn(min = Weave.size.touchMin),
+        modifier
+            .then(if (problem != null) Modifier.semantics { error(problem) } else Modifier)
+            .heightIn(min = Weave.size.touchMin),
         enabled = enabled,
         contentAlignment = Alignment.CenterStart,
     ) {
