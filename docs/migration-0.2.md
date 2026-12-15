@@ -126,6 +126,13 @@
 - A drawn placeholder is never read; a test that looks for a search or inline field by its placeholder text finds the hidden
   text, not the field. Look for `hasSetTextAction()`.
 
+## Sign-in and lock screen parts
+
+- New: `WeaveCodeField`, `WeaveKeypad`, `WeavePinDots`, `WeavePasswordStrength` with `weaveEstimateStrength`, `WeaveCountdownText`.
+  Nothing that exists changes.
+- Every Weave field now shows its focus ring when a screen gives it the focus as it opens. Before, the ring was missing until the
+  field was tapped.
+
 ## Menus
 
 - Nothing breaks. New in `WeaveMenuItem`: `enabled`, `shortcut`. New: `WeaveMenuSection`, `WeaveMenuDivider`, `WeaveSubmenuItem`, and `Modifier.weaveContextMenu { dismiss -> … }`
