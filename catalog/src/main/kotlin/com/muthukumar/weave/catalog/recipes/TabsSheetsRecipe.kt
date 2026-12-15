@@ -26,6 +26,7 @@ import com.muthukumar.weave.components.WeaveRadioList
 import com.muthukumar.weave.components.WeaveScaffold
 import com.muthukumar.weave.components.WeaveSheet
 import com.muthukumar.weave.components.WeaveSheetPages
+import com.muthukumar.weave.components.WeaveTab
 import com.muthukumar.weave.components.WeaveTabs
 import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.components.WeaveTopBar
@@ -39,6 +40,7 @@ private val projects = listOf("Home", "Work", "Errands")
  */
 @Composable
 internal fun TabsSheetsRecipe(onBack: () -> Unit) {
+    val tabLabels = listOf("Overview", "Tasks")
     var tab by remember { mutableIntStateOf(0) }
     var sort by remember { mutableStateOf(sorts.first()) }
     var sortOpen by remember { mutableStateOf(false) }
@@ -49,7 +51,7 @@ internal fun TabsSheetsRecipe(onBack: () -> Unit) {
 
     WeaveScaffold(topBar = { WeaveTopBar("Review", onBack = onBack) }) {
         Column(Modifier.fillMaxSize()) {
-            WeaveTabs(listOf("Overview", "Tasks"), tab, { tab = it })
+            WeaveTabs(tabLabels.indices.toList(), tab, { tab = it }, tab = { WeaveTab(tabLabels[it]) })
             AnimatedContent(
                 tab,
                 transitionSpec = { motion.sharedAxis(WeaveAxis.X, forward = targetState > initialState) },

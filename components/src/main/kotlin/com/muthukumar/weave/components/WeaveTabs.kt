@@ -113,8 +113,7 @@ public data class WeaveTab(
 )
 @WeaveChanged(
     "0.2.0",
-    "Chooses by value, with an icon and a badge per tab, a disabled tab and a scrollable row; the index call is a " +
-        "deprecated shim",
+    "Chooses by value, with an icon and a badge per tab, a disabled tab and a scrollable row",
 )
 @Composable
 public fun <T : Any> WeaveTabs(
@@ -143,47 +142,7 @@ public fun <T : Any> WeaveTabs(
     )
 }
 
-/**
- * [WeaveTabs] for a list of labels chosen by position, kept so a caller that counts its tabs still compiles.
- *
- * @param tabs the tab labels.
- * @param selected the selected index; an index that is not in [tabs] marks nothing and crashes nothing.
- * @param onSelect called with the tapped index.
- * @param modifier applied to the row.
- */
-@WeaveComponent(
-    WeaveCategory.Navigation,
-    since = "0.1.0",
-    keywords = ["tabs", "tab row", "sections", "switcher"],
-)
-@Deprecated(
-    message = "Tabs choose by value now. Pass selected = tabs[i], onSelect = { value -> … } and a WeaveTab per value.",
-    replaceWith = ReplaceWith(
-        "WeaveTabs(tabs, tabs[selected], { onSelect(tabs.indexOf(it)) }, tab = { WeaveTab(it) }, modifier = modifier)",
-        "com.muthukumar.weave.components.WeaveTab",
-    ),
-)
-@Composable
-public fun WeaveTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val haptics = Weave.haptics
-    val index = selected.takeIf { it in tabs.indices } ?: -1
-    WeaveTabsRow(
-        tabs = tabs,
-        selectedIndex = index,
-        tab = { WeaveTab(it) },
-        // The old call behaves exactly as it always has: one tick per move, silent for the tab already open.
-        onSelectIndex = { i ->
-            if (i != index) {
-                haptics.tick()
-                onSelect(i)
-            }
-        },
-        modifier = modifier,
-        scrollable = false,
-    )
-}
-
-/** The one tab row behind both overloads: it is told which index is selected (or -1) and answers with an index. */
+/** The one tab row: it is told which index is selected (or -1) and answers with an index. */
 @Composable
 internal fun <T : Any> WeaveTabsRow(
     tabs: List<T>,

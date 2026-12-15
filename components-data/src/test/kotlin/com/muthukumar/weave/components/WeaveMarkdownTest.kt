@@ -2,8 +2,15 @@ package com.muthukumar.weave.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveTheme
+import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import org.junit.Assert.assertEquals
@@ -34,5 +41,26 @@ class WeaveMarkdownTest {
         assertEquals("para one still one", blocks[1].text)
         assertEquals("2.  ", blocks[3].prefix)
         assertEquals("code", blocks[4].text)
+    }
+
+    /** A screen reader hears the sentence once and opens the link from its actions, also after the app changed its callback. */
+    @Test
+    fun aScreenReaderOpensTheLinkWithTheLatestCallback() {
+        val opened = mutableListOf<String>()
+        var round by mutableStateOf("old")
+        compose.setContent {
+            WeaveTheme(TestThemes.default, reduceMotion = true) {
+                val now = round
+                WeaveMarkdown("Read the [full notes](https://example.com/notes) now", onLinkClick = { opened += "$now $it" })
+            }
+        }
+        compose.assertWeaveA11y()
+        round = "new"
+        compose.waitForIdle()
+        val actions = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).fetchSemanticsNodes()
+            .flatMap { it.config[SemanticsActions.CustomActions] }
+        assertEquals(listOf("Open link full notes"), actions.map { it.label })
+        compose.runOnIdle { actions.single().action() }
+        assertEquals(listOf("new https://example.com/notes"), opened)
     }
 }

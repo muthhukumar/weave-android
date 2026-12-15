@@ -223,10 +223,22 @@ A template is a whole screen: copy its recipe and fill the slots with your data.
 |---|---|
 | sign in, sign up, login, register, forgot password, reset password, authentication, account | [`WeaveAuthScreen`](patterns/templates/WeaveAuthScreen.md) |
 | verification code, otp, one time code, verify, resend code, two factor, sign in | [`WeaveCodeVerifyScreen`](patterns/templates/WeaveCodeVerifyScreen.md) |
+| launch, splash, startup, brand, hand-off, loading, cold start | [`WeaveLaunchScreen`](patterns/templates/WeaveLaunchScreen.md) |
 | lock screen, pin, passcode, biometric, fingerprint, passphrase, unlock, app lock | [`WeaveLockScreen`](patterns/templates/WeaveLockScreen.md) |
+| onboarding, walkthrough, tutorial, welcome, intro, get started, skip | [`WeaveOnboardingFlow`](patterns/templates/WeaveOnboardingFlow.md) |
+| permission, notification, allow, rationale, denied, open settings, privacy, consent | [`WeavePermissionScreen`](patterns/templates/WeavePermissionScreen.md) |
 
 ### Status
 
 | I need… | Use |
 |---|---|
 | status screen, error page, offline, empty state, success page, maintenance, not found, forbidden, rate limited, quota, update required, retry | [`WeaveStatusScreen`](patterns/templates/WeaveStatusScreen.md) |
+
+## Flows
+
+A flow is a whole journey, screen by screen, running in the catalog's Flows tab.
+
+| I need… | Use |
+|---|---|
+| a whole task, start to finish | **F10 Settings and safety** (catalog's Flows tab) |
+| a whole task, start to finish | **F11 Offline and sync** (catalog's Flows tab) |

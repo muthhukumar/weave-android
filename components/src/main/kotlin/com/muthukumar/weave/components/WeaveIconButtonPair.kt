@@ -15,18 +15,6 @@ import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 
 /**
- * The one-action model used to live here. It moved to the foundation module (`WeaveIconAction`) so a shared model
- * — a bar's actions, a row's overflow, a selection's bulk actions — can hold it without depending on components.
- *
- * This name stays for source compatibility; it is the same type, so an old call compiles unchanged.
- */
-@Deprecated(
-    "WeaveIconAction moved to the foundation module so shared models can hold it.",
-    ReplaceWith("WeaveIconAction", "com.muthukumar.weave.WeaveIconAction"),
-)
-public typealias WeaveIconAction = com.muthukumar.weave.WeaveIconAction
-
-/**
  * Two icon actions joined on one pill ground with a thin divider between them (e.g. undo / redo,
  * thumbs up / down). Each half is a full touch target, and a disabled half stays in place, greyed, so the pair
  * never changes width.
