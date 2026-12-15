@@ -12,6 +12,9 @@ always from this run. The whole Gradle log is in build/t.log. It waits for its t
 import os, pathlib, re, shutil, subprocess, sys
 import xml.etree.ElementTree as ET
 
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import oneatatime
+
 MAX_ERRORS, MAX_PRINTED, MAX_MESSAGE = 15, 80, 12
 
 
@@ -44,10 +47,10 @@ def command(patterns, root, record):
 
 
 def compile_errors(log, root):
-    out = []
+    out, folder = [], pathlib.Path(root).as_posix()
     for line in log.splitlines():
         if line.startswith("e: "):
-            line = line[3:].replace(f"file://{root}/", "").replace(str(root) + os.sep, "")
+            line = line[3:].replace(f"file:///{folder.lstrip('/')}/", "").replace(str(root) + os.sep, "")
             if line not in out:
                 out.append(line)
     return out
@@ -110,4 +113,5 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    oneatatime.utf8_output()
     sys.exit(main(sys.argv[1:]))

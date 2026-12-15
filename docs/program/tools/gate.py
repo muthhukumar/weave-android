@@ -10,6 +10,9 @@ Checks: right branch, nothing uncommitted, only owned files changed (the list in
 """
 import fnmatch, os, pathlib, re, shutil, subprocess, sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import oneatatime
+
 GENERATED = ["docs/components.md", "docs/components.json", "docs/index.md", "*/api/*.api"]
 # Lists every package may add its own line to: the catalog test needs a new component's entry. Only added lines are allowed.
 ADD_ONLY = [f"catalog/src/main/kotlin/com/muthukumar/weave/catalog/{n}Entries.kt" for n in ("Catalog", "Template", "Flow")]
@@ -74,6 +77,11 @@ def main(argv):
     base = max(bases, key=lambda b: int(git("rev-list", "--count", b)))
 
     problems = []
+    for line in git("log", "--format=%h %ae %ce", f"{base}..HEAD").splitlines():
+        commit, *emails = line.split(" ")
+        if not all(e.endswith("@users.noreply.github.com") for e in emails):
+            problems.append(f"{commit} has a private email address. Fix: git config extensions.worktreeConfig true; git config --worktree "
+                            f"user.email <the no-reply address of {base[:9]}>; then git rebase {base[:9]} --exec 'git commit --amend --no-edit --reset-author'")
     if uncommitted():
         problems.append("uncommitted files: " + ", ".join(uncommitted()[:8]) + ". Fix: commit or delete them")
     changed = git("diff", "--name-only", "--no-renames", base, "HEAD").splitlines()
@@ -115,6 +123,10 @@ def main(argv):
         print(f"GATE VERIFIED: the stamp is for {code}, the last code commit")
         return
 
+    # Two gates in one folder undo each other's generated files.
+    lock = open(pathlib.Path(git("rev-parse", "--absolute-git-dir")) / "weave-gate.lock", "a+")
+    if not oneatatime.try_lock(lock):
+        fail(["another gate runs in this worktree. Fix: wait for it. If you did not start it, a second worker is in this folder: stop and report it"])
     ok = gradle("weaveDocs", "weaveAbiUpdate") and gradle("weaveCheck")
     stale = [p for p in uncommitted() if owned_by(p, GENERATED)]
     mine = [p for p in stale if owned_by(p, patterns)]
@@ -140,4 +152,5 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    oneatatime.utf8_output()
     main(sys.argv[1:])
