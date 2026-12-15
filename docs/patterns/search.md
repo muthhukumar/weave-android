@@ -58,6 +58,7 @@ private fun SearchSample() {
             selected = scope,
             onSelect = { scope = it },
             label = { it },
+            modifier = Modifier.padding(vertical = Weave.space.space3),
             count = { if (it == "All") results.size else null },
         )
         results.forEach { task ->

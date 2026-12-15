@@ -79,7 +79,7 @@ private fun LoadStatesSample() {
                     onAction = {},
                 )
             } else {
-                WeaveText("That's everything.")
+                WeaveText("You're all caught up")
             }
         }
         WeaveButton("Load again", { state = WeaveLoadState.Loading }, kind = WeaveButtonKind.Text)

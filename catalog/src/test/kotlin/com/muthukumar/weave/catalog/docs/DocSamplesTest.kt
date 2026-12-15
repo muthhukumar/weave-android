@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
@@ -50,6 +51,8 @@ import com.muthukumar.weave.templates.WeaveOnboardingStep
 import com.muthukumar.weave.templates.WeavePermissionScreen
 import com.muthukumar.weave.templates.WeavePermissionState
 import com.muthukumar.weave.templates.WeaveSettingsScreen
+import com.muthukumar.weave.testing.WeaveTestWidth
+import com.muthukumar.weave.testing.assertWeaveA11y
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -186,6 +189,13 @@ class DocSamplesTest {
         compose.onNodeWithText("Load more").performClick()
         compose.mainClock.advanceTimeBy(1_200)
         compose.onNodeWithText("24 of 40 shown").assertExists()
+        repeat(2) {
+            compose.onNodeWithText("Load more").performClick()
+            compose.mainClock.advanceTimeBy(1_200)
+        }
+        compose.onNodeWithText("40 of 40 shown").assertExists()
+        // The list has ended, so there is nothing more to ask for.
+        compose.onNodeWithText("Load more").assertIsNotEnabled()
     }
 
     @Test
@@ -194,6 +204,7 @@ class DocSamplesTest {
         compose.onNodeWithText("Today").assertIsSelected()
         // Removing the filter from the summary is the same state as the chip row: All becomes the only choice.
         compose.onNodeWithText("Due today").performClick()
+        compose.onNodeWithText("Due today").assertDoesNotExist()
         compose.onNodeWithText("All").assertIsSelected()
         compose.onNodeWithText("Overdue").performClick()
         compose.onNodeWithText("Overdue").assertIsSelected()
@@ -212,6 +223,9 @@ class DocSamplesTest {
         compose.onNodeWithContentDescription("Clear selection").assertDoesNotExist()
         compose.onNodeWithText("Weekly invoice").performTouchInput { longClick() }
         compose.onNodeWithContentDescription("Clear selection").assertExists()
+        // While selecting, a tap picks the row instead of opening it.
+        compose.onNodeWithText("Design review").performClick()
+        compose.onNodeWithText("Opened Design review").assertDoesNotExist()
         compose.onNodeWithContentDescription("Clear selection").performClick()
         compose.onNodeWithContentDescription("Clear selection").assertDoesNotExist()
     }
@@ -236,11 +250,46 @@ class DocSamplesTest {
         assertEquals("Book the cab comes back where it was", cabTop, topOf("Book the cab"), 1f)
     }
 
+    @Test
+    fun aWideWindowShowsTheSelectionInTheTopBarOnly() {
+        compose.setWeaveContent(WeaveTestWidth.Tablet, reduceMotion = true) { SelectionModeSample() }
+        repeat(2) {
+            compose.onNodeWithText("Design review").performTouchInput { longClick() }
+            compose.onNodeWithContentDescription("Archive").assertExists()
+            compose.onNodeWithContentDescription("Delete").assertDoesNotExist()
+            compose.onNodeWithContentDescription("Clear selection").performClick()
+            compose.onNodeWithContentDescription("Archive").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun offlineCountsWhatIsPendingUntilItSyncs() {
+        compose.setWeaveContent(reduceMotion = true) { OfflineSample() }
+        compose.onNodeWithText("2 pending").assertExists()
+        repeat(2) { compose.onNodeWithText("Pay the electricity bill").performClick() }
+        compose.onNodeWithText("4 pending").assertExists()
+        compose.onNodeWithText("Retry").performClick()
+        compose.onNodeWithText("Synced").assertExists()
+    }
+
+    @Test
+    fun aWrongPinSaysSoTwiceAndTypingClearsIt() {
+        compose.setWeaveContent(reduceMotion = true) { LockSample() }
+        repeat(2) {
+            repeat(4) { compose.onNodeWithText("1").performClick() }
+            compose.onNodeWithText("Wrong PIN. Try again.").assertExists()
+            compose.onNodeWithText("2").performClick()
+            compose.onNodeWithText("Wrong PIN. Try again.").assertDoesNotExist()
+            compose.onNodeWithContentDescription("Delete").performClick()
+        }
+    }
+
     // ---- Test helpers ----
 
     private fun renders(visible: String, sample: @Composable () -> Unit) {
         compose.setWeaveContent(reduceMotion = true) { sample() }
         compose.onNodeWithText(visible).assertExists()
+        compose.assertWeaveA11y()
     }
 
     private fun pullDown() {
@@ -290,7 +339,7 @@ class DocSamplesTest {
     private fun topOf(text: String): Float = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
 }
 
-// The four names the brief allows while their packages are merged; remove them when the merge lands.
+// The one name a page may use before its package is merged; remove it when the merge lands.
 private val MERGING_NOW = setOf("WeaveSearchBar")
 
 // Public API types that docs/components.json does not name, each with why it is real.
@@ -552,7 +601,7 @@ private fun LoadStatesSample() {
                     onAction = {},
                 )
             } else {
-                WeaveText("That's everything.")
+                WeaveText("You're all caught up")
             }
         }
         WeaveButton("Load again", { state = WeaveLoadState.Loading }, kind = WeaveButtonKind.Text)
@@ -584,7 +633,7 @@ private fun PagingSample() {
             "Load more",
             { state = WeaveLoadState.Loading },
             kind = WeaveButtonKind.Secondary,
-            enabled = state != WeaveLoadState.Loading,
+            enabled = state == WeaveLoadState.Idle,
         )
         LazyColumn(Modifier.fillMaxSize()) {
             items(invoices.take(loaded), key = { it }) { invoice ->
@@ -654,6 +703,7 @@ private fun SearchSample() {
             selected = scope,
             onSelect = { scope = it },
             label = { it },
+            modifier = Modifier.padding(vertical = Weave.space.space3),
             count = { if (it == "All") results.size else null },
         )
         results.forEach { task ->
@@ -692,7 +742,7 @@ private fun FilterAndSortSample() {
             onClearAll = { active = null },
             onOpenFilters = {},
         )
-        WeaveChipRow(singleChoice = true) {
+        WeaveChipRow(Modifier.padding(top = Weave.space.space4), singleChoice = true) {
             key("all") { WeaveChip("All", selected = active == null, onClick = { active = null }) }
             choices.forEach { (choice, chip, _) ->
                 key(choice) { WeaveChip(chip, selected = active == choice, onClick = { active = choice }) }
@@ -845,12 +895,12 @@ private fun SettingsSample() {
                     "notifications" -> WeaveListRow(
                         "Notifications",
                         subtitle = "Reminders and updates",
-                        trailing = { WeaveSwitch(notifications, { notifications = it }) },
+                        trailing = { WeaveSwitch(notifications, { notifications = it }, label = "Notifications") },
                     )
                     else -> WeaveListRow(
                         "Quiet hours",
                         subtitle = "Silence at night",
-                        trailing = { WeaveSwitch(quietHours, { quietHours = it }) },
+                        trailing = { WeaveSwitch(quietHours, { quietHours = it }, label = "Quiet hours") },
                     )
                 }
             }

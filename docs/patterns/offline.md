@@ -19,7 +19,7 @@ has, say what is happening, and send the rest later.
 │   device and sync when you       │
 │   reconnect.          [ Retry ]  │
 ├──────────────────────────────────┤
-│ ⟳ 2 changes waiting  ·  Offline  │  sync indicator
+│ ⟳ 2 pending                      │  sync indicator
 ├──────────────────────────────────┤
 │ Pay the electricity bill ₹1,240 │  content still works
 │ Book the cab                    │
@@ -67,7 +67,7 @@ private fun OfflineSample() {
 ## Do / Don't
 
 - Do keep the last saved data on screen and mark it old; an empty screen is worse.
-- Do queue writes and count them: "2 changes waiting" beats a silent hope.
+- Do queue writes and count them: "2 pending" beats a silent hope.
 - Do use words for the state, not only a colour: the sync indicator always has its
   words, so a person who cannot see the dot still knows.
 - Don't show the offline banner when the app is online: it is a state, not a toast.

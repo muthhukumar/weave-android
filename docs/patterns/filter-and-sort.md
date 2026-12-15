@@ -66,7 +66,7 @@ private fun FilterAndSortSample() {
             onClearAll = { active = null },
             onOpenFilters = {},
         )
-        WeaveChipRow(singleChoice = true) {
+        WeaveChipRow(Modifier.padding(top = Weave.space.space4), singleChoice = true) {
             key("all") { WeaveChip("All", selected = active == null, onClick = { active = null }) }
             choices.forEach { (choice, chip, _) ->
                 key(choice) { WeaveChip(chip, selected = active == choice, onClick = { active = choice }) }

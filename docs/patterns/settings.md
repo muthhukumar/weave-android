@@ -66,12 +66,12 @@ private fun SettingsSample() {
                     "notifications" -> WeaveListRow(
                         "Notifications",
                         subtitle = "Reminders and updates",
-                        trailing = { WeaveSwitch(notifications, { notifications = it }) },
+                        trailing = { WeaveSwitch(notifications, { notifications = it }, label = "Notifications") },
                     )
                     else -> WeaveListRow(
                         "Quiet hours",
                         subtitle = "Silence at night",
-                        trailing = { WeaveSwitch(quietHours, { quietHours = it }) },
+                        trailing = { WeaveSwitch(quietHours, { quietHours = it }, label = "Quiet hours") },
                     )
                 }
             }
@@ -87,6 +87,7 @@ private fun SettingsSample() {
   only the next Back leaves the screen.
 - Do keep the change immediate and undoable where you can; settings have no Save.
 - Do disable rows that depend on a switch that is off, instead of hiding them.
+- Do give a trailing switch a `label`: without one a screen reader meets a switch with no name.
 - Don't put a trailing switch on a row that also has an `onClick`: two actions on
   one row confuse a tap.
 - Don't use a settings screen as a menu: it is for state that persists.
