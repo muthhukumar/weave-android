@@ -199,3 +199,11 @@ A template is a whole screen: copy its recipe and fill the slots with your data.
 | I need… | Use |
 |---|---|
 | form, create, edit, save, discard changes, validation, new task, entry | [`WeaveFormScreen`](patterns/templates/WeaveFormScreen.md) |
+
+### Settings
+
+| I need… | Use |
+|---|---|
+| about, about screen, app info, version, licences, licenses, open source, credits | [`WeaveAboutScreen`](patterns/templates/WeaveAboutScreen.md) |
+| changelog, what's new, release notes, version history, updates, app update, releases | [`WeaveChangelogScreen`](patterns/templates/WeaveChangelogScreen.md) |
+| settings, preferences, settings screen, search settings, account settings, toggle rows | [`WeaveSettingsScreen`](patterns/templates/WeaveSettingsScreen.md) |
