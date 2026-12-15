@@ -1,13 +1,7 @@
 package com.muthukumar.weave.templates
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import android.os.Build
-import android.view.View
-import android.window.OnBackInvokedCallback
-import android.window.OnBackInvokedDispatcher
-import androidx.annotation.RequiresApi
+import android.view.accessibility.AccessibilityManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -49,8 +43,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
@@ -98,7 +93,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * What the floating action on a [WeaveListScreen] or [WeaveDatedListScreen] is: its icon, its label for screen
  * readers, an optional extended label and the tap action. The template places it at the bottom end, clears the
  * navigation bar and the list's last row, and slides it away while the list scrolls down or a selection is active.
- * It stays in the accessibility tree when it is slid away, so a screen reader can still reach it.
+ * While TalkBack is on or the button has keyboard focus, scrolling doesn't slide it away.
  *
  * @param icon a role from `Weave.icons`, usually `add`.
  * @param contentDescription what the action does, read by screen readers.
@@ -137,13 +132,12 @@ public data class WeaveFabSpec(
  * not empty; [empty] is shown otherwise. The app filters [items] itself.
  *
  * **Paging.** When the end of the list comes within three rows, [onLoadMore] is called once, only while [status] is
- * Content, the list page is shown and [loadState] is Idle. It is called again only after [loadState] went from
- * Loading back to Idle, never while Loading, Error or End, and once per answer for a list that does not fill the
- * screen. The footer is [weaveLoadState]; its Retry and [onRetry] of that footer call [onLoadMore].
+ * Content, the list page is shown and [loadState] is Idle. It is called again only after [loadState] left
+ * Idle and came back (a page arrived, or a refresh started an ended list again), never while Loading, Error or End, and
+ * once per answer for a list that does not fill the screen. The footer is [weaveLoadState]; its Retry and [onRetry] of that footer call [onLoadMore].
  *
  * **Selection.** The template owns the selection chrome and the rules around it: [WeaveSelectionBar] at the bottom on
- * Compact and [WeaveTopBarSelection] in the top bar (without the same actions twice on Compact; wider windows use the
- * top bar's actions), the FAB sliding away while selection is active, Back leaving selection before clearing the
+ * Compact, where the top bar keeps its title, and [WeaveTopBarSelection] in the top bar of wider windows, the FAB sliding away while selection is active, Back leaving selection before clearing the
  * search before calling [onBack], and keys that disappear from [items] being dropped from [selection]. The app wires
  * each row's gesture and look because [item] receives only the item and whether it is selected: use
  * `checked = if (selection.active) selected else null` (or your own selected look), `onClick = { if (selection.active)
@@ -176,11 +170,11 @@ public data class WeaveFabSpec(
  * @param selection the hoisted selection mode state; null disables selection.
  * @param selectionActions the bulk actions shown in the selection bar on Compact or the top bar on wider windows.
  * @param refreshing true while a pull-to-refresh runs.
- * @param onRefresh when given, wraps the list in pull to refresh and calls it on a pull; null disables pulling.
+ * @param onRefresh when given, wraps the list in pull to refresh and calls it on a pull; null disables pulling. An empty list can be pulled too.
  * @param fab the floating action; null leaves it out.
  * @param onBack when given, shows the back button and is called when Back leaves the screen after selection and search.
  * @param largeTitle true shows the large collapsing title; false keeps the compact bar.
- * @param actions the top bar's icon actions; hidden while a selection is shown.
+ * @param actions the top bar's icon actions; hidden while the top bar shows a selection (wider windows).
  * @param section groups rows under sticky headers by this name; null shows one flat list.
  * @param grouped true puts rows in grouped cards; false shows plain rows.
  * @param empty the slot shown when loaded and empty without an active query or filter; empty by default.
@@ -224,7 +218,8 @@ public fun <T : Any> WeaveListScreen(
     skeletonItem: @Composable () -> Unit = {},
     item: @Composable LazyItemScope.(item: T, selected: Boolean) -> Unit,
 ) {
-    val groups = remember(items, section != null) { weaveGroupList(items, key, section) }
+    // Derived, so a list the app changes in place (a SnapshotStateList) is grouped again too.
+    val groups by remember(items, section != null) { derivedStateOf { weaveGroupList(items, key, section) } }
     WeaveListScreenEngine(
         title = title,
         groups = groups,
@@ -477,15 +472,16 @@ internal fun <T : Any> WeaveListScreenEngine(
         }
     }
 
-    // Paging: one call per approach to the end, re-armed only by Loading -> Idle.
+    // Paging: one call per approach to the end, re-armed when the app comes back to Idle: after a page, or after End or
+    // Error when a refresh or a new search starts the list again.
     var pagingArmed by remember { mutableStateOf(loadState == WeaveLoadState.Idle) }
     var seenLoadState by remember { mutableStateOf(loadState) }
     LaunchedEffect(loadState) {
         val previous = seenLoadState
-        if (previous == WeaveLoadState.Loading && loadState == WeaveLoadState.Idle) {
-            pagingArmed = true
-        } else if (loadState != WeaveLoadState.Idle) {
+        if (loadState != WeaveLoadState.Idle) {
             pagingArmed = false
+        } else if (previous != WeaveLoadState.Idle) {
+            pagingArmed = true
         }
         seenLoadState = loadState
     }
@@ -600,15 +596,21 @@ internal fun <T : Any> WeaveListScreenEngine(
                         ) {
                             OfflineErrorContent(onRetry = onRetry)
                         }
-                        is ListPage.Empty -> StatePage(
+                        is ListPage.Empty -> Refreshable(
+                            refreshing = refreshing,
+                            onRefresh = onRefresh,
                             modifier = Modifier.fillMaxHeight().weaveContentWidth(),
-                            safeBottom = safeBottom,
-                            fabClearance = fabClearance,
                         ) {
-                            if (shown.noResults) {
-                                noResults()
-                            } else {
-                                empty()
+                            StatePage(
+                                modifier = Modifier.fillMaxSize(),
+                                safeBottom = safeBottom,
+                                fabClearance = fabClearance,
+                            ) {
+                                if (shown.noResults) {
+                                    noResults()
+                                } else {
+                                    empty()
+                                }
                             }
                         }
                     }
@@ -632,18 +634,18 @@ private fun ListTopBar(
     selectionActions: List<WeaveIconAction>,
     compact: Boolean,
 ) {
-    val barSelection = if (selection != null && selection.active) {
+    // On Compact the bottom bar says the count and holds the actions; saying it here too would be said twice.
+    val barSelection = if (selection != null && selection.active && !compact) {
         WeaveTopBarSelection(
             count = selection.count,
             onClear = { selection.clear() },
-            actions = if (compact) emptyList() else selectionActions,
+            actions = selectionActions,
         )
     } else {
         null
     }
     WeaveTopBar(
         title = title,
-        modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         onBack = onBack,
         largeTitle = largeTitle,
         actions = actions,
@@ -745,13 +747,15 @@ private fun ScreenFab(
     val motion = Weave.motion
     val selectionActive by remember(selection) { derivedStateOf { selection?.active == true } }
     val atEnd by remember(listState) { derivedStateOf { !listState.canScrollForward } }
+    val screenReader = rememberTouchExploration()
+    var focused by remember { mutableStateOf(false) }
     val selectionHide = animateFloatAsState(
         targetValue = if (selectionActive) 1f else 0f,
         animationSpec = motion.gentle(),
         label = "weave-fab-selection",
     )
     val endReveal = animateFloatAsState(
-        targetValue = if (!onListPage || atEnd) 1f else 0f,
+        targetValue = if (!onListPage || atEnd || screenReader || focused) 1f else 0f,
         animationSpec = motion.gentle(),
         label = "weave-fab-end",
     )
@@ -763,6 +767,7 @@ private fun ScreenFab(
         contentDescription = fab.contentDescription,
         onClick = fab.onClick,
         modifier = Modifier
+            .onFocusChanged { focused = it.hasFocus }
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
@@ -778,6 +783,20 @@ private fun ScreenFab(
             },
         text = fab.text,
     )
+}
+
+/** True while TalkBack explores by touch. A button outside the screen doesn't exist for it, so nothing may slide away. */
+@Composable
+private fun rememberTouchExploration(): Boolean {
+    val context = LocalContext.current
+    val manager = remember(context) { context.getSystemService(AccessibilityManager::class.java) }
+    var on by remember(manager) { mutableStateOf(manager?.isTouchExplorationEnabled == true) }
+    DisposableEffect(manager) {
+        val listener = AccessibilityManager.TouchExplorationStateChangeListener { on = it }
+        manager?.addTouchExplorationStateChangeListener(listener)
+        onDispose { manager?.removeTouchExplorationStateChangeListener(listener) }
+    }
+    return on
 }
 
 /** The list itself: pull to refresh, lazy rows, sticky section or date headers, summary and the paging footer. */
@@ -908,14 +927,16 @@ private fun <T : Any> ListPageContent(
             )
         }
     }
+    Refreshable(refreshing, onRefresh, modifier, list)
+}
+
+/** [content] in a pull to refresh when the app can refresh, plain otherwise. */
+@Composable
+private fun Refreshable(refreshing: Boolean, onRefresh: (() -> Unit)?, modifier: Modifier, content: @Composable () -> Unit) {
     if (onRefresh != null) {
-        WeavePullToRefresh(
-            refreshing = refreshing,
-            onRefresh = onRefresh,
-            modifier = modifier,
-        ) { list() }
+        WeavePullToRefresh(refreshing = refreshing, onRefresh = onRefresh, modifier = modifier) { content() }
     } else {
-        Box(modifier) { list() }
+        Box(modifier) { content() }
     }
 }
 
@@ -1031,42 +1052,9 @@ private fun ListBackChrome(
     val enabled = !selectionActive && (searchActive || onBack != null)
     val latestQueryChange by rememberUpdatedState(onQueryChange)
     val latestBack by rememberUpdatedState(onBack)
-    BackIntercept(enabled) {
+    BackHandler(enabled) {
         if (searchActive) latestQueryChange?.invoke("") else latestBack?.invoke()
     }
-}
-
-/**
- * Intercepts system Back through the window's back dispatcher on Android 13 and newer. The selection bars use the
- * activity's dispatcher and register later, so they win while a selection is active; this handler is off then.
- */
-@Composable
-private fun BackIntercept(enabled: Boolean, onBack: () -> Unit) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-    val view = LocalView.current
-    val latest by rememberUpdatedState(onBack)
-    DisposableEffect(enabled, view) {
-        if (!enabled) {
-            onDispose { }
-        } else {
-            val unregister = registerPlatformBack(view) { latest() }
-            onDispose { unregister?.invoke() }
-        }
-    }
-}
-
-@RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun registerPlatformBack(view: View, onBack: () -> Unit): (() -> Unit)? {
-    val dispatcher = view.context.findActivity()?.window?.onBackInvokedDispatcher ?: return null
-    val callback = OnBackInvokedCallback { onBack() }
-    dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
-    return { dispatcher.unregisterOnBackInvokedCallback(callback) }
-}
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
 }
 
 /** True when the last visible row is within [PAGE_PREFETCH] rows of the end. */

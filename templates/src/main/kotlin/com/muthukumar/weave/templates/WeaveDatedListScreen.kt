@@ -3,6 +3,8 @@ package com.muthukumar.weave.templates
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -59,10 +61,10 @@ import java.time.LocalDate
  * @param selection the hoisted selection mode state; null disables selection.
  * @param selectionActions the bulk actions shown in the selection bar on Compact or the top bar on wider windows.
  * @param refreshing true while a pull-to-refresh runs.
- * @param onRefresh when given, wraps the list in pull to refresh and calls it on a pull; null disables pulling.
+ * @param onRefresh when given, wraps the list in pull to refresh and calls it on a pull; null disables pulling. An empty list can be pulled too.
  * @param fab the floating action; null leaves it out.
  * @param onBack when given, shows the back button and is called when Back leaves the screen after selection and search.
- * @param actions the top bar's icon actions; hidden while a selection is shown.
+ * @param actions the top bar's icon actions; hidden while the top bar shows a selection (wider windows).
  * @param empty the slot shown when loaded and empty without an active query or filter; empty by default.
  * @param noResults the slot shown when a query or filter is active and nothing matches; empty by default.
  * @param skeletonItem the content of one of the eight loading skeleton rows; an empty slot still shows the row's shimmer at row height.
@@ -104,7 +106,7 @@ public fun <T : Any> WeaveDatedListScreen(
     skeletonItem: @Composable () -> Unit = {},
     item: @Composable LazyItemScope.(item: T, selected: Boolean) -> Unit,
 ) {
-    val groups = remember(items) { weaveDateGroupList(items, key, date) }
+    val groups by remember(items) { derivedStateOf { weaveDateGroupList(items, key, date) } }
     val today = remember { LocalDate.now() }
     WeaveListScreenEngine(
         title = title,

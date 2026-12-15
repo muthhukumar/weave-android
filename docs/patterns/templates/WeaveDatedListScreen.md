@@ -16,7 +16,7 @@ Kind: Collection · Since 0.2.0.
 - `summary` — a header card above the days (balance, totals, period switcher) that scrolls with the list; null
   leaves it out.
 - `dayTrailing` — the trailing slot of a day's header, given the day and its items (a day total); null leaves it out.
-- `actions` — the top bar's icon actions; hidden while a selection is shown.
+- `actions` — the top bar's icon actions; hidden while the top bar shows a selection (wider windows).
 - `fab` — a `WeaveFabSpec` for the floating action, hidden on scroll down and during selection and returned at the
   list's ends; TalkBack can always reach it.
 - `empty` — the slot shown when loaded and empty without an active query or filter; empty by default.
@@ -30,8 +30,8 @@ Kind: Collection · Since 0.2.0.
 
 ## Selection and Back
 
-Compact shows `WeaveSelectionBar` at the bottom and the top bar switches to selection mode without repeating the
-bulk actions; wider windows use the top bar's actions. Back leaves selection first, then clears a non-blank search,
+Compact shows `WeaveSelectionBar` at the bottom and the top bar keeps its title; wider windows show the count and the
+actions in the top bar. Back leaves selection first, then clears a non-blank search,
 then calls `onBack`. Keys that leave `items` are dropped from `selection`; when none remain the selection ends.
 Days are labelled with the clock captured when the screen is shown, so "Today" changes at midnight only when the
 screen appears again. Without `onOpenFilters` the filter summary's Filters chip still appears but does nothing.
@@ -43,7 +43,7 @@ screen appears again. Without `onOpenFilters` the filter summary's Filters chip 
 ## States
 
 - **Loading:** eight skeleton rows under one "Loading" announcement; the top bar and search stay.
-- **Empty:** the `empty` slot (or nothing when omitted) sits in the content area; the FAB stays reachable.
+- **Empty:** the `empty` slot (or nothing when omitted) sits in the content area and can be pulled to refresh; the FAB stays reachable.
 - **No results:** `noResults` shows when the list is empty and the query is non-blank or a filter is active.
 - **Error:** `status = Error` means the whole screen failed, even with items loaded; `WeaveErrorState` offers retry.
 - **Offline:** with items the list stays with a warning `WeaveBanner`; without items an offline error state offers
@@ -55,5 +55,5 @@ screen appears again. Without `onOpenFilters` the filter summary's Filters chip 
   long amounts grow with their text and nothing clips; right-to-left mirrors the chrome and FAB.
 - **Insets:** status bar, navigation bar, keyboard and cutouts are applied once; the last row scrolls clear of the
   bars and the FAB.
-- **Paging:** `onLoadMore` is called once when the end comes within three rows and again only after `loadState` went
-  from Loading back to Idle; it is not called while Loading, Error, End or when status is not Content.
+- **Paging:** `onLoadMore` is called once when the end comes within three rows and again only after `loadState`
+  left Idle and came back (a page arrived, or a refresh started an ended list again); it is not called while Loading, Error, End or when status is not Content.
