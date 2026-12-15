@@ -97,7 +97,7 @@ What a worker there must know stands in `WINDOWS.md`; this is the history.
 
 | What happened | Cost | Cause and fix | State |
 |---|---|---|---|
-| Daemon gone after a failed build | 20 times, about 9 min (e) | OpenCode ends every process a failed command started, detached ones too. `oneatatime.py` starts the daemon through WMI (breaking out of the job is refused). Failing builds 38 to 42 s before, 10 to 12 s after (m) | fixed in the tools; a direct `gradlew.bat` still loses it |
+| Daemon gone after a failed build | 20 times, about 9 min (e) | OpenCode ends every process a failed command started, detached ones too. `oneatatime.py` starts the daemon through WMI (breaking out of the job is refused). Failing builds 38 to 42 s before, 10 to 12 s after (m) | fixed in the tools; a direct `gradlew.bat` that starts the daemon and then fails still loses it |
 | Cold against warm | 14.3 s and 3.7 s for a trivial build (m); first build of a new worktree 3.5 to 4.5 min (m) | a new worktree pays once | **open**: build it once while the worker reads |
 | Full checks | 14.2 and 15.8 min; gates 4 to 12 min, 27 s when nothing changed (m) | — | reference |
 | Building and waiting | 64 of 91 min, 62 of 95, 51 of 123 (m) | many small runs of 30 s to 4 min | partly fixed (`t.py`) |
