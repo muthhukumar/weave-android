@@ -173,3 +173,14 @@ Nothing fits: compose the screen from smaller components, and report the missing
 |---|---|
 | connection, integration, connected account, connect, disconnect, reconnect | [`WeaveConnectionRow`](components.md#weaveconnectionrow) |
 | notification, inbox, unread, message, dismiss, alert | [`WeaveNotificationRow`](components.md#weavenotificationrow) |
+
+## Templates
+
+A template is a whole screen: copy its recipe and fill the slots with your data.
+
+### Detail
+
+| I need… | Use |
+|---|---|
+| detail screen, detail page, record, task, expense, hero, bottom action bar | [`WeaveDetailScreen`](patterns/templates/WeaveDetailScreen.md) |
+| profile, person, account page, posts, likes, followers, header, tabs | [`WeaveProfileScreen`](patterns/templates/WeaveProfileScreen.md) |

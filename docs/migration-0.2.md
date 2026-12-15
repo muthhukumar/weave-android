@@ -170,3 +170,11 @@ Both are new; nothing breaks.
 ## Sync, connections, notifications
 
 `WeaveSyncIndicator`, `WeaveConnectionRow` and `WeaveNotificationRow` are new in `weave-components-extended`; nothing breaks.
+
+## Detail and profile screens
+
+Both are new, in `weave-templates`.
+
+- `WeaveDetailScreen`: hero, lazy sections, menu, bottom bar and the loading, empty, error and offline states. Replaces a hand-built page of `WeaveTopBar`, `WeaveHeroHeader` and `WeaveDetailGroup`.
+- `WeaveProfileScreen`: a header that scrolls away under pinned tabs, one page per tab. Tab values may be of any type.
+- `WeaveTopBar`: new `titleAlpha`, for a page whose own heading says the title until it has scrolled under the bar. The bar now keeps clear of a side cutout or navigation bar by itself; a wrapper that did this with `windowInsetsPadding` changes nothing and can go.
