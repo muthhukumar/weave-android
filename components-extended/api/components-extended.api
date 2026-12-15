@@ -28,6 +28,10 @@ public final class com/muthukumar/weave/components/WeaveCarouselKt {
 	public static final fun WeaveCarousel (Landroidx/compose/foundation/pager/PagerState;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/muthukumar/weave/components/WeaveCodeFieldKt {
+	public static final fun WeaveCodeField-H9OPoc4 (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ILkotlin/jvm/functions/Function1;Ljava/lang/String;ZZLjava/lang/String;ILandroidx/compose/runtime/Composer;II)V
+}
+
 public final class com/muthukumar/weave/components/WeaveComposerKt {
 	public static final fun WeaveComposer (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)V
 }
@@ -75,6 +79,10 @@ public final class com/muthukumar/weave/components/WeaveIconTileKt {
 	public static final fun WeaveIconTile-FNF3uiM (Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/Modifier;JLandroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/muthukumar/weave/components/WeaveKeypadKt {
+	public static final fun WeaveKeypad (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;ZLandroidx/compose/runtime/Composer;II)V
+}
+
 public final class com/muthukumar/weave/components/WeaveMetaChipKt {
 	public static final fun WeaveMetaChip-ww6aTOc (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/vector/ImageVector;JLandroidx/compose/runtime/Composer;II)V
 }
@@ -95,6 +103,10 @@ public final class com/muthukumar/weave/components/WeavePageDotsKt {
 	public static final fun WeavePageDots (IILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/muthukumar/weave/components/WeavePinDotsKt {
+	public static final fun WeavePinDots (IILandroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class com/muthukumar/weave/components/WeaveProgressRingKt {
 	public static final fun WeaveProgressRing-1WOgKVk (Ljava/lang/Float;Landroidx/compose/ui/Modifier;FJZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
@@ -105,6 +117,37 @@ public final class com/muthukumar/weave/components/WeavePullToRefreshKt {
 
 public final class com/muthukumar/weave/components/WeaveReorderableListKt {
 	public static final fun WeaveReorderableList (Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/muthukumar/weave/components/WeaveSavedView {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/Object;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/Object;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun component4 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/lang/Object;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/Integer;)Lcom/muthukumar/weave/components/WeaveSavedView;
+	public static synthetic fun copy$default (Lcom/muthukumar/weave/components/WeaveSavedView;Ljava/lang/Object;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/Integer;ILjava/lang/Object;)Lcom/muthukumar/weave/components/WeaveSavedView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCount ()Ljava/lang/Integer;
+	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getKey ()Ljava/lang/Object;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/muthukumar/weave/components/WeaveSavedViewsKt {
+	public static final fun WeaveSavedViews (Ljava/util/List;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/muthukumar/weave/components/WeaveSearchScopesKt {
+	public static final fun WeaveSearchScopes (Ljava/util/List;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/muthukumar/weave/components/WeaveSearchSuggestionsKt {
+	public static final fun WeaveSearchSuggestions (Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveSliderKt {
@@ -134,6 +177,36 @@ public final class com/muthukumar/weave/components/WeaveStatRowKt {
 
 public final class com/muthukumar/weave/components/WeaveStepperKt {
 	public static final fun WeaveStepper (ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/ranges/IntRange;ILandroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/muthukumar/weave/components/WeaveSuggestion {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/Object;Ljava/lang/String;Lcom/muthukumar/weave/components/WeaveSuggestionKind;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;)V
+	public synthetic fun <init> (Ljava/lang/Object;Ljava/lang/String;Lcom/muthukumar/weave/components/WeaveSuggestionKind;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lcom/muthukumar/weave/components/WeaveSuggestionKind;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun copy (Ljava/lang/Object;Ljava/lang/String;Lcom/muthukumar/weave/components/WeaveSuggestionKind;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;)Lcom/muthukumar/weave/components/WeaveSuggestion;
+	public static synthetic fun copy$default (Lcom/muthukumar/weave/components/WeaveSuggestion;Ljava/lang/Object;Ljava/lang/String;Lcom/muthukumar/weave/components/WeaveSuggestionKind;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ILjava/lang/Object;)Lcom/muthukumar/weave/components/WeaveSuggestion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getKey ()Ljava/lang/Object;
+	public final fun getKind ()Lcom/muthukumar/weave/components/WeaveSuggestionKind;
+	public final fun getSubtitle ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/muthukumar/weave/components/WeaveSuggestionKind : java/lang/Enum {
+	public static final field Recent Lcom/muthukumar/weave/components/WeaveSuggestionKind;
+	public static final field Result Lcom/muthukumar/weave/components/WeaveSuggestionKind;
+	public static final field Suggestion Lcom/muthukumar/weave/components/WeaveSuggestionKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/components/WeaveSuggestionKind;
+	public static fun values ()[Lcom/muthukumar/weave/components/WeaveSuggestionKind;
 }
 
 public final class com/muthukumar/weave/components/WeaveSwatch {

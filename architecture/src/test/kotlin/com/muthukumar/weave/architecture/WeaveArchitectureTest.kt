@@ -43,6 +43,14 @@ class WeaveArchitectureTest {
         assertNone(ComponentRules.subcomposeViolations(scope))
     }
 
+    /** An interaction source forgets a focus that came before anyone listened: the ring of a field focused at the start was missing. */
+    @Test fun `focus is heard from the focus and not from an interaction source`() {
+        val users = (listOf("foundation") + ComponentRules.ALL_MODULES).flatMap { m ->
+            File(root, "$m/src/main").walkTopDown().filter { it.extension == "kt" && "collectIsFocusedAsState" in it.readText() }
+        }
+        assertNone(users.map { "${it.name}: collectIsFocusedAsState. Fix: var focused by remember { mutableStateOf(false) } with Modifier.onFocusChanged { focused = it.isFocused }" })
+    }
+
     @Test fun `no source file has an unused import`() {
         val dirs = (listOf("foundation", "testing", "lint", "catalog", "architecture") + ComponentRules.ALL_MODULES +
             listOf("themes/northstar", "themes/tide", "themes/quill")).flatMap { m -> listOf("$m/src/main", "$m/src/test") }

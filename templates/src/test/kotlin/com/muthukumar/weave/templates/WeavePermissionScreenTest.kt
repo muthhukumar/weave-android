@@ -432,14 +432,15 @@ class WeavePermissionScreenTest {
         allow.performClick()
         compose.weaveFrames(5) { }
         assertEquals("two quick taps on Allow call onRequest once", 1, requests)
+        // The permission dialog stands over the screen, which is paused.
+        compose.runOnUiThread { owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE) }
         compose.mainClock.advanceTimeBy(400)
         compose.weaveFrames(5) { }
         allow.performClick()
         compose.weaveFrames(5) { }
-        assertEquals("time alone does not unlock Allow", 1, requests)
+        assertEquals("time alone does not unlock Allow while the dialog is open", 1, requests)
 
         // The permission dialog was dismissed without changing the state: resuming the screen unlocks Allow.
-        compose.runOnUiThread { owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE) }
         compose.runOnUiThread { owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME) }
         compose.weaveFrames(3) { }
         allow.performClick()

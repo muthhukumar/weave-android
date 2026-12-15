@@ -17,12 +17,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.layout.HorizontalAlignmentLine
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.Measured
 import androidx.compose.ui.layout.ParentDataModifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.util.lerp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
@@ -72,29 +79,57 @@ public fun WeaveChipRow(modifier: Modifier = Modifier, singleChoice: Boolean = f
         Layout(
             modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(PaddingValues(horizontal = Weave.space.screenGutter)),
             content = { ChipRowScope.content() },
-        ) { measurables, constraints ->
-            val gapPx = gap.roundToPx()
-            // A chip takes the width its label needs, never the row's: the row is measured at least as wide as the
-            // window is (fillMaxWidth), and a chip that inherited that minimum would swallow the row.
-            val childConstraints = constraints.copy(minWidth = 0, minHeight = 0)
-            val placeables = measurables.map { it.measure(childConstraints) }
-            val cells: List<Any> = measurables.mapIndexed { i, measurable -> measurable.cellKey() ?: i }
-            val targets = IntArray(placeables.size)
-            var cursor = 0
-            placeables.forEachIndexed { i, placeable ->
-                targets[i] = cursor
-                cursor += placeable.width + gapPx
-            }
-            val glideTo = (cursor - gapPx).coerceAtLeast(0)
-            row.order = cells
-            val where = glide.positions(cells, targets, glideTo, scope, motion)
-            val height = placeables.maxOfOrNull { it.height } ?: 0
-            // Like a Row, the row is at least as wide as it was asked to be and never wider than the window.
-            layout(where.width.coerceIn(constraints.minWidth, constraints.maxWidth), height.coerceIn(constraints.minHeight, constraints.maxHeight)) {
-                placeables.forEachIndexed { i, placeable -> placeable.placeRelative(where.starts[i], (height - placeable.height) / 2) }
-            }
+            measurePolicy = ChipRowMeasure(row, glide, gap, scope, motion),
+        )
+    }
+}
+
+/**
+ * Places the chips where the glide has them. It answers for its natural size by itself: a parent that only asks (a `Row` with
+ * `IntrinsicSize`) must not start a glide.
+ */
+private class ChipRowMeasure(
+    private val row: ChipRowFocus,
+    private val glide: ChipRowGlide,
+    private val gap: Dp,
+    private val scope: CoroutineScope,
+    private val motion: WeaveMotion,
+) : MeasurePolicy {
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val gapPx = gap.roundToPx()
+        // A chip takes the width its label needs, never the row's: the row is measured at least as wide as the
+        // window is (fillMaxWidth), and a chip that inherited that minimum would swallow the row.
+        val childConstraints = constraints.copy(minWidth = 0, minHeight = 0)
+        val placeables = measurables.map { it.measure(childConstraints) }
+        val cells: List<Any> = measurables.mapIndexed { i, measurable -> measurable.cellKey() ?: i }
+        val targets = IntArray(placeables.size)
+        var cursor = 0
+        placeables.forEachIndexed { i, placeable ->
+            targets[i] = cursor
+            cursor += placeable.width + gapPx
+        }
+        val glideTo = (cursor - gapPx).coerceAtLeast(0)
+        row.order = cells
+        val where = glide.positions(cells, targets, glideTo, scope, motion)
+        val height = placeables.maxOfOrNull { it.height } ?: 0
+        // Like a Row, the row is at least as wide as it was asked to be and never wider than the window.
+        return layout(where.width.coerceIn(constraints.minWidth, constraints.maxWidth), height.coerceIn(constraints.minHeight, constraints.maxHeight)) {
+            placeables.forEachIndexed { i, placeable -> placeable.placeRelative(where.starts[i], (height - placeable.height) / 2) }
         }
     }
+
+    private fun IntrinsicMeasureScope.width(chips: List<IntrinsicMeasurable>, height: Int): Int =
+        chips.sumOf { it.maxIntrinsicWidth(height) } + gap.roundToPx() * (chips.size - 1).coerceAtLeast(0)
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int = width(measurables, height)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int = width(measurables, height)
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+        measurables.maxOfOrNull { it.minIntrinsicHeight(Constraints.Infinity) } ?: 0
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+        measurables.maxOfOrNull { it.maxIntrinsicHeight(Constraints.Infinity) } ?: 0
 }
 
 /**

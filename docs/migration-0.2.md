@@ -126,6 +126,18 @@
 - A drawn placeholder is never read; a test that looks for a search or inline field by its placeholder text finds the hidden
   text, not the field. Look for `hasSetTextAction()`.
 
+## Sign-in and lock screen parts
+
+- New: `WeaveCodeField`, `WeaveKeypad`, `WeavePinDots`, `WeavePasswordStrength` with `weaveEstimateStrength`, `WeaveCountdownText`.
+  Nothing that exists changes.
+- Every Weave field now shows its focus ring when a screen gives it the focus as it opens. Before, the ring was missing until the
+  field was tapped.
+
+## Search suggestions, scopes and saved views
+
+- New: `WeaveSearchSuggestions`, `WeaveSearchScopes`, `WeaveSavedViews`. `WeaveChip` takes `count = 12` for "Tasks 12"; existing
+  chips need no change.
+
 ## Menus
 
 - Nothing breaks. New in `WeaveMenuItem`: `enabled`, `shortcut`. New: `WeaveMenuSection`, `WeaveMenuDivider`, `WeaveSubmenuItem`, and `Modifier.weaveContextMenu { dismiss -> … }`
@@ -191,6 +203,15 @@ Both are new; nothing breaks.
 ## Sync, connections, notifications
 
 `WeaveSyncIndicator`, `WeaveConnectionRow` and `WeaveNotificationRow` are new in `weave-components-extended`; nothing breaks.
+
+## Status screen
+
+- New template: `WeaveStatusScreen(kind, …)` for full-page errors, offline, success, empty, maintenance, limits and updates.
+
+## Sign-in, code and lock screens
+
+- New templates: `WeaveAuthScreen`, `WeaveCodeVerifyScreen`, `WeaveLockScreen`. The app owns the e-mail, the code, the PIN and the
+  passphrase; nothing secret is saved by a template.
 
 ## Detail and profile screens
 

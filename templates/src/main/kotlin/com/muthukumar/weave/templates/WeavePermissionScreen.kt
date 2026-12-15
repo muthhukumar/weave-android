@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
@@ -93,7 +95,8 @@ public enum class WeavePermissionState {
  * with `rememberLauncherForActivityResult` in [onRequest], opens the system settings page in [onOpenSettings] and
  * passes the resulting [state] back in. With [onRequest] the app starts the request; the template locks Allow until
  * the state changes or the screen is resumed again, so two quick taps call [onRequest] once while a permission
- * dialog that was dismissed without a change leaves Allow usable as soon as the screen is resumed. The same guard
+ * dialog that was dismissed without a change leaves Allow usable as soon as the screen is resumed. When no dialog
+ * opened at all, Allow works again after the system double-tap time. The same guard
  * covers Open settings. [onSkip] is optional; with null there is no second button and no gap.
  *
  * **States.** [WeavePermissionState.NotAsked] shows [title], [message], [bullets], Allow and Not now. [Denied] shows
@@ -165,11 +168,20 @@ public fun WeavePermissionScreen(
     }
     LaunchedEffect(state) { lockedForState = null }
 
+    // Android can answer without a dialog. Then the screen never pauses and no resume would unlock the button.
+    fun unlockIfNothingOpened() {
+        scope.launch {
+            delay(doubleTapTime)
+            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) lockedForState = null
+        }
+    }
+
     val requestOnce: () -> Unit = {
         val now = latestState
         if (now != WeavePermissionState.Granted && now != WeavePermissionState.DeniedForever && lockedForState != now) {
             lockedForState = now
             latestRequest()
+            unlockIfNothingOpened()
         }
     }
     val openSettingsOnce: () -> Unit = {
@@ -177,6 +189,7 @@ public fun WeavePermissionScreen(
         if (now == WeavePermissionState.DeniedForever && lockedForState != now) {
             lockedForState = now
             latestOpen()
+            unlockIfNothingOpened()
         }
     }
     val skipOnce: () -> Unit = {
@@ -190,6 +203,10 @@ public fun WeavePermissionScreen(
             }
         }
     }
+
+    // Each state keeps the words it was shown with, so a page that fades out doesn't take the next one's.
+    val words = remember { mutableMapOf<WeavePermissionState, PermissionWords>() }
+    words[state] = PermissionWords(icon, title, message, bullets)
 
     WeaveScaffold(modifier = modifier, contentWindowInsets = WindowInsets(0, 0, 0, 0)) {
         Column(
@@ -210,10 +227,7 @@ public fun WeavePermissionScreen(
                 Box(Modifier.fillMaxSize().weaveHidden(shown != state)) {
                     PermissionBody(
                         state = shown,
-                        icon = icon,
-                        title = title,
-                        message = message,
-                        bullets = bullets,
+                        words = words[shown] ?: words.getValue(state),
                     )
                 }
             }
@@ -258,15 +272,15 @@ public fun WeavePermissionScreen(
     }
 }
 
+private data class PermissionWords(val icon: ImageVector, val title: String, val message: String, val bullets: List<WeaveBullet>)
+
 /** The rationale or the grant confirmation in the middle of the room above the buttons. */
 @Composable
 private fun PermissionBody(
     state: WeavePermissionState,
-    icon: ImageVector,
-    title: String,
-    message: String,
-    bullets: List<WeaveBullet>,
+    words: PermissionWords,
 ) {
+    val (icon, title, message, bullets) = words
     val space = Weave.space
     LazyColumn(
         modifier = Modifier
@@ -324,8 +338,9 @@ private fun PermissionBody(
                         textAlign = TextAlign.Center,
                     )
                     if (bullets.isNotEmpty()) {
+                        // As wide as its longest line: the reasons stand together under the centred title.
                         Column(
-                            Modifier.fillMaxWidth(),
+                            Modifier.width(IntrinsicSize.Max),
                             verticalArrangement = Arrangement.spacedBy(space.space5),
                         ) {
                             val indexed = bullets.withIndex().toList()

@@ -88,7 +88,7 @@ public final class com/muthukumar/weave/components/WeaveCheckboxKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveChipKt {
-	public static final fun WeaveChip (Ljava/lang/String;ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/vector/ImageVector;Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveChip (Ljava/lang/String;ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/vector/ImageVector;Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function0;Ljava/lang/Integer;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveChipRowKt {
@@ -97,6 +97,10 @@ public final class com/muthukumar/weave/components/WeaveChipRowKt {
 
 public final class com/muthukumar/weave/components/WeaveContextMenuKt {
 	public static final fun weaveContextMenu (Landroidx/compose/ui/Modifier;ZLjava/lang/String;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
+}
+
+public final class com/muthukumar/weave/components/WeaveCountdownTextKt {
+	public static final fun WeaveCountdownText (Ljava/time/Instant;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveDateHeaderKt {
@@ -359,6 +363,11 @@ public final class com/muthukumar/weave/components/WeavePasswordFieldKt {
 	public static final fun WeavePasswordField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLandroidx/compose/foundation/text/KeyboardActions;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class com/muthukumar/weave/components/WeavePasswordStrengthKt {
+	public static final fun WeavePasswordStrength (Lcom/muthukumar/weave/components/WeaveStrength;Landroidx/compose/ui/Modifier;Ljava/util/List;Landroidx/compose/runtime/Composer;II)V
+	public static final fun weaveEstimateStrength (Ljava/lang/String;)Lcom/muthukumar/weave/components/WeaveStrength;
+}
+
 public final class com/muthukumar/weave/components/WeavePresence : java/lang/Enum {
 	public static final field Away Lcom/muthukumar/weave/components/WeavePresence;
 	public static final field Busy Lcom/muthukumar/weave/components/WeavePresence;
@@ -493,6 +502,17 @@ public final class com/muthukumar/weave/components/WeaveSpinnerKt {
 public final class com/muthukumar/weave/components/WeaveStatusDotKt {
 	public static final fun WeaveStatusDot (Lcom/muthukumar/weave/WeaveStatus;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZLandroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveStatusDot-KTwxG1Y (JLandroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/muthukumar/weave/components/WeaveStrength : java/lang/Enum {
+	public static final field Fair Lcom/muthukumar/weave/components/WeaveStrength;
+	public static final field Good Lcom/muthukumar/weave/components/WeaveStrength;
+	public static final field None Lcom/muthukumar/weave/components/WeaveStrength;
+	public static final field Strong Lcom/muthukumar/weave/components/WeaveStrength;
+	public static final field Weak Lcom/muthukumar/weave/components/WeaveStrength;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/components/WeaveStrength;
+	public static fun values ()[Lcom/muthukumar/weave/components/WeaveStrength;
 }
 
 public final class com/muthukumar/weave/components/WeaveSubmenuItemKt {

@@ -415,7 +415,7 @@ class WeaveOnboardingFlowTest {
         compose.waitForIdle()
         assertEquals("the single button calls onFinish once", 1, finishes)
         assertEquals("Skip did not run", 0, skips)
-        compose.onNodeWithContentDescription("Page 1 of 1", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("Page 1 of 1", useUnmergedTree = true).assertDoesNotExist() // one page: there is nothing to count
         compose.assertWeaveA11y()
     }
 
@@ -560,7 +560,7 @@ class WeaveOnboardingFlowTest {
         assertEquals("the page is clamped to the remaining step", 1, compose.visibleTextCount("First page"))
         compose.onNodeWithText("Done").assertExists()
         assertEquals("one step has no dots", 0, compose.onAllNodesWithTag(ONBOARDING_DOTS_TAG).fetchSemanticsNodes().size)
-        compose.onNodeWithContentDescription("Page 1 of 1", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("Page 1 of 1", useUnmergedTree = true).assertDoesNotExist() // one page: there is nothing to count
         assertEquals("shrinking steps never calls onFinish", 0, finishes)
 
         compose.runOnIdle { steps = emptyList() }
