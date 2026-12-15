@@ -37,6 +37,15 @@ class GateTest(unittest.TestCase):
     def fails(self, text, *a):
         code, out = self.gate(*a); self.assertEqual(1, code, out); self.assertIn(text, out)
 
+    def test_asks_what_slowed_the_worker_down_when_the_brief_does(self):
+        brief = (self.root / "docs/program/briefs/T1.md").read_text()
+        self.git("switch", "-q", "weave-0.2"); self.write("docs/program/briefs/T1.md", brief + "\n## What slowed me down\n"); self.commit("brief")
+        self.git("switch", "-q", "pkg/T1"); self.git("merge", "-q", "weave-0.2", "-m", "m")
+        self.fails("What slowed me down")
+        self.write("reports/T1.md", REPORT + "a\n## What slowed me down\n\n## Choices\nb\n"); self.commit("empty"); self.fails("What slowed me down")
+        self.write("reports/T1.md", REPORT + "a\n## What slowed me down\nNothing\n"); self.commit("filled")
+        code, out = self.gate(); self.assertEqual(0, code, out)
+
     def test_stamps_the_real_commit_and_verifies(self):
         head = self.git("rev-parse", "--short", "HEAD")
         code, out = self.gate(); self.assertEqual(0, code, out)
