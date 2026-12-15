@@ -26,7 +26,8 @@ Copy `settings.gradle.kts` from the app template. It does three things:
 1. It adds the Weave Maven repository with credentials. The username comes from the
    `gpr.user` Gradle property or `GITHUB_ACTOR`. The token comes from, in this order:
    the `gpr.key` Gradle property, `WEAVE_PACKAGES_TOKEN`, or a file at
-   `~/.config/weave/packages-token`.
+   `~/.config/weave/packages-token`. On your own machine use the file, with mode 600;
+   in CI use the variable.
 2. It makes `libs` Weave's catalog: `from("com.muthukumar.weave:weave-catalog:<version>")`.
    Delete the app's own `gradle/libs.versions.toml`, because Gradle would register
    it as `libs` too. Libraries only the app needs go in as plain coordinates.
@@ -37,21 +38,22 @@ Copy `settings.gradle.kts` from the app template. It does three things:
 Never put the plaintext token in `~/.gradle/gradle.properties`: the file source
 above is the supported local path.
 
+The Weave parts of that file; the template has the same repository in
+`pluginManagement` too, for the app plugin:
+
 ```text
 dependencyResolutionManagement {
     repositories {
         maven {
             url = uri("https://maven.pkg.github.com/muthhukumar/weave-android")
             credentials {
-                username = providers.gradleProperty("gpr.user").orElse(System.getenv("GITHUB_ACTOR")).get()
+                username = providers.gradleProperty("gpr.user").orNull ?: System.getenv("GITHUB_ACTOR")
                 // In this order: the gpr.key property, WEAVE_PACKAGES_TOKEN, then the token file.
-                password = providers.gradleProperty("gpr.key")
-                    .orElse(System.getenv("WEAVE_PACKAGES_TOKEN"))
-                    .orElse(providers.provider {
-                        File(System.getProperty("user.home"), ".config/weave/packages-token")
-                            .takeIf { it.exists() }?.readText()?.trim()
-                    })
-                    .get()
+                password = providers.gradleProperty("gpr.key").orNull
+                    ?: System.getenv("WEAVE_PACKAGES_TOKEN")
+                    ?: java.io.File(System.getProperty("user.home"), ".config/weave/packages-token")
+                        .takeIf { it.isFile }?.readText()?.trim()
+                        ?.takeIf { it.isNotEmpty() }
             }
         }
     }
@@ -65,6 +67,12 @@ In `app/build.gradle.kts`, apply the app plugin, set the SDK levels Weave builds
 with, and depend on what you use:
 
 ```text
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.weave.app)
+}
+
 android {
     compileSdk { version = release(37) { minorApiLevel = 1 } } // what Weave compiles against
     defaultConfig { minSdk = 26; targetSdk = 37 }
@@ -77,10 +85,6 @@ dependencies {
     testImplementation(libs.weave.testing)
 }
 ```
-
-Local mode, for unreleased Weave changes: set `weave.local=true` in `local.properties`
-(and `weave.dir=<path>` if the checkout is not `../weave`); the app then builds against
-the sources instead of the packages.
 
 ## Theme
 

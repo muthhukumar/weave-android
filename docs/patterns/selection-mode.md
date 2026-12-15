@@ -14,7 +14,7 @@ delete three drafts, share two files.
 
 ```
 ┌──────────────────────────────────┐
-│ ✕  3 selected        ⋮  🗑  ↗    │  top bar in selection mode
+│ ✕  3 selected        ⋮  🗑  ↗    │  top bar (wide window)
 ├──────────────────────────────────┤
 │ ☑ Design review                  │
 │ ☑ Weekly invoice                 │
@@ -24,6 +24,8 @@ delete three drafts, share two files.
 │ 3 selected        Select all     │  selection bar (phone)
 └──────────────────────────────────┘
 ```
+
+Show one of the two bars, never both: the top bar on a wide window, the bottom bar on a phone.
 
 ## Weave pieces
 
