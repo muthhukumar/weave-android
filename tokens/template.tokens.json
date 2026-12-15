@@ -1,5 +1,5 @@
 {
-  "$comment": "Starting point for a new app's theme: `./gradlew newTheme --name=<app>` copies this. Neutral values that pass every check. Optional colour roles (surfaceOverlay, textDisabled, accentText, accentPressed, accentSubtle, onDanger, *Subtle, focusRing, selection) are derived when left out.",
+  "$comment": "Starting point for a new app's theme: `./gradlew newTheme --name=<app>` copies this. Neutral values that pass every check. Optional colour roles are derived when left out: surfaceOverlay, textDisabled, accentText, accentSubtle, onDanger, *Subtle, *Text (status ink: the first mix toward text that reads on its tinted ground and every surface), highlight, chartGrid/chartAxis, codeInline/codeInlineGround, diffAddedGround/diffRemovedGround, syntax*, trendUp/trendDown, focusRing, selection. Set any of them to override the derived value.",
   "name": "template",
   "displayName": "Template",
   "modes": {"dark": {"dark": true}, "light": {"dark": false}},
@@ -46,12 +46,13 @@
     "label": {"font": "sans", "size": 13, "lineHeight": 18, "weight": 500},
     "caption": {"font": "sans", "size": 12, "lineHeight": 16, "weight": 400},
     "overline": {"font": "sans", "size": 11, "lineHeight": 14, "weight": 600, "tracking": 0.8},
-    "mono": {"font": "mono", "size": 14, "lineHeight": 20, "weight": 400},
-    "code": {"font": "mono", "size": 22, "lineHeight": 28, "weight": 500},
-    "numeral": {"font": "sans", "size": 48, "lineHeight": 52, "weight": 600}
+    "mono": {"font": "mono", "size": 14, "lineHeight": 20, "weight": 400, "tabular": true},
+    "code": {"font": "mono", "size": 22, "lineHeight": 28, "weight": 500, "tabular": true},
+    "figure": {"font": "sans", "size": 24, "lineHeight": 30, "weight": 600, "tabular": true},
+    "numeral": {"font": "sans", "size": 48, "lineHeight": 52, "weight": 600, "tabular": true}
   },
   "shape": {"control": 10, "container": 14, "sheet": 24, "dialog": 20, "pill": "full", "indicator": 6},
-  "space": {"screenGutter": 16, "sectionGap": 24, "rowGap": 8, "sheetInset": 20},
+  "space": {"screenGutter": 16, "sectionGap": 24, "rowGap": 8, "sheetInset": 20, "cardInset": 16},
   "size": {"touchMin": 48, "rowComfortable": 56, "rowCompact": 48, "iconSm": 16, "iconMd": 20, "iconLg": 24},
   "motion": {
     "durations": {"instant": 90, "fast": 150, "base": 220, "slow": 300, "deliberate": 420},

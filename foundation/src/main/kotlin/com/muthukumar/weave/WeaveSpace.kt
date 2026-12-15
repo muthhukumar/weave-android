@@ -18,6 +18,8 @@ public data class WeaveSpace(
     val rowGap: Dp,
     /** Inset inside sheets and dialogs. */
     val sheetInset: Dp,
+    /** Inset inside a card, tile or any card-like container: the distance from its edge to its content. */
+    val cardInset: Dp,
 ) {
     val space0: Dp get() = 0.dp
     val space05: Dp get() = 2.dp
@@ -38,18 +40,59 @@ public data class WeaveSpace(
     }
 }
 
-/** Sizes. `rowHeight` follows the density the app chose in its theme (comfortable or compact). */
+/** Sizes: touch targets, rows, icons, avatars, control circles and layout widths. */
 @Immutable
 public data class WeaveSize(
     /** Minimum touch target (≥ 48dp, validated). */
     val touchMin: Dp,
+    /** Comfortable row height (a theme with `compact` rows uses [rowCompact]). */
     val rowComfortable: Dp,
+    /** Compact row height. */
     val rowCompact: Dp,
+    /** A small inline icon. */
     val iconSm: Dp,
+    /** The default icon: buttons, rows, nav bar. */
     val iconMd: Dp,
+    /** A leading icon or a hero affordance. */
     val iconLg: Dp,
     /** Set by the theme from its `compact` parameter. */
     val compact: Boolean = false,
+    /** A tiny icon inside a chip or a badge. */
+    val iconXs: Dp = 12.dp,
+    /** An extra-large icon, a hero or an empty state. */
+    val iconXl: Dp = 32.dp,
+    /** The smallest avatar: a dense comment thread. */
+    val avatarXs: Dp = 24.dp,
+    /** A small avatar: a row. */
+    val avatarSm: Dp = 32.dp,
+    /** The default avatar: a row with two lines, a card header. */
+    val avatarMd: Dp = 40.dp,
+    /** A large avatar: a profile header, a card hero. */
+    val avatarLg: Dp = 56.dp,
+    /** A hero avatar: a profile screen. */
+    val avatarXl: Dp = 80.dp,
+    /** A small button, chip or small icon-button circle; its touch target stays [touchMin]. */
+    val controlSm: Dp = 32.dp,
+    /** An icon-button circle or a segment; its touch target stays [touchMin]. */
+    val controlMd: Dp = 44.dp,
+    /** A large button, or the minimum height of a FAB. */
+    val controlLg: Dp = 56.dp,
+    /** The width of a navigation rail. */
+    val railWidth: Dp = 80.dp,
+    /** The width of a list pane beside a detail pane. */
+    val listPaneWidth: Dp = 360.dp,
+    /** The widest reading column of ordinary content (see `Modifier.weaveContentWidth`). */
+    val contentMaxWidth: Dp = 640.dp,
+    /** The widest column of long-form reading (documents, articles). */
+    val readingMaxWidth: Dp = 720.dp,
+    /** The widest dialog. */
+    val dialogMaxWidth: Dp = 432.dp,
+    /** The widest snackbar. */
+    val snackbarMaxWidth: Dp = 504.dp,
+    /** The widest bottom sheet on a wide window. */
+    val sheetMaxWidth: Dp = 640.dp,
+    /** The widest drawer; a [WeaveMetrics.drawerWidth] share of the window is capped by it. */
+    val drawerMaxWidth: Dp = 360.dp,
 ) {
     /** Height of a standard list row at the current density. */
     val rowHeight: Dp get() = if (compact) rowCompact else rowComfortable

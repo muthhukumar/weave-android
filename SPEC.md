@@ -6,9 +6,9 @@ one underlying fabric, many different forms woven from it.
 
 ## Goals
 
-1. **One component set, many looks.** Northstar, Tide, Quill (and future apps like Atlas, Canvas)
-   render the same components; only the theme and Theme DNA differ.
-2. **A foundation for future apps.** Starting a new app means: pick or add a theme, depend on Weave,
+1. **One component set, many looks.** Weave ships one theme, Northstar; an app with another look brings its own
+   (`newTheme`) and renders the same components; only the theme and Theme DNA differ.
+2. **A foundation for future apps.** Starting a new app means: take Northstar or make a theme in the app, depend on Weave,
    and build screens from Weave components and recipes.
 3. **Safe for any model.** Smaller models will build apps and add components. Deterministic build
    checks enforce token usage, architecture, and motion discipline—without forcing mechanical
@@ -35,9 +35,10 @@ weave/
 ├── components/           Tier 1 CORE (~25 everyday components) + packages lintPublish
 ├── components-extended/  Tier 2 opt-in widgets (pickers, accordion, stepper, composer, gestures)
 ├── components-data/      Tier 3 opt-in content & data viz (charts, calendar, markdown, code)
+├── templates/            Tier 4 opt-in screen templates (slot-based screens); their recipes live in catalog/
 ├── lint/                 Android Lint checks for consuming apps
 ├── testing/              Roborazzi screenshot harness + theme matrix
-├── themes/<app>/         generated tokens + fonts + icons + extras for one app
+├── themes/               northstar (published) and quill (tests and catalog only): generated tokens + fonts + icons
 ├── catalog/              Android app showing every component, motion, and pattern in every theme
 ├── version-catalog/      publishes gradle/libs.versions.toml as weave-catalog
 └── docs/                 generated component index + hand-written guides and recipes
@@ -47,9 +48,11 @@ weave/
 - `themes/* → foundation`
 - `components → foundation` (and `lintPublish(project(":lint"))`)
 - `components-extended → components`
-- `components-data → components`
+- `components-data → components, components-extended` (one way: `components-extended` never uses `components-data`)
+- `templates → components, components-extended, components-data`; nothing in the library uses `templates`
 - Components **never** depend on a theme. Apps depend on `components` (+ optional `extended`/`data`)
-  and exactly one `themes/<app>`.
+  and exactly one theme: `themes/northstar`, or a theme module of their own. `themes/quill` is not published: it keeps
+  the components honest in the tests and the catalog.
 
 ## Layer 0 — Core Primitives (Mandatory Foundation)
 
@@ -60,6 +63,10 @@ No component in `components*` may call raw `.clickable()`, `.selectable()`, `.to
    - Owns ground color, shape, clipping, elevation model (per Theme DNA: hairline borders, tonal
      layers, or shadows), and a **single animated border layer** (resting vs. focused/selected
      smoothly interpolate—never stack two borders).
+   - While a keyboard focuses the source of the surface's action, that one border becomes a `stroke.focus`
+     ring in `colors.focusRing` (it grows, it never adds a second line and takes no layout space); while a
+     pointer hovers it, the content colour tints the ground at `opacity.hover`. Both are read while drawing, so
+     neither recomposes the content, and a surface with no action collects nothing.
    - Provides `LocalContentColor` and `ProvideTextStyle` automatically so child text/icons inherit
      the right ink color.
 2. **`WeaveInteractive`** (press & indication contract):
@@ -69,6 +76,12 @@ No component in `components*` may call raw `.clickable()`, `.selectable()`, `.to
    - **`TonalRipple`**: shape-clipped ripple with no scale (list rows, icon buttons, menu items).
    - **`NoRipple`**: no ripple and no scale, for controls with dedicated state motion (switches,
      checkboxes, segmented controls, chips, tabs, nav items, calendar cells).
+   - Actions: `Click(onClick, role, label, onLongClick, onDoubleClick)` (a secondary click is the long press, never
+     also a click), `Toggle`, `TriState`, `Select(selected, onClick, role)` with a `Role` or a `WeaveSelectRole`
+     (`Radio`, `Tab`, `Option`), and `Expand` (button semantics plus expand/collapse).
+   - `weaveInteractive(action, source, enabled, focusShape)` is the only place taps are made. A node that is not a
+     `WeaveSurface` (a segment, a tab) passes `focusShape` and draws the ring and the hover layer itself; where a
+     `WeaveSurface` shares the source, that surface draws them. Nothing ever shows two rings or two hover layers.
    - `PressScale` is for padded controls (buttons, icon buttons, FABs); cards and thumbnails use
      `TonalRipple`. The shadow lives on the same layer as the ground, so it shrinks with it.
    - Single-owner selection transitions (`WeaveSelection`): on one `Weave.motion.color()` progress the
@@ -90,11 +103,17 @@ No component in `components*` may call raw `.clickable()`, `.selectable()`, `.to
      across rotation when routes are Bundle-safe or a `saver` is given; otherwise it never crashes, the
      stack resets to the root and a warning is logged.
 
+5. **Accessibility modifiers** (`WeaveA11y.kt`): `Modifier.weaveHeading()`, `weaveLiveRegion(assertive)`,
+   `weaveStateDescription(text)`, `weaveHidden(hidden)` and `weaveA11yActions(list)` (which adds to the
+   actions the node already has). Every gesture-only action gets one; headings and live regions are never
+   written as raw `semantics { }` in a component.
+
 Exact signatures and the rationale: `docs/layer0-blueprint.md`. `WeaveText`/`WeaveIcon` default to
 `Weave.contentColor` / `Weave.textStyle` (`LocalWeaveContentColor`, `LocalWeaveTextStyle`) and animate to them
 once; colours a parent already drives frame by frame (`WeaveSelection`, the theme cross-fade) are marked with
 `LocalWeaveColorDriven` and followed exactly. Lifts: `None`, `Raised` (cards), `Overlay` (menus, dialogs,
-sheets), `Floating` (FAB: shadow only). `WeaveRadioList` is its own group; don't wrap it in `WeaveGroup`.
+sheets), `Floating` (FAB: shadow only), `Dragging` (something picked up: Borders a hairline `borderStrong`, Tonal a
+hairline `border` over `surfaceOverlay`, Shadows the larger shadow). `WeaveRadioList` is its own group; don't wrap it in `WeaveGroup`.
 
 ## Tokens & Theme DNA
 
@@ -106,22 +125,67 @@ Source of truth: `tokens/<theme>.tokens.json` (flat JSON). Generated into `build
   `surface` rows. Quill dark overrides it to `#151515`, between the `#0B0B0A` page and `#20201E` rows.)
 - **Lines:** `divider`, `border`, `borderStrong`
 - **Content:** `text`, `textSecondary`, `textTertiary`, `textDisabled`
-- **Brand & Action:** `brand`, `primary`, `onPrimary`, `accent`, `accentPressed`, `accentSubtle`,
-  `onAccent`, `accentText`, `navSelected`, `onNavSelected`
-- **Status:** `danger`, `dangerSubtle`, `onDanger`, `success`, `successSubtle`, `warning`,
-  `warningSubtle`, `info`, `infoSubtle`
+- **Brand & Action:** `brand`, `primary`, `onPrimary`, `accent`, `accentSubtle`, `onAccent`, `accentText`,
+  `navSelected`, `onNavSelected`
+- **Status:** `danger`, `dangerSubtle`, `dangerText`, `onDanger`, `success`, `successSubtle`, `successText`,
+  `warning`, `warningSubtle`, `warningText`, `info`, `infoSubtle`, `infoText` (`*Text` is status ink that reads
+  on its own tinted ground and on every surface)
+- **Code, charts & trends:** `highlight`, `chartGrid`, `chartAxis`, `codeInline`, `codeInlineGround`,
+  `diffAddedGround`, `diffRemovedGround`, `syntaxKeyword`, `syntaxString`, `syntaxNumber`, `syntaxComment`,
+  `syntaxType`, `syntaxFunction`, `trendUp`, `trendDown`
 - **Interaction & Categorical:** `focusRing`, `selection`, `palette[8]`
 - **Loading:** `skeleton` (optional; derived as 17% `text` over `surface`; validated against `background` and
   `surface`; `WeaveSkeleton` fills with it)
 - **Typography:** `display`, `headline`, `title`, `titleSmall`, `body`, `bodyStrong`, `prose`,
-  `callout`, `label`, `caption`, `overline`, `mono`, `code`, `numeral`
-- **Shapes:** `control`, `button`, `container`, `sheet`, `dialog`, `pill`, `indicator`
+  `callout`, `label`, `caption`, `overline`, `mono`, `code`, `numeral`, `figure`
+- **Shapes:** `control`, `button`, `container`, `sheet`, `dialog`, `pill`, `indicator`, `round`
 - **Spacing & Size:** 4dp scale `space0..space18`; semantic `screenGutter`, `sectionGap`, `rowGap`,
-  `sheetInset`; `touchMin` (≥ 48dp), `rowHeight`, `icon` (sm/md/lg).
-- **Icons:** 53 roles via `Weave.icons.<role>` (Lucide default; themes may override).
+  `sheetInset`, `cardInset`; `touchMin` (≥ 48dp), `rowHeight`, `icon` (xs–xl), `avatar` (xs–xl), `control`
+  (sm/md/lg) and the layout widths (rail, panes, dialog, sheet, drawer…).
+- **Icons:** 140 roles via `Weave.icons.<role>` (Lucide default; themes may override): 135 outline roles and
+  5 filled variants (`heartFilled`, `starFilled`, `bookmarkFilled`, `thumbsUpFilled`, `thumbsDownFilled`) that fall back
+  to the outline drawing when a theme's own set omits them.
+
+### Shared Token Groups
+The same in every theme, defined in Kotlin, not in the JSON. Component code never writes these values as literals.
+- **`Weave.metrics`:** gesture thresholds, fractions and ratios (sheet height, swipe threshold, carousel scale…)
+- **`Weave.opacity`:** `hover`, `focus`, `pressed`, `dragged`, `dimmed`, `track`, `tileGround`,
+  `skeletonHighlightLight`/`Dark`, `thinkingMin`
+- **`Weave.stroke`:** `hairline` (one pixel at any density), `emphasis`, `focus`, `chartLine`, `icon`
+- **`Weave.timing`:** reading pauses in milliseconds (snackbar, "Copied", tooltip, undo, search debounce…)
+- **`WeaveZ`:** drawing order inside one layout: `content`, `raised`, `sticky`, `inlineOverlay`, `dragging`
+
+### The Window (`Weave.window`)
+`WeaveTheme` provides one `WeaveWindow` for the whole screen, from `LocalWindowInfo.containerSize` and the input at the
+root, so components never read `LocalConfiguration` widths or listen for pointer events themselves:
+- `width: WeaveWidthClass`: `Compact` < 600dp, `Medium` 600–839dp, `Expanded` ≥ 840dp.
+- `height: WeaveHeightClass`: `Compact` < 480dp, `Medium` 480–899dp, `Expanded` ≥ 900dp.
+- `widthDp` / `heightDp`: the window in dp, never rounded up (599.6dp is `Compact`).
+- `pointer`: true after a mouse, a trackpad or a hovering stylus, false after a finger; a stylus that touches the
+  screen leaves it as it is.
+- `keyboard`: a hardware keyboard is attached (`Configuration.keyboard != KEYBOARD_NOKEYS` and not hidden).
+- A nested theme adds nothing, so content in a dialog or popup keeps the screen's window; `WeavePreview(window = …)`
+  forces one.
+- `Modifier.weaveContentWidth(max = Weave.size.contentMaxWidth)` fills the width it is given up to 640dp and centres
+  its content; it is `@Composable` because its default comes from the theme.
+
+### Shared State, Formatting & Models (`foundation`)
+- **`WeaveFormat`:** the only way Weave prints amounts, numbers, percentages, file sizes, durations, dates and times.
+  Minus is U+2212; amounts round half up; compact rupees use K, L, Cr, everything else K, M, B.
+- **`WeaveSelectionState`:** multi-select mode. **`WeaveScrollBehavior`:** what the content's scroll does to bars:
+  a large title collapses before the content moves and expands only at the top; a hiding bar floats and takes no scroll;
+  both settle when the finger leaves, never under a resting finger.
+- **Overlays:** `WeaveOverlayWindow` + `WeaveScrimAndPanel` for anything modal, `WeavePopup` + `WeavePopupPanel` for anything
+  anchored. Never a bare `Dialog` or `Popup`. A panel without a scrim sits in the app's own layout with
+  `rememberWeaveOverlayTransition`, never in a window (a window takes every touch). `rememberWhileOpen` keeps the item on screen
+  while its overlay closes. `WeaveOverlayTransition.progress` is read only in layout or draw.
+- **`WeaveBasicField`:** the only text field core; every Weave field draws itself in its `decoration`. Label and helper are the
+  hint and the error is the error, so a screen reader always hears the typed text too.
+- **Models:** `WeaveStatus` (label, icon, tone), `WeaveLoadState`, `WeaveDateRange`, `WeaveBadgeValue`, `WeaveIconAction`,
+  `WeaveSortDirection`.
 
 ### Theme DNA (Visual Personality Flags)
-Allows themes (Northstar, Tide, Quill, future apps) to look genuinely distinct without component
+Allows themes (Northstar, an app's own) to look genuinely distinct without component
 forks:
 - `elevation`: `borders` | `tonal` | `shadows`
 - `density`: `comfortable` | `compact`
@@ -166,7 +230,7 @@ easings, or millisecond literals outside `foundation`.
   | A pushed screen turning opaque, swapped content leaving | `enter` × 2.4 | ~75 ms |
   | Rare hero moment: the circular theme reveal, nothing else | `themeReveal` | ~300 ms |
 
-  `tween` exists only for reduce-motion fades and the endless loops.
+  `tween` exists only for reduce-motion fades, the endless loops and `countdown`.
 
 ### Which Transition (Context Matrix)
 
@@ -182,6 +246,8 @@ Motion says where the user is going. Pick by the relationship, never by taste:
 | In-place expand | `snappy` width + `enter` fade | One pill grows around its pinned icon | `WeaveSearchField(collapsible)` |
 | Interruption | `dialog` | Centred: 0.96 → 1 + fade in; 1 → 0.97 + fade out | `WeaveDialog`, pickers |
 | Root reset, context jump | `crossDissolve` | Pure dissolve, zero movement | `WeaveScreensState.reset` |
+| Card → its detail, same container | `sharedBounds` | The card itself grows into the detail; its content cross-fades | `SharedTransitionLayout` |
+| Face ↔ face of one card | `flip` | Turns over on its vertical axis | flashcards |
 | Side drawer | `gentle` | Slides from the start edge under a scrim | `WeaveDrawer` |
 
 To tune the screen push, change `SCREEN_TRAVEL_DP` (24–32) in `WeaveMotion.kt`; to swap it, change the one
@@ -199,7 +265,7 @@ function `screenPush`. Under reduce motion every row above is a short fade with 
 | Loop | `pulse` | Calm attention loop (a live dot) |
 | Loop | `spin` | Steady rotation (spinners), and the clock of the thinking dots |
 | Loop | `shimmer` | Broad highlight sweeping across skeleton placeholders (`WeaveSkeleton`), visible in every mode |
-| Loop | `ambientLoop` | Slow loop for an app's custom Canvas drawing (Tide's wave, Northstar's star) |
+| Loop | `ambientLoop` | Slow loop for an app's custom Canvas drawing (a wave, Northstar's star) |
 | Transition | `screenPush(forward)` | Parent → child and back: subtle shared X axis + fade |
 | Transition | `tabSwitch` | Peer tabs: dissolve over the held old tab |
 | Transition | `modalSheet` | Sheets & full-screen sheets: rise and drop + scrim |
@@ -211,6 +277,9 @@ function `screenPush`. Under reduce motion every row above is a short fade with 
 | Transition | `numberRoll` | Per-digit vertical roll for steppers and counters |
 | Transition | `sharedAxis(axis, forward)` | Paging between siblings **inside one container** (sheet pages, calendar months, steps). Never full-screen navigation (that is `screenPush`) |
 | Transition | `listItemPlacement` | Opt-in insert/remove/move for changing lists, via `Modifier.animateWeaveItem` |
+| Transition | `flip` | A card turning to its other face on a 0→1 progress. Reduce motion cross-fades the faces with no rotation; the second face is pre-rotated only while the card turns |
+| Transition | `sharedBounds` | A card growing into its detail: the container transform of a `SharedTransitionLayout`, on the gentle spring. Bounds snap under reduce motion; the fades are the caller's `enter`/`exit` (`crossDissolve`) |
+| Timing | `countdown(durationMillis)` | Linear 0→1 where the time is the information (undo, resend, timer). Keeps running under reduce motion, and runs in `WeaveRealTimeMotion` so a system animation scale of 0 cannot skip it |
 
 Not in the vocabulary: `inPlace` (the zoom settle; now `screenPush`) and `sheet` (now `modalSheet` and `dialog`).
 Removed in v2: `bouncy`, `drag` (gestures settle on `snappy`; a dragged thing
@@ -228,7 +297,7 @@ One meaning, one haptic. Core plays these by default through `Weave.haptics`, wh
 | Haptic | Means | Played by |
 |---|---|---|
 | `toggle(on)` → `ToggleOn` / `ToggleOff` | Something was switched on or off | `WeaveSwitch`, `WeaveCheckbox`, `WeaveDayPicker` |
-| `tick()` → `SegmentTick` | A choice moved to another option | `WeaveRadioList`, `WeaveOptionSheet`, `WeaveChip`, `WeaveSegmented`, `WeaveTabs`, `WeaveNavBar`, `WeaveStepper`, reorder |
+| `tick()` → `SegmentTick` | A choice moved to another option | `WeaveRadio`, `WeaveRadioList`, `WeaveOptionSheet`, `WeaveChip`, `WeaveSegmented`, `WeaveTabs`, `WeaveNavBar`, `WeaveStepper`, reorder |
 | `frequentTick()` → `SegmentFrequentTick` | One of many quick steps | `WeaveSlider(steps = …)`, once per stop |
 | `confirm()` → `Confirm` | Something completed | `WeaveCopyButton`, swipe actions; apps: created, sent |
 | `reject()` → `Reject` | Refused, or destroyed on purpose | `WeaveDialog(danger = true)` on confirm; apps: a form with errors |
@@ -244,7 +313,7 @@ One meaning, one haptic. Core plays these by default through `Weave.haptics`, wh
 
 | Use | For | Never for |
 |---|---|---|
-| `WeaveDialog` | Short confirmations and destructive alerts: 1–2 actions, no keyboard | Forms, typing, lists |
+| `WeaveDialog` | Short confirmations and destructive alerts: 1–2 actions, no keyboard. With an icon the title and text are centred under it; without one they start at the edge | Forms, typing, lists |
 | `WeaveSheet` | Quick, light choices: options, toggles, filters | Heavy scrolling, keyboard forms |
 | `WeaveFullScreenSheet` | Any creation or editing flow, multi-field keyboard input, content that would overflow a sheet, flows that open their own pickers or dialogs | A single choice |
 
@@ -270,28 +339,36 @@ One meaning, one haptic. Core plays these by default through `Weave.haptics`, wh
 ## Component Tiers
 
 ### Tier 1 — `:components` (Core, ~25 components — 100% Harmony Gate)
-- **Base:** `WeaveText`, `WeaveRollingNumber`, `WeaveIcon`, `WeaveDivider`, `WeaveImage`, `WeaveVisible`
-- **Actions:** `WeaveButton`, `WeaveIconButton`, `WeaveIconButtonPair`, `WeaveFab`
-- **Inputs:** `WeaveTextField`, `WeaveSearchField`, `WeaveSwitch`, `WeaveCheckbox`, `WeaveRadioList`,
+- **Base:** `WeaveText`, `WeaveRollingNumber`, `WeaveIcon`, `WeaveDivider`, `WeaveImage`, `WeaveVisible`, `WeaveHighlightedText`, `WeaveLinkifiedText`
+- **Actions:** `WeaveButton`, `WeaveToggleButton`, `WeaveIconButton`, `WeaveIconToggleButton`, `WeaveIconButtonPair`, `WeaveFab`
+- **Inputs:** `WeaveTextField`, `WeaveFilterSummary`, `WeaveSortControl`, `WeavePasswordField`, `WeavePasswordStrength`, `WeaveSearchField`, `WeaveSwitch`, `WeaveCheckbox`, `WeaveRadio`, `WeaveRadioList`,
   `WeaveChip`, `WeaveChipRow`, `WeaveSegmented`
-- **Lists & Layout:** `WeaveListRow`, `WeaveGroup`, `WeaveSectionHeader`, `WeaveFootnote`, `WeaveCard`,
-  `WeaveDetailGroup`, `WeaveDetailRow`
-- **Display & Feedback:** `WeaveBadge`, `WeaveAvatar`, `WeaveProgressBar`, `WeaveSpinner`,
-  `WeaveSkeleton`, `WeaveEmptyState`, `WeaveSnackbar`, `WeaveSnackbarHost`, `WeaveBanner`
-- **Overlays & Nav:** `WeaveSheet`, `WeaveFullScreenSheet`, `WeaveSheetPages`, `WeaveDialog`, `WeaveMenu`, `WeaveTopBar`, `WeaveNavBar`,
-  `WeaveTabs`, `WeaveScaffold`, `WeaveScreens`
+- **Lists & Layout:** `WeaveListRow`, `WeaveGroup`, `weaveGroup` and `weaveSection` (lazy lists), `WeaveSectionHeader`, `WeaveDateHeader`, `WeaveFootnote`, `WeaveCard`,
+  `WeaveDetailGroup`, `WeaveDetailRow`, `WeaveHeroHeader`
+- **Display & Feedback:** `WeaveBadge`, `WeaveBadgedBox`, `WeaveStatusDot`, `WeaveAmountText`, `WeaveTrend`, `WeaveAvatar`, `WeaveAvatarStack`, `WeaveProgressBar`, `WeaveSpinner`,
+  `WeaveSkeleton`, `WeaveEmptyState`, `WeaveErrorState`, `WeaveSuccessState`, `weaveLoadState` (lazy lists), `WeaveSnackbar`, `WeaveSnackbarHost`, `WeaveBanner`
+- **Overlays & Nav:** `WeaveSheet`, `WeaveFullScreenSheet`, `WeaveSheetPages`, `WeaveDialog`, `WeaveMenu` (`WeaveMenuItem`, `WeaveMenuSection`, `WeaveMenuDivider`, `WeaveSubmenuItem`, `Modifier.weaveContextMenu`), `WeaveTopBar`, `WeaveNavBar`, `WeaveNavRail`,
+  `WeaveTabs`, `WeaveTabPager`, `WeaveScaffold`, `WeaveScreens`, `WeaveBottomActionBar`, `WeaveSelectionBar`
 
 ### Tier 2 — `:components-extended` (Opt-in, fixed/rebuilt after Core is rock-solid)
-`WeaveCopyButton`, `WeaveSlider`, `WeaveStepper`, `WeaveDropdownField`, `WeaveDayPicker`,
+`WeaveCopyButton`, `WeaveCodeField`, `WeaveKeypad`, `WeavePinDots`, `WeaveSearchSuggestions`, `WeaveSearchScopes`, `WeaveSearchBar`, `WeaveSavedViews`, `WeaveSlider`, `WeaveStepper`, `WeaveDropdownField`, `WeaveDayPicker`,
 `WeaveSwatchPicker`, `WeaveDatePicker`, `WeaveTimePicker`, `WeaveCalendarMonth`, `WeaveComposer`, `WeaveOptionSheet`,
 `WeaveProgressRing`, `WeaveThinking`, `WeaveTooltip`, `WeaveDrawer`, `WeaveCanvas`, `WeaveAccordion`,
 `WeaveDisclosureRow`, `WeaveStatRow`, `WeaveMetaChip`, `WeaveThumbnailCard`, `WeaveCarousel`,
 `WeavePageDots`, `WeaveIconTile`, `WeaveOnboardingPage`, `WeaveSwipeActions`, `WeaveReorderableList`,
-`WeavePullToRefresh`, `WeaveThemeReveal`.
+`WeavePullToRefresh`, `WeaveThemeReveal`, `WeaveSyncIndicator`, `WeaveConnectionRow`, `WeaveNotificationRow`.
 
 ### Tier 3 — `:components-data` (Opt-in, fixed/rebuilt after Tier 2)
 `WeaveInlineCode`, `WeaveLink`, `WeaveMarkdown`, `WeaveCodeBlock`, `WeaveLineChart`,
 `WeaveBarChart`, `WeaveStackedBar`, `WeaveSparkline`, `WeaveHeatmap`.
+
+### Tier 4 — `:templates` (Opt-in screen templates)
+Slot-based whole screens an app fills with data (list, detail, form, settings, search, feed, dashboard, calendar,
+board, session, auth, status, chat). Each ships with a catalog recipe in `catalog/…/recipes` and a page in
+`docs/patterns/templates/<Name>.md`. Templates may use all three component tiers; **no library module depends on
+templates** (they are the top of the stack, so a shared piece moves down into a component instead).
+
+Detail: `WeaveDetailScreen`, `WeaveProfileScreen`.
 
 ## Guardrails (`./gradlew weaveCheck`)
 
@@ -312,6 +389,7 @@ One meaning, one haptic. Core plays these by default through `Weave.haptics`, wh
 over-animation and UI regressions.)*
 
 ### Library-Side Checks (Konsist + Validator + ABI + Roborazzi)
+- No literal alpha in component source, except `0f` and `1f` alone $\rightarrow$ `Weave.opacity.*`
 - **Layer 0 enforcement (Konsist):** Components in `:components*` may not call raw `.clickable()`,
   `.border()`, or `.background()`—they must use `WeaveSurface` / `WeaveInteractive`.
 - Public composables follow `Weave*` naming, `modifier: Modifier = Modifier`, KDoc, `@WeaveComponent`,

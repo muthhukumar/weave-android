@@ -1,0 +1,75 @@
+package com.muthukumar.weave.catalog
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.animateWeaveItem
+import com.muthukumar.weave.components.WeaveEmptyState
+import com.muthukumar.weave.components.WeaveIconButton
+import com.muthukumar.weave.components.WeaveListRow
+import com.muthukumar.weave.components.WeaveScaffold
+import com.muthukumar.weave.components.WeaveSearchField
+import com.muthukumar.weave.components.WeaveSectionHeader
+import com.muthukumar.weave.components.WeaveTopBar
+import com.muthukumar.weave.components.WeaveVisible
+import com.muthukumar.weave.components.weaveGroup
+
+/** Whether [entry] answers the search box: its name, or any word from its `@WeaveComponent` keywords. */
+internal fun CatalogEntry.matchesSearch(query: String, keywords: Map<String, List<String>> = weaveComponentKeywords): Boolean {
+    val q = query.trim()
+    if (q.isEmpty()) return true
+    return name.contains(q, ignoreCase = true) || keywords[name].orEmpty().any { it.contains(q, ignoreCase = true) }
+}
+
+/**
+ * Every component, grouped by category, with a search field. One flat lazy list (a lazy row per
+ * component), so nothing inside a row is composed or animated while scrolling.
+ */
+@Composable
+internal fun ComponentsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val motion = Weave.motion
+    val found = catalogEntries.filter { it.matchesSearch(query) }
+    WeaveScaffold(
+        topBar = {
+            WeaveTopBar(
+                "Components",
+                largeTitle = true,
+                subtitle = "${catalogEntries.size} in Weave",
+                actions = { WeaveIconButton(Weave.icons.settings, "Theme and settings", onSettings) },
+                search = { WeaveSearchField(query, { query = it }, placeholder = "Find by name or what it does") },
+            )
+        },
+    ) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4)) {
+            WeaveCategory.entries.forEach { category ->
+                val names = found.filter { it.category == category }.map { it.name }
+                if (names.isNotEmpty()) {
+                    item(key = "header:${category.name}", contentType = "header") {
+                        WeaveSectionHeader(category.name, Modifier.animateWeaveItem(this, motion))
+                    }
+                    weaveGroup(key = category.name, items = names, itemKey = { it }) { name ->
+                        WeaveListRow(name, chevron = true, onClick = { onOpen(name) })
+                    }
+                }
+            }
+            item(key = "empty", contentType = "empty") {
+                WeaveVisible(query.takeIf { found.isEmpty() }, Modifier.animateWeaveItem(this, motion)) {
+                    WeaveEmptyState(
+                        "No component matches “$it”",
+                        message = "Names start with Weave, e.g. WeaveButton. You can also search by what it is for.",
+                        icon = Weave.icons.search,
+                    )
+                }
+            }
+        }
+    }
+}

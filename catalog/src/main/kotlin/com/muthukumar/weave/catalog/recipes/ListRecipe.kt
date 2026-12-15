@@ -52,6 +52,7 @@ internal val sampleTasks: List<RecipeTask> = listOf(
 @Composable
 internal fun ListRecipe(onBack: () -> Unit) {
     var tasks by remember { mutableStateOf(sampleTasks) }
+    val filterLabels = listOf("All", "Open", "Done")
     var filter by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
     val snackbar = remember { WeaveSnackbarHostState() }
@@ -98,16 +99,17 @@ internal fun ListRecipe(onBack: () -> Unit) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = Weave.space.space2)) {
             item(key = "filter", contentType = "filter") {
                 WeaveSegmented(
-                    listOf("All", "Open", "Done"),
+                    filterLabels.indices.toList(),
                     filter,
                     { filter = it },
-                    Modifier.animateWeaveItem(this, motion).padding(Weave.space.space4),
+                    label = { filterLabels[it] },
+                    modifier = Modifier.animateWeaveItem(this, motion).padding(Weave.space.space4),
                 )
             }
             items(shown, key = { it.id }, contentType = { "task" }) { task ->
                 WeaveSwipeActions(
                     Modifier.animateWeaveItem(this, motion),
-                    endAction = WeaveSwipeAction(Weave.icons.delete, "Delete", WeaveTone.Danger) { delete(task) },
+                    endActions = listOf(WeaveSwipeAction(Weave.icons.delete, "Delete", WeaveTone.Danger) { delete(task) }),
                 ) {
                     WeaveListRow(
                         task.title,

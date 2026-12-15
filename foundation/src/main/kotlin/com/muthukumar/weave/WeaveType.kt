@@ -30,6 +30,8 @@ public data class WeaveType(
     val mono: TextStyle,
     /** A big standalone number (a total, a count). */
     val numeral: TextStyle,
+    /** A figure in a table or a row: a KPI value, an amount header, timer digits. Tabular, one step below [numeral]. */
+    val figure: TextStyle,
     /** Long-form reading text (documents, summaries). Same as [body] unless a theme sets it, e.g. a serif. */
     val prose: TextStyle,
     /** A large monospace value: an account, card or ID number that is the record's hero. */

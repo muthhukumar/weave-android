@@ -8,7 +8,7 @@ import org.gradle.kotlin.dsl.create
 
 /**
  * Publishes a Weave module to GitHub Packages as com.muthukumar.weave:weave-<path>.
- * - Android library: artifact id from the project path (:themes:tide -> weave-theme-tide).
+ * - Android library: artifact id from the project path (:themes:northstar -> weave-theme-northstar).
  * - `version-catalog` project: artifact weave-catalog (the toolchain + Weave versions apps import).
  * Credentials: env GITHUB_ACTOR + GITHUB_TOKEN (CI) or gradle properties gpr.user + gpr.key (local).
  */

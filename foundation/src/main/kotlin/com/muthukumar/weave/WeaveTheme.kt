@@ -22,7 +22,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.TextStyle
 
-/** One colour mode of a theme, e.g. Northstar's "geistDark" or Tide's "foam". Generated per theme. */
+/** One colour mode of a theme, e.g. Northstar's "geistDark". Generated per theme. */
 @Immutable
 public data class WeaveMode(val key: String, val isDark: Boolean, val colors: WeaveColors)
 
@@ -61,10 +61,13 @@ internal val LocalWeaveStyle = staticCompositionLocalOf<WeaveStyle> { missing("s
 internal val LocalWeaveIcons = staticCompositionLocalOf<WeaveIcons> { missing("icons") }
 internal val LocalWeaveHaptics = staticCompositionLocalOf<WeaveHaptics> { missing("haptics") }
 
+/** Line widths, remembered per density: the hairline is one pixel, whatever the screen. */
+internal val LocalWeaveStroke = staticCompositionLocalOf<WeaveStroke> { missing("stroke") }
+
 /**
  * The current theme's values. The only way app and component code gets colours, type, shapes,
  * spacing, sizes, icons, motion and haptics: `Weave.colors.accent`, `Weave.type.body`, `Weave.icons.add`,
- * `Weave.motion.enter()`.
+ * `Weave.motion.enter()`. The groups every theme shares — `metrics`, `opacity`, `stroke`, `timing` — are constants.
  */
 public object Weave {
     public val colors: WeaveColors @Composable @ReadOnlyComposable get() = LocalWeaveColors.current
@@ -91,6 +94,25 @@ public object Weave {
     public val contentColor: Color @Composable @ReadOnlyComposable get() = LocalWeaveContentColor.current
     /** The text style content inherits: `type.body` at the theme root, or what a [WeaveSurface] sets. */
     public val textStyle: TextStyle @Composable @ReadOnlyComposable get() = LocalWeaveTextStyle.current
+    /**
+     * The window this UI is laid out in: its size class and dp size, whether a pointer is present, and whether a
+     * hardware keyboard is attached. Provided by the outermost [WeaveTheme] from the real window, so the same screen
+     * has one answer everywhere; inside a dialog or a popup it keeps the screen's window.
+     *
+     * ```
+     * if (Weave.window.width == WeaveWidthClass.Expanded) Row { list(); detail() } else list()
+     * ```
+     */
+    public val window: WeaveWindow @Composable @ReadOnlyComposable
+        get() = LocalWeaveWindow.current ?: missing("window")
+    /** Gesture constants and fractions: sheet height, swipe thresholds, ratios. The same in every theme. */
+    public val metrics: WeaveMetrics get() = WeaveMetrics.Default
+    /** The alphas Weave draws with: hover, press, a dimmed neighbour, a spinner's track. The same in every theme. */
+    public val opacity: WeaveOpacity get() = WeaveOpacity.Default
+    /** Line widths: hairline, emphasis, focus ring, chart line, icon stroke. The same in every theme. */
+    public val stroke: WeaveStroke @Composable @ReadOnlyComposable get() = LocalWeaveStroke.current
+    /** Reading pauses in milliseconds: snackbar, "Copied", tooltip, undo. The same in every theme. */
+    public val timing: WeaveTiming get() = WeaveTiming.Default
 }
 
 /** True when the system "Remove animations" setting is on. Previews never reduce. */
@@ -106,6 +128,9 @@ private fun systemReducesMotion(): Boolean {
 
 /**
  * Applies a Weave theme. Apps call their generated wrapper (e.g. `NorthstarTheme { }`), which calls this.
+ *
+ * The outermost theme also provides `Weave.window`: it watches the window's size and the pointer, so components
+ * read one [WeaveWindow] instead of the configuration. A nested theme keeps the window it finds.
  *
  * @param mode the colour mode; null follows the system (the theme's default dark or light mode).
  * @param reduceMotion null follows the system "Remove animations" setting; true/false is an app override.
@@ -129,31 +154,36 @@ public fun WeaveTheme(
     val reduced = reduceMotion ?: systemReducesMotion()
     val pxPerDp = LocalDensity.current.density
     val motion = remember(theme.motion, reduced, pxPerDp) { WeaveMotion(theme.motion, reduced, pxPerDp) }
+    val density = LocalDensity.current
+    val stroke = remember(density) { WeaveStroke(density) }
     val colors = if (animateColors) animatedColors(active.colors, motion) else active.colors
     val scheme = materialBridge(colors, active.isDark)
     MaterialTheme(colorScheme = scheme) {
-        CompositionLocalProvider(
-            LocalWeaveTheme provides theme,
-            LocalWeaveMode provides active,
-            LocalWeaveColors provides colors,
-            LocalWeaveType provides theme.type,
-            LocalWeaveShapes provides theme.shapes,
-            LocalWeaveSpace provides theme.space,
-            LocalWeaveSize provides theme.size.copy(compact = compact),
-            LocalWeaveMotion provides motion,
-            LocalWeaveStyle provides theme.style,
-            LocalWeaveIcons provides theme.icons,
-            LocalWeaveHaptics provides rememberWeaveHaptics(),
-            LocalWeaveHapticsEnabled provides hapticsEnabled,
-            LocalTextSelectionColors provides TextSelectionColors(handleColor = colors.accent, backgroundColor = colors.selection),
-            LocalIndication provides ripple(color = colors.text),
-            LocalWeaveContentColor provides colors.text,
-            // While the theme cross-fades, every colour is already animating: components follow it exactly.
-            LocalWeaveColorDriven provides (colors != active.colors),
-            LocalWeaveColorEpoch provides if (animateColors) null else active.colors,
-            LocalWeaveTextStyle provides theme.type.body,
-            content = content,
-        )
+        ProvideWeaveWindow {
+            CompositionLocalProvider(
+                LocalWeaveTheme provides theme,
+                LocalWeaveMode provides active,
+                LocalWeaveColors provides colors,
+                LocalWeaveType provides theme.type,
+                LocalWeaveShapes provides theme.shapes,
+                LocalWeaveSpace provides theme.space,
+                LocalWeaveSize provides theme.size.copy(compact = compact),
+                LocalWeaveMotion provides motion,
+                LocalWeaveStyle provides theme.style,
+                LocalWeaveIcons provides theme.icons,
+                LocalWeaveHaptics provides rememberWeaveHaptics(),
+                LocalWeaveStroke provides stroke,
+                LocalWeaveHapticsEnabled provides hapticsEnabled,
+                LocalTextSelectionColors provides TextSelectionColors(handleColor = colors.accent, backgroundColor = colors.selection),
+                LocalIndication provides ripple(color = colors.text),
+                LocalWeaveContentColor provides colors.text,
+                // While the theme cross-fades, every colour is already animating: components follow it exactly.
+                LocalWeaveColorDriven provides (colors != active.colors),
+                LocalWeaveColorEpoch provides if (animateColors) null else active.colors,
+                LocalWeaveTextStyle provides theme.type.body,
+                content = content,
+            )
+        }
     }
 }
 
@@ -177,19 +207,31 @@ private fun materialBridge(c: WeaveColors, dark: Boolean) = (if (dark) darkColor
 private fun animatedColors(target: WeaveColors, motion: WeaveMotion): WeaveColors {
     @Composable
     fun a(c: Color): Color = animateColorAsState(c, motion.color(), label = "weave-color").value
+    // Every role of WeaveColors is here, one per line: a role left out would snap instead of cross-fading.
     return WeaveColors(
         background = a(target.background), surface = a(target.surface), surfaceRaised = a(target.surfaceRaised),
-        surfaceOverlay = a(target.surfaceOverlay), scrim = a(target.scrim), divider = a(target.divider),
-        border = a(target.border), borderStrong = a(target.borderStrong), text = a(target.text),
-        textSecondary = a(target.textSecondary), textTertiary = a(target.textTertiary), textDisabled = a(target.textDisabled),
-        accent = a(target.accent), accentPressed = a(target.accentPressed), accentSubtle = a(target.accentSubtle),
-        onAccent = a(target.onAccent), accentText = a(target.accentText), primary = a(target.primary),
-        onPrimary = a(target.onPrimary), danger = a(target.danger),
-        dangerSubtle = a(target.dangerSubtle), onDanger = a(target.onDanger), success = a(target.success),
-        successSubtle = a(target.successSubtle), warning = a(target.warning), warningSubtle = a(target.warningSubtle),
-        info = a(target.info), infoSubtle = a(target.infoSubtle), focusRing = a(target.focusRing),
-        selection = a(target.selection), controlGround = a(target.controlGround), navSelected = a(target.navSelected),
+        surfaceOverlay = a(target.surfaceOverlay), scrim = a(target.scrim),
+        divider = a(target.divider), border = a(target.border), borderStrong = a(target.borderStrong),
+        text = a(target.text), textSecondary = a(target.textSecondary), textTertiary = a(target.textTertiary),
+        textDisabled = a(target.textDisabled),
+        accent = a(target.accent), accentSubtle = a(target.accentSubtle), onAccent = a(target.onAccent),
+        accentText = a(target.accentText), primary = a(target.primary), onPrimary = a(target.onPrimary),
+        danger = a(target.danger), dangerSubtle = a(target.dangerSubtle), dangerText = a(target.dangerText),
+        onDanger = a(target.onDanger),
+        success = a(target.success), successSubtle = a(target.successSubtle), successText = a(target.successText),
+        warning = a(target.warning), warningSubtle = a(target.warningSubtle), warningText = a(target.warningText),
+        info = a(target.info), infoSubtle = a(target.infoSubtle), infoText = a(target.infoText),
+        focusRing = a(target.focusRing), selection = a(target.selection), highlight = a(target.highlight),
+        chartGrid = a(target.chartGrid), chartAxis = a(target.chartAxis),
+        codeInline = a(target.codeInline), codeInlineGround = a(target.codeInlineGround),
+        diffAddedGround = a(target.diffAddedGround), diffRemovedGround = a(target.diffRemovedGround),
+        syntaxKeyword = a(target.syntaxKeyword), syntaxString = a(target.syntaxString),
+        syntaxNumber = a(target.syntaxNumber), syntaxComment = a(target.syntaxComment),
+        syntaxType = a(target.syntaxType), syntaxFunction = a(target.syntaxFunction),
+        trendUp = a(target.trendUp), trendDown = a(target.trendDown),
+        controlGround = a(target.controlGround), navSelected = a(target.navSelected),
         onNavSelected = a(target.onNavSelected), brand = a(target.brand),
-        skeleton = a(target.skeleton), sheetGround = a(target.sheetGround), palette = target.palette.map { a(it) },
+        skeleton = a(target.skeleton), sheetGround = a(target.sheetGround),
+        palette = target.palette.map { a(it) },
     )
 }

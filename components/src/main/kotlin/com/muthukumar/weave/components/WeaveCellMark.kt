@@ -20,7 +20,7 @@ internal fun Modifier.cellMark(count: Int, position: () -> Float, width: Density
         val mark = width(cell).coerceAtLeast(0)
         val placeable = measurable.measure(constraints.copy(minWidth = mark, maxWidth = mark))
         layout(constraints.maxWidth, placeable.height) {
-            placeable.place((cell * position() + (cell - mark) / 2f).roundToInt(), 0)
+            placeable.placeRelative((cell * position() + (cell - mark) / 2f).roundToInt(), 0)
         }
     }
 

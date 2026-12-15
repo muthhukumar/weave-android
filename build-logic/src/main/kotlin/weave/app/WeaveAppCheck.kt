@@ -9,7 +9,7 @@ import java.io.File
  */
 object WeaveAppCheck {
     data class Violation(val file: File, val line: Int, val text: String) {
-        override fun toString() = "${file.path}:$line: $text"
+        override fun toString() = "${file.invariantSeparatorsPath}:$line: $text"
     }
 
     /** `<issue id="WeaveX" …>` in lint.xml and baselines; `id="all"` would switch Weave off too. */
@@ -53,7 +53,7 @@ object WeaveAppCheck {
 
     fun message(violations: List<Violation>, root: File): String = buildString {
         appendLine("Weave lint rules are switched off or side-stepped. Weave rules cannot be disabled, ignored or baselined.")
-        for (v in violations) appendLine("  ${v.file.relativeTo(root).path}:${v.line}: ${v.text}")
+        for (v in violations) appendLine("  ${v.file.relativeTo(root).invariantSeparatorsPath}:${v.line}: ${v.text}")
         append(
             "Fix: delete these entries (or, for a `package com.muthukumar.weave…` line, use the app's own package), " +
                 "run lint, and fix each reported issue as its message says.",

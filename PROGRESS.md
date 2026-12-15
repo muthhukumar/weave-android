@@ -1,4 +1,40 @@
-# Progress — 2026-12-12 (Phase D complete: Weave v0.1.0 published, Northstar merged to main, live release verified; NEXT: the user re-tests on their phone)
+# Progress — 2026-12-15 morning (Weave 0.2 program; running)
+
+## Weave 0.2 program — read this first
+**Goal:** the 0.2.0 expansion in `docs/program/weave-0.2-spec.md`, cut to 54 packages by the user (`../weave-program/SCOPE.md`): reference screens decide which components get built, so that smaller models
+can build good apps with Weave. Claude orchestrates: briefs, dispatch, review, merge. Cheap workers write the code.
+
+**Done: all 54, all on `weave-0.2`; `main` untouched.** Step 1 foundation 11 of 11. Step 2 "Browse and open" 22 of 22. Step 3 "Add, edit and settings" 8 of 8. Step 4 "First use, sign-in, search, status" 9 of 9. Step 5 "Whole-app examples and guide" 4 of 4. The full check passed with W5-05 merged, and everything up to there is pushed.
+
+**Resumed by the owner on 15 Dec 2026, evening: finish the 54.** New runs use Muse Ember and SubQ Savant, both at max thinking, on the Mac and the PC (owner). Savant takes the hard packages, Ember the easier ones; Savant can't see
+pictures, so look at all of its yourself. The first catalog preview is on GitHub for Parcel (tag `catalog-v0.2.0-preview1`). Next: the second catalog preview, the owner's walk through the catalog on the phone, and the 0.2.0 release.
+The question about smaller packages and shorter briefs is still unanswered.
+Decided by the owner on 15 Dec 2026: a second catalog preview once W4-06 is merged and checked; the catalog's tabs are called "Parts" and "Screens"; after the 0.2.0 release DeepSeek updates the app template (`~/workspace/templates/android-app-template`: version, token advice in README and settings, `templates` in local mode). Also decided: Weave publishes only Northstar. Tide is out (its app never used Weave; its tokens stay as a fixture of the token tests). Quill stays for the tests and the catalog, unpublished. `newTheme --app=` makes a theme in an app. **Seal** is on Quill 0.1.1: when it moves to 0.2 it takes Quill along, by the steps in `docs/migration-0.2.md`. Preview 2 (`catalog-v0.2.0-preview2`) is published.
+
+**W4-02 (max) and W2-07 (default) were merged on 2026-12-15.** Max against default: serious faults about the same per 1,000 lines, default has twice as many small ones and is much faster; new runs stay at default (numbers in `docs/program/LESSONS.md`, section 7).
+
+**Next:**
+1. Running since 13:20 on 2026-12-15, all at default: W1-09 and W4-04 on the Mac, W4-05 on the PC. Review and merge them; that completes step 3. Read "What slowed me down" in each report FIRST.
+2. Smaller: `WeaveBadgedBoxDemo.kt:42` still wraps an icon button (use the button's own `badge`); TalkBack check of swipe and refresh actions; `WeaveTopBar`'s selection row turns grey while it leaves.
+3. **Keep `docs/program/LESSONS.md` up to date** (owner): every issue, optimization and useful fact, from the PC too.
+4. How to review: end of `../weave-program/NOTES.md` and the last reviews in `../weave-program/reviews/`.
+
+**How many workers (user, 2026-12-15):** two on the Mac, one on the PC. With 4 to 5 on the Mac a package took 144 min on average, 49 of them in the build queue; one Gradle build nearly fills this CPU.
+Never run `weaveCheck` on `weave-0.2` while workers build: it took 14 min instead of 2 and held them all up. `../weave-program/worker_stats.py` shows model, queue and build time.
+**Pictures** must match exactly on the Mac (since 9b9316b); other machines keep 1 %.
+
+**Decisions by the user:** workers only in OpenCode; models see above (until 15 Dec evening it was DeepSeek 1214 at default thinking, record in `../weave-program/DEEPSEEK-1214.md`). Compact rupees K/L/Cr. Dialog with an icon is centred.
+Don't ask about routine steps (pushing `weave-0.2` and `pkg/*`, worker models). The Northstar app repo stays untouched.
+
+**For later (Northstar, project "Weave 0.2"):** a skill made of this way of working; a way to use several computers without Claude Code on each.
+
+**Run:** `buildq ./gradlew weaveCheck` (2 to 3 min alone); dispatch `../weave-program/dispatch.sh <ID> "<title>"`, other models through `DS_WORKER_MODEL`.
+
+---
+
+# Earlier: Weave 0.1 (2026-12-12)
+
+## Progress — 2026-12-12 (Phase D complete: Weave v0.1.0 published, Northstar merged to main, live release verified; NEXT: the user re-tests on their phone)
 
 ## Goal
 One shared Jetpack Compose design system ("Weave") with a theme per app (Northstar, Tide, Quill; Atlas and
