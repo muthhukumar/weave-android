@@ -237,8 +237,12 @@ class WeaveSearchFieldTest {
         compose.waitForIdle()
         field().performImeAction()
         compose.waitForIdle()
-        assertEquals(listOf("  98765 43210  ", ""), searches)
-        assertEquals(2, keyboard.hides)
+        compose.runOnIdle { query = "   " }
+        compose.waitForIdle()
+        field().performImeAction()
+        compose.waitForIdle()
+        assertEquals(listOf("  98765 43210  ", "", "   "), searches)
+        assertEquals(3, keyboard.hides)
         assertTrue("still focused", focused())
     }
 
@@ -452,6 +456,97 @@ class WeaveSearchFieldTest {
         assertEquals("same field node back on the phone", node.id, fieldNode().id)
         assertEquals(TextRange(5), fieldConfig()[SemanticsProperties.TextSelectionRange])
         assertTrue("focus kept back on the phone", focused())
+    }
+
+    /** An empty field that is focused when the window narrows stays the same field with focus, then collapses once left. */
+    @Test
+    fun anEmptyFocusedFieldKeepsFocusWhenNarrowedThenCollapsesOnBlur() {
+        var width by mutableStateOf(WeaveTestWidth.Tablet.width)
+        var query by mutableStateOf("")
+        compose.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.WindowSize(DpSize(width, WeaveTestWidth.Phone.height))) {
+                NorthstarTheme(reduceMotion = true) {
+                    density = LocalDensity.current.density
+                    val inputMode = LocalInputModeManager.current
+                    LaunchedEffect(inputMode) { inputMode.requestInputMode(InputMode.Keyboard) }
+                    Column {
+                        WeaveSearchField(query, { query = it }, Modifier.testTag("pill"), collapsible = true)
+                        WeaveButton("Elsewhere", onClick = {}, modifier = Modifier.testTag("outside"))
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        field().assertExists()
+        val node = fieldNode()
+        focusField()
+        compose.runOnIdle { width = WeaveTestWidth.Phone.width }
+        compose.waitForIdle()
+        field().assertExists()
+        assertEquals("same field node after narrowing", node.id, fieldNode().id)
+        assertTrue("focus kept after narrowing", focused())
+        compose.onNodeWithTag("outside").requestFocus()
+        compose.waitForIdle()
+        field().assertDoesNotExist()
+        assertEquals(44f * density, bounds("pill").width, 1f)
+        compose.onNodeWithContentDescription("Search").assertExists()
+    }
+
+    /** A field filled on Expanded width stays open after one clear tap on a narrow window, and closes on the next. */
+    @Test
+    fun aFieldFilledOnExpandedStaysOpenAfterClearingOnANarrowWindow() {
+        var width by mutableStateOf(WeaveTestWidth.Tablet.width)
+        var query by mutableStateOf("")
+        compose.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.WindowSize(DpSize(width, WeaveTestWidth.Phone.height))) {
+                NorthstarTheme(reduceMotion = true) {
+                    density = LocalDensity.current.density
+                    val inputMode = LocalInputModeManager.current
+                    LaunchedEffect(inputMode) { inputMode.requestInputMode(InputMode.Keyboard) }
+                    Column {
+                        WeaveSearchField(query, { query = it }, Modifier.testTag("pill"), collapsible = true)
+                        WeaveButton("Elsewhere", onClick = {}, modifier = Modifier.testTag("outside"))
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        field().assertExists()
+        focusField()
+        field().performTextInput("milk")
+        compose.waitForIdle()
+        compose.runOnIdle { width = WeaveTestWidth.Phone.width }
+        compose.waitForIdle()
+        assertEquals("milk", query)
+        field().assertExists()
+        compose.onNodeWithTag("outside").requestFocus()
+        compose.waitForIdle()
+        field().assertExists()
+        compose.onNodeWithContentDescription("Clear search").performClick()
+        compose.waitForIdle()
+        assertEquals("", query)
+        field().assertExists()
+        compose.onNodeWithContentDescription("Clear search").performClick()
+        compose.waitForIdle()
+        field().assertDoesNotExist()
+        assertEquals(44f * density, bounds("pill").width, 1f)
+    }
+
+    /** Starting a compact collapsible field with text focuses it as before; an Expanded one never takes focus. */
+    @Test
+    fun aCollapsibleFieldStartingWithTextFocusesOnlyOnCompact() {
+        setSearch(keyboardMode = true) { WeaveSearchField("milk", {}, collapsible = true) }
+        compose.waitForIdle()
+        field().assertExists()
+        assertTrue("compact collapsible field starting with text is focused", focused())
+    }
+
+    @Test
+    fun anExpandedCollapsibleFieldStartingWithTextDoesNotFocus() {
+        setSearch(window = WeaveTestWidth.Tablet, keyboardMode = true) { WeaveSearchField("milk", {}, collapsible = true) }
+        compose.waitForIdle()
+        field().assertExists()
+        assertFalse("expanded field never takes focus by itself", focused())
     }
 
     /** Going back to a narrow window with an empty, unfocused field gives the round button without opening the keyboard. */
