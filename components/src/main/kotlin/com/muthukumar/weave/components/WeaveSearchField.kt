@@ -2,6 +2,7 @@ package com.muthukumar.weave.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -25,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -118,7 +118,7 @@ public fun WeaveSearchField(
     var opened by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
     val focus = remember { FocusRequester() }
     val source = remember { MutableInteractionSource() }
-    var focused by remember { mutableStateOf(false) }
+    val focused by source.collectIsFocusedAsState()
     // A field that is open because it has focus (an empty field on Expanded width, before the window narrows) stays
     // open while focused, then collapses once it is left empty and unfocused.
     val open = !collapsibleNow || opened || query.isNotEmpty() || focused
@@ -261,11 +261,7 @@ public fun WeaveSearchField(
                     WeaveBasicField(
                         value = cursor.value(query),
                         onValueChange = { cursor.change(it, onQueryChange) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusRequester(focus)
-                            .onFocusChanged { focused = it.isFocused }
-                            .focusProperties { canFocus = !leaving },
+                        modifier = Modifier.fillMaxWidth().focusRequester(focus).focusProperties { canFocus = !leaving },
                         style = Weave.type.body,
                         color = c.text,
                         enabled = open,
