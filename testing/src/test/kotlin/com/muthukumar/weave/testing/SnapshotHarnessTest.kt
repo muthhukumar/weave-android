@@ -36,12 +36,15 @@ import androidx.compose.ui.platform.LocalCursorBlinkEnabled
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import com.muthukumar.weave.theme.quill.QuillTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.time.LocalDate
+import java.util.TimeZone
 
 /** The harness itself: the matrix is complete, a width renders at its real pixel size, and a swatch renders. */
 @RunWith(RobolectricTestRunner::class)
@@ -208,6 +211,14 @@ class SnapshotHarnessTest {
         compose.setContent { WeaveVariantContent(weaveVariants(themes).first()) { blinks = LocalCursorBlinkEnabled.current } }
         compose.waitForIdle()
         assertEquals(false, blinks)
+    }
+
+    /** Or a picture with the real weekday passes on the day it is recorded and fails on the next. */
+    @Test
+    fun picturesAreRecordedAndComparedOnDifferentDays() {
+        val zone = TimeZone.getDefault()
+        assertNotEquals(onAnotherDay(recording = true) { LocalDate.now() }, onAnotherDay(recording = false) { LocalDate.now() })
+        assertEquals("the test's own zone is back", zone, TimeZone.getDefault())
     }
 }
 

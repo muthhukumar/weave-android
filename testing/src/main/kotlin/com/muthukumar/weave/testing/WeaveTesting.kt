@@ -47,6 +47,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
+import java.util.TimeZone
 
 /** Font scales every screenshot is taken at: default and the largest common accessibility setting. */
 public val WeaveFontScales: List<Float> = listOf(1f, 2f)
@@ -173,6 +174,21 @@ public val WeaveRoborazziOptions: RoborazziOptions = RoborazziOptions(
 )
 
 /**
+ * Runs [block] in a time zone where it is another day than where the picture was recorded: recording happens 14 hours
+ * ahead of UTC, comparing 12 hours behind. So a picture that shows the real date or time fails at once, not only on the
+ * next day. Fix such a picture by giving its content a fixed day.
+ */
+internal fun <T> onAnotherDay(recording: Boolean = System.getProperty("roborazzi.test.record") == "true", block: () -> T): T {
+    val saved = TimeZone.getDefault()
+    TimeZone.setDefault(TimeZone.getTimeZone(if (recording) "Etc/GMT-14" else "Etc/GMT+12"))
+    try {
+        return block()
+    } finally {
+        TimeZone.setDefault(saved)
+    }
+}
+
+/**
  * Takes one screenshot of [content] per variant, saved as `src/test/snapshots/<name>/<variant id>.png`.
  * `./gradlew recordRoborazziDebug` records them; `weaveCheck` verifies them, so a visual change fails
  * until the snapshots are re-recorded and the diff is reviewed.
@@ -190,7 +206,7 @@ public fun ComposeContentTestRule.weaveSnapshot(
     name: String,
     variants: List<WeaveVariant>,
     content: @Composable () -> Unit,
-) {
+): Unit = onAnotherDay {
     require(variants.isNotEmpty()) { "weaveSnapshot(\"$name\") got no variants. Fix: pass weaveVariants(listOf(<theme>.definition))." }
     for ((variant, image) in cellImages(variants, content)) {
         image.captureRoboImage("src/test/snapshots/$name/${variant.id}.png", WeaveRoborazziOptions)
@@ -283,7 +299,7 @@ public fun ComposeContentTestRule.weaveWindowSnapshot(
     variants: List<WeaveVariant>,
     window: SemanticsMatcher = isDialog(),
     content: @Composable () -> Unit,
-) {
+): Unit = onAnotherDay {
     require(variants.isNotEmpty()) { "weaveWindowSnapshot(\"$name\") got no variants. Fix: pass weaveVariants(listOf(<theme>.definition))." }
     val phones = variants.filter { it.width == WeaveTestWidth.Phone }
     if (phones.isNotEmpty()) {
@@ -402,7 +418,7 @@ public fun ComposeContentTestRule.weaveKeyboardFocusSnapshot(
     tag: String,
     themes: List<WeaveThemeDefinition>,
     content: @Composable () -> Unit,
-) {
+): Unit = onAnotherDay {
     require(themes.isNotEmpty()) { "weaveKeyboardFocusSnapshot(\"$name\") got no themes. Fix: pass TestThemes.all." }
     focusCells(themes, tag, content) { theme, mode, _ ->
         onNodeWithTag(SNAPSHOT_TAG).captureRoboImage(
