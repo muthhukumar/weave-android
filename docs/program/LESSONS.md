@@ -88,7 +88,7 @@ The bottleneck is seldom the model's speed. In order: waiting for builds, many s
 | W5-05: snackbar tests and swipes took about 8 runs | about 6 min | hold the test clock while a snackbar shows; swipe the row, well past the width of its text | known facts |
 | `python3` in a brief doesn't exist on the PC | small, at every command | briefs for the PC say `python` | for the next PC package |
 | A picture of a focused field showed the cursor or not by how many themes were drawn before it: removing Tide changed five | Blink off in the picture helpers (`LocalCursorBlinkEnabled`); a test with its own `setContent` must set it too. Look at re-recorded pictures: a green check only says they match themselves | | |
-| Pictures of the dated list held the real weekday ("Sunday"): recorded on 15 Dec, they failed on 16 Dec and stopped the 0.2.0 release check | one full check, 4.5 min | Give a picture a fixed day (`LocalDatedListToday`, `LocalWeaveToday`). A green check on the day of recording proves nothing about tomorrow | fixed; no automatic check yet |
+| Pictures of the dated list held the real weekday ("Sunday"): recorded on 15 Dec, they failed on 16 Dec and stopped the 0.2.0 release check | one full check, 4.5 min | Give a picture a fixed day (`LocalDatedListToday`, `LocalWeaveToday`). Since then the picture helpers record 14 hours ahead of UTC and compare 12 behind, always another day, so such a picture fails at once (`onAnotherDay`). Tests that call `captureRoboImage` themselves aren't covered | fixed, with a check |
 | `didOverflowWidth` is true for a whole, centred one-line label | Compare the line's own width with the room it had | | |
 
 ## 3. Builds and queue
