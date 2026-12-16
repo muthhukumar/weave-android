@@ -323,7 +323,7 @@ One line each; details in the reviews. Faults are serious + small.
 - `t.py --record` should fail when no picture was written.
 - `WeaveSyncIndicator`: at 200 % text "Sync failed · Retry" is cut before "Retry". `WeaveListScreen`'s offline banner has no place for "Updated 12m ago". `WeaveListRow` has no way to make the whole row a switch, so two places copy the same 40 lines. `WeaveSettingsScreen`'s search is as wide as a tablet while its rows aren't (W5-04).
 - `components.json` misses public types that aren't components (`WeaveSnackbarResult`): a worker can't know that they exist (W5-05).
-- The app template (`android-app-template`) is behind: its README and the comment at the top of `settings.gradle.kts` say to put the token in `~/.gradle/gradle.properties`, which the code below warns against; `weaveVersion` is 0.1.0; the local build doesn't substitute the new `templates` module. To fix when 0.2 is released; needs the user's yes.
+- ~~The app template is behind~~ Done 16 Dec: on 0.2.0. Its local mode now reads Weave's catalog for the modules; before, the leftover folder `themes/tide` broke every local build.
 - `WeaveSearchField` (read-only): a way to show a filled value; the closed `WeaveSearchBar` shows the query in placeholder grey. A chosen `WeaveChip` on a raised ground (popover, dark Northstar) has the colour of the ground and only its text tells it is chosen (W3-07).
 - The catalog's bottom bar cut "Components" and "Templates" on a phone: now "Parts" and "Screens" (owner). `WeaveNavBar` with five tabs has room for about eight letters each.
 - An Undo snackbar covers the bottom action bar of the next screen for its eight seconds (records flow, W5-01).
