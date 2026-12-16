@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
@@ -107,7 +108,8 @@ public fun <T : Any> WeaveDatedListScreen(
     item: @Composable LazyItemScope.(item: T, selected: Boolean) -> Unit,
 ) {
     val groups by remember(items) { derivedStateOf { weaveDateGroupList(items, key, date) } }
-    val today = remember { LocalDate.now() }
+    val fixedToday = LocalDatedListToday.current
+    val today = fixedToday ?: remember { LocalDate.now() }
     WeaveListScreenEngine(
         title = title,
         groups = groups,
@@ -141,6 +143,9 @@ public fun <T : Any> WeaveDatedListScreen(
         item = item,
     )
 }
+
+/** The day the headers count from when it is not the real one: tests set it, so a picture never depends on the day it runs. */
+internal val LocalDatedListToday = staticCompositionLocalOf<LocalDate?> { null }
 
 private data class PreviewEntry(val title: String, val day: LocalDate, val minor: Long)
 
