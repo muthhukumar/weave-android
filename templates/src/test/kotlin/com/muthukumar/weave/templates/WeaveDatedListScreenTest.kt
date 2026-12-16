@@ -148,9 +148,14 @@ private fun DatedRow(
     )
 }
 
+/** The day the pictures were recorded: with the real one, the weekday in a header would change the picture every day. */
+@Composable
+private fun OnPictureDay(content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalDatedListToday provides LocalDate.of(2026, 12, 15), content = content)
+
 @Composable
 private fun SampleDatedScreen(
-    entries: List<DatedEntry> = remember { datedSample(LocalDate.now()) },
+    entries: List<DatedEntry> = datedSample(LocalDatedListToday.current ?: LocalDate.now()).let { remember { it } },
     status: WeaveScreenStatus = WeaveScreenStatus.Content,
     selection: WeaveSelectionState<Any>? = null,
     query: String = "",
@@ -161,7 +166,8 @@ private fun SampleDatedScreen(
     empty: @Composable () -> Unit = {},
     noResults: @Composable () -> Unit = {},
 ) {
-    val month = remember { LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy")) }
+    val today = LocalDatedListToday.current ?: LocalDate.now()
+    val month = remember { today.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy")) }
     WeaveDatedListScreen(
         title = "Transactions",
         items = entries,
@@ -239,32 +245,42 @@ class WeaveDatedListScreenTest {
 
     @Test
     fun contentSnapshot() = compose.weaveSnapshot("WeaveDatedListScreen", weaveVariants(TestThemes.all)) {
-        SampleDatedScreen()
+        OnPictureDay {
+            SampleDatedScreen()
+        }
     }
 
     @Test
     fun loadingSnapshot() = compose.weaveSnapshot("WeaveDatedListScreen_loading", weaveVariants(TestThemes.all)) {
-        SampleDatedScreen(entries = emptyList(), status = WeaveScreenStatus.Loading)
+        OnPictureDay {
+            SampleDatedScreen(entries = emptyList(), status = WeaveScreenStatus.Loading)
+        }
     }
 
     @Test
     fun emptySnapshot() = compose.weaveSnapshot("WeaveDatedListScreen_empty", weaveVariants(TestThemes.all)) {
-        SampleDatedScreen(
-            entries = emptyList(),
-            status = WeaveScreenStatus.Empty,
-            showSummary = false,
-            empty = { DatedEmptySlot() },
-        )
+        OnPictureDay {
+            SampleDatedScreen(
+                entries = emptyList(),
+                status = WeaveScreenStatus.Empty,
+                showSummary = false,
+                empty = { DatedEmptySlot() },
+            )
+        }
     }
 
     @Test
     fun errorSnapshot() = compose.weaveSnapshot("WeaveDatedListScreen_error", weaveVariants(TestThemes.all)) {
-        SampleDatedScreen(entries = emptyList(), status = WeaveScreenStatus.Error, showSummary = false)
+        OnPictureDay {
+            SampleDatedScreen(entries = emptyList(), status = WeaveScreenStatus.Error, showSummary = false)
+        }
     }
 
     @Test
     fun offlineSnapshot() = compose.weaveSnapshot("WeaveDatedListScreen_offline", weaveVariants(TestThemes.all)) {
-        SampleDatedScreen(status = WeaveScreenStatus.Offline)
+        OnPictureDay {
+            SampleDatedScreen(status = WeaveScreenStatus.Offline)
+        }
     }
 
     @Test
@@ -272,8 +288,10 @@ class WeaveDatedListScreenTest {
         "WeaveDatedListScreen_selection",
         weaveVariants(TestThemes.all, fontScales = listOf(1f)),
     ) {
-        val selection = rememberWeaveSelectionState<Any>(initial = setOf(2))
-        SampleDatedScreen(selection = selection, showSummary = false)
+        OnPictureDay {
+            val selection = rememberWeaveSelectionState<Any>(initial = setOf(2))
+            SampleDatedScreen(selection = selection, showSummary = false)
+        }
     }
 
     @Test
@@ -281,12 +299,16 @@ class WeaveDatedListScreenTest {
         "WeaveDatedListScreen_widths",
         weaveVariants(listOf(TestThemes.default), fontScales = listOf(1f), widths = WeaveTestWidth.all),
     ) {
-        SampleDatedScreen(filters = listOf(WeaveActiveFilter("food", "Food")))
+        OnPictureDay {
+            SampleDatedScreen(filters = listOf(WeaveActiveFilter("food", "Food")))
+        }
     }
 
     @Test
     fun focusSnapshot() = compose.weaveKeyboardFocusSnapshot("WeaveDatedListScreen_focus", "entry-1", TestThemes.all) {
-        SampleDatedScreen(showSearch = false)
+        OnPictureDay {
+            SampleDatedScreen(showSearch = false)
+        }
     }
 
     // endregion
