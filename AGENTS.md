@@ -9,7 +9,7 @@ Weave is the shared Jetpack Compose design system for the user's Android apps. R
 ./gradlew weaveCheck
 ```
 
-Run before every commit. CI runs this exact command. Fix failures at the root—never suppress,
+Run before every commit. CI runs the same checks split across parallel jobs. Fix failures at the root—never suppress,
 baseline, or disable a Weave check.
 
 ## Module Map
