@@ -79,15 +79,17 @@ internal data class MotionEntry(val name: String, val kind: String, val purpose:
 
 /** Every public `Weave.motion` spec and transition, in SPEC order. The vocabulary is closed: this is all of it. */
 internal val motionVocabulary: List<MotionEntry> = listOf(
-    MotionEntry("snappy", "Spatial spring", "Small controls: switches, press scale, the search pill."),
-    MotionEntry("gentle", "Spatial spring", "Larger layout changes: the segmented pill, accordions, drawers, list reorder."),
-    MotionEntry("enter", "Effects spring", "Opacity of things arriving and leaving. No overshoot; there is no exit curve."),
+    MotionEntry("snappy", "Spatial spring", "Small, frequent controls: toggles, the search pill, the segmented pill."),
+    MotionEntry("gentle", "Spatial spring", "Larger layout changes: sheets, shared axis, accordions, drawers, list reorder."),
+    MotionEntry("bouncy", "Spatial spring", "Press feedback and small attention pops: buttons, icon buttons, chips, cards and FABs scaling on press."),
+    MotionEntry("drag", "Spatial spring", "A dragged or swiped thing settling off screen, or snapping back home."),
+    MotionEntry("enter", "Effects spring", "Opacity of things arriving and leaving. No overshoot."),
     MotionEntry("color", "Effects spring", "Colour, border and theme cross-fades. No overshoot."),
     MotionEntry("pulse", "Loop", "Calm attention loop: a live dot."),
     MotionEntry("spin", "Loop", "Steady rotation for spinners and thinking dots."),
     MotionEntry("shimmer", "Loop", "A broad highlight sweeping across skeleton placeholders."),
     MotionEntry("ambientLoop", "Loop", "Slow loop for an app's custom drawing (a wave, Northstar's star)."),
-    MotionEntry("screenPush", "Parent → child", "Opening a screen: it comes in a few dp from the end while it fades in. Back is the exact reverse."),
+    MotionEntry("screenPush", "Parent → child", "Opening a screen: both screens slide the full width together, opaque, on one fixed eased curve. Back is the exact reverse."),
     MotionEntry("sharedBounds", "Parent → child", "A card growing into its detail: one container travelling between the two while its content fades."),
     MotionEntry("tabSwitch", "Peer tabs", "Bottom-nav tabs: the new tab dissolves in over the old one. No slide, no flash."),
     MotionEntry("modalSheet", "Modal task", "Sheets and full-screen sheets rising from the bottom edge, and dropping back down."),
@@ -95,7 +97,7 @@ internal val motionVocabulary: List<MotionEntry> = listOf(
     MotionEntry("popover", "Trigger → menu", "Menus and tooltips growing out of their trigger and back into it."),
     MotionEntry("sharedAxis", "Sequential steps", "Next and previous inside one container: sheet pages, months, onboarding."),
     MotionEntry("crossDissolve", "Root reset", "Signing in, switching account: a pure dissolve, nothing moves."),
-    MotionEntry("fadeThrough", "Content swap", "Loading → content and other small swaps in place, without overlap."),
+    MotionEntry("fadeThrough", "Content swap", "Loading → content and other small swaps in place: the old content leaves, then the new arrives, without overlap."),
     MotionEntry("expandCollapse", "In-place expand", "Accordions and revealed sections growing open and shut."),
     MotionEntry("flip", "In-place swap", "A card turning to its other face; with reduce motion the faces cross-fade instead."),
     MotionEntry("numberRoll", "Content swap", "Digits rolling up or down when a number changes."),
@@ -172,6 +174,8 @@ private fun MotionCard(entry: MotionEntry, modifier: Modifier = Modifier) {
 private val motionDemos: Map<String, @Composable (played: Boolean) -> Unit> = mapOf(
     "snappy" to { SpecDemo("snappy", it) },
     "gentle" to { SpecDemo("gentle", it) },
+    "bouncy" to { SpecDemo("bouncy", it) },
+    "drag" to { SpecDemo("drag", it) },
     "enter" to { EnterDemo(it) },
     "color" to { ColorDemo(it) },
     "screenPush" to { ScreenDemo(it) { motion, forward -> motion.screenPush(forward) } },
@@ -230,6 +234,8 @@ private fun SpecDemo(name: String, played: Boolean) {
     val motion = Weave.motion
     val spec = when (name) {
         "snappy" -> motion.snappy<androidx.compose.ui.unit.Dp>()
+        "bouncy" -> motion.bouncy<androidx.compose.ui.unit.Dp>()
+        "drag" -> motion.drag<androidx.compose.ui.unit.Dp>()
         else -> motion.gentle()
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {

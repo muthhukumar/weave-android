@@ -13,8 +13,9 @@ in both **Light and Dark modes**, and at **Font Scale 1.0 and 2.0**.
       buttons, Back or cancel, and none at all with `hapticsEnabled = false`.
 - [ ] **Zero ripple** on `WeaveSwitch`, `WeaveCheckbox`, `WeaveChip`, `WeaveSegmented`, `WeaveTabs`, `WeaveNavBar`,
       and calendar/day cells.
-- [ ] Pressing a button scales the **container shape only**—button text and icons stay crisp and
-      full-size.
+- [ ] Pressing a button scales the **whole control**—ground, border, ripple, shadow, text and icons together
+      on the bouncy spring—and springs back; icon buttons are flat by default unless `ground = true`, and
+      scale more (0.88) than buttons (0.96), chips (0.94) and FABs (0.90).
 - [ ] Inputs (`WeaveTextField`, `WeaveSearchField`, `WeaveDropdownField`) show **one** clean border
       that smoothly transitions to `focusRing` on focus—never two overlapping borders.
 - [ ] Dialogs, cards, and grouped rows have clean, uniform borders with no corner clipping artifacts.
@@ -27,8 +28,10 @@ in both **Light and Dark modes**, and at **Font Scale 1.0 and 2.0**.
 
 ## 3. Motion, Scrolling & Navigation
 - [ ] List scrolling is plain, native, and 60fps smooth—zero scroll-triggered item animations.
-- [ ] Screen push is a subtle shift from the end edge with a fade, and Back is its exact reverse: no zoom, no
-      blink, no flash of empty background. Bottom-nav tabs dissolve with no slide.
+- [ ] Screen push slides both opaque screens the full width together on one eased curve (the child in from the
+      end edge, the parent out past the start edge), and Back is its exact reverse: no fade, no scale, no zoom,
+      no blink, no flash of empty background. Predictive back previews the same full-width slide under the finger.
+      Bottom-nav tabs dissolve with no slide.
 - [ ] The nav bar's pill is in place on the first frame after coming back from a screen, and glides only when the
       destination changes.
 - [ ] Dialogs, sheets and pickers **close** as smoothly as they open (no frame where they vanish), and a tap on

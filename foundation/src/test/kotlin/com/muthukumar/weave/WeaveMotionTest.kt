@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import com.muthukumar.weave.preview.TemplateTheme
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -193,6 +194,63 @@ class WeaveMotionTest {
         val spec = motion(reduced = true).sharedBounds().createAnimationSpec(CARD, DETAIL)
         assertEquals("the container still travels", 0.0, durationMillis(spec, Rect.VectorConverter, CARD, DETAIL), 0.001)
         assertEquals(DETAIL, sample(spec, Rect.VectorConverter, CARD, DETAIL, 0f))
+    }
+
+    // endregion
+    // region 0.3 motion additions
+
+    /** bouncy() is the springy spatial spring: it passes its target a little and settles back on 1. */
+    @Test
+    fun bouncyOvershootsAndSettlesOnOne() {
+        val spec = motion().bouncy<Float>()
+        assertEquals(0f, sample(spec, 0f), 0.0001f)
+        val frames = (0..40).map { sample(spec, it / 20f) }
+        assertTrue("the bouncy spring never overshoots: ${frames.max()}", frames.max() > 1.01f)
+        assertEquals(1f, frames.last(), 0.01f)
+    }
+
+    /** drag() is the quickest spatial spring: it settles faster than gentle() and ends on 1. */
+    @Test
+    fun dragSettlesFasterThanGentle() {
+        val drag = motion().drag<Float>()
+        val gentle = motion().gentle<Float>()
+        assertTrue(
+            "drag ${durationMillis(drag)} ms vs gentle ${durationMillis(gentle)} ms",
+            durationMillis(drag) < durationMillis(gentle),
+        )
+        assertEquals(1f, sample(drag, 1f), 0.01f)
+    }
+
+    /** Under reduce motion both new spatial springs snap, like snappy and gentle. */
+    @Test
+    fun bouncyAndDragSnapUnderReduceMotion() {
+        for (spec in listOf(motion(reduced = true).bouncy<Float>(), motion(reduced = true).drag<Float>())) {
+            assertEquals(0.0, durationMillis(spec), 0.5)
+            assertEquals(1f, sample(spec, 1f), 0.0001f)
+        }
+    }
+
+    /** The exit curve leaves slowly and speeds up, unlike enter; fadeThrough uses it for the outgoing content. */
+    @Test
+    fun exitEasingAcceleratesOut() {
+        val exit = tokens.exitEasing
+        assertEquals(0f, exit.transform(0f), 0.001f)
+        assertEquals(1f, exit.transform(1f), 0.001f)
+        assertTrue("exit mid-curve is ${exit.transform(0.5f)}", exit.transform(0.5f) < 0.35f)
+        assertTrue("exit is not the enter curve", exit.transform(0.25f) < tokens.enterEasing.transform(0.25f))
+    }
+
+    /** screenPush keeps the z-order and changes no size; reduce motion still fades in and out. */
+    @Test
+    fun screenPushKeepsZIndexAndChangesNoSize() {
+        val forward = motion().screenPush(forward = true)
+        assertEquals(1f, forward.targetContentZIndex, 0f)
+        assertNull(forward.sizeTransform)
+        val back = motion().screenPush(forward = false)
+        assertEquals(-1f, back.targetContentZIndex, 0f)
+        assertNull(back.sizeTransform)
+        assertTrue("reduce-motion forward push has no fade in", motion(reduced = true).screenPush(forward = true).targetContentEnter != androidx.compose.animation.EnterTransition.None)
+        assertTrue("reduce-motion back push has no fade out", motion(reduced = true).screenPush(forward = false).initialContentExit != androidx.compose.animation.ExitTransition.None)
     }
 
     // endregion

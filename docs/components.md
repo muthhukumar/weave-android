@@ -248,9 +248,10 @@ WeavePreview { WeaveText("The quick brown fox", style = Weave.type.title) }
 ### WeaveButton
 
 A button with a label and optional leading and trailing icons, in the theme's button shape. Pressing shrinks the
-button's shape (not its label) and spreads a ripple in the label colour; the two text kinds only ripple;
-disabled buttons get a muted fill; while [loading] a spinner takes the place of the leading icon (or, without one,
-of the label, which fades but keeps its width) and taps are ignored, so the button never changes width.
+whole button, label included, to 0.96 on the bouncy spring and spreads a ripple in the label colour; all kinds
+answer the same way; disabled buttons get a muted fill; while [loading] a spinner takes the place of the leading
+icon (or, without one, of the label, which fades but keeps its width) and taps are ignored, so the button never
+changes width.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveButton.kt`
 
@@ -291,7 +292,7 @@ WeavePreview { WeaveCopyButton("npm install weave") }
 ### WeaveFab
 
 The floating main action of a screen ("New task"). With [text] it is extended: icon and label.
-Lifted with a shadow when the theme uses shadows.
+Lifted with a shadow when the theme uses shadows. Pressing scales the whole control to 0.90 on the bouncy spring.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveFab.kt`
 
@@ -309,12 +310,14 @@ WeavePreview { WeaveFab(Weave.icons.add, "New task", onClick = {}, text = "New t
 
 ### WeaveIconButton
 
-A round icon-only button on a control ground, at least the touch target in size. Use for toolbar
-actions (close, back, more), a sheet's or a menu's actions, and search. Give every one a [contentDescription].
+A flat icon-only button, at least the touch target in size: the icon alone by default, with no ground. Pass
+`ground = true` when the button needs a round control ground (a toolbar's primary action, a visible affordance on
+a busy surface). Use for toolbar actions (close, back, more), a sheet's or a menu's actions, and search. Give
+every one a [contentDescription].
 
-The circle comes back to full size after a press; a [loading] button keeps its size, ground and place while a
-spinner takes the icon's place, ignores taps and says it is loading. A [badge] hangs on the icon, never over it,
-and stays part of the button's one screen-reader node ("Inbox, 3 new, button").
+Pressing scales the whole icon to 0.88 on the bouncy spring and springs back; a [loading] button keeps its size,
+ground and place while a spinner takes the icon's place, ignores taps and says it is loading. A [badge] hangs on
+the icon, never over it, and stays part of the button's one screen-reader node ("Inbox, 3 new, button").
 
 Don't use it for an on/off control — use [WeaveIconToggleButton] — or for a labelled action, which is a
 [WeaveButton].
@@ -329,8 +332,8 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `modifier` | `Modifier` | `Modifier` | applied to the button. |
 | `enabled` | `Boolean` | `true` | false greys it out and ignores taps. |
 | `tint` | `Color` | `Weave.colors.text` | the icon colour; changes cross-fade. |
-| `ground` | `Boolean` | `true` | false drops the round control ground (icon only, still the full touch target). |
-| `size` | `WeaveIconButtonSize` | `WeaveIconButtonSize.Medium` | [WeaveIconButtonSize.Small] for a 32dp circle in a dense row or compact bar; [WeaveIconButtonSize.Medium] keeps the standard 44dp circle. |
+| `ground` | `Boolean` | `false` | false (the default) leaves the button flat with the icon alone; true draws the round control ground. |
+| `size` | `WeaveIconButtonSize` | `WeaveIconButtonSize.Medium` | [WeaveIconButtonSize.Small] for a 32dp shape in a dense row or compact bar; [WeaveIconButtonSize.Medium] keeps the standard 44dp shape. |
 | `loading` | `Boolean` | `false` | true replaces the icon with a spinner of its size, keeps the ground and the width, hides the badge and ignores taps; changes fade through. |
 | `badge` | `WeaveBadgeValue?` | `null` | a dot or a count on the icon's top-end corner; null for none. A count of zero shows nothing and says nothing. Hidden while [loading]. |
 
@@ -368,7 +371,8 @@ WeavePreview {
 ### WeaveIconToggleButton
 
 An icon-only button that is on or off: a favourite, a bookmark, a like, a pin, a mute. It looks like a
-[WeaveIconButton]; turning it on swaps in the filled icon, tints it and, with a ground, fills the circle.
+[WeaveIconButton]: flat by default, with the icon alone; pass `ground = true` for the round control ground.
+Turning it on swaps in the filled icon, tints it and, with a ground, fills the round shape.
 
 Give it the outline role as [icon] and the filled one as [checkedIcon] so the state is visible without colour
 (a heart that fills), then name the thing in [contentDescription] and never the state:
@@ -398,7 +402,7 @@ Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `checkedTint` | `Color` | `Weave.colors.accentText` | the on icon's colour; the off icon uses `Weave.colors.text`. Ignored while disabled. |
 | `enabled` | `Boolean` | `true` | false mutes it and ignores taps. |
 | `size` | `WeaveIconButtonSize` | `WeaveIconButtonSize.Medium` | [WeaveIconButtonSize.Small] or the standard [WeaveIconButtonSize.Medium]. |
-| `ground` | `Boolean` | `true` | true gives the button its round control ground, filled with `accentSubtle` while on; false leaves it bare, so the filled [checkedIcon] alone shows the state. |
+| `ground` | `Boolean` | `false` | false (the default) leaves the button flat, so the filled [checkedIcon] alone shows the state; true gives it the round control ground, filled with `accentSubtle` while on. |
 
 ```kotlin
 WeavePreview {
@@ -488,8 +492,9 @@ WeavePreview { WeaveCheckbox(checked = true, onCheckedChange = {}, label = "Don'
 ### WeaveChip
 
 A chip: one filter or tag the person can turn on and off. Selected it takes the accent's soft fill; a tap gives a
-haptic tick. With [onRemove] it becomes an input chip — a value that is in a field or a list and can be taken
-away — and grows a × at its end with its own target and its own name ("Remove Design").
+haptic tick and the pill scales to 0.94 on the bouncy spring. With [onRemove] it becomes an input chip — a value
+that is in a field or a list and can be taken away — and grows a × at its end with its own target and its own
+name ("Remove Design").
 
 Use it for a filter row ([WeaveChipRow] with `singleChoice`) or for the values that were chosen. Don't use it for a
 setting (that is [WeaveSwitch]) or for a label nobody can tap (that is [WeaveBadge]).
@@ -1028,6 +1033,28 @@ WeavePreview {
         onDelete = {},
     )
 }
+```
+
+### WeaveSearchEntry
+
+A tappable search entry: the open pill of [WeaveSearchField] as one button. It has the same pill shape, raised
+ground, hairline border, search icon and placeholder, and a tap calls [onClick] to open a search screen. Use it at
+the top of a browse screen, or whenever a field would only navigate; never draw one by hand.
+
+The entry is at least the touch target tall and fills its width. Its ripple is a tonal ripple in the pill's
+shape; the placeholder stays on one line and ends in an ellipsis when the pill is narrow.
+
+Since 0.3.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSearchEntry.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `placeholder` | `String` | — | the hint shown beside the search icon ("Search tasks and projects"). |
+| `onClick` | `() -> Unit` | — | called on tap: open the search screen. |
+| `modifier` | `Modifier` | `Modifier` | applied to the entry. |
+| `label` | `String` | `placeholder` | the entry's screen-reader action label; by default it is [placeholder]. |
+
+```kotlin
+WeavePreview { WeaveSearchEntry(placeholder = "Search tasks and projects", onClick = {}) }
 ```
 
 ### WeaveSearchField
@@ -1952,7 +1979,8 @@ WeavePreview { WeaveCanvas { WeaveText("Panel content", Modifier.padding(Weave.s
 ### WeaveCard
 
 A card: content on the surface colour with the theme's container corners, lifted by a border, a
-shadow or nothing, as the theme's elevation style says. Tappable cards ripple in the card's shape (no scale).
+shadow or nothing, as the theme's elevation style says. Tappable cards ripple in the card's shape and shrink
+subtly to 0.98 on the bouncy spring.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveCard.kt`
 
@@ -3479,8 +3507,8 @@ WeavePreview { WeaveScaffold(topBar = { WeaveTopBar("Today") }) { WeaveText("Con
 
 An app's screens as a stack: shows the last entry of [stack] and moves between screens with the motion
 that fits what happened to it:
-- a screen was pushed, or popped: `Weave.motion.screenPush` (a few dp along the X axis with a fade; back is
-its exact reverse);
+- a screen was pushed, or popped: `Weave.motion.screenPush` (both screens slide the full width together on
+one fixed eased curve, opaque; back is its exact reverse);
 - the root changed, or the top was replaced by a sibling: `Weave.motion.crossDissolve` (nothing moves).
 
 Nothing zooms, and the page never empties between two screens.
@@ -3491,10 +3519,10 @@ where the user left. A popped screen's state is dropped, so opening it again sta
 which [keepState] is false starts fresh every time it is shown again (a form that should reset).
 
 With [predictiveBack] the system back gesture previews the pop under the finger: the previous screen lies
-beneath with its own saved state, and the top screen follows the reverse of `screenPush`, ignoring taps.
-Releasing completes the pop from where the finger left it (one motion, no second run); cancelling springs
-back. On Android without the gesture (3-button navigation) Back behaves as it always did. On
-`predictiveBack = false` it does too.
+beneath with its own saved state, and both screens follow the reverse of `screenPush` (the top screen
+sliding out to the end edge, the one below sliding in from the start edge), ignoring taps. Releasing completes
+the pop from where the finger left it (one motion, no second run); cancelling springs back. On Android without
+the gesture (3-button navigation) Back behaves as it always did. On `predictiveBack = false` it does too.
 
 Screens can read [LocalWeaveSharedTransitionScope] and [LocalWeaveAnimatedVisibilityScope] for shared
 bounds; both are null outside, and a nested [WeaveScreens] gives its own screens the inner scopes.
@@ -3724,7 +3752,8 @@ WeavePreview { WeaveTabs(listOf("Open", "Done"), "Open", {}, tab = { WeaveTab(it
 
 ### WeaveTopBar
 
-The top of a screen: a round back button, the title (with an optional subtitle) and an action cluster.
+The top of a screen: a flat back button, the title (with an optional subtitle) and an action cluster of flat
+icon buttons.
 With [largeTitle] the title is set large under the bar instead, for a screen's top level. An optional
 [search] slot sits under it.
 

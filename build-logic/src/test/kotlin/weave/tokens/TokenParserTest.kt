@@ -117,9 +117,20 @@ class TokenParserTest {
     }
 
     @Test
-    fun removedMotionTokensAreRejected() {
-        val e = errorsFor { it.obj("motion").obj("springs")["bouncy"] = mapOf("damping" to 0.6, "stiffness" to 500) }
-        assertTrue(e.joinToString(), e.any { "bouncy" in it })
+    fun unknownMotionSpringsAreRejected() {
+        val e = errorsFor { it.obj("motion").obj("springs")["inPlace"] = mapOf("damping" to 0.6, "stiffness" to 500) }
+        assertTrue(e.joinToString(), e.any { "inPlace" in it })
+    }
+
+    @Test
+    fun generatedMotionIncludesBouncyDragAndExitEasing() {
+        val code = KotlinGenerator(theme("template"), "com.example", "tokens/template.tokens.json").generate()
+        assertTrue(code, code.contains("exitEasing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)"))
+        assertTrue(code, code.contains("bouncy = WeaveSpringTokens(damping = 0.55f, stiffness = 500f)"))
+        assertTrue(code, code.contains("drag = WeaveSpringTokens(damping = 0.8f, stiffness = 1500f)"))
+        assertTrue(code, code.indexOf("standardEasing") < code.indexOf("enterEasing"))
+        assertTrue(code.indexOf("enterEasing") < code.indexOf("exitEasing"))
+        assertTrue(code.indexOf("exitEasing") < code.indexOf("snappy"))
     }
 
     @Test

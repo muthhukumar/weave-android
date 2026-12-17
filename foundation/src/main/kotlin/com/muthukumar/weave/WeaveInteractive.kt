@@ -49,16 +49,22 @@ import kotlin.math.min
 /** How a [WeaveSurface] answers a press. */
 public enum class WeaveIndication {
     /**
-     * The surface's ground, border, ripple and shadow shrink to the theme's press scale on the snappy spring;
-     * its content (text, icons) stays full size. A ripple in the content colour spreads from the finger,
-     * clipped to the shape. For padded controls: buttons, icon buttons, FABs.
+     * The whole surface — ground, border, ripple, shadow and its content — shrinks to the theme's press scale on
+     * the bouncy spring, then springs back. A ripple in the content colour spreads from the finger, clipped to
+     * the shape. For padded controls: buttons, icon buttons, FABs.
      */
     PressScale,
 
-    /** The ripple only, no scale: list rows, cards, thumbnails, menu items, icon buttons in bars. */
+    /**
+     * The ripple only, no scale by default: list rows, thumbnails, menu items. Give [WeaveInteraction.pressScale]
+     * (or [WeaveSurface]'s `pressScale`) to shrink the whole control subtly with the ripple, as cards do.
+     */
     TonalRipple,
 
-    /** No ripple and no scale: switches, chips, segmented controls, tabs, nav items, calendar cells. Their state motion is the feedback. */
+    /**
+     * No ripple and no scale by default: switches, segmented controls, tabs, nav items, calendar cells. Their
+     * state motion is the feedback; a [WeaveInteraction.pressScale] still scales without a ripple, as chips do.
+     */
     NoRipple,
 }
 
@@ -115,10 +121,20 @@ public sealed interface WeaveAction {
 /**
  * The press visuals of a surface whose gesture lives on another node, e.g. an icon button whose 48dp touch
  * target is bigger than its visible circle: put `Modifier.weaveInteractive(action, source)` on the target and
- * pass `WeaveInteraction(source, indication)` to the [WeaveSurface] inside it.
+ * pass `WeaveInteraction(source, indication, pressScale)` to the [WeaveSurface] inside it.
+ *
+ * @param source the interaction source the gesture reports to.
+ * @param indication how the surface answers a press.
+ * @param pressScale optional per-control scale while pressed, overriding the theme's press scale; on
+ *   [WeaveIndication.TonalRipple] and [WeaveIndication.NoRipple] it opts the surface into scaling too. Null uses
+ *   the theme's press scale for [WeaveIndication.PressScale] and no scale for the other indications.
  */
 @Immutable
-public class WeaveInteraction(public val source: InteractionSource, public val indication: WeaveIndication)
+public class WeaveInteraction(
+    public val source: InteractionSource,
+    public val indication: WeaveIndication,
+    public val pressScale: Float? = null,
+)
 
 /**
  * The gesture and accessibility semantics of [action], with no press visuals of its own (a [WeaveSurface] draws
@@ -334,10 +350,18 @@ internal class PressVisuals {
 /** The press of everything that shows none (plain grounds, NoRipple controls): nothing to remember, nothing to collect. */
 private val NoPress = PressVisuals()
 
-/** Follows [interaction]'s presses with the theme's press scale and ripple. Reduce motion: no scale, no spread (the ripple only fades). */
+/**
+ * Follows [interaction]'s presses with the control's press scale (on [WeaveMotion.bouncy]) and ripple, if its
+ * [WeaveIndication] asks for either. [WeaveIndication.NoRipple] without a [WeaveInteraction.pressScale] draws
+ * nothing; [WeaveInteraction.pressScale] scales any indication; a [WeaveIndication.TonalRipple] with a scale
+ * does both. Reduce motion: no scale, no spread (the ripple only fades).
+ */
 @Composable
 internal fun rememberPressVisuals(interaction: WeaveInteraction?): PressVisuals {
-    if (interaction == null || interaction.indication == WeaveIndication.NoRipple) return NoPress
+    if (interaction == null) return NoPress
+    val scales = interaction.indication == WeaveIndication.PressScale || interaction.pressScale != null
+    val ripples = interaction.indication != WeaveIndication.NoRipple
+    if (!scales && !ripples) return NoPress
     val visuals = remember { PressVisuals() }
     val motion = Weave.motion
     // The press ripple, in the surface's content colour (0.14: one meaning, one alpha, every theme).
@@ -346,22 +370,34 @@ internal fun rememberPressVisuals(interaction: WeaveInteraction?): PressVisuals 
     // Read when a press needs them, never a key of the effect: a tap that changes the theme gets a new `motion` while
     // its ripple is still fading, and restarting the effect there would leave the ripple on screen for good.
     val spec by rememberUpdatedState(motion)
-    val pressScale by rememberUpdatedState(if (interaction.indication == WeaveIndication.PressScale && !motion.reduced) Weave.theme.motion.pressScale else 1f)
+    val scaleNow by rememberUpdatedState(
+        if (motion.reduced || !scales) {
+            1f
+        } else {
+            interaction.pressScale ?: if (interaction.indication == WeaveIndication.PressScale) Weave.theme.motion.pressScale else 1f
+        },
+    )
+    val scalesNow by rememberUpdatedState(scales)
+    val ripplesNow by rememberUpdatedState(ripples)
     LaunchedEffect(source) {
         coroutineScope {
             source.interactions.collect { i ->
                 when (i) {
                     is PressInteraction.Press -> {
-                        visuals.origin.value = i.pressPosition
-                        launch { visuals.scale.animateTo(pressScale, spec.snappy()) }
-                        launch { if (spec.reduced) visuals.spread.snapTo(1f) else { visuals.spread.snapTo(0f); visuals.spread.animateTo(1f, spec.enter()) } }
-                        launch { visuals.alpha.animateTo(rippleAlpha, spec.color()) }
+                        if (ripplesNow) visuals.origin.value = i.pressPosition
+                        if (scalesNow) launch { visuals.scale.animateTo(scaleNow, spec.bouncy()) }
+                        if (ripplesNow) {
+                            launch { if (spec.reduced) visuals.spread.snapTo(1f) else { visuals.spread.snapTo(0f); visuals.spread.animateTo(1f, spec.enter()) } }
+                            launch { visuals.alpha.animateTo(rippleAlpha, spec.color()) }
+                        }
                     }
                     is PressInteraction.Release, is PressInteraction.Cancel -> {
-                        launch { visuals.scale.animateTo(1f, spec.snappy()) }
-                        launch {
-                            visuals.spread.animateTo(1f, if (spec.reduced) spec.snappy() else spec.enter())
-                            visuals.alpha.animateTo(0f, spec.color())
+                        if (scalesNow) launch { visuals.scale.animateTo(1f, spec.bouncy()) }
+                        if (ripplesNow) {
+                            launch {
+                                visuals.spread.animateTo(1f, if (spec.reduced) spec.snappy() else spec.enter())
+                                visuals.alpha.animateTo(0f, spec.color())
+                            }
                         }
                     }
                 }

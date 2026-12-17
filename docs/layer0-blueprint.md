@@ -30,11 +30,11 @@ public enum class WeaveLift { None, Raised, Overlay, Floating, Dragging }
     border: Color = Color.Unspecified, borderWidth: Dp = Dp.Hairline, textStyle: TextStyle? = null,
     clip: Boolean = true, contentAlignment: Alignment = Alignment.TopStart,
     propagateMinConstraints: Boolean = false, // part 2: a fillMaxWidth child fills a sized surface (cards, sheets)
-    interaction: WeaveInteraction? = null, content: @Composable BoxScope.() -> Unit,
+    interaction: WeaveInteraction? = null, pressScale: Float? = null, content: @Composable BoxScope.() -> Unit,
 )
 @Composable public fun WeaveSurface(
     action: WeaveAction, indication: WeaveIndication, modifier: Modifier = Modifier, enabled: Boolean = true,
-    /* shape … contentAlignment as above */ content: @Composable BoxScope.() -> Unit,
+    /* shape … propagateMinConstraints as above */ pressScale: Float? = null, content: @Composable BoxScope.() -> Unit,
 )
 ```
 
@@ -45,11 +45,15 @@ public enum class WeaveLift { None, Raised, Overlay, Floating, Dragging }
 | Overlay (menus, dialogs, sheets) | hairline `border` | hairline `border` | hairline `border` + shadow `space2` |
 | Floating (FAB; part 2) | — | — | shadow `space2` |
 
-- **Structure.** A `Box` holding two siblings: a ground layer (`graphicsLayer` + `drawWithCache`: shadow, ground,
-  ripple, border) and the content box. Press scale is applied to the ground layer's `graphicsLayer` only.
-- **Shadow + PressScale (refinement 2).** The shadow is the ground layer's own `shadowElevation` with the
-  surface's shape, so it scales with the shrinking ground and never detaches; `Modifier.shadow` is not used.
-  `PressScale` is for padded controls (buttons, icon buttons, FABs); cards and thumbnails use `TonalRipple`.
+- **Structure.** One root `Box` whose `graphicsLayer` scales the whole control (ground, border, ripple,
+  shadow and content) on press, plus one `drawWithCache` pass for shadow, ground, ripple and border.
+- **Shadow + PressScale (refinement 2, updated in 0.3).** A scaling surface (`PressScale` or a
+  `pressScale` override) scales the root `Box`'s `graphicsLayer`, so the shadow, ground and content shrink
+  together and the shadow never detaches; `Modifier.shadow` is not used. `pressScale` overrides the theme
+  scale on any indication (`TonalRipple` scales with its ripple, `NoRipple` scales without one). Per-control
+  scales live in the components: buttons 0.96, icon buttons 0.88, FABs 0.90, chips 0.94, cards 0.98; list rows
+  stay ripple-only. Icon buttons are flat by default (`ground = false`; pass `ground = true` for the round
+  control ground).
 - **One border.** An explicit `border` replaces the lift's resting border (never a second line), inset by half
   its width. Colour animates on `motion.color()`, width on `snappy`.
 - **Colours are targets.** Ground and border animate with `animateWeaveColor` (§3).
@@ -65,14 +69,16 @@ public sealed interface WeaveAction {
     class Select(selected, onClick, role: Role)   // or role: WeaveSelectRole = Radio (Radio, Tab, Option)
     class Expand(expanded, onExpandedChange)
 }
-public class WeaveInteraction(source: InteractionSource, indication: WeaveIndication)
+public class WeaveInteraction(source: InteractionSource, indication: WeaveIndication, pressScale: Float? = null)
 @Composable public fun Modifier.weaveInteractive(action: WeaveAction, source: MutableInteractionSource, enabled: Boolean = true, focusShape: Shape? = null): Modifier
 @Composable public fun animateWeaveColor(target: Color): State<Color>
 ```
 
-- `PressScale`: ground layer scales to the theme's `pressScale` (snappy) and ripples. `TonalRipple`: ripple only.
-  `NoRipple`: **no ripple and no scale** (decision 2). Ripple: content colour at 14 %, spread on `enter`, clipped
-  to the shape. Reduce motion: no scale, no spread (the ripple only fades).
+- `PressScale`: scales the whole control to the theme's `pressScale` (0.96, on `bouncy`) and ripples.
+  `TonalRipple`: ripple only by default; a `pressScale` override scales with the ripple. `NoRipple`: **no ripple
+  and no scale** by default (decision 2); a `pressScale` override scales without a ripple (chips). Ripple: content
+  colour at 14 %, spread on `enter`, clipped to the shape. Reduce motion: no scale, no spread (the ripple only
+  fades). Press feedback settles on `bouncy()`, including the release back to full size.
 - `weaveInteractive` is the only place `clickable`/`combinedClickable`/`toggleable`/`selectable` are called,
   always with `indication = null`.
 - `animateWeaveColor`: to/from transparent changes alpha only (never through black).
@@ -115,6 +121,9 @@ public interface WeaveGroupScope { fun item(key: Any? = null, content: @Composab
 - `:components` `WeaveRollingNumber(text, modifier, style = type.numeral, color = colors.text)`: Tier 1
   component (decision 5).
 - `:components` `WeaveTone.colors(): WeaveToneColors(ground, content)`.
+- `:components` `WeaveSearchEntry(placeholder, onClick, modifier, label)`: the open `WeaveSearchField` pill as a
+  tappable button (pill shape, `surfaceRaised`, hairline `border`, search icon, single-line ellipsized placeholder,
+  touch-min height, `TonalRipple`), for a browse screen's top or any field that only opens search.
 
 ## 6. `WeaveScreens` (stays in `:components`, decision 4)
 

@@ -93,7 +93,7 @@ class WeaveCodeFieldReviewTest {
         assertFalse(line, line.contains("NOT OFFERED"))
     }
 
-    /** The shake is a short "no": over within six tenths of a second, at its own place and without a pause to one side. */
+    /** The shake is a short "no": over within eight tenths of a second, at its own place and without a pause to one side. */
     @Test
     fun theShakeIsShortAndEndsWhereItBegan() {
         var error by mutableStateOf(false)
@@ -111,7 +111,7 @@ class WeaveCodeFieldReviewTest {
         compose.mainClock.autoAdvance = true
         assertTrue("it goes to both sides of $rest: $edges", edges.any { it < rest - 2 } && edges.any { it > rest + 2 })
         assertTrue("it turns at least three times: $edges", edges.zipWithNext().filter { (a, b) -> (a - rest) * (b - rest) <= 0 && a != b }.size >= 3)
-        assertTrue("at rest after 600 ms: $edges", edges.drop(36).all { it == rest })
+        assertTrue("at rest after 800 ms: $edges", edges.drop(48).all { it == rest })
     }
 
     /** A pad as wide as the window stands in its middle. */

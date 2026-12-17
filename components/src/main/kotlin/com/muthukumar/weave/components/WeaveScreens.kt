@@ -7,9 +7,9 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.TargetBasedAnimation
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
@@ -38,7 +39,6 @@ import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.components.internal.ignoreInputWhen
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -62,8 +62,8 @@ public val LocalWeaveAnimatedVisibilityScope: ProvidableCompositionLocal<Animate
 /**
  * An app's screens as a stack: shows the last entry of [stack] and moves between screens with the motion
  * that fits what happened to it:
- * - a screen was pushed, or popped: `Weave.motion.screenPush` (a few dp along the X axis with a fade; back is
- *   its exact reverse);
+ * - a screen was pushed, or popped: `Weave.motion.screenPush` (both screens slide the full width together on
+ *   one fixed eased curve, opaque; back is its exact reverse);
  * - the root changed, or the top was replaced by a sibling: `Weave.motion.crossDissolve` (nothing moves).
  *
  * Nothing zooms, and the page never empties between two screens.
@@ -74,10 +74,10 @@ public val LocalWeaveAnimatedVisibilityScope: ProvidableCompositionLocal<Animate
  * which [keepState] is false starts fresh every time it is shown again (a form that should reset).
  *
  * With [predictiveBack] the system back gesture previews the pop under the finger: the previous screen lies
- * beneath with its own saved state, and the top screen follows the reverse of `screenPush`, ignoring taps.
- * Releasing completes the pop from where the finger left it (one motion, no second run); cancelling springs
- * back. On Android without the gesture (3-button navigation) Back behaves as it always did. On
- * `predictiveBack = false` it does too.
+ * beneath with its own saved state, and both screens follow the reverse of `screenPush` (the top screen
+ * sliding out to the end edge, the one below sliding in from the start edge), ignoring taps. Releasing completes
+ * the pop from where the finger left it (one motion, no second run); cancelling springs back. On Android without
+ * the gesture (3-button navigation) Back behaves as it always did. On `predictiveBack = false` it does too.
  *
  * Screens can read [LocalWeaveSharedTransitionScope] and [LocalWeaveAnimatedVisibilityScope] for shared
  * bounds; both are null outside, and a nested [WeaveScreens] gives its own screens the inner scopes.
@@ -147,7 +147,6 @@ private fun <T : Any> ScreenStack(
             if (predictiveBack) {
                 val seekable = remember { SeekableTransitionState(stack) }
                 val transition = rememberTransition(seekable, "weave-screens")
-                val progress = remember { Animatable(0f) }
                 val scope = rememberCoroutineScope()
                 val stackNow by rememberUpdatedState(stack)
                 val onBackNow by rememberUpdatedState(onBack)
@@ -156,20 +155,45 @@ private fun <T : Any> ScreenStack(
                 var gestureActive by remember { mutableStateOf(false) }
                 // A gesture whose stack was changed from outside stops listening at once.
                 var gestureToken by remember { mutableIntStateOf(0) }
+                // Bumped whenever a new preview animation starts or is interrupted, so an old frame loop stops seeking.
+                val previewAnimation = remember { PreviewAnimation() }
+
+                // Seeks the transition directly: the finger's progress is applied as it arrives, with no extra
+                // stage queued behind it. A gesture's first frame waits for composition inside seekTo; later frames
+                // only move the fraction. Returns false if another gesture or stack took over meanwhile.
+                suspend fun animatePreview(to: Float, target: List<T>): Boolean {
+                    val version = previewAnimation.next()
+                    val from = seekable.fraction
+                    if (from == to) {
+                        seekable.seekTo(to, target)
+                        return true
+                    }
+                    val animation = TargetBasedAnimation(
+                        motion.snappy<Float>(),
+                        Float.VectorConverter,
+                        from,
+                        to,
+                        Float.VectorConverter.convertToVector(0f),
+                    )
+                    val startNanos = withFrameNanos { it }
+                    var elapsed = 0L
+                    while (true) {
+                        val now = withFrameNanos { it }
+                        elapsed = (now - startNanos).coerceIn(0L, animation.durationNanos)
+                        if (previewAnimation.version != version) return false
+                        seekable.seekTo(animation.getValueFromNanos(elapsed), target)
+                        if (elapsed >= animation.durationNanos) break
+                    }
+                    return previewAnimation.version == version
+                }
 
                 // Back to the top screen; then the covered one leaves, so that nothing of it runs on or takes the next Back.
                 // A new gesture or a new stack stops this half way and goes on from there.
                 suspend fun settleBack() {
-                    progress.animateTo(0f, motion.snappy())
+                    val target = preview ?: return
+                    if (!animatePreview(0f, target)) return
                     preview = null
                     seekable.snapTo(stackNow)
-                }
-
-                // The one place the preview is drawn: every change of finger progress seeks the same transition.
-                LaunchedEffect(seekable) {
-                    snapshotFlow { progress.value to preview }.collectLatest { (value, target) ->
-                        if (target != null) seekable.seekTo(value, target)
-                    }
                 }
 
                 var rest by remember { mutableStateOf(stack) }
@@ -181,17 +205,18 @@ private fun <T : Any> ScreenStack(
                         target == null -> seekable.animateTo(stack)
                         stack == target -> {
                             // The pop arrived, now or late: finish the picture the finger left...
-                            progress.animateTo(1f, motion.snappy())
-                            // ...and snap the transition there, which lets the popped screen leave.
-                            preview = null
-                            seekable.snapTo(stack)
+                            if (animatePreview(1f, target)) {
+                                // ...and snap the transition there, which lets the popped screen leave.
+                                preview = null
+                                seekable.snapTo(stack)
+                            }
                         }
                         else -> {
                             // A push or a new root while a gesture was previewing: drop the preview and move to the new stack from rest.
+                            previewAnimation.next()
                             gestureToken++
                             gestureActive = false
                             preview = null
-                            progress.snapTo(0f)
                             seekable.snapTo(before)
                             seekable.animateTo(stack)
                         }
@@ -203,9 +228,9 @@ private fun <T : Any> ScreenStack(
                     val start = live()
                     // A gesture after an unfinished one starts from the stack at rest, not from the old picture.
                     val next = start.dropLast(1)
+                    previewAnimation.next()
                     if (preview != null && preview != next) {
                         seekable.snapTo(start)
-                        progress.snapTo(0f)
                         preview = null
                     }
                     gestureActive = true
@@ -216,10 +241,9 @@ private fun <T : Any> ScreenStack(
                             if (!sawProgress) {
                                 sawProgress = true
                                 // The preview is the stack below the top, exactly the picture screenPush(forward = false) draws.
-                                progress.snapTo(event.progress)
                                 preview = next
                             }
-                            progress.snapTo(event.progress)
+                            seekable.seekTo(event.progress, next)
                         }
                         gestureActive = false
                         if (token != gestureToken) return@PredictiveBackHandler
@@ -336,6 +360,16 @@ private class ScreenLevel(private var shown: List<Any>) {
         Move.Pop -> motion.screenPush(forward = false)
         Move.Jump -> motion.crossDissolve()
     }.apply { targetContentZIndex = z }
+}
+
+/** The version of the preview's frame loop; a new version stops an older loop from seeking. */
+private class PreviewAnimation {
+    var version: Int = 0
+
+    fun next(): Int {
+        version++
+        return version
+    }
 }
 
 /** How long a spring takes to settle from 0 to 1, in milliseconds: the wait a late pop gets. */

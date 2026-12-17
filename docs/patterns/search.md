@@ -31,6 +31,7 @@ and a result list that says why each row matched.
 | Piece | What for |
 |---|---|
 | `WeaveSearchField` | The field with search icon, clear button and a search action; or the pill that opens a search screen. |
+| `WeaveSearchEntry` | The open search pill as one tappable button when the field only opens a search screen. |
 | `WeaveSearchBar` | A field that opens into a search layer over the page: the whole window on a phone, a panel under the field on a wider one. |
 | `WeaveSearchScopes` | A single-choice row under the field: All, Tasks, Notes. |
 | `WeaveSearchSuggestions` | Recents with a Clear action, then suggestions, then results. |

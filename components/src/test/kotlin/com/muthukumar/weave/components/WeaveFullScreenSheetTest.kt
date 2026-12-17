@@ -86,7 +86,7 @@ class WeaveFullScreenSheetTest {
         }
     }
 
-    /** The frame a closing sheet leaves on, measured on the code the primitives were moved from: it may not grow. */
+    /** The frame a closing sheet leaves on with the 0.3 motion tokens (27; 22 on the old v2 springs): it may not grow. */
     @Test
     fun aClosingFullScreenSheetLeavesOnTheFrameItAlwaysHas() {
         var visible by mutableStateOf(true)
@@ -106,7 +106,7 @@ class WeaveFullScreenSheetTest {
             compose.mainClock.advanceTimeByFrame()
             frames++
         }
-        assertEquals(22, frames)
+        assertEquals(27, frames)
     }
 
     /** It closes with an X, never with a back arrow, and its action is reported (and greyed out when disabled). */

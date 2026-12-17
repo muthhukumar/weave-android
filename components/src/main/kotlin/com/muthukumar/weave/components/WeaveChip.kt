@@ -49,8 +49,9 @@ import com.muthukumar.weave.weaveInteractive
 
 /**
  * A chip: one filter or tag the person can turn on and off. Selected it takes the accent's soft fill; a tap gives a
- * haptic tick. With [onRemove] it becomes an input chip — a value that is in a field or a list and can be taken
- * away — and grows a × at its end with its own target and its own name ("Remove Design").
+ * haptic tick and the pill scales to 0.94 on the bouncy spring. With [onRemove] it becomes an input chip — a value
+ * that is in a field or a list and can be taken away — and grows a × at its end with its own target and its own
+ * name ("Remove Design").
  *
  * Use it for a filter row ([WeaveChipRow] with `singleChoice`) or for the values that were chosen. Don't use it for a
  * setting (that is [WeaveSwitch]) or for a label nobody can tap (that is [WeaveBadge]).
@@ -80,6 +81,7 @@ import com.muthukumar.weave.weaveInteractive
     keywords = ["chip", "filter", "tag", "removable", "input chip", "facet", "selected"],
 )
 @WeaveChanged("0.2.0", "Adds `count`, `enabled` and `onRemove`: a removable input chip with its own 48dp × and keyboard removal.")
+@WeaveChanged("0.3.0", "Presses scale the pill to 0.94 on the bouncy spring.")
 @Composable
 public fun WeaveChip(
     text: String,
@@ -220,6 +222,7 @@ private fun ChipPill(
             border = border,
             contentColor = content,
             contentAlignment = Alignment.CenterStart,
+            pressScale = CHIP_PRESS_SCALE,
         ) { label() }
     } else {
         WeaveSurface(
@@ -230,7 +233,7 @@ private fun ChipPill(
             border = border,
             contentAlignment = Alignment.CenterStart,
             // The ring and the pointer's layer belong to the pill, which is the shape a person sees lit.
-            interaction = WeaveInteraction(interaction, WeaveIndication.NoRipple),
+            interaction = WeaveInteraction(interaction, WeaveIndication.NoRipple, pressScale = CHIP_PRESS_SCALE),
         ) { label() }
     }
 }
@@ -279,6 +282,9 @@ private fun ChipGlyph(icon: ImageVector, ink: ColorProducer?) {
         WeaveIcon(icon, contentDescription = null, tint = ink, size = Weave.size.iconSm)
     }
 }
+
+/** How far a chip's pill scales while pressed. */
+private const val CHIP_PRESS_SCALE = 0.94f
 
 /** What a removable chip's two layouts tell each other: the pill's own size, and the width its parent insists on. */
 private class PillSize {

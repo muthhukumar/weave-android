@@ -45,7 +45,7 @@ class WeaveTooltipTest {
 
     /**
      * The frame the tooltip's window goes away on: the count starts at the pause, so it carries the rest of the hold
-     * plus the exit. Measured on the code the primitives were moved from it was 88, and it is 88 after: it may not grow.
+     * plus the exit. With the 0.3 motion tokens it is 84 (88 on the old v2 springs): it may not grow.
      */
     @Test
     fun aClosingTooltipLeavesOnTheFrameItAlwaysHas() {
@@ -64,6 +64,6 @@ class WeaveTooltipTest {
             compose.mainClock.advanceTimeByFrame()
             frames++
         }
-        assertEquals(88, frames)
+        assertEquals(84, frames)
     }
 }

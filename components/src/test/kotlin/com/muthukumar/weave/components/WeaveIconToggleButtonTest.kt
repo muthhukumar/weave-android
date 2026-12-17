@@ -52,41 +52,42 @@ class WeaveIconToggleButtonTest {
     fun toggleButton() = compose.weaveSnapshot("WeaveIconToggleButton", weaveVariants(TestThemes.all)) {
         Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space1), verticalAlignment = Alignment.CenterVertically) {
-                WeaveIconToggleButton(Weave.icons.heart, "Favourite", false, {})
-                WeaveIconToggleButton(Weave.icons.heart, "Favourite", true, {}, checkedIcon = Weave.icons.heartFilled)
-                WeaveIconToggleButton(Weave.icons.star, "Star", false, {})
-                WeaveIconToggleButton(Weave.icons.star, "Star", true, {}, checkedIcon = Weave.icons.starFilled)
-                WeaveIconToggleButton(Weave.icons.bookmark, "Save", false, {})
-                WeaveIconToggleButton(Weave.icons.bookmark, "Save", true, {}, checkedIcon = Weave.icons.bookmarkFilled)
+                WeaveIconToggleButton(Weave.icons.heart, "Favourite", false, {}, ground = true)
+                WeaveIconToggleButton(Weave.icons.heart, "Favourite", true, {}, ground = true, checkedIcon = Weave.icons.heartFilled)
+                WeaveIconToggleButton(Weave.icons.star, "Star", false, {}, ground = true)
+                WeaveIconToggleButton(Weave.icons.star, "Star", true, {}, ground = true, checkedIcon = Weave.icons.starFilled)
+                WeaveIconToggleButton(Weave.icons.bookmark, "Save", false, {}, ground = true)
+                WeaveIconToggleButton(Weave.icons.bookmark, "Save", true, {}, ground = true, checkedIcon = Weave.icons.bookmarkFilled)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space1), verticalAlignment = Alignment.CenterVertically) {
-                WeaveIconToggleButton(Weave.icons.heart, "Small off", false, {}, size = WeaveIconButtonSize.Small)
+                WeaveIconToggleButton(Weave.icons.heart, "Small off", false, {}, ground = true, size = WeaveIconButtonSize.Small)
                 WeaveIconToggleButton(
                     Weave.icons.heart,
                     "Small on",
                     true,
                     {},
+                    ground = true,
                     size = WeaveIconButtonSize.Small,
                     checkedIcon = Weave.icons.heartFilled,
                 )
-                WeaveIconToggleButton(Weave.icons.heart, "Bare off", false, {}, ground = false)
+                WeaveIconToggleButton(Weave.icons.heart, "Bare off", false, {})
                 WeaveIconToggleButton(
                     Weave.icons.heart,
                     "Bare on",
                     true,
                     {},
-                    ground = false,
                     checkedIcon = Weave.icons.heartFilled,
                 )
-                WeaveIconToggleButton(Weave.icons.flag, "Flag on", true, {}, checkedTint = Weave.colors.warningText)
+                WeaveIconToggleButton(Weave.icons.flag, "Flag on", true, {}, ground = true, checkedTint = Weave.colors.warningText)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space1), verticalAlignment = Alignment.CenterVertically) {
-                WeaveIconToggleButton(Weave.icons.star, "Off disabled", false, {}, enabled = false)
+                WeaveIconToggleButton(Weave.icons.star, "Off disabled", false, {}, ground = true, enabled = false)
                 WeaveIconToggleButton(
                     Weave.icons.star,
                     "On disabled",
                     true,
                     {},
+                    ground = true,
                     enabled = false,
                     checkedIcon = Weave.icons.starFilled,
                 )
@@ -97,7 +98,7 @@ class WeaveIconToggleButtonTest {
     /** The keyboard's ring, on the whole touch target, in every theme and mode. */
     @Test
     fun focus() = compose.weaveKeyboardFocusSnapshot("WeaveIconToggleButton", "toggle") {
-        WeaveIconToggleButton(Weave.icons.heart, "Favourite", checked = true, onCheckedChange = {}, Modifier.testTag("toggle"))
+        WeaveIconToggleButton(Weave.icons.heart, "Favourite", checked = true, onCheckedChange = {}, Modifier.testTag("toggle"), ground = true)
     }
 
     /** The name never changes with the state; Android says the state itself. */

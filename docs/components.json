@@ -717,7 +717,7 @@
         "category": "Actions",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A button with a label and optional leading and trailing icons, in the theme's button shape. Pressing shrinks the\nbutton's shape (not its label) and spreads a ripple in the label colour; the two text kinds only ripple;\ndisabled buttons get a muted fill; while [loading] a spinner takes the place of the leading icon (or, without one,\nof the label, which fades but keeps its width) and taps are ignored, so the button never changes width.",
+        "summary": "A button with a label and optional leading and trailing icons, in the theme's button shape. Pressing shrinks the\nwhole button, label included, to 0.96 on the bouncy spring and spreads a ripple in the label colour; all kinds\nanswer the same way; disabled buttons get a muted fill; while [loading] a spinner takes the place of the leading\nicon (or, without one, of the label, which fades but keeps its width) and taps are ignored, so the button never\nchanges width.",
         "keywords": [
             "button",
             "action",
@@ -867,7 +867,7 @@
         "category": "Layout",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A card: content on the surface colour with the theme's container corners, lifted by a border, a\nshadow or nothing, as the theme's elevation style says. Tappable cards ripple in the card's shape (no scale).",
+        "summary": "A card: content on the surface colour with the theme's container corners, lifted by a border, a\nshadow or nothing, as the theme's elevation style says. Tappable cards ripple in the card's shape and shrink\nsubtly to 0.98 on the bouncy spring.",
         "keywords": [],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveCard.kt",
         "parameters": [
@@ -1098,7 +1098,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A chip: one filter or tag the person can turn on and off. Selected it takes the accent's soft fill; a tap gives a\nhaptic tick. With [onRemove] it becomes an input chip — a value that is in a field or a list and can be taken\naway — and grows a × at its end with its own target and its own name (\"Remove Design\").\n\nUse it for a filter row ([WeaveChipRow] with `singleChoice`) or for the values that were chosen. Don't use it for a\nsetting (that is [WeaveSwitch]) or for a label nobody can tap (that is [WeaveBadge]).\n\nA removable chip takes its taps on a 48dp target that reaches above, below and past the end of the pill it draws;\nthe pill itself keeps the size it has always had. The × has a 48dp target of its own, centred on its glyph. A tap on\nthe pill is only the chip, a tap on the × only the removal, and Backspace or Delete with a keyboard removes a focused\nchip too.",
+        "summary": "A chip: one filter or tag the person can turn on and off. Selected it takes the accent's soft fill; a tap gives a\nhaptic tick and the pill scales to 0.94 on the bouncy spring. With [onRemove] it becomes an input chip — a value\nthat is in a field or a list and can be taken away — and grows a × at its end with its own target and its own\nname (\"Remove Design\").\n\nUse it for a filter row ([WeaveChipRow] with `singleChoice`) or for the values that were chosen. Don't use it for a\nsetting (that is [WeaveSwitch]) or for a label nobody can tap (that is [WeaveBadge]).\n\nA removable chip takes its taps on a 48dp target that reaches above, below and past the end of the pill it draws;\nthe pill itself keeps the size it has always had. The × has a 48dp target of its own, centred on its glyph. A tap on\nthe pill is only the chip, a tap on the × only the removal, and Backspace or Delete with a keyboard removes a focused\nchip too.",
         "keywords": [
             "chip",
             "filter",
@@ -2610,7 +2610,7 @@
         "category": "Actions",
         "kind": null,
         "since": "0.1.0",
-        "summary": "The floating main action of a screen (\"New task\"). With [text] it is extended: icon and label.\nLifted with a shadow when the theme uses shadows.",
+        "summary": "The floating main action of a screen (\"New task\"). With [text] it is extended: icon and label.\nLifted with a shadow when the theme uses shadows. Pressing scales the whole control to 0.90 on the bouncy spring.",
         "keywords": [],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveFab.kt",
         "parameters": [
@@ -3243,7 +3243,7 @@
         "category": "Actions",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A round icon-only button on a control ground, at least the touch target in size. Use for toolbar\nactions (close, back, more), a sheet's or a menu's actions, and search. Give every one a [contentDescription].\n\nThe circle comes back to full size after a press; a [loading] button keeps its size, ground and place while a\nspinner takes the icon's place, ignores taps and says it is loading. A [badge] hangs on the icon, never over it,\nand stays part of the button's one screen-reader node (\"Inbox, 3 new, button\").\n\nDon't use it for an on/off control — use [WeaveIconToggleButton] — or for a labelled action, which is a\n[WeaveButton].",
+        "summary": "A flat icon-only button, at least the touch target in size: the icon alone by default, with no ground. Pass\n`ground = true` when the button needs a round control ground (a toolbar's primary action, a visible affordance on\na busy surface). Use for toolbar actions (close, back, more), a sheet's or a menu's actions, and search. Give\nevery one a [contentDescription].\n\nPressing scales the whole icon to 0.88 on the bouncy spring and springs back; a [loading] button keeps its size,\nground and place while a spinner takes the icon's place, ignores taps and says it is loading. A [badge] hangs on\nthe icon, never over it, and stays part of the button's one screen-reader node (\"Inbox, 3 new, button\").\n\nDon't use it for an on/off control — use [WeaveIconToggleButton] — or for a labelled action, which is a\n[WeaveButton].",
         "keywords": [
             "icon button",
             "toolbar action",
@@ -3294,14 +3294,14 @@
             {
                 "name": "ground",
                 "type": "Boolean",
-                "default": "true",
-                "description": "false drops the round control ground (icon only, still the full touch target)."
+                "default": "false",
+                "description": "false (the default) leaves the button flat with the icon alone; true draws the round control\nground."
             },
             {
                 "name": "size",
                 "type": "WeaveIconButtonSize",
                 "default": "WeaveIconButtonSize.Medium",
-                "description": "[WeaveIconButtonSize.Small] for a 32dp circle in a dense row or compact bar;\n[WeaveIconButtonSize.Medium] keeps the standard 44dp circle."
+                "description": "[WeaveIconButtonSize.Small] for a 32dp shape in a dense row or compact bar;\n[WeaveIconButtonSize.Medium] keeps the standard 44dp shape."
             },
             {
                 "name": "loading",
@@ -3383,7 +3383,7 @@
         "category": "Actions",
         "kind": null,
         "since": "0.2.0",
-        "summary": "An icon-only button that is on or off: a favourite, a bookmark, a like, a pin, a mute. It looks like a\n[WeaveIconButton]; turning it on swaps in the filled icon, tints it and, with a ground, fills the circle.\n\nGive it the outline role as [icon] and the filled one as [checkedIcon] so the state is visible without colour\n(a heart that fills), then name the thing in [contentDescription] and never the state:\n\n```kotlin\n// Wrong: Android says \"Saved\" and then also says \"not checked\".\nWeaveIconToggleButton(Weave.icons.bookmark, if (saved) \"Saved\" else \"Save\", saved, { saved = it })\n// Right: the name stays put, and Android adds the state: \"Save, checkbox, checked\".\nWeaveIconToggleButton(Weave.icons.bookmark, \"Save\", saved, { saved = it }, checkedIcon = Weave.icons.bookmarkFilled)\n```\n\nTurning it on gives one small scale pop (1 → 1.15 → 1) and a toggle haptic; appearing already on does not, and\nneither does a row that is re-bound: give a lazy list's rows a stable `key`, so a row reused for another item is\na new node that starts still. Under reduce motion the pop is skipped. A disabled button shows its state by the\nground it keeps (and by the filled [checkedIcon]); its icon is muted in both states.",
+        "summary": "An icon-only button that is on or off: a favourite, a bookmark, a like, a pin, a mute. It looks like a\n[WeaveIconButton]: flat by default, with the icon alone; pass `ground = true` for the round control ground.\nTurning it on swaps in the filled icon, tints it and, with a ground, fills the round shape.\n\nGive it the outline role as [icon] and the filled one as [checkedIcon] so the state is visible without colour\n(a heart that fills), then name the thing in [contentDescription] and never the state:\n\n```kotlin\n// Wrong: Android says \"Saved\" and then also says \"not checked\".\nWeaveIconToggleButton(Weave.icons.bookmark, if (saved) \"Saved\" else \"Save\", saved, { saved = it })\n// Right: the name stays put, and Android adds the state: \"Save, checkbox, checked\".\nWeaveIconToggleButton(Weave.icons.bookmark, \"Save\", saved, { saved = it }, checkedIcon = Weave.icons.bookmarkFilled)\n```\n\nTurning it on gives one small scale pop (1 → 1.15 → 1) and a toggle haptic; appearing already on does not, and\nneither does a row that is re-bound: give a lazy list's rows a stable `key`, so a row reused for another item is\na new node that starts still. Under reduce motion the pop is skipped. A disabled button shows its state by the\nground it keeps (and by the filled [checkedIcon]); its icon is muted in both states.",
         "keywords": [
             "toggle",
             "favourite",
@@ -3452,8 +3452,8 @@
             {
                 "name": "ground",
                 "type": "Boolean",
-                "default": "true",
-                "description": "true gives the button its round control ground, filled with `accentSubtle` while on; false leaves\nit bare, so the filled [checkedIcon] alone shows the state."
+                "default": "false",
+                "description": "false (the default) leaves the button flat, so the filled [checkedIcon] alone shows the state;\ntrue gives it the round control ground, filled with `accentSubtle` while on."
             }
         ],
         "example": "WeavePreview {\n    WeaveIconToggleButton(Weave.icons.heart, \"Favourite\", checked = true, onCheckedChange = {})\n    WeaveIconToggleButton(Weave.icons.bookmark, \"Save\", checked = false, onCheckedChange = {})\n}"
@@ -5855,7 +5855,7 @@
         "category": "Navigation",
         "kind": null,
         "since": "0.1.0",
-        "summary": "An app's screens as a stack: shows the last entry of [stack] and moves between screens with the motion\nthat fits what happened to it:\n- a screen was pushed, or popped: `Weave.motion.screenPush` (a few dp along the X axis with a fade; back is\nits exact reverse);\n- the root changed, or the top was replaced by a sibling: `Weave.motion.crossDissolve` (nothing moves).\n\nNothing zooms, and the page never empties between two screens.\n\nEvery screen keeps its saved state while it is in the stack: its scroll position (`rememberLazyListState`,\n`rememberScrollState`), text in fields, anything kept with `rememberSaveable`. Going back lands exactly\nwhere the user left. A popped screen's state is dropped, so opening it again starts fresh. A screen for\nwhich [keepState] is false starts fresh every time it is shown again (a form that should reset).\n\nWith [predictiveBack] the system back gesture previews the pop under the finger: the previous screen lies\nbeneath with its own saved state, and the top screen follows the reverse of `screenPush`, ignoring taps.\nReleasing completes the pop from where the finger left it (one motion, no second run); cancelling springs\nback. On Android without the gesture (3-button navigation) Back behaves as it always did. On\n`predictiveBack = false` it does too.\n\nScreens can read [LocalWeaveSharedTransitionScope] and [LocalWeaveAnimatedVisibilityScope] for shared\nbounds; both are null outside, and a nested [WeaveScreens] gives its own screens the inner scopes.\n\n```\nvar stack by rememberSaveable { mutableStateOf(listOf<Screen>(Screen.List)) }\nWeaveScreens(stack, onBack = { stack = stack.dropLast(1) }) { screen ->\nwhen (screen) { Screen.List -> ListScreen(open = { stack = stack + Screen.Detail(it) }) … }\n}\n```",
+        "summary": "An app's screens as a stack: shows the last entry of [stack] and moves between screens with the motion\nthat fits what happened to it:\n- a screen was pushed, or popped: `Weave.motion.screenPush` (both screens slide the full width together on\none fixed eased curve, opaque; back is its exact reverse);\n- the root changed, or the top was replaced by a sibling: `Weave.motion.crossDissolve` (nothing moves).\n\nNothing zooms, and the page never empties between two screens.\n\nEvery screen keeps its saved state while it is in the stack: its scroll position (`rememberLazyListState`,\n`rememberScrollState`), text in fields, anything kept with `rememberSaveable`. Going back lands exactly\nwhere the user left. A popped screen's state is dropped, so opening it again starts fresh. A screen for\nwhich [keepState] is false starts fresh every time it is shown again (a form that should reset).\n\nWith [predictiveBack] the system back gesture previews the pop under the finger: the previous screen lies\nbeneath with its own saved state, and both screens follow the reverse of `screenPush` (the top screen\nsliding out to the end edge, the one below sliding in from the start edge), ignoring taps. Releasing completes\nthe pop from where the finger left it (one motion, no second run); cancelling springs back. On Android without\nthe gesture (3-button navigation) Back behaves as it always did. On `predictiveBack = false` it does too.\n\nScreens can read [LocalWeaveSharedTransitionScope] and [LocalWeaveAnimatedVisibilityScope] for shared\nbounds; both are null outside, and a nested [WeaveScreens] gives its own screens the inner scopes.\n\n```\nvar stack by rememberSaveable { mutableStateOf(listOf<Screen>(Screen.List)) }\nWeaveScreens(stack, onBack = { stack = stack.dropLast(1) }) { screen ->\nwhen (screen) { Screen.List -> ListScreen(open = { stack = stack + Screen.Detail(it) }) … }\n}\n```",
         "keywords": [],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveScreens.kt",
         "parameters": [
@@ -6012,6 +6012,48 @@
             }
         ],
         "example": "WeavePreview {\n    WeaveSearchBar(\"\", {}, expanded = false, onExpandedChange = {}, onSearch = {}) {}\n}"
+    },
+    {
+        "name": "WeaveSearchEntry",
+        "category": "Inputs",
+        "kind": null,
+        "since": "0.3.0",
+        "summary": "A tappable search entry: the open pill of [WeaveSearchField] as one button. It has the same pill shape, raised\nground, hairline border, search icon and placeholder, and a tap calls [onClick] to open a search screen. Use it at\nthe top of a browse screen, or whenever a field would only navigate; never draw one by hand.\n\nThe entry is at least the touch target tall and fills its width. Its ripple is a tonal ripple in the pill's\nshape; the placeholder stays on one line and ends in an ellipsis when the pill is narrow.",
+        "keywords": [
+            "search",
+            "search entry",
+            "open search",
+            "search screen",
+            "find"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveSearchEntry.kt",
+        "parameters": [
+            {
+                "name": "placeholder",
+                "type": "String",
+                "default": null,
+                "description": "the hint shown beside the search icon (\"Search tasks and projects\")."
+            },
+            {
+                "name": "onClick",
+                "type": "() -> Unit",
+                "default": null,
+                "description": "called on tap: open the search screen."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the entry."
+            },
+            {
+                "name": "label",
+                "type": "String",
+                "default": "placeholder",
+                "description": "the entry's screen-reader action label; by default it is [placeholder]."
+            }
+        ],
+        "example": "WeavePreview { WeaveSearchEntry(placeholder = \"Search tasks and projects\", onClick = {}) }"
     },
     {
         "name": "WeaveSearchField",
@@ -8393,7 +8435,7 @@
         "category": "Navigation",
         "kind": null,
         "since": "0.1.0",
-        "summary": "The top of a screen: a round back button, the title (with an optional subtitle) and an action cluster.\nWith [largeTitle] the title is set large under the bar instead, for a screen's top level. An optional\n[search] slot sits under it.\n\nWith a [scrollBehavior] the large title collapses into the compact one as the content scrolls: it travels\nup under the compact row and fades while the small title fades in, and the bar's ground changes once\ncontent is under it. With a [selection] the bar swaps to the selection's count, actions and a close\nbutton, and the large title closes with it.",
+        "summary": "The top of a screen: a flat back button, the title (with an optional subtitle) and an action cluster of flat\nicon buttons.\nWith [largeTitle] the title is set large under the bar instead, for a screen's top level. An optional\n[search] slot sits under it.\n\nWith a [scrollBehavior] the large title collapses into the compact one as the content scrolls: it travels\nup under the compact row and fades while the small title fades in, and the bar's ground changes once\ncontent is under it. With a [selection] the bar swaps to the selection's count, actions and a close\nbutton, and the large title closes with it.",
         "keywords": [
             "top bar",
             "app bar",

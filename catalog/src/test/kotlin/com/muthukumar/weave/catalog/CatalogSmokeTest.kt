@@ -105,15 +105,15 @@ class CatalogSmokeTest {
         compose.onNodeWithText("snappy").assertExists()
         val names = motionVocabulary.map { it.name }
         assertEquals(names, names.distinct())
-        // SPEC › Motion: 2 spatial + 2 effects + 4 loops + 10 transitions, the opt-in list placement, and the
-        // three 0.2 additions: flip, sharedBounds and countdown.
-        assertEquals(22, names.size)
-        for (added in listOf("flip", "sharedBounds", "countdown")) {
+        // SPEC › Motion: 4 spatial (snappy, gentle, bouncy, drag) + 2 effects + 4 loops + 12 transitions, the
+        // opt-in list placement, and countdown. The vocabulary is closed: this is all of it.
+        assertEquals(24, names.size)
+        for (added in listOf("bouncy", "drag", "flip", "sharedBounds", "countdown")) {
             assertTrue("$added is missing from the vocabulary", added in names)
         }
-        // Each of the three is on the screen with a demo of its own: scroll the page to it and find no placeholder.
+        // Each new motion is on the screen with a demo of its own: scroll the page to it and find no placeholder.
         val list = compose.onNode(hasScrollToIndexAction())
-        for (added in listOf("flip", "sharedBounds", "countdown")) {
+        for (added in listOf("bouncy", "drag", "flip", "sharedBounds", "countdown")) {
             list.performScrollToIndex(1 + names.indexOf(added))
             compose.onNodeWithText(added).assertExists()
             compose.onNodeWithText("No demo yet").assertDoesNotExist()
@@ -132,7 +132,7 @@ class CatalogSmokeTest {
         val settings = CatalogSettings().apply { reduceMotion = true }
         compose.setContent { WeaveTheme(settings.theme, reduceMotion = true) { MotionScreen(settings, onSettings = {}) } }
         val list = compose.onNode(hasScrollToIndexAction())
-        for (added in listOf("flip", "sharedBounds", "countdown")) {
+        for (added in listOf("bouncy", "drag", "flip", "sharedBounds", "countdown")) {
             list.performScrollToIndex(1 + motionVocabulary.indexOfFirst { it.name == added })
             val before = compose.onNodeWithTag(added).captureToImage().toPixelMap()
             // The card's own Play button: the one in the same column as the card's name.

@@ -197,7 +197,7 @@ class WeaveSheetTest {
         assertEquals("the scrim still dismisses", 1, dismissed)
     }
 
-    /** The frame a closing sheet leaves on, measured on the code the primitives were moved from: it may not grow. */
+    /** The frame a closing sheet leaves on with the 0.3 motion tokens (22; 17 on the old v2 springs): it may not grow. */
     @Test
     fun aClosingSheetLeavesOnTheFrameItAlwaysHas() {
         var visible by mutableStateOf(true)
@@ -215,7 +215,7 @@ class WeaveSheetTest {
             compose.mainClock.advanceTimeByFrame()
             frames++
         }
-        assertEquals(17, frames)
+        assertEquals(22, frames)
     }
 
     /** System Back does what the header's button does: one page back while there is one, then the sheet away. */

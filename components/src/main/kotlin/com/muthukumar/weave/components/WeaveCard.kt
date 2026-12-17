@@ -11,6 +11,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeaveLift
@@ -19,13 +20,15 @@ import com.muthukumar.weave.WeaveSurface
 
 /**
  * A card: content on the surface colour with the theme's container corners, lifted by a border, a
- * shadow or nothing, as the theme's elevation style says. Tappable cards ripple in the card's shape (no scale).
+ * shadow or nothing, as the theme's elevation style says. Tappable cards ripple in the card's shape and shrink
+ * subtly to 0.98 on the bouncy spring.
  *
  * @param modifier applied to the card.
  * @param onClick makes the card tappable.
  * @param content the card's content; it is padded.
  */
 @WeaveComponent(WeaveCategory.Layout, since = "0.1.0")
+@WeaveChanged("0.3.0", "Tappable cards scale subtly to 0.98 on the bouncy spring with their ripple.")
 @Composable
 public fun WeaveCard(
     modifier: Modifier = Modifier,
@@ -38,7 +41,17 @@ public fun WeaveCard(
     val shape = Weave.shapes.container
     val ground = Weave.colors.surface
     if (onClick != null) {
-        WeaveSurface(WeaveAction.Click(onClick), WeaveIndication.TonalRipple, modifier, shape = shape, ground = ground, lift = WeaveLift.Raised, propagateMinConstraints = true, content = body)
+        WeaveSurface(
+            WeaveAction.Click(onClick),
+            WeaveIndication.TonalRipple,
+            modifier,
+            shape = shape,
+            ground = ground,
+            lift = WeaveLift.Raised,
+            propagateMinConstraints = true,
+            pressScale = 0.98f,
+            content = body,
+        )
     } else {
         WeaveSurface(modifier, shape = shape, ground = ground, lift = WeaveLift.Raised, propagateMinConstraints = true, content = body)
     }

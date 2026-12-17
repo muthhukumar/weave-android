@@ -58,6 +58,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | radio, single choice, option, choose one, radio button | [`WeaveRadio`](components.md#weaveradio) |
 | radio list, single choice, options, choose one, settings | [`WeaveRadioList`](components.md#weaveradiolist) |
 | saved views, saved filters, search, chips, context menu, filters | [`WeaveSavedViews`](components.md#weavesavedviews) |
+| search, search entry, open search, search screen, find | [`WeaveSearchEntry`](components.md#weavesearchentry) |
 | search, find, filter, query, clear, collapsible search | [`WeaveSearchField`](components.md#weavesearchfield) |
 | search, find, open search, search screen | [`WeaveSearchField`](components.md#weavesearchfield) |
 | search scopes, filters, chips, single choice, segments, search | [`WeaveSearchScopes`](components.md#weavesearchscopes) |

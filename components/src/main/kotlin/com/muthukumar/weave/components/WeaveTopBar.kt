@@ -103,7 +103,8 @@ public data class WeaveTopBarSelection(
 )
 
 /**
- * The top of a screen: a round back button, the title (with an optional subtitle) and an action cluster.
+ * The top of a screen: a flat back button, the title (with an optional subtitle) and an action cluster of flat
+ * icon buttons.
  * With [largeTitle] the title is set large under the bar instead, for a screen's top level. An optional
  * [search] slot sits under it.
  *
@@ -135,6 +136,7 @@ public data class WeaveTopBarSelection(
     keywords = ["top bar", "app bar", "header", "title", "back", "actions", "collapse", "selection"],
 )
 @WeaveChanged("0.2.0", "Adds a collapsing large title, the scrolled-under ground and a selection mode.")
+@WeaveChanged("0.3.0", "Its back, close, More and action icons use the flat icon button default.")
 @Composable
 public fun WeaveTopBar(
     title: String,

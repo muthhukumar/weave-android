@@ -5,7 +5,6 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -60,9 +59,9 @@ public enum class WeaveLift {
 /**
  * Layer 0's ground: every Weave component that paints a ground, a border, a shadow or a press is built on it.
  *
- * - **One draw pass** paints the shadow, [ground], press ripple and border, in that order, in [shape]. With
- *   [WeaveIndication.PressScale] it has a layer of its own, which shrinks (shadow included) while [content]
- *   stays full size.
+ * - **One draw pass** paints the shadow, [ground], press ripple and border, in that order, in [shape]. A
+ *   surface that scales on press ([WeaveIndication.PressScale] or a `pressScale` override) puts one scale
+ *   layer on the whole control, so ground, border, ripple, shadow and [content] shrink together.
  * - **One border, ever.** [border] (when specified) replaces the [lift]'s resting border instead of adding a
  *   second line; it is inset by half its width so corners never show a halo of ground. Its colour animates
  *   with `Weave.motion.color()` and its width with `snappy`, so a focus bloom is the same line growing.
@@ -208,10 +207,23 @@ private fun SurfaceLayout(
             if (drawn.alpha > 0f) translate(stroke / 2, stroke / 2) { drawOutline(inner, drawn, style = line) }
         }
     }
-    // Only a press that scales needs the ground on a layer of its own (the content must stay full size).
-    // Everything else paints behind its own content: one node and one render layer less per surface.
-    val scales = interaction?.indication == WeaveIndication.PressScale
-    val lifted = if (shadow > Dp(0f)) {
+    // A press that scales puts one layer on the whole control: ground, border, ripple, shadow and content
+    // shrink together, the way a physical control does. Everything else paints behind its own content: one
+    // node and one render layer less per surface.
+    val scales = interaction?.indication == WeaveIndication.PressScale || interaction?.pressScale != null
+    val hasShadow = shadow > Dp(0f)
+    val layer = if (scales) {
+        Modifier.graphicsLayer {
+            val s = press.scale.value
+            scaleX = s
+            scaleY = s
+            if (hasShadow) {
+                shadowElevation = shadow.toPx()
+                this.shape = shape
+                this.clip = false
+            }
+        }
+    } else if (hasShadow) {
         Modifier.graphicsLayer {
             shadowElevation = shadow.toPx()
             this.shape = shape
@@ -220,22 +232,7 @@ private fun SurfaceLayout(
     } else {
         Modifier
     }
-    Box(if (scales) modifier else modifier.then(lifted).then(paint), propagateMinConstraints = true) {
-        if (scales) {
-            Spacer(
-                Modifier
-                    .matchParentSize()
-                    .graphicsLayer {
-                        val s = press.scale.value
-                        scaleX = s
-                        scaleY = s
-                        shadowElevation = shadow.toPx()
-                        this.shape = shape
-                        this.clip = false
-                    }
-                    .then(paint),
-            )
-        }
+    Box(modifier.then(layer).then(paint), propagateMinConstraints = true) {
         Box(if (clip) Modifier.clip(shape) else Modifier, contentAlignment = contentAlignment, propagateMinConstraints = propagateMinConstraints) {
             if (textStyle == null) {
                 CompositionLocalProvider(LocalWeaveContentColor provides contentColor) { content() }
@@ -257,6 +254,8 @@ private fun SurfaceLayout(
  * @param modifier applied to the surface.
  * @param enabled false ignores taps.
  * @param shape see the other overload; so are the remaining parameters.
+ * @param pressScale optional per-control scale while pressed, overriding the theme's press scale; on a
+ *   [WeaveIndication.TonalRipple] or [WeaveIndication.NoRipple] surface it opts into scaling too.
  */
 @Composable
 public fun WeaveSurface(
@@ -274,10 +273,11 @@ public fun WeaveSurface(
     clip: Boolean = true,
     contentAlignment: Alignment = Alignment.TopStart,
     propagateMinConstraints: Boolean = false,
+    pressScale: Float? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
-    val interaction = remember(source, indication) { WeaveInteraction(source, indication) }
+    val interaction = remember(source, indication, pressScale) { WeaveInteraction(source, indication, pressScale) }
     WeaveSurface(
         modifier.weaveInteractive(action, source, enabled), shape, ground, contentColor, lift, border, borderWidth,
         textStyle, clip, contentAlignment, propagateMinConstraints, interaction, content,
@@ -300,6 +300,7 @@ public fun WeaveSurface(
  * @param borderWidth the border's width; changes settle on `snappy`.
  * @param contentAlignment where the content sits when the surface is larger than it.
  * @param propagateMinConstraints true gives the content the surface's minimum size.
+ * @param pressScale optional per-control scale while pressed, overriding the theme's press scale.
  * @param content the surface's content.
  */
 @Composable
@@ -315,10 +316,11 @@ public fun WeaveSurface(
     borderWidth: Dp = Dp.Hairline,
     contentAlignment: Alignment = Alignment.TopStart,
     propagateMinConstraints: Boolean = false,
+    pressScale: Float? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
-    val interaction = remember(source, indication) { WeaveInteraction(source, indication) }
+    val interaction = remember(source, indication, pressScale) { WeaveInteraction(source, indication, pressScale) }
     SurfaceLayout(
         modifier.weaveInteractive(action, source, enabled), shape, ground, border ?: NoBorder, animateBorderWidth(borderWidth),
         contentColor, Dp(0f), null, true, contentAlignment, propagateMinConstraints, interaction, content,

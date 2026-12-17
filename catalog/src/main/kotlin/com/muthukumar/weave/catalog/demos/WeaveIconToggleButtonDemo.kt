@@ -28,6 +28,7 @@ internal fun WeaveIconToggleButtonDemo() {
                     "Favourite",
                     favourite,
                     { favourite = it },
+                    ground = true,
                     checkedIcon = Weave.icons.heartFilled,
                 )
                 WeaveIconToggleButton(
@@ -35,6 +36,7 @@ internal fun WeaveIconToggleButtonDemo() {
                     "Star",
                     starred,
                     { starred = it },
+                    ground = true,
                     checkedIcon = Weave.icons.starFilled,
                 )
                 WeaveIconToggleButton(
@@ -42,44 +44,46 @@ internal fun WeaveIconToggleButtonDemo() {
                     "Save for later",
                     saved,
                     { saved = it },
+                    ground = true,
                     checkedIcon = Weave.icons.bookmarkFilled,
                 )
             }
         }
         DemoSection("Sizes") {
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space3), verticalAlignment = Alignment.CenterVertically) {
-                WeaveIconToggleButton(Weave.icons.heart, "Small favourite", false, {}, size = WeaveIconButtonSize.Small)
+                WeaveIconToggleButton(Weave.icons.heart, "Small favourite", false, {}, ground = true, size = WeaveIconButtonSize.Small)
                 WeaveIconToggleButton(
                     Weave.icons.heart,
                     "Small favourite on",
                     true,
                     {},
+                    ground = true,
                     size = WeaveIconButtonSize.Small,
                     checkedIcon = Weave.icons.heartFilled,
                 )
                 // Without a ground the filled icon alone carries the state.
-                WeaveIconToggleButton(Weave.icons.bookmark, "Bookmark", false, {}, ground = false)
+                WeaveIconToggleButton(Weave.icons.bookmark, "Bookmark", false, {})
                 WeaveIconToggleButton(
                     Weave.icons.bookmark,
                     "Bookmarked",
                     true,
                     {},
-                    ground = false,
                     checkedIcon = Weave.icons.bookmarkFilled,
                 )
             }
         }
         DemoSection("States") {
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space3), verticalAlignment = Alignment.CenterVertically) {
-                WeaveIconToggleButton(Weave.icons.flag, "Flag", false, {}, enabled = false)
+                WeaveIconToggleButton(Weave.icons.flag, "Flag", false, {}, ground = true, enabled = false)
                 WeaveIconToggleButton(
                     Weave.icons.flag,
                     "Flagged",
                     true,
                     {},
+                    ground = true,
                     enabled = false,
                 )
-                WeaveIconToggleButton(Weave.icons.heart, "Liked", true, {}, checkedTint = Weave.colors.dangerText)
+                WeaveIconToggleButton(Weave.icons.heart, "Liked", true, {}, ground = true, checkedTint = Weave.colors.dangerText)
             }
         }
     }

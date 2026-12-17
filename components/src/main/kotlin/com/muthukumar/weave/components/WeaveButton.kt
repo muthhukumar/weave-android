@@ -85,9 +85,10 @@ public enum class WeaveButtonSize {
 
 /**
  * A button with a label and optional leading and trailing icons, in the theme's button shape. Pressing shrinks the
- * button's shape (not its label) and spreads a ripple in the label colour; the two text kinds only ripple;
- * disabled buttons get a muted fill; while [loading] a spinner takes the place of the leading icon (or, without one,
- * of the label, which fades but keeps its width) and taps are ignored, so the button never changes width.
+ * whole button, label included, to 0.96 on the bouncy spring and spreads a ripple in the label colour; all kinds
+ * answer the same way; disabled buttons get a muted fill; while [loading] a spinner takes the place of the leading
+ * icon (or, without one, of the label, which fades but keeps its width) and taps are ignored, so the button never
+ * changes width.
  *
  * @param text the label, a short verb ("Save", "Delete project").
  * @param onClick called on tap.
@@ -105,6 +106,7 @@ public enum class WeaveButtonSize {
  */
 @WeaveComponent(WeaveCategory.Actions, since = "0.1.0", keywords = ["button", "action", "cta", "submit", "save"])
 @WeaveChanged("0.2.0", "Adds the Large size and a trailing icon; loading keeps the button's width")
+@WeaveChanged("0.3.0", "Every kind scales the whole button to 0.96 on the bouncy spring, text kinds included.")
 @Composable
 public fun WeaveButton(
     text: String,
@@ -198,7 +200,9 @@ internal fun WeaveButtonChrome(
             .then(if (loading) Modifier.weaveStateDescription(LOADING) else Modifier)
             // The gap above and below a small button belongs to it: it takes the tap but draws nothing.
             .padding(vertical = if (small) (touch - compact) / 2 else space.space0),
-        interaction = remember(source, look.indication) { WeaveInteraction(source, look.indication) },
+        interaction = remember(source, look.indication) {
+            WeaveInteraction(source, look.indication, pressScale = BUTTON_PRESS_SCALE)
+        },
         shape = Weave.shapes.button,
         ground = ground,
         contentColor = if (enabled) look.content else c.textDisabled,
@@ -250,7 +254,7 @@ internal class WeaveButtonLook(
     val content: Color,
     /** The border line, or transparent for the kinds that have none. */
     val border: Color,
-    /** How the press answers: a padded control shrinks, a text kind only ripples. */
+    /** How a press ripples: the padded-control scale for fills and outlines, a tonal ripple for text kinds. */
     val indication: WeaveIndication,
     /** True when [ground] is a fill that would be wrong to keep over a disabled button. */
     val solid: Boolean,
@@ -328,6 +332,9 @@ private fun Modifier.reserveEnd(px: Int): Modifier =
 
 /** What a screen reader says after a button's label while it loads; the words carry the state, not a second node. */
 private const val LOADING = "Loading"
+
+/** How far every button kind shrinks while pressed: firm enough to feel, gentle enough not to jump. */
+private const val BUTTON_PRESS_SCALE = 0.96f
 
 @Preview
 @Composable

@@ -53,26 +53,26 @@ class WeaveIconButtonTest {
     fun iconButton() = compose.weaveSnapshot("WeaveIconButton", weaveVariants(TestThemes.all)) {
         Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space4)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space6), verticalAlignment = Alignment.CenterVertically) {
-                WeaveIconButton(Weave.icons.close, "Close", {})
-                WeaveIconButton(Weave.icons.more, "More", {}, ground = false)
-                WeaveIconButton(Weave.icons.delete, "Delete", {}, enabled = false)
-                WeaveIconButton(Weave.icons.refresh, "Refresh", {}, loading = true)
+                WeaveIconButton(Weave.icons.close, "Close", {}, ground = true)
+                WeaveIconButton(Weave.icons.more, "More", {})
+                WeaveIconButton(Weave.icons.delete, "Delete", {}, enabled = false, ground = true)
+                WeaveIconButton(Weave.icons.refresh, "Refresh", {}, loading = true, ground = true)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space6), verticalAlignment = Alignment.CenterVertically) {
-                WeaveIconButton(Weave.icons.close, "Close", {}, size = WeaveIconButtonSize.Small)
-                WeaveIconButton(Weave.icons.more, "More", {}, ground = false, size = WeaveIconButtonSize.Small)
-                WeaveIconButton(Weave.icons.delete, "Delete", {}, enabled = false, size = WeaveIconButtonSize.Small)
-                WeaveIconButton(Weave.icons.refresh, "Refresh", {}, loading = true, size = WeaveIconButtonSize.Small)
+                WeaveIconButton(Weave.icons.close, "Close", {}, ground = true, size = WeaveIconButtonSize.Small)
+                WeaveIconButton(Weave.icons.more, "More", {}, size = WeaveIconButtonSize.Small)
+                WeaveIconButton(Weave.icons.delete, "Delete", {}, enabled = false, ground = true, size = WeaveIconButtonSize.Small)
+                WeaveIconButton(Weave.icons.refresh, "Refresh", {}, loading = true, ground = true, size = WeaveIconButtonSize.Small)
             }
             // Two per row at a generous gap: at font scale 2 the pill grows and hangs past its button, and it must
             // not touch the next one.
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space10), verticalAlignment = Alignment.CenterVertically) {
-                WeaveIconButton(Weave.icons.inbox, "Inbox", {}, badge = WeaveBadgeValue.Dot)
-                WeaveIconButton(Weave.icons.inbox, "Inbox", {}, badge = WeaveBadgeValue.Count(3))
+                WeaveIconButton(Weave.icons.inbox, "Inbox", {}, ground = true, badge = WeaveBadgeValue.Dot)
+                WeaveIconButton(Weave.icons.inbox, "Inbox", {}, ground = true, badge = WeaveBadgeValue.Count(3))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space10), verticalAlignment = Alignment.CenterVertically) {
-                WeaveIconButton(Weave.icons.inbox, "Inbox", {}, size = WeaveIconButtonSize.Small, badge = WeaveBadgeValue.Count(128))
-                WeaveIconButton(Weave.icons.inbox, "Inbox", {}, badge = WeaveBadgeValue.Count(4), loading = true)
+                WeaveIconButton(Weave.icons.inbox, "Inbox", {}, ground = true, size = WeaveIconButtonSize.Small, badge = WeaveBadgeValue.Count(128))
+                WeaveIconButton(Weave.icons.inbox, "Inbox", {}, ground = true, badge = WeaveBadgeValue.Count(4), loading = true)
             }
         }
     }
@@ -80,7 +80,7 @@ class WeaveIconButtonTest {
     /** The keyboard's ring, on the whole touch target's circle, in every theme and mode. */
     @Test
     fun focus() = compose.weaveKeyboardFocusSnapshot("WeaveIconButton", "icon-button") {
-        WeaveIconButton(Weave.icons.close, "Close", {}, Modifier.testTag("icon-button"))
+        WeaveIconButton(Weave.icons.close, "Close", {}, Modifier.testTag("icon-button"), ground = true)
     }
 
     /**
@@ -145,6 +145,7 @@ class WeaveIconButtonTest {
                     "Inbox",
                     {},
                     Modifier.testTag("small"),
+                    ground = true,
                     size = WeaveIconButtonSize.Small,
                     badge = WeaveBadgeValue.Count(128),
                 )
@@ -173,6 +174,7 @@ class WeaveIconButtonTest {
                 "Sync",
                 { taps++ },
                 Modifier.testTag("button"),
+                ground = true,
                 loading = loading,
                 badge = WeaveBadgeValue.Count(3),
             )
@@ -233,16 +235,16 @@ class WeaveIconButtonTest {
         compose.setWeaveContent {
             Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
-                    WeaveIconButton(Weave.icons.close, "Close", {})
-                    WeaveIconButton(Weave.icons.more, "More", {}, ground = false)
-                    WeaveIconButton(Weave.icons.delete, "Delete", {}, enabled = false)
-                    WeaveIconButton(Weave.icons.refresh, "Refresh", {}, loading = true)
+                    WeaveIconButton(Weave.icons.close, "Close", {}, ground = true)
+                    WeaveIconButton(Weave.icons.more, "More", {})
+                    WeaveIconButton(Weave.icons.delete, "Delete", {}, enabled = false, ground = true)
+                    WeaveIconButton(Weave.icons.refresh, "Refresh", {}, loading = true, ground = true)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
-                    WeaveIconButton(Weave.icons.close, "Close small", {}, size = WeaveIconButtonSize.Small)
-                    WeaveIconButton(Weave.icons.delete, "Delete small", {}, enabled = false, size = WeaveIconButtonSize.Small)
-                    WeaveIconButton(Weave.icons.inbox, "Inbox", {}, badge = WeaveBadgeValue.Count(3))
-                    WeaveIconButton(Weave.icons.inbox, "Inbox dot", {}, size = WeaveIconButtonSize.Small, badge = WeaveBadgeValue.Dot)
+                    WeaveIconButton(Weave.icons.close, "Close small", {}, ground = true, size = WeaveIconButtonSize.Small)
+                    WeaveIconButton(Weave.icons.delete, "Delete small", {}, enabled = false, ground = true, size = WeaveIconButtonSize.Small)
+                    WeaveIconButton(Weave.icons.inbox, "Inbox", {}, ground = true, badge = WeaveBadgeValue.Count(3))
+                    WeaveIconButton(Weave.icons.inbox, "Inbox dot", {}, ground = true, size = WeaveIconButtonSize.Small, badge = WeaveBadgeValue.Dot)
                 }
             }
         }

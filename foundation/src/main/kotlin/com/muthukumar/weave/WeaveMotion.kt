@@ -36,7 +36,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import kotlin.math.roundToInt
 
 /** A spring from the theme's tokens. Effects springs (`enter`, `color`) always have damping 1.0. */
 @Immutable
@@ -52,10 +51,16 @@ public data class WeaveMotionTokens(
     val deliberateMs: Int,
     val standardEasing: Easing,
     val enterEasing: Easing,
+    /** Easing of content leaving in a [WeaveMotion.fadeThrough]. */
+    val exitEasing: Easing,
     /** Spatial: small, frequent controls; the quickest movement. */
     val snappy: WeaveSpringTokens,
     /** Spatial: layout changes and large surfaces (screens, sheets, dialogs). */
     val gentle: WeaveSpringTokens,
+    /** Spatial: press feedback and small attention pops; slightly springy. */
+    val bouncy: WeaveSpringTokens,
+    /** Spatial: a dragged or swiped thing settling quickly off screen. */
+    val drag: WeaveSpringTokens,
     /** Effects: opacity of arriving and departing things. Damping 1.0. */
     val enter: WeaveSpringTokens,
     /** Effects: colour, border and theme cross-fades. Damping 1.0. */
@@ -63,11 +68,6 @@ public data class WeaveMotionTokens(
     /** Scale of a pressed item (1.0 = no scale). */
     val pressScale: Float,
 )
-
-/**
- * How far a screen travels when it opens (in from the end side) or closes (back out to it). The one number to change to tune screen push and pop; 24–32dp reads as depth, not as a slide.
- */
-private const val SCREEN_TRAVEL_DP = 28f
 
 /** A dialog grows from just under full size and leaves to just under it. */
 private const val DIALOG_ENTER_SCALE = 0.96f
@@ -139,9 +139,11 @@ private data class Delayed<T>(private val base: FiniteAnimationSpec<T>, private 
  * theme. Speed follows what moves: the smaller and the more often used, the quicker. Never use
  * tween/spring/keyframes or a millisecond literal outside Weave.
  *
- * - Spatial springs, for movement, size and scale: [snappy] (small, frequent controls: 95% there in 100–160 ms),
- *   [gentle] (layout, screens, sheets, dialogs: 180–240 ms, and a little less on the way out).
+ * - Spatial springs, for movement, size and scale: [snappy] (small, frequent controls), [gentle] (layout,
+ *   screens, sheets, dialogs), [bouncy] (press feedback and small attention pops) and [drag] (a dragged or
+ *   swiped thing settling quickly off screen).
  * - Effects springs, for opacity and colour, never overshoot: [enter] (arriving and leaving), [color]; 80–150 ms.
+ * - Duration-and-easing curves for the transitions where a spring would feel vague: [fadeThrough] and [screenPush].
  * - One slow motion, about 300 ms, for a rare moment: [themeReveal].
  * - Loops, for `rememberInfiniteTransition`: [pulse], [spin], [shimmer], [ambientLoop].
  * - Transitions, picked by what the change means to the user:
@@ -180,9 +182,17 @@ public class WeaveMotion internal constructor(
     public fun <T> gentle(): FiniteAnimationSpec<T> =
         if (reduced) snap() else spring(t.gentle.damping, t.gentle.stiffness)
 
+    /** Spatial: press feedback and small attention pops; the springy one. */
+    public fun <T> bouncy(): FiniteAnimationSpec<T> =
+        if (reduced) snap() else spring(t.bouncy.damping, t.bouncy.stiffness)
+
+    /** Spatial: a dragged or swiped thing settling quickly off screen. */
+    public fun <T> drag(): FiniteAnimationSpec<T> =
+        if (reduced) snap() else spring(t.drag.damping, t.drag.stiffness)
+
     /**
      * Effects: opacity of things arriving and departing (overlays, revealed content). A spring with no
-     * overshoot. Leaving and reverting use it too: there is no exit curve.
+     * overshoot. Leaving and reverting use it too; [fadeThrough] uses the theme's exit easing.
      */
     public fun <T> enter(): FiniteAnimationSpec<T> = if (reduced) shortFade() else spring(1f, t.enter.stiffness)
 
@@ -344,14 +354,18 @@ public class WeaveMotion internal constructor(
         ContentTransform(fadeIn(enter()), holdUntilCovered(), targetContentZIndex = 1f, sizeTransform = null)
 
     /**
-     * Swapping content in place (loading → list, a changing label): the old content leaves first, then the new
-     * arrives, so two half-transparent layouts never overlap. For `AnimatedContent(transitionSpec = { Weave… })`.
+     * Swapping content in place (loading → list, a changing label): the old content leaves first on the exit
+     * curve over the instant duration, then the new arrives on the enter curve, so two half-transparent layouts
+     * never overlap. For `AnimatedContent(transitionSpec = { Weave… })`.
      */
     public fun fadeThrough(): ContentTransform =
         if (reduced) {
             transform(quickFadeIn(), quickFadeOut())
         } else {
-            transform(fadeIn(after(SWAP_GAP_MS, enter())), fadeOut(quick()))
+            transform(
+                fadeIn(tween(t.baseMs, delayMillis = t.instantMs, easing = t.enterEasing)),
+                fadeOut(tween(t.instantMs, easing = t.exitEasing)),
+            )
         }
 
     /**
@@ -370,25 +384,36 @@ public class WeaveMotion internal constructor(
     public fun crossDissolve(): ContentTransform = dissolve()
 
     /**
-     * Parent to child and back: a subtle shared X axis. Opening, the new screen comes in over the old one from a
-     * few dp towards the end edge while it fades in (quickly: the page is whole before it has stopped moving, so the
-     * parent's title never shows through); going back ([forward] = false) plays exactly the reverse.
-     * The screen underneath keeps still and fully drawn: moving it too would slide its text out from under the
-     * edge of the one on top. Nothing changes size, so there is no flash and no zoom. Give each screen an opaque
-     * ground. Use through `WeaveScreens`.
+     * Parent to child and back: both screens slide the full width together, fully opaque, on one fixed eased
+     * curve. Opening, the new screen enters from the end edge while the old one leaves past the start edge;
+     * going back ([forward] = false) plays exactly the reverse. Nothing fades, scales or changes size, so there
+     * is no flash and no zoom. Give each screen an opaque ground. Use through `WeaveScreens`.
      *
-     * In `AnimatedContent` the closing screen must be drawn above the one it reveals: the z-index is 1 forward and
-     * -1 back; a deeper stack sets `targetContentZIndex` to the screen's depth, as `WeaveScreens` does.
+     * In `AnimatedContent` the moving screen must be drawn above the other: the z-index is 1 forward and -1
+     * back; a deeper stack sets `targetContentZIndex` to the screen's depth, as `WeaveScreens` does.
+     * Under reduce motion both screens stay still and use the short fade pair instead.
      */
     public fun screenPush(forward: Boolean): ContentTransform {
         val z = if (forward) 1f else -1f
-        val travel = (SCREEN_TRAVEL_DP * density).roundToInt()
-        // Going back, the parent is already there under the child: it needs no entrance.
-        return when {
-            reduced && forward -> ContentTransform(quickFadeIn(), holdUntilCovered(), z, sizeTransform = null)
-            reduced -> ContentTransform(EnterTransition.None, quickFadeOut(), z, sizeTransform = null)
-            forward -> ContentTransform(slideInHorizontally(surface()) { travel } + fadeIn(quick()), holdUntilCovered(quick()), z, sizeTransform = null)
-            else -> ContentTransform(EnterTransition.None, slideOutHorizontally(surfaceExit()) { travel } + fadeOut(quick()), z, sizeTransform = null)
+        if (reduced) {
+            return if (forward) ContentTransform(quickFadeIn(), holdUntilCovered(), z, sizeTransform = null)
+            else ContentTransform(EnterTransition.None, quickFadeOut(), z, sizeTransform = null)
+        }
+        val curve = tween<IntOffset>(durationMillis = t.slowMs, easing = t.standardEasing)
+        return if (forward) {
+            ContentTransform(
+                slideInHorizontally(curve) { it },
+                slideOutHorizontally(curve) { -it },
+                z,
+                sizeTransform = null,
+            )
+        } else {
+            ContentTransform(
+                slideInHorizontally(curve) { -it },
+                slideOutHorizontally(curve) { it },
+                z,
+                sizeTransform = null,
+            )
         }
     }
 

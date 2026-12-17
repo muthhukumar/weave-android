@@ -20,6 +20,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeaveInteraction
@@ -29,7 +30,8 @@ import com.muthukumar.weave.weaveInteractive
 
 /**
  * An icon-only button that is on or off: a favourite, a bookmark, a like, a pin, a mute. It looks like a
- * [WeaveIconButton]; turning it on swaps in the filled icon, tints it and, with a ground, fills the circle.
+ * [WeaveIconButton]: flat by default, with the icon alone; pass `ground = true` for the round control ground.
+ * Turning it on swaps in the filled icon, tints it and, with a ground, fills the round shape.
  *
  * Give it the outline role as [icon] and the filled one as [checkedIcon] so the state is visible without colour
  * (a heart that fills), then name the thing in [contentDescription] and never the state:
@@ -55,14 +57,15 @@ import com.muthukumar.weave.weaveInteractive
  * @param checkedTint the on icon's colour; the off icon uses `Weave.colors.text`. Ignored while disabled.
  * @param enabled false mutes it and ignores taps.
  * @param size [WeaveIconButtonSize.Small] or the standard [WeaveIconButtonSize.Medium].
- * @param ground true gives the button its round control ground, filled with `accentSubtle` while on; false leaves
- *   it bare, so the filled [checkedIcon] alone shows the state.
+ * @param ground false (the default) leaves the button flat, so the filled [checkedIcon] alone shows the state;
+ *   true gives it the round control ground, filled with `accentSubtle` while on.
  */
 @WeaveComponent(
     WeaveCategory.Actions,
     since = "0.2.0",
     keywords = ["toggle", "favourite", "like", "bookmark", "pin", "mute", "reaction"],
 )
+@WeaveChanged("0.3.0", "Flat by default (no control ground unless ground = true); presses scale to 0.88 on the bouncy spring.")
 @Composable
 public fun WeaveIconToggleButton(
     icon: ImageVector,
@@ -74,7 +77,7 @@ public fun WeaveIconToggleButton(
     checkedTint: Color = Weave.colors.accentText,
     enabled: Boolean = true,
     size: WeaveIconButtonSize = WeaveIconButtonSize.Medium,
-    ground: Boolean = true,
+    ground: Boolean = false,
 ) {
     val c = Weave.colors
     val motion = Weave.motion
@@ -128,7 +131,7 @@ public fun WeaveIconToggleButton(
             ground = fill,
             contentColor = ink,
             contentAlignment = Alignment.Center,
-            interaction = remember(source) { WeaveInteraction(source, WeaveIndication.PressScale) },
+            interaction = remember(source) { WeaveInteraction(source, WeaveIndication.PressScale, pressScale = ICON_BUTTON_PRESS_SCALE) },
         ) {
             Box(
                 Modifier.size(glyph).graphicsLayer {

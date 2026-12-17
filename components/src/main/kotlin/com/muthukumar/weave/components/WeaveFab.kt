@@ -13,6 +13,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeaveLift
@@ -21,7 +22,7 @@ import com.muthukumar.weave.WeaveSurface
 
 /**
  * The floating main action of a screen ("New task"). With [text] it is extended: icon and label.
- * Lifted with a shadow when the theme uses shadows.
+ * Lifted with a shadow when the theme uses shadows. Pressing scales the whole control to 0.90 on the bouncy spring.
  *
  * @param icon a role from `Weave.icons`, usually `add`.
  * @param contentDescription what it does, for screen readers.
@@ -30,6 +31,7 @@ import com.muthukumar.weave.WeaveSurface
  * @param text an optional label; showing or hiding it expands or collapses the button.
  */
 @WeaveComponent(WeaveCategory.Actions, since = "0.1.0")
+@WeaveChanged("0.3.0", "Presses scale the whole FAB to 0.90 on the bouncy spring.")
 @Composable
 public fun WeaveFab(
     icon: ImageVector,
@@ -47,6 +49,7 @@ public fun WeaveFab(
         contentColor = Weave.colors.onPrimary,
         lift = WeaveLift.Floating,
         contentAlignment = Alignment.Center,
+        pressScale = 0.90f,
     ) {
         Row(
             Modifier.padding(horizontal = Weave.space.space4),

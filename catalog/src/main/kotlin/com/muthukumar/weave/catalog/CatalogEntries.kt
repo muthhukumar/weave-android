@@ -79,6 +79,7 @@ import com.muthukumar.weave.catalog.demos.WeaveRollingNumberDemo
 import com.muthukumar.weave.catalog.demos.WeaveScaffoldDemo
 import com.muthukumar.weave.catalog.demos.WeaveScreensDemo
 import com.muthukumar.weave.catalog.demos.WeaveSearchBarDemo
+import com.muthukumar.weave.catalog.demos.WeaveSearchEntryDemo
 import com.muthukumar.weave.catalog.demos.WeaveSearchFieldDemo
 import com.muthukumar.weave.catalog.demos.WeaveSearchScopesDemo
 import com.muthukumar.weave.catalog.demos.WeaveSearchSuggestionsDemo
@@ -203,6 +204,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeavePasswordField", WeaveCategory.Inputs) { WeavePasswordFieldDemo() },
     CatalogEntry("WeaveInlineTextField", WeaveCategory.Inputs) { WeaveInlineTextFieldDemo() },
     CatalogEntry("WeaveSearchField", WeaveCategory.Inputs) { WeaveSearchFieldDemo() },
+    CatalogEntry("WeaveSearchEntry", WeaveCategory.Inputs) { WeaveSearchEntryDemo() },
     CatalogEntry("WeaveSwitch", WeaveCategory.Inputs) { WeaveSwitchDemo() },
     CatalogEntry("WeaveCheckbox", WeaveCategory.Inputs) { WeaveCheckboxDemo() },
     CatalogEntry("WeaveRadioList", WeaveCategory.Inputs) { WeaveRadioListDemo() },

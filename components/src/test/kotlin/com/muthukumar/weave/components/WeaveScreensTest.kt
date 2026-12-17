@@ -92,12 +92,12 @@ class WeaveScreensTest {
         assertEquals(listOf("List", "Detail"), screens.stack)
     }
     /**
-     * Opening a screen is a subtle shared axis: the detail starts a few dp towards the end, only ever moves to its
-     * place, and never changes size; going back is the reverse. Whichever screen is underneath stays mounted until
-     * the one above has finished.
+     * Opening and closing a screen slides both opaque screens the full width together: the detail enters from the
+     * end edge while the list leaves past the start edge, and going back is the exact reverse. Neither changes
+     * size, and the covered screen stays mounted until the move has finished.
      */
     @Test
-    fun screensPushAndPopOnASubtleSharedAxis() {
+    fun screensPushAndPopSlideBothScreensTheFullWidth() {
         var stack by mutableStateOf(listOf("List"))
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -124,17 +124,21 @@ class WeaveScreensTest {
 
         val push = frames(listOf("List", "Detail"))
         val arriving = push.mapNotNull { it.second }
-        assertTrue("starts ${arriving.max()}px away", arriving.max() in 16f..32f)
+        assertTrue("the detail starts off the end edge: ${arriving.max()}px of $width", arriving.max() > width / 2f)
         assertEquals(0f, arriving.last(), 0.5f)
-        assertTrue("moves one way: $arriving", arriving.zipWithNext().all { (a, b) -> b <= a })
-        assertTrue("the list keeps still underneath", push.mapNotNull { it.first }.all { it == 0f })
+        assertTrue("the detail moves one way: $arriving", arriving.zipWithNext().all { (a, b) -> b <= a + 0.5f })
+        val pushedAway = push.mapNotNull { it.first }
+        assertTrue("the list leaves past the start edge: $pushedAway", pushedAway.zipWithNext().all { (a, b) -> b <= a + 0.5f })
+        assertTrue("the list left the screen", pushedAway.last() < -width / 2f)
         assertEquals("the list is gone at rest", null, push.last().first)
 
         val pop = frames(listOf("List"))
         val leaving = pop.mapNotNull { it.second }
-        assertTrue("leaves towards the end: $leaving", leaving.zipWithNext().all { (a, b) -> b >= a } && leaving.max() in 16f..32f)
+        assertTrue("the detail leaves past the end edge: $leaving", leaving.zipWithNext().all { (a, b) -> b >= a - 0.5f } && leaving.max() > width / 2f)
+        val returning = pop.mapNotNull { it.first }
         assertTrue("the list is there from the first frames", pop.drop(2).all { it.first != null })
-        assertTrue("and has not moved", pop.mapNotNull { it.first }.all { it == 0f })
+        assertTrue("the list slides in from the start edge: $returning", returning.zipWithNext().all { (a, b) -> b >= a - 0.5f })
+        assertEquals("the list lands at rest", 0f, returning.last(), 0.5f)
         assertEquals(null, pop.last().second)
     }
     /** No frame of a push or pop shows the empty page: every pixel is one screen, the other, or a blend of them. */
@@ -184,7 +188,10 @@ class WeaveScreensTest {
         compose.onNodeWithTag("Sign in").assertDoesNotExist()
     }
 
-    /** The finger seeks the same pop `screenPush(forward = false)` draws: the top screen slides towards the end and the one under it stays still. */
+    /**
+     * The finger seeks the same pop `screenPush(forward = false)` draws: the top screen slides towards the end
+     * while the one under it slides in from the start, both moving together.
+     */
     @Test
     fun theBackGesturePreviewsThePopUnderTheFinger() {
         var stack by mutableStateOf(listOf("List", "Detail"))
@@ -198,9 +205,13 @@ class WeaveScreensTest {
         driver.start()
         driver.move(0.5f)
         repeat(10) { compose.mainClock.advanceTimeByFrame() }
-        val detail = compose.onNodeWithTag("Detail").fetchSemanticsNode().positionInRoot.x
-        assertEquals("the list does not move", 0f, compose.onNodeWithTag("List").fetchSemanticsNode().positionInRoot.x, 0f)
+        val detailNode = compose.onNodeWithTag("Detail").fetchSemanticsNode()
+        val detail = detailNode.positionInRoot.x
+        val list = compose.onNodeWithTag("List").fetchSemanticsNode().positionInRoot.x
         assertTrue("the detail follows the finger: $detail", detail > 0f)
+        assertTrue("the list slides in from the start edge: $list", list < 0f)
+        // Both screens move the same eased share of the full width, so they stay joined edge to edge.
+        assertEquals("the screens moved together", detailNode.size.width.toFloat(), detail - list, 2f)
         driver.cancel()
         repeat(60) { compose.mainClock.advanceTimeByFrame() }
         assertEquals(0f, compose.onNodeWithTag("Detail").fetchSemanticsNode().positionInRoot.x, 0.5f)
@@ -291,10 +302,14 @@ class WeaveScreensTest {
         compare("pop", listOf("List"), 60)
         // Turned round half way, the two keep a different momentum; each must go on without a jump and end gone.
         compare("push", listOf("List", "Detail"), 6)
+        val width = compose.onNodeWithTag("List true").fetchSemanticsNode().size.width
         compose.runOnIdle { stack = listOf("List"); Snapshot.sendApplyNotifications() }
         val turned = List(60) { compose.mainClock.advanceTimeByFrame(); left("Detail true") }
         val moving = turned.takeWhile { it >= 0f }
-        assertTrue("it jumps: $turned", moving.zipWithNext().all { (a, b) -> abs(a - b) <= 5f } && moving.last() > 24f)
+        assertTrue(
+            "it jumps: $turned",
+            moving.zipWithNext().all { (a, b) -> abs(a - b) <= width * 0.2f } && moving.last() > width * 0.15f,
+        )
         assertEquals(-1f, turned.last(), 0f)
     }
 

@@ -254,8 +254,9 @@ class WeaveSurfaceTest {
         assertEquals(theme.type.title, style)
     }
 
+    /** PressScale shrinks the whole control, its content included, like a physical button. */
     @Test
-    fun pressScaleShrinksTheGroundButNotTheContent() {
+    fun pressScaleShrinksTheGroundAndItsContentTogether() {
         val c = light.colors
         compose.setContent {
             Themed {
@@ -266,16 +267,85 @@ class WeaveSurfaceTest {
             }
         }
         compose.waitForIdle()
-        val restContent = pixels("s").count(c.success)
-        assertClose("ground edge at rest", c.accent, pixels("s")[0, 100])
+        val rest = pixels("s")
+        val restContent = rest.count(c.success)
+        val restBox = rest.boundsOf(c.success) ?: error("no content at rest")
+        assertClose("ground edge at rest", c.accent, rest[0, 100])
 
         compose.mainClock.autoAdvance = false
         compose.onNodeWithTag("s").performTouchInput { down(Offset(100f, 100f)) }
         repeat(40) { compose.mainClock.advanceTimeByFrame() }
         val pressed = pixels("s")
         assertTrue("ground edge still painted while pressed: ${pressed[0, 100]}", !close(c.accent, pressed[0, 100]))
-        assertEquals("content pixels changed size", restContent, pressed.count(c.success))
+        val pressedBox = pressed.boundsOf(c.success) ?: error("content vanished while pressed")
+        assertTrue("content width did not shrink: $restBox -> $pressedBox", pressedBox.width < restBox.width)
+        assertTrue("content height did not shrink: $restBox -> $pressedBox", pressedBox.height < restBox.height)
+        assertTrue("content pixels did not shrink", pressed.count(c.success) < restContent)
         compose.onNodeWithTag("s").performTouchInput { up() }
+    }
+
+    /** NoRipple with a press scale still scales, and draws no ripple at all. */
+    @Test
+    fun noRippleWithPressScaleScalesWithoutARipple() {
+        val source = MutableInteractionSource()
+        lateinit var visuals: PressVisuals
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            Themed {
+                visuals = rememberPressVisuals(remember { WeaveInteraction(source, WeaveIndication.NoRipple, pressScale = 0.9f) })
+            }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        val press = PressInteraction.Press(Offset.Zero)
+        runBlocking { source.emit(press) }
+        repeat(20) { compose.mainClock.advanceTimeByFrame() }
+        assertTrue("it did not scale: ${visuals.scale.value}", visuals.scale.value < 0.95f)
+        assertEquals("a NoRipple press drew a ripple", 0f, visuals.alpha.value)
+        assertEquals("a NoRipple press spread a ripple", 0f, visuals.spread.value)
+        runBlocking { source.emit(PressInteraction.Release(press)) }
+        repeat(40) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals(1f, visuals.scale.value, 0.01f)
+    }
+
+    /** TonalRipple with a press scale both ripples and shrinks the surface. */
+    @Test
+    fun tonalRippleWithPressScaleScalesAndRipples() {
+        val source = MutableInteractionSource()
+        lateinit var visuals: PressVisuals
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            Themed {
+                visuals = rememberPressVisuals(remember { WeaveInteraction(source, WeaveIndication.TonalRipple, pressScale = 0.94f) })
+            }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        val press = PressInteraction.Press(Offset.Zero)
+        runBlocking { source.emit(press) }
+        repeat(20) { compose.mainClock.advanceTimeByFrame() }
+        assertTrue("it did not scale: ${visuals.scale.value}", visuals.scale.value < 0.98f)
+        assertTrue("no ripple was drawn", visuals.alpha.value > 0f)
+        assertTrue("the ripple did not spread", visuals.spread.value > 0f)
+        runBlocking { source.emit(PressInteraction.Release(press)) }
+        repeat(40) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals(0f, visuals.alpha.value, 0.001f)
+        assertEquals(1f, visuals.scale.value, 0.01f)
+    }
+
+    /** NoRipple without an override stays completely still: nothing to remember or collect. */
+    @Test
+    fun noRippleWithoutAPressScaleDrawsNothing() {
+        val source = MutableInteractionSource()
+        lateinit var visuals: PressVisuals
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            Themed { visuals = rememberPressVisuals(WeaveInteraction(source, WeaveIndication.NoRipple)) }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        runBlocking { source.emit(PressInteraction.Press(Offset.Zero)) }
+        repeat(10) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals(1f, visuals.scale.value)
+        assertEquals(0f, visuals.alpha.value)
+        assertEquals(0f, visuals.spread.value)
     }
 
     @Test
@@ -321,6 +391,22 @@ class WeaveSurfaceTest {
     }
 
     private fun PixelMap.count(color: Color): Int = (0 until width).sumOf { x -> (0 until height).count { y -> close(color, this[x, y]) } }
+
+    private data class Box(val width: Int, val height: Int)
+
+    private fun PixelMap.boundsOf(color: Color): Box? {
+        var minX = Int.MAX_VALUE
+        var minY = Int.MAX_VALUE
+        var maxX = -1
+        var maxY = -1
+        for (x in 0 until width) for (y in 0 until height) if (close(color, this[x, y])) {
+            if (x < minX) minX = x
+            if (x > maxX) maxX = x
+            if (y < minY) minY = y
+            if (y > maxY) maxY = y
+        }
+        return if (maxX < 0) null else Box(maxX - minX + 1, maxY - minY + 1)
+    }
 
     private fun close(a: Color, b: Color): Boolean =
         abs(a.red - b.red) <= TOL && abs(a.green - b.green) <= TOL && abs(a.blue - b.blue) <= TOL
