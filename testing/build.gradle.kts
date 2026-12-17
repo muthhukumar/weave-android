@@ -16,7 +16,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(project(":themes:northstar"))
-    testImplementation(project(":themes:quill"))
     testImplementation(libs.junit)
     testImplementation(libs.androidx.compose.ui.test.manifest)
 }

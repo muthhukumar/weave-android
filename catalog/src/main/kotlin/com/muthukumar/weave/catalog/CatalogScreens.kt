@@ -19,7 +19,6 @@ import com.muthukumar.weave.components.WeaveChipRow
 import com.muthukumar.weave.components.WeaveFootnote
 import com.muthukumar.weave.components.WeaveGroup
 import com.muthukumar.weave.components.WeaveListRow
-import com.muthukumar.weave.components.WeaveRadioList
 import com.muthukumar.weave.components.WeaveScaffold
 import com.muthukumar.weave.components.WeaveSectionHeader
 import com.muthukumar.weave.components.WeaveSegmented
@@ -31,20 +30,12 @@ import com.muthukumar.weave.components.WeaveTopBar
 /** Font scales offered in settings; 2.0 is the largest Android allows. */
 private val fontScales = listOf(0.85f, 1f, 1.3f, 2f)
 
-/** Theme, mode, font scale and reduce motion. Choosing a theme or mode closes the sheet, then plays the theme reveal. */
+/** Mode, font scale, reduce motion and haptics. Choosing a mode closes the sheet, then plays the theme reveal. */
 @Composable
 internal fun SettingsSheet(visible: Boolean, onDismiss: () -> Unit, settings: CatalogSettings, changer: CatalogChanger) {
     WeaveSheet(visible, onDismiss, title = "Show in") {
         // One rhythm: the section header brings its own gap above and sits close to its control.
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Weave.space.space4)) {
-            SettingsSection("Theme") {
-                WeaveRadioList(
-                    catalogThemes.indices.toList(),
-                    settings.themeIndex,
-                    { i -> changer.change(onDismiss) { settings.themeIndex = i; settings.modeKey = null } },
-                    { catalogThemes[it].displayName },
-                )
-            }
             SettingsSection("Mode") {
                 val modes = listOf<String?>(null) + settings.theme.modes.map { it.key }
                 // Up to five modes: more than a segmented control's four, and chips keep every name whole at 2.0×.
@@ -112,7 +103,7 @@ internal fun ComponentPage(name: String, settings: CatalogSettings, onBack: () -
                     }
                 }
             }
-            WeaveFootnote("Switch theme, font scale and reduce motion from the settings button on the Parts tab.")
+            WeaveFootnote("Switch mode, font scale, motion and haptics from the settings button on the Parts tab.")
         }
     }
 }

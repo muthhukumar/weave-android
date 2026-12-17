@@ -48,8 +48,6 @@ import com.muthukumar.weave.testing.weaveKeyboardFocusSnapshot
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
-import com.muthukumar.weave.theme.quill.QuillMode
-import com.muthukumar.weave.theme.quill.QuillTheme
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -130,10 +128,10 @@ class WeaveCheckboxTest {
         }
     }
 
-    private fun showQuill(reduceMotion: Boolean, content: @Composable () -> Unit) {
+    private fun showFixture(reduceMotion: Boolean, content: @Composable () -> Unit) {
         compose.setContent {
             CompositionLocalProvider(LocalHapticFeedback provides recorder) {
-                QuillTheme(mode = QuillMode.Light, reduceMotion = reduceMotion) {
+                FixtureTheme(reduceMotion = reduceMotion) {
                     Box(Modifier.testTag("page").background(Weave.colors.background).padding(Weave.space.space4)) {
                         content()
                     }
@@ -159,14 +157,14 @@ class WeaveCheckboxTest {
     /** The box is iconMd square, vertically centred in the row and at the start; at density 1 it is 20 px. */
     private fun boxMetrics(tag: String = "box"): Triple<Int, Int, Int> {
         val density = compose.onNodeWithTag(tag).fetchSemanticsNode().layoutInfo.density.density
-        val side = (QuillTheme.definition.size.iconMd.value * density).roundToInt()
-        val markSide = (QuillTheme.definition.size.iconSm.value * density).roundToInt()
+        val side = (TestThemes.fixture.size.iconMd.value * density).roundToInt()
+        val markSide = (TestThemes.fixture.size.iconSm.value * density).roundToInt()
         return Triple(side, markSide, 0)
     }
 
     /** How much of the white mark ink is in [c] over [ground]: 0 is the ground, 1 is onAccent. */
     private fun markShare(c: Color, ground: Color): Float {
-        val ink = QuillTheme.Light.colors.onAccent
+        val ink = TestThemes.fixture.defaultLight.colors.onAccent
         val vr = ink.red - ground.red
         val vg = ink.green - ground.green
         val vb = ink.blue - ground.blue
@@ -194,8 +192,8 @@ class WeaveCheckboxTest {
 
     /** How far the box's ground (sampled below the mark) has faded from the page towards the accent: 0 off, 1 filled. */
     private fun fillAmount(map: PixelMap): Float {
-        val bg = QuillTheme.Light.colors.background
-        val accent = QuillTheme.Light.colors.accent
+        val bg = TestThemes.fixture.defaultLight.colors.background
+        val accent = TestThemes.fixture.defaultLight.colors.accent
         val (side, _, _) = boxMetrics()
         val x = side / 2
         val y = (map.height - side) / 2 + (side * 0.85f).roundToInt()
@@ -333,7 +331,7 @@ class WeaveCheckboxTest {
     @Test
     fun aBoxThatStartsCheckedIsCheckedAtOnce() {
         compose.mainClock.autoAdvance = false
-        showQuill(reduceMotion = false) { WeaveCheckbox(true, {}, Modifier.testTag("box")) }
+        showFixture(reduceMotion = false) { WeaveCheckbox(true, {}, Modifier.testTag("box")) }
         compose.mainClock.advanceTimeByFrame()
         val first = markPixels(pixels())
         compose.mainClock.advanceTimeBy(2_000)
@@ -347,7 +345,7 @@ class WeaveCheckboxTest {
     fun theTickDrawsAlongItsPath() {
         var checked by mutableStateOf(false)
         compose.mainClock.autoAdvance = false
-        showQuill(reduceMotion = false) { WeaveCheckbox(checked, { checked = it }, Modifier.testTag("box")) }
+        showFixture(reduceMotion = false) { WeaveCheckbox(checked, { checked = it }, Modifier.testTag("box")) }
         compose.mainClock.advanceTimeBy(200)
         val offMask = markMask(pixels())
         assertTrue("off has no mark", offMask.isEmpty())
@@ -384,7 +382,7 @@ class WeaveCheckboxTest {
     fun theTickRetractsFromWhereItIsWhenTappedAgainHalfway() {
         var checked by mutableStateOf(false)
         compose.mainClock.autoAdvance = false
-        showQuill(reduceMotion = false) { WeaveCheckbox(checked, { checked = it }, Modifier.testTag("box")) }
+        showFixture(reduceMotion = false) { WeaveCheckbox(checked, { checked = it }, Modifier.testTag("box")) }
         compose.mainClock.advanceTimeBy(200)
         compose.onNodeWithTag("box").performTouchInput { click() }
         Snapshot.sendApplyNotifications()
@@ -423,7 +421,7 @@ class WeaveCheckboxTest {
     fun triStateShapesCrossWithoutBothFullOrAnEmptyBox() {
         var state by mutableStateOf(ToggleableState.On)
         compose.mainClock.autoAdvance = false
-        showQuill(reduceMotion = false) { WeaveCheckbox(state, {}, Modifier.testTag("box")) }
+        showFixture(reduceMotion = false) { WeaveCheckbox(state, {}, Modifier.testTag("box")) }
         compose.mainClock.advanceTimeBy(1_000)
         val onMap = pixels()
         val onMask = markMask(onMap)
@@ -498,7 +496,7 @@ class WeaveCheckboxTest {
     @Test
     fun errorColoursOnlyTheUncheckedEnabledOutline() {
         compose.setContent {
-            QuillTheme(mode = QuillMode.Light, reduceMotion = true) {
+            FixtureTheme(reduceMotion = true) {
                 Column(Modifier.testTag("page").background(Weave.colors.background).padding(Weave.space.space4)) {
                     WeaveCheckbox(false, {}, Modifier.testTag("error"), error = true)
                     WeaveCheckbox(false, {}, Modifier.testTag("plain"))
@@ -508,9 +506,9 @@ class WeaveCheckboxTest {
                 }
             }
         }
-        val danger = QuillTheme.Light.colors.danger
-        val strong = QuillTheme.Light.colors.borderStrong
-        val accent = QuillTheme.Light.colors.accent
+        val danger = TestThemes.fixture.defaultLight.colors.danger
+        val strong = TestThemes.fixture.defaultLight.colors.borderStrong
+        val accent = TestThemes.fixture.defaultLight.colors.accent
         // The left edge of each 20dp box, halfway down its 48dp row.
         fun edge(tag: String): Color {
             val map = pixels(tag)
@@ -624,7 +622,7 @@ class WeaveCheckboxTest {
     fun reduceMotionSnapsTheTick() {
         var checked by mutableStateOf(false)
         compose.mainClock.autoAdvance = false
-        showQuill(reduceMotion = true) { WeaveCheckbox(checked, { checked = it }, Modifier.testTag("box")) }
+        showFixture(reduceMotion = true) { WeaveCheckbox(checked, { checked = it }, Modifier.testTag("box")) }
         compose.mainClock.advanceTimeBy(200)
         compose.runOnIdle { checked = true }
         Snapshot.sendApplyNotifications()
@@ -644,7 +642,7 @@ class WeaveCheckboxTest {
     fun rightToLeftMirrorsTheBoxButNotTheTick() {
         var rtl by mutableStateOf(false)
         compose.setContent {
-            QuillTheme(mode = QuillMode.Light, reduceMotion = true) {
+            FixtureTheme(reduceMotion = true) {
                 CompositionLocalProvider(
                     androidx.compose.ui.platform.LocalLayoutDirection provides
                         if (rtl) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr,

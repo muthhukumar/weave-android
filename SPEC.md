@@ -38,8 +38,8 @@ weave/
 ├── templates/            Tier 4 opt-in screen templates (slot-based screens); their recipes live in catalog/
 ├── lint/                 Android Lint checks for consuming apps
 ├── testing/              Roborazzi screenshot harness + theme matrix
-├── themes/               northstar (published) and quill (tests and catalog only): generated tokens + fonts + icons
-├── catalog/              Android app showing every component, motion, and pattern in every theme
+├── themes/northstar/     generated tokens + fonts + icons (the one theme Weave ships)
+├── catalog/              Android app showing every component, motion, and pattern in Northstar's modes
 ├── version-catalog/      publishes gradle/libs.versions.toml as weave-catalog
 └── docs/                 generated component index + hand-written guides and recipes
 ```
@@ -51,8 +51,9 @@ weave/
 - `components-data → components, components-extended` (one way: `components-extended` never uses `components-data`)
 - `templates → components, components-extended, components-data`; nothing in the library uses `templates`
 - Components **never** depend on a theme. Apps depend on `components` (+ optional `extended`/`data`)
-  and exactly one theme: `themes/northstar`, or a theme module of their own. `themes/quill` is not published: it keeps
-  the components honest in the tests and the catalog.
+  and exactly one theme: `themes/northstar`, or a theme module of their own. A set of `:components` behavioural tests
+  also renders a small test-only fixture theme with a different palette and Theme DNA, so those components do not
+  assume Northstar.
 
 ## Layer 0 — Core Primitives (Mandatory Foundation)
 
@@ -122,7 +123,7 @@ Source of truth: `tokens/<theme>.tokens.json` (flat JSON). Generated into `build
 ### Semantic Tokens
 - **Grounds:** `background`, `surface`, `surfaceRaised`, `surfaceOverlay`, `controlGround`, `sheetGround`, `scrim`
   (`sheetGround` is optional and derived from `background`: the ground of sheets, under their grouped
-  `surface` rows. Quill dark overrides it to `#151515`, between the `#0B0B0A` page and `#20201E` rows.)
+  `surface` rows; a theme may set it explicitly.)
 - **Lines:** `divider`, `border`, `borderStrong`
 - **Content:** `text`, `textSecondary`, `textTertiary`, `textDisabled`
 - **Brand & Action:** `brand`, `primary`, `onPrimary`, `accent`, `accentSubtle`, `onAccent`, `accentText`,

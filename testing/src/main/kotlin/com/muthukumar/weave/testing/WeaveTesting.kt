@@ -111,8 +111,8 @@ public data class WeaveVariant(
 }
 
 /**
- * Every mode of every theme × every font scale × every width. Weave's own components use all three themes; an app
- * passes its one theme: `weaveVariants(listOf(NorthstarTheme.definition))`.
+ * Every mode of every theme × every font scale × every width. Weave's own components use Northstar; an app
+ * passes its theme(s), e.g. `weaveVariants(listOf(NorthstarTheme.definition))`.
  *
  * The default widths are phone only, so the file names and pixels of existing screenshots do not change. An
  * adaptive component adds `widths = WeaveTestWidth.all` to also capture the landscape, foldable and tablet layouts.

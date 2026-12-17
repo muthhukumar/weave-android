@@ -45,7 +45,7 @@ internal fun TemplateEntry.matchesSearch(query: String, keywords: Map<String, Li
  * data; its recipe shows one filled in.
  *
  * @param onOpen opens the template's page.
- * @param onSettings opens the theme and settings sheet.
+ * @param onSettings opens the display and settings sheet.
  * @param entries the templates to list; the catalog's registry by default.
  */
 @Composable
@@ -59,7 +59,7 @@ internal fun TemplatesScreen(onOpen: (String) -> Unit, onSettings: () -> Unit, e
                 "Templates",
                 largeTitle = true,
                 subtitle = "${entries.size} screen templates",
-                actions = { WeaveIconButton(Weave.icons.settings, "Theme and settings", onSettings) },
+                actions = { WeaveIconButton(Weave.icons.settings, "Display and settings", onSettings) },
                 search = { WeaveSearchField(query, { query = it }, placeholder = "Find by screen or what it does") },
             )
         },

@@ -1,8 +1,8 @@
 # Weave — Adversarial UI QA Checklist
 
 **Mindset:** Test like a critical user trying to break the app. Always run on
-`./gradlew :catalog:installRelease` (never debug). Verify every item across **Northstar and
-Quill**, in both **Light and Dark modes**, and at **Font Scale 1.0 and 2.0**.
+`./gradlew :catalog:installRelease` (never debug). Verify every item across **Northstar**,
+in both **Light and Dark modes**, and at **Font Scale 1.0 and 2.0**.
 
 ## 1. Ripples, Presses & Borders (Most-Seen Details)
 - [ ] Every clickable component shows **at most one** ripple—never double ripples.
@@ -22,10 +22,8 @@ Quill**, in both **Light and Dark modes**, and at **Font Scale 1.0 and 2.0**.
 ## 2. Light & Dark Mode Harmony
 - [ ] Adjacent surfaces (`background` vs `surface` vs `surfaceRaised` vs `controlGround`) are
       clearly distinguishable in **both** light and dark modes (no flat blobs in light mode).
-- [ ] `WeaveSkeleton` shimmer is clearly visible in both light and dark modes in every theme.
+- [ ] `WeaveSkeleton` shimmer is clearly visible in both light and dark modes.
 - [ ] Settings sheets, option lists, and cards maintain identical visual separation in light & dark.
-- [ ] Quill matches `~/Desktop/screenshots`: warm dark grounds, terracotta `#DA7757` brand/focus/
-      avatar, blue interactive state, pill buttons, sentence-case headers, icon-only nav.
 
 ## 3. Motion, Scrolling & Navigation
 - [ ] List scrolling is plain, native, and 60fps smooth—zero scroll-triggered item animations.

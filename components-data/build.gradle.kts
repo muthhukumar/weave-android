@@ -14,6 +14,5 @@ dependencies {
     lintChecks(project(":lint"))
     testImplementation(project(":testing"))
     testImplementation(project(":themes:northstar"))
-    testImplementation(project(":themes:quill"))
     testImplementation(libs.junit)
 }

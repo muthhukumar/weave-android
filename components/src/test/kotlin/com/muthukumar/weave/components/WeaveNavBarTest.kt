@@ -226,6 +226,15 @@ class WeaveNavBarTest {
         assertEquals(large, height())
     }
 
+    /** A theme with icon-only labels (style.navLabels = false) hides the visible label but keeps the destination's name for TalkBack. */
+    @Test
+    fun iconOnlyThemeHidesLabelsButKeepsTheirNames() {
+        compose.setContent { FixtureTheme(reduceMotion = true) { WeaveNavBar(navItems, "today", {}) } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Today", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Today").assertExists()
+    }
+
     /**
      * The active pill belongs to the selected destination. Opening a screen over the tabs and coming back creates
      * the bar again: from its first frame the pill is where it was left, it never slides in from the start.

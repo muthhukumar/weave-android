@@ -465,7 +465,7 @@ private fun avatarDiameter(size: WeaveAvatarSize): Dp = when (size) {
 @ReadOnlyComposable
 private fun avatarInitialsRole(size: WeaveAvatarSize): TextStyle = avatarInitialsRole(avatarDiameter(size))
 
-/** The type role of the monogram at [diameter] (never `label`: Tide spaces it out, "A L"). */
+/** The type role of the monogram at [diameter] (never `label`: labels may be letter-spaced, initials never are). */
 @Composable
 @ReadOnlyComposable
 private fun avatarInitialsRole(diameter: Dp): TextStyle = when {

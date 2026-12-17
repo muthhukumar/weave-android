@@ -34,7 +34,7 @@ class TokenParserTest {
     @Test
     fun everyThemeInTokensIsValid() {
         val files = tokensDir.listFiles { f -> f.name.endsWith(".tokens.json") }!!.sorted()
-        assertTrue("expected token files", files.size >= 3)
+        assertTrue("expected token files", files.size >= 2)
         for (f in files) {
             try {
                 TokenParser("tokens/${f.name}").parse(f.readText())
@@ -282,7 +282,7 @@ class TokenParserTest {
                 val toward = c.getValue("text").over(bg)
                 for (status in TokenSpec.statusRoles) {
                     val role = "${status}Text"
-                    // A theme may set the role explicitly (Quill's light mode does, to reach surfaceRaised).
+                    // A theme may set the role explicitly to reach a value its derivation would not.
                     if (role in setInTheme) continue
                     val from = c.getValue(status).over(bg)
                     val grounds = listOf("${status}Subtle", "background", "surface", "surfaceRaised", "surfaceOverlay").map { c.getValue(it).over(bg) }
@@ -375,7 +375,6 @@ class TokenParserTest {
         val expected = mapOf(
             "northstar" to TypeStyle("sans", 24.0, 30.0, 600, -0.4, false, true),
             "tide" to TypeStyle("serif", 28.0, 32.0, 400, 0.0, false, true),
-            "quill" to TypeStyle("sans", 24.0, 30.0, 600, -0.3, false, true),
             "template" to TypeStyle("sans", 24.0, 30.0, 600, 0.0, false, true),
         )
         for ((name, style) in expected) {
@@ -385,7 +384,7 @@ class TokenParserTest {
 
     @Test
     fun everyThemeSetsCardInset() {
-        val expected = mapOf("northstar" to 16.0, "tide" to 20.0, "quill" to 16.0, "template" to 16.0)
+        val expected = mapOf("northstar" to 16.0, "tide" to 20.0, "template" to 16.0)
         for ((name, dp) in expected) assertEquals("$name space.cardInset", dp, theme(name).space.getValue("cardInset"), 1e-9)
     }
 

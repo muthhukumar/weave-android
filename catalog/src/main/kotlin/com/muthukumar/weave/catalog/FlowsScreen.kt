@@ -27,7 +27,7 @@ import com.muthukumar.weave.components.weaveGroup
  * The journeys in the catalog's Flows tab, one row each; a flow is a whole task, screen by screen.
  *
  * @param onOpen opens the flow's page.
- * @param onSettings opens the theme and settings sheet.
+ * @param onSettings opens the display and settings sheet.
  * @param entries the flows to list; the catalog's registry by default.
  */
 @Composable
@@ -38,7 +38,7 @@ internal fun FlowsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit, entri
                 "Flows",
                 largeTitle = true,
                 subtitle = "${entries.size} runnable journeys",
-                actions = { WeaveIconButton(Weave.icons.settings, "Theme and settings", onSettings) },
+                actions = { WeaveIconButton(Weave.icons.settings, "Display and settings", onSettings) },
             )
         },
     ) {

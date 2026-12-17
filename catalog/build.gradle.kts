@@ -55,7 +55,6 @@ dependencies {
     implementation(project(":components-data"))
     implementation(project(":templates"))
     implementation(project(":themes:northstar"))
-    implementation(project(":themes:quill"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
     testImplementation(project(":testing"))

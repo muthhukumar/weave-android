@@ -32,8 +32,8 @@ import org.robolectric.RobolectricTestRunner
 class WeaveToneTest {
     @get:Rule val compose = createComposeRule()
 
-    /** Every theme Weave ships: the three app themes a component screenshot covers, plus the template. */
-    private val themes = TestThemes.all + TemplateTheme.definition
+    /** Northstar, the test-only fixture theme with a different palette and Theme DNA, and the template. */
+    private val themes = TestThemes.behaviour + TemplateTheme.definition
 
     /** WCAG 2.2 contrast of [ink] on [ground], both composited over the page as the token validator does. */
     private fun ratio(ink: Color, ground: Color, page: Color): Double {
@@ -65,8 +65,8 @@ class WeaveToneTest {
 
     @Test
     fun everyToneInkReaches45OnItsGroundInEveryThemeAndMode() {
-        // The audit measured 11 of these below 4.5:1 (Northstar light success 4.24, Tide foam info 3.04,
-        // Quill dark danger 3.41 …); each one is a badge or banner label.
+        // The audit measured several of these below 4.5:1 before the roles were tuned; each one is a
+        // badge or banner label.
         val measured = mutableMapOf<String, Triple<Color, Color, Color>>()
         compose.setContent {
             Column {
@@ -122,8 +122,8 @@ class WeaveToneTest {
 
     @Test
     fun borderStrongReaches3OnSurfaceAndSurfaceRaisedInEveryThemeAndMode() {
-        // It outlines unchecked boxes, so it is a control edge, not text: the audit found Quill dark at 2.51
-        // on surfaceRaised and Northstar light at 2.91.
+        // It outlines unchecked boxes, so it is a control edge, not text: the audit found it below 3:1 on
+        // surfaceRaised in some themes before the roles were tuned.
         for (theme in themes) {
             for (mode in theme.modes) {
                 val c = mode.colors

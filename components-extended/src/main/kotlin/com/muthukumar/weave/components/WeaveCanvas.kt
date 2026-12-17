@@ -15,7 +15,7 @@ import com.muthukumar.weave.WeaveSurface
 
 /**
  * The rounded-top content panel that sits inside an app's shell (under a top bar, over the background),
- * as in Quill. Content scrolls inside it.
+ * as in a tonal theme. Content scrolls inside it.
  *
  * @param modifier applied to the panel.
  * @param content the panel's content.

@@ -104,7 +104,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | I need… | Use |
 |---|---|
 | An expandable card: the header shows a title, optional subtitle and progress, and a chevron that rotates as the body expands | [`WeaveAccordion`](components.md#weaveaccordion) |
-| The rounded-top content panel that sits inside an app's shell (under a top bar, over the background), as in Quill | [`WeaveCanvas`](components.md#weavecanvas) |
+| The rounded-top content panel that sits inside an app's shell (under a top bar, over the background), as in a tonal theme | [`WeaveCanvas`](components.md#weavecanvas) |
 | A card: content on the surface colour with the theme's container corners, lifted by a border, a shadow or nothing, as the theme's elevation style says | [`WeaveCard`](components.md#weavecard) |
 | date, day, separator, grouping, total, timeline | [`WeaveDateHeader`](components.md#weavedateheader) |
 | date, day, separator, grouping, total, timeline | [`WeaveDateHeader`](components.md#weavedateheader) |

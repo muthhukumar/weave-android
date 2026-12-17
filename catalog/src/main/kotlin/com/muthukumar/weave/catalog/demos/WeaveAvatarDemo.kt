@@ -42,7 +42,7 @@ internal fun WeaveAvatarDemo() {
                 // Two words: the first letter of each. One word: one letter. A picture covers the initials.
                 WeaveAvatar("Ada Lovelace", size = WeaveAvatarSize.Lg)
                 WeaveAvatar("Grace", size = WeaveAvatarSize.Lg)
-                WeaveAvatar("Quill team", size = WeaveAvatarSize.Lg, picture = picture)
+                WeaveAvatar("Product team", size = WeaveAvatarSize.Lg, picture = picture)
             }
         }
         DemoSection("Colours") {

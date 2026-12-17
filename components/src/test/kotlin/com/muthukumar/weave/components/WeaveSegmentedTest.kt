@@ -65,7 +65,7 @@ class WeaveSegmentedTest {
             val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
             return (hi + 0.05f) / (lo + 0.05f)
         }
-        val failures = TestThemes.all.flatMap { theme ->
+        val failures = TestThemes.behaviour.flatMap { theme ->
             theme.modes.mapNotNull { mode ->
                 val c = mode.colors
                 val (pill, track) = segmentedGrounds(c, mode.isDark)
@@ -83,7 +83,7 @@ class WeaveSegmentedTest {
                 }
             }
         }
-        assertEquals(4, TestThemes.all.sumOf { it.modes.size })
+        assertEquals(4, TestThemes.behaviour.sumOf { it.modes.size })
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 

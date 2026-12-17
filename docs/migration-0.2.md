@@ -222,9 +222,12 @@ define it fails the theme build. Add the role under `type`:
 ## Themes
 
 - `weave-theme-tide` and `weave-theme-quill` are no longer published; Northstar is the one built-in theme. The 0.1 versions
-  stay available. To keep Quill's look, run `./gradlew newTheme --name=quill --app=<the app's Gradle root>`, copy Weave's
-  `tokens/quill.tokens.json` and `themes/quill/src/main` over the new files, and replace `libs.weave.theme.quill` with
-  `project(":themes:quill")`. The package and names stay the same, so no Kotlin changes.
+  stay available. To keep Quill's look, from a Weave checkout run
+  `./gradlew newTheme --name=quill --app=<the app's Gradle root>` so the app has its own theme module, then copy
+  Quill's tokens and resources from the `v0.2.0` tag (the last release that still carries Quill):
+  `git archive v0.2.0 tokens/quill.tokens.json themes/quill/src/main/ | tar -x -C <the app's Gradle root>`. Finally, replace
+  `libs.weave.theme.quill` with `project(":themes:quill")` in the app's dependencies. The package and names stay the
+  same, so no Kotlin changes.
 
 ## Search screen
 

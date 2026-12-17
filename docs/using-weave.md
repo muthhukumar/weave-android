@@ -126,7 +126,7 @@ runtime with a message that says how to fix it.
 4. Still nothing: open `docs/choosing.md` and pick by the kind of decision
    (an overlay, an input, a message).
 
-The catalog app shows every piece, every theme and the recipes; run it on a phone
+The catalog app shows every piece, Northstar's light and dark modes and the recipes; run it on a phone
 or emulator when a picture is worth more than a page.
 
 ## Start from a template
