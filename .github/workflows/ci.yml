@@ -9,8 +9,39 @@ permissions:
   contents: read
   packages: write
 
+# One run per commit: pushing main and its version tag together cancels the duplicate run;
+# whichever survives finds the tag at HEAD and publishes. A PR cancels its own older runs.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
+  meta:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Find a release tag at HEAD
+        id: release
+        run: |
+          version=$(sed -n 's/^weave.version=//p' gradle.properties)
+          tags=$(git tag --points-at HEAD --list 'v*')
+          if [ -z "$tags" ]; then exit 0; fi
+          if [ "$tags" != "v$version" ]; then
+            echo "::error::Tag(s) at HEAD ($(echo $tags)) do not match weave.version=$version (expected v$version)."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   check:
+    needs: meta
+    name: check (${{ matrix.shard }})
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [Fast, Core, Extended, Templates, Catalog]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,13 +50,22 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '21' }
       - uses: gradle/actions/setup-gradle@v4
-      - name: weaveCheck (every guardrail)
-        run: ./gradlew weaveCheck --console=plain
+      - name: weaveCheck (${{ matrix.shard }})
+        run: ./gradlew weaveCheck${{ matrix.shard }} --console=plain
+
+  publish:
+    needs: [meta, check]
+    if: needs.meta.outputs.version != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '21' }
+      - uses: gradle/actions/setup-gradle@v4
       - name: Publish to GitHub Packages
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         # Libraries + weave-catalog first, then the app plugin.
         run: |
-          ./gradlew publish -Pweave.version=${GITHUB_REF_NAME#v} --console=plain
-          ./gradlew -p build-logic publish -Pweave.version=${GITHUB_REF_NAME#v} --console=plain
+          ./gradlew publish -Pweave.version=${{ needs.meta.outputs.version }} --console=plain
+          ./gradlew -p build-logic publish -Pweave.version=${{ needs.meta.outputs.version }} --console=plain
