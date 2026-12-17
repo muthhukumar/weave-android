@@ -34,7 +34,6 @@ import androidx.compose.ui.window.Dialog
 import com.muthukumar.weave.Weave
 import androidx.compose.ui.platform.LocalCursorBlinkEnabled
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
-import com.muthukumar.weave.theme.quill.QuillTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
@@ -51,7 +50,7 @@ import java.util.TimeZone
 class SnapshotHarnessTest {
     @get:Rule val compose = createComposeRule()
 
-    private val themes = listOf(NorthstarTheme.definition, QuillTheme.definition)
+    private val themes = listOf(NorthstarTheme.definition)
 
     @Test
     fun matrixCoversEveryModeOfEveryThemeAtEachFontScale() {

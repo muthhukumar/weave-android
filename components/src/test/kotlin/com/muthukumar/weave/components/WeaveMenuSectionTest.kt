@@ -9,8 +9,6 @@ import androidx.compose.ui.test.onNodeWithText
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
-import com.muthukumar.weave.theme.quill.QuillTheme
-import com.muthukumar.weave.WeaveTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,14 +35,14 @@ class WeaveMenuSectionTest {
     /** The title is a heading, so a screen reader can jump to it. */
     @Test
     fun theTitleIsAHeading() {
-        compose.setContent { WeaveTheme(QuillTheme.definition, reduceMotion = true) { WeaveMenuSection("Sort") { WeaveMenuItem("Newest first", {}) } } }
+        compose.setContent { FixtureTheme(reduceMotion = true) { WeaveMenuSection("Sort") { WeaveMenuItem("Newest first", {}) } } }
         compose.onNodeWithText("Sort").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
     }
 
     /** A section with no rows shows nothing: not its title, not a gap. */
     @Test
     fun anEmptySectionShowsNothing() {
-        compose.setContent { WeaveTheme(QuillTheme.definition, reduceMotion = true) { WeaveMenuSection("Sort") { } } }
+        compose.setContent { FixtureTheme(reduceMotion = true) { WeaveMenuSection("Sort") { } } }
         compose.onNodeWithText("Sort").assertDoesNotExist()
     }
 
@@ -52,7 +50,7 @@ class WeaveMenuSectionTest {
     @Test
     fun aSectionWithOnlyAHiddenRowShowsNothing() {
         compose.setContent {
-            WeaveTheme(QuillTheme.definition, reduceMotion = true) {
+            FixtureTheme(reduceMotion = true) {
                 WeaveMenuSection("Sort") { WeaveVisible<String>(null) { WeaveMenuItem(it, {}) } }
             }
         }
@@ -66,10 +64,10 @@ class WeaveMenuSectionTest {
         compose.onNodeWithText("SORT").assertExists()
     }
 
-    /** A sentence-case theme (Quill) leaves the title as written. */
+    /** A sentence-case theme leaves the title as written. */
     @Test
     fun aSentenceCaseThemeLeavesTheTitleAsWritten() {
-        compose.setContent { WeaveTheme(QuillTheme.definition, reduceMotion = true) { WeaveMenuSection("Sort") { WeaveMenuItem("Newest first", {}) } } }
+        compose.setContent { FixtureTheme(reduceMotion = true) { WeaveMenuSection("Sort") { WeaveMenuItem("Newest first", {}) } } }
         compose.onNodeWithText("Sort").assertExists()
     }
 }

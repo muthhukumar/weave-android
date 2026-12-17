@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
-import com.muthukumar.weave.theme.quill.QuillTheme
 import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.setWeaveContent
 import com.muthukumar.weave.testing.weaveSnapshot
@@ -358,12 +357,12 @@ class WeaveEmptyStateTest {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
-                QuillTheme(reduceMotion = true) {
+                FixtureTheme(reduceMotion = true) {
                     Box(Modifier.width(360.dp)) {
                         WeaveEmptyState(
                             "No results",
                             message = "Try a shorter search.",
-                            actionText = "Try a different account",
+                            actionText = "Try signing in with a different account",
                             onAction = {},
                             secondaryText = "Clear the search",
                             onSecondary = {},
@@ -373,7 +372,7 @@ class WeaveEmptyStateTest {
             }
         }
         compose.waitForIdle()
-        val primary = textLayout("Try a different account")
+        val primary = textLayout("Try signing in with a different account")
         assertTrue("the long primary wraps over more than one line: ${primary.lineCount}", primary.lineCount > 1)
         assertFalse("the primary label is whole", primary.didOverflowWidth || primary.isLineEllipsized(primary.lineCount - 1))
         val secondary = textLayout("Clear the search")

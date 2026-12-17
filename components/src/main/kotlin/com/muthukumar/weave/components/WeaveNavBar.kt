@@ -111,7 +111,7 @@ internal const val NAV_FLOATING_BAR_TAG = "weave-nav-floating-bar"
  * [WeaveNavItem.selectedIcon] fades the glyph in place without moving the icon or label.
  *
  * In the [Docked] style destinations show icon and label, or icons only when the theme says so
- * (`style.navLabels`: then the bar sits on the background with no divider, as in Quill). Taps do not ripple:
+ * (`style.navLabels`: then the bar sits on the background with no divider). Taps do not ripple:
  * moving the pill, with a haptic tick, is the feedback. It collapses away while the keyboard is open. Labels
  * grow with the system font size up to `metrics.navLabelMaxScale`; a screen reader always gets them whole.
  *

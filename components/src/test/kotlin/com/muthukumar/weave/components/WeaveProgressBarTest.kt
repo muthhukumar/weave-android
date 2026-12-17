@@ -94,7 +94,7 @@ class WeaveProgressBarTest {
     /** An empty track must be seen in every mode: on the page, on a card and on a sheet. */
     @Test
     fun restingTracksShowInEveryMode() {
-        val cases = TestThemes.all.flatMap { t -> t.modes.map { t to it } }
+        val cases = TestThemes.behaviour.flatMap { t -> t.modes.map { t to it } }
         assertEquals(4, cases.size)
         var case by mutableStateOf<Pair<WeaveThemeDefinition, WeaveMode>>(cases.first())
         var track = Color.Unspecified

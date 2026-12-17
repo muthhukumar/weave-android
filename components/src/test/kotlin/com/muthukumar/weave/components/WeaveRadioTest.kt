@@ -51,8 +51,6 @@ import com.muthukumar.weave.testing.weaveKeyboardFocusSnapshot
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
-import com.muthukumar.weave.theme.quill.QuillMode
-import com.muthukumar.weave.theme.quill.QuillTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -89,10 +87,10 @@ class WeaveRadioTest {
         }
     }
 
-    private fun showQuill(reduceMotion: Boolean, content: @Composable () -> Unit) {
+    private fun showFixture(reduceMotion: Boolean, content: @Composable () -> Unit) {
         compose.setContent {
             CompositionLocalProvider(LocalHapticFeedback provides recorder) {
-                QuillTheme(mode = QuillMode.Light, reduceMotion = reduceMotion) {
+                FixtureTheme(reduceMotion = reduceMotion) {
                     Box(Modifier.testTag("page").background(Weave.colors.background).padding(Weave.space.space4)) {
                         content()
                     }
@@ -175,9 +173,9 @@ class WeaveRadioTest {
     fun theDotGrowsFromTheMiddle() {
         var selected by mutableStateOf(false)
         compose.mainClock.autoAdvance = false
-        showQuill(reduceMotion = false) { WeaveRadio(selected, { selected = !selected }, Modifier.testTag("radio")) }
+        showFixture(reduceMotion = false) { WeaveRadio(selected, { selected = !selected }, Modifier.testTag("radio")) }
         compose.mainClock.advanceTimeBy(200)
-        val accent = QuillTheme.Light.colors.accent
+        val accent = TestThemes.fixture.defaultLight.colors.accent
         assertEquals(0, dotPixels("radio", accent))
 
         compose.runOnIdle { selected = true }
@@ -207,14 +205,14 @@ class WeaveRadioTest {
     fun twoRadiosNeverShowTwoFullDots() {
         var pick by mutableStateOf("a")
         compose.mainClock.autoAdvance = false
-        showQuill(reduceMotion = false) {
+        showFixture(reduceMotion = false) {
             Row {
                 WeaveRadio(pick == "a", { pick = "a" }, Modifier.testTag("a"))
                 WeaveRadio(pick == "b", { pick = "b" }, Modifier.testTag("b"))
             }
         }
         compose.mainClock.advanceTimeBy(200)
-        val accent = QuillTheme.Light.colors.accent
+        val accent = TestThemes.fixture.defaultLight.colors.accent
         val fullA = dotPixels("a", accent)
         assertTrue(fullA > 20)
         assertEquals(0, dotPixels("b", accent))
@@ -240,11 +238,11 @@ class WeaveRadioTest {
         var selected by mutableStateOf(false)
         var requested = 0
         compose.mainClock.autoAdvance = false
-        showQuill(reduceMotion = false) {
+        showFixture(reduceMotion = false) {
             WeaveRadio(selected, { requested++ }, Modifier.testTag("radio"))
         }
         compose.mainClock.advanceTimeBy(200)
-        val accent = QuillTheme.Light.colors.accent
+        val accent = TestThemes.fixture.defaultLight.colors.accent
         val rest = pixels("radio").buffer.copyOf()
         compose.onNodeWithTag("radio").performTouchInput { click() }
         assertEquals(1, requested)
@@ -267,13 +265,13 @@ class WeaveRadioTest {
     @Test
     fun aDisabledSelectedRadioStillShowsItsDot() {
         var clicks = 0
-        showQuill(reduceMotion = true) {
+        showFixture(reduceMotion = true) {
             WeaveRadio(true, { clicks++ }, Modifier.testTag("radio"), enabled = false)
         }
         compose.waitForIdle()
         compose.onNodeWithTag("radio").assertIsSelected().assertIsNotEnabled()
-        val disabled = QuillTheme.Light.colors.textDisabled
-        val accent = QuillTheme.Light.colors.accent
+        val disabled = TestThemes.fixture.defaultLight.colors.textDisabled
+        val accent = TestThemes.fixture.defaultLight.colors.accent
         assertTrue("the disabled dot is drawn in the muted colour: ${dotPixels("radio", disabled)}", dotPixels("radio", disabled) > 20)
         assertEquals("not in the accent colour", 0, dotPixels("radio", accent))
         compose.onNodeWithTag("radio").performTouchInput { click() }
@@ -412,9 +410,9 @@ class WeaveRadioTest {
     fun reduceMotionSnapsTheDot() {
         var selected by mutableStateOf(false)
         compose.mainClock.autoAdvance = false
-        showQuill(reduceMotion = true) { WeaveRadio(selected, { selected = !selected }, Modifier.testTag("radio")) }
+        showFixture(reduceMotion = true) { WeaveRadio(selected, { selected = !selected }, Modifier.testTag("radio")) }
         compose.mainClock.advanceTimeBy(200)
-        val accent = QuillTheme.Light.colors.accent
+        val accent = TestThemes.fixture.defaultLight.colors.accent
         compose.runOnIdle { selected = true }
         Snapshot.sendApplyNotifications()
         val frames = List(6) {
@@ -431,7 +429,7 @@ class WeaveRadioTest {
     @Test
     fun unselectedOutlineKeepsThreeToOneContrastEverywhere() {
         var checked = 0
-        for (theme in TestThemes.all) for (mode in theme.modes) {
+        for (theme in TestThemes.behaviour) for (mode in theme.modes) {
             val c = mode.colors
             for ((name, ground) in listOf("surface" to c.surface, "background" to c.background, "surfaceRaised" to c.surfaceRaised)) {
                 val a = c.borderStrong.luminance()

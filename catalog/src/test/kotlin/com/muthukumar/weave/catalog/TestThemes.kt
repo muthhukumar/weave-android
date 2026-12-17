@@ -8,7 +8,6 @@ import com.muthukumar.weave.testing.setWeaveContent
 import com.muthukumar.weave.testing.weaveKeyboardFocusSnapshot
 import com.muthukumar.weave.testing.weaveRenderCheck
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
-import com.muthukumar.weave.theme.quill.QuillTheme
 
 /** Every Weave theme; demo and recipe tests render in all of them. */
 internal object TestThemes {
@@ -17,7 +16,6 @@ internal object TestThemes {
 
     val all: List<WeaveThemeDefinition> = listOf(
         NorthstarTheme.definition,
-        QuillTheme.definition,
     )
 }
 

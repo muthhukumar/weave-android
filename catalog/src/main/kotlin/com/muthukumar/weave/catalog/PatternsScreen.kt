@@ -99,7 +99,7 @@ internal fun PatternsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) {
                 "Patterns",
                 largeTitle = true,
                 subtitle = "Interaction demos and copyable recipes",
-                actions = { WeaveIconButton(Weave.icons.settings, "Theme and settings", onSettings) },
+                actions = { WeaveIconButton(Weave.icons.settings, "Display and settings", onSettings) },
             )
         },
     ) {

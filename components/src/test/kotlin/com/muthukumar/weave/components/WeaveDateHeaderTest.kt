@@ -174,6 +174,14 @@ class WeaveDateHeaderTest {
         assertTrue("day at ${day.left}, total at ${count.right}", day.left > count.right)
     }
 
+    /** A sentence-case theme leaves the day heading as written. */
+    @Test
+    fun sentenceCaseThemeLeavesTheDayHeadingAsWritten() {
+        compose.setContent { FixtureTheme(reduceMotion = true) { WeaveDateHeader("This morning") } }
+        compose.waitForIdle()
+        compose.onNodeWithText("This morning").assertExists()
+    }
+
     private fun total(minor: Long): String = WeaveFormat.amount(minor, "INR", locale = Locale.US)
 
     private fun layoutOf(text: String): TextLayoutResult {

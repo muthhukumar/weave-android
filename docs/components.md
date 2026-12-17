@@ -1936,7 +1936,7 @@ WeavePreview { WeaveAccordion("Week 1", expanded = true, onExpandedChange = {}, 
 ### WeaveCanvas
 
 The rounded-top content panel that sits inside an app's shell (under a top bar, over the background),
-as in Quill. Content scrolls inside it.
+as in a tonal theme. Content scrolls inside it.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveCanvas.kt`
 
@@ -2065,7 +2065,7 @@ Since 0.1.1 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `label` | `String` | — | the field name. |
 | `value` | `String` | — | the value, already masked by the app when it is sensitive. |
 | `modifier` | `Modifier` | `Modifier` | applied to the row. |
-| `mono` | `Boolean` | `false` | true writes the value in the theme's monospace role (15sp in Tide): numbers, IDs and codes. |
+| `mono` | `Boolean` | `false` | true writes the value in the theme's monospace role: numbers, IDs and codes. |
 | `emphasis` | `Boolean` | `false` | true for a totals row: `bodyStrong` label and value, a stronger figure than the rows above. |
 | `trailing` | `(@Composable () -> Unit)?` | `null` | an optional action slot beside the label in Stacked, at the row's end in Inline. |
 
@@ -3346,7 +3346,7 @@ bar is open: the pill glides to the selected destination on [Weave.motion.snappy
 [WeaveNavItem.selectedIcon] fades the glyph in place without moving the icon or label.
 
 In the [Docked] style destinations show icon and label, or icons only when the theme says so
-(`style.navLabels`: then the bar sits on the background with no divider, as in Quill). Taps do not ripple:
+(`style.navLabels`: then the bar sits on the background with no divider). Taps do not ripple:
 moving the pill, with a haptic tick, is the feedback. It collapses away while the keyboard is open. Labels
 grow with the system font size up to `metrics.navLabelMaxScale`; a screen reader always gets them whole.
 

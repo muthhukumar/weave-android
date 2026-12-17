@@ -52,8 +52,6 @@ import com.muthukumar.weave.testing.weaveKeyboardFocusSnapshot
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
-import com.muthukumar.weave.theme.quill.QuillMode
-import com.muthukumar.weave.theme.quill.QuillTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -124,10 +122,10 @@ class WeaveSwitchTest {
         }
     }
 
-    private fun showQuill(reduceMotion: Boolean, content: @Composable () -> Unit) {
+    private fun showFixture(reduceMotion: Boolean, content: @Composable () -> Unit) {
         compose.setContent {
             CompositionLocalProvider(LocalHapticFeedback provides recorder) {
-                QuillTheme(mode = QuillMode.Light, reduceMotion = reduceMotion) {
+                FixtureTheme(reduceMotion = reduceMotion) {
                     Box(Modifier.testTag("page").background(Weave.colors.background).padding(Weave.space.space4)) { content() }
                 }
             }
@@ -151,7 +149,7 @@ class WeaveSwitchTest {
     /** The horizontal centre of the white thumb inside the captured switch. */
     private fun thumbCenterX(tag: String = "switch"): Float {
         val map = pixels(tag)
-        val white = QuillTheme.Light.colors.onAccent
+        val white = TestThemes.fixture.defaultLight.colors.onAccent
         var sum = 0f
         var count = 0
         for (y in 0 until map.height) for (x in 0 until map.width) {
@@ -251,7 +249,7 @@ class WeaveSwitchTest {
         var on by mutableStateOf(false)
         var requests = 0
         compose.mainClock.autoAdvance = false
-        showQuill(reduceMotion = false) { WeaveSwitch(on, { requests++ }, Modifier.testTag("switch")) }
+        showFixture(reduceMotion = false) { WeaveSwitch(on, { requests++ }, Modifier.testTag("switch")) }
         compose.mainClock.advanceTimeBy(200)
         val before = thumbCenterX()
         compose.onNodeWithTag("switch").performTouchInput { click() }
@@ -294,7 +292,7 @@ class WeaveSwitchTest {
     fun twoQuickTapsEndWhereTheStateSays() {
         var on by mutableStateOf(false)
         compose.mainClock.autoAdvance = false
-        showQuill(reduceMotion = false) { WeaveSwitch(on, { on = it }, Modifier.testTag("switch")) }
+        showFixture(reduceMotion = false) { WeaveSwitch(on, { on = it }, Modifier.testTag("switch")) }
         compose.mainClock.advanceTimeBy(200)
         val off = thumbCenterX()
         compose.onNodeWithTag("switch").performTouchInput { click() }
@@ -312,7 +310,7 @@ class WeaveSwitchTest {
         var rtl by mutableStateOf(false)
         var on by mutableStateOf(true)
         compose.setContent {
-            QuillTheme(mode = QuillMode.Light, reduceMotion = true) {
+            FixtureTheme(reduceMotion = true) {
                 CompositionLocalProvider(LocalLayoutDirection provides if (rtl) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr) {
                     Box(Modifier.testTag("page").background(Weave.colors.background).padding(Weave.space.space4)) {
                         WeaveSwitch(on, { on = it }, Modifier.testTag("switch"))
@@ -431,7 +429,7 @@ class WeaveSwitchTest {
     fun reduceMotionSnapsTheThumb() {
         var on by mutableStateOf(false)
         compose.mainClock.autoAdvance = false
-        showQuill(reduceMotion = true) { WeaveSwitch(on, { on = it }, Modifier.testTag("switch")) }
+        showFixture(reduceMotion = true) { WeaveSwitch(on, { on = it }, Modifier.testTag("switch")) }
         compose.mainClock.advanceTimeBy(200)
         val off = thumbCenterX()
         compose.onNodeWithTag("switch").performTouchInput { click() }

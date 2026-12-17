@@ -104,7 +104,7 @@ internal val motionVocabulary: List<MotionEntry> = listOf(
 )
 
 /**
- * Weave's whole motion vocabulary with a live demo of each. Play them in every theme (settings), with
+ * Weave's whole motion vocabulary with a live demo of each. Play them in light and dark modes (settings), with
  * reduce motion on and off.
  */
 @Composable
@@ -115,7 +115,7 @@ internal fun MotionScreen(settings: CatalogSettings, onSettings: () -> Unit) {
                 "Motion",
                 largeTitle = true,
                 subtitle = "${motionVocabulary.size} motions · ${settings.theme.displayName}",
-                actions = { WeaveIconButton(Weave.icons.settings, "Theme and settings", onSettings) },
+                actions = { WeaveIconButton(Weave.icons.settings, "Display and settings", onSettings) },
             )
         },
     ) {

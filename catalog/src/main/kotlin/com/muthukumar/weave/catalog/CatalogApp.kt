@@ -9,7 +9,6 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,41 +40,36 @@ import com.muthukumar.weave.components.WeaveThemeRevealState
 import com.muthukumar.weave.components.rememberWeaveScreensState
 import com.muthukumar.weave.components.rememberWeaveThemeRevealState
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
-import com.muthukumar.weave.theme.quill.QuillTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Every theme the catalog can show. */
-internal val catalogThemes: List<WeaveThemeDefinition> = listOf(
-    NorthstarTheme.definition,
-    QuillTheme.definition,
-)
+/** The theme the catalog shows. */
+internal val catalogThemes: List<WeaveThemeDefinition> = listOf(NorthstarTheme.definition)
 
-/** What the catalog is showing in: theme, mode, font scale and reduce motion. Survives rotation ([Saver]). */
+/** What the catalog is showing in: mode, font scale, reduce motion and haptics. Survives rotation ([Saver]). */
 @Stable
 internal class CatalogSettings {
-    var themeIndex by mutableIntStateOf(0)
-
     /** A mode key of the current theme, or null to follow the system. */
     var modeKey: String? by mutableStateOf(null)
     var fontScale by mutableFloatStateOf(1f)
     var reduceMotion by mutableStateOf(false)
     var haptics by mutableStateOf(true)
 
-    val theme: WeaveThemeDefinition get() = catalogThemes[themeIndex]
+    val theme: WeaveThemeDefinition get() = catalogThemes.first()
     val mode: WeaveMode? get() = theme.modes.firstOrNull { it.key == modeKey }
 
     companion object {
         val Saver: Saver<CatalogSettings, Any> = listSaver(
-            save = { listOf(it.themeIndex, it.modeKey ?: "", it.fontScale, it.reduceMotion, it.haptics) },
+            save = { listOf(it.modeKey ?: "", it.fontScale, it.reduceMotion, it.haptics) },
             restore = { v ->
                 CatalogSettings().apply {
-                    themeIndex = (v[0] as Int).coerceIn(catalogThemes.indices)
-                    modeKey = (v[1] as String).ifEmpty { null }
-                    fontScale = v[2] as Float
-                    reduceMotion = v[3] as Boolean
-                    haptics = v[4] as Boolean
+                    // Older builds saved the theme index first; ignore it if a saved state survives an update.
+                    val base = if (v.first() is Int) 1 else 0
+                    modeKey = (v[base] as String).ifEmpty { null }
+                    fontScale = v[base + 1] as Float
+                    reduceMotion = v[base + 2] as Boolean
+                    haptics = v[base + 3] as Boolean
                 }
             },
         )
@@ -130,7 +124,7 @@ internal class CatalogNavigation(val screens: WeaveScreensState<CatalogPage>, ta
 }
 
 /**
- * Theme changes go through [reveal]: the old look is captured and a circle of the new one grows from
+ * Mode changes go through [reveal]: the old look is captured and a circle of the new one grows from
  * [origin] (the settings button, top end).
  */
 internal class CatalogChanger(
@@ -159,7 +153,7 @@ internal fun CatalogApp() {
     val settings = rememberSaveable(saver = CatalogSettings.Saver) { CatalogSettings() }
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, settings.fontScale)) {
-        // Theme changes play the reveal circle: the colours switch at once under it, with no cross-fade.
+        // Mode changes play the reveal circle: the colours switch at once under it, with no cross-fade.
         WeaveTheme(settings.theme, settings.mode, reduceMotion = settings.reduceMotion, hapticsEnabled = settings.haptics, animateColors = false) {
             SystemBarsFollowMode()
             val reveal = rememberWeaveThemeRevealState()

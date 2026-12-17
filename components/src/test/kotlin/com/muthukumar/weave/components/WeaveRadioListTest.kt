@@ -64,8 +64,6 @@ import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
-import com.muthukumar.weave.theme.quill.QuillMode
-import com.muthukumar.weave.theme.quill.QuillTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -175,10 +173,10 @@ class WeaveRadioListTest {
         }
     }
 
-    private fun showQuill(reduceMotion: Boolean, content: @Composable () -> Unit) {
+    private fun showFixture(reduceMotion: Boolean, content: @Composable () -> Unit) {
         compose.setContent {
             CompositionLocalProvider(LocalHapticFeedback provides recorder) {
-                QuillTheme(mode = QuillMode.Light, reduceMotion = reduceMotion) {
+                FixtureTheme(reduceMotion = reduceMotion) {
                     Box(Modifier.testTag("page").background(Weave.colors.background).padding(Weave.space.space4)) {
                         content()
                     }
@@ -329,7 +327,7 @@ class WeaveRadioListTest {
         var selected by mutableStateOf("Light")
         var calls = 0
         compose.mainClock.autoAdvance = false
-        showQuill(reduceMotion = true) {
+        showFixture(reduceMotion = true) {
             WeaveRadioList(
                 listOf("Light", "Pickup"),
                 selected,
@@ -372,7 +370,7 @@ class WeaveRadioListTest {
     @Test
     fun theSelectedOptionCanBeDisabledAndStillShowsItsSelection() {
         var calls = 0
-        showQuill(reduceMotion = true) {
+        showFixture(reduceMotion = true) {
             WeaveRadioList(
                 listOf("Light", "System"),
                 "System",
@@ -391,8 +389,8 @@ class WeaveRadioListTest {
         val cx = map.width - 26
         var disabledDot = 0
         var accentDot = 0
-        val disabled = QuillTheme.Light.colors.textDisabled
-        val accent = QuillTheme.Light.colors.accent
+        val disabled = TestThemes.fixture.defaultLight.colors.textDisabled
+        val accent = TestThemes.fixture.defaultLight.colors.accent
         for (y in cy - 5..cy + 5) for (x in cx - 5..cx + 5) {
             val c = map[x, y]
             if (c.near(disabled)) disabledDot++
@@ -439,7 +437,7 @@ class WeaveRadioListTest {
         var selected by mutableStateOf("Light")
         var requests = 0
         compose.mainClock.autoAdvance = false
-        showQuill(reduceMotion = false) {
+        showFixture(reduceMotion = false) {
             WeaveRadioList(
                 listOf("Light", "Dark"),
                 selected,
@@ -449,7 +447,7 @@ class WeaveRadioListTest {
             )
         }
         compose.mainClock.advanceTimeBy(200)
-        val accent = QuillTheme.Light.colors.accent
+        val accent = TestThemes.fixture.defaultLight.colors.accent
         val before = pixels("group")
         val lightBefore = dotPixels(before, "Light", accent)
         assertTrue("the selected dot is drawn", lightBefore > 20)
@@ -473,7 +471,7 @@ class WeaveRadioListTest {
     fun theSelectionHandOverNeverShowsTwoFullDots() {
         var selected by mutableStateOf("Light")
         compose.mainClock.autoAdvance = false
-        showQuill(reduceMotion = false) {
+        showFixture(reduceMotion = false) {
             WeaveRadioList(
                 listOf("Light", "Dark"),
                 selected,
@@ -483,7 +481,7 @@ class WeaveRadioListTest {
             )
         }
         compose.mainClock.advanceTimeBy(200)
-        val accent = QuillTheme.Light.colors.accent
+        val accent = TestThemes.fixture.defaultLight.colors.accent
         val full = dotPixels(pixels("group"), "Light", accent)
         assertTrue(full > 20)
         assertEquals(0, dotPixels(pixels("group"), "Dark", accent))
@@ -506,7 +504,7 @@ class WeaveRadioListTest {
     fun rightToLeftPutsTheRadioAtTheStartAndTextAtTheEnd() {
         var rtl by mutableStateOf(false)
         compose.setContent {
-            QuillTheme(mode = QuillMode.Light, reduceMotion = true) {
+            FixtureTheme(reduceMotion = true) {
                 CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                     Box(Modifier.testTag("page").background(Weave.colors.background).padding(Weave.space.space4)) {
                         WeaveRadioList(listOf("Light", "Dark"), "Light", {}, { it }, Modifier.testTag("group"))
@@ -515,7 +513,7 @@ class WeaveRadioListTest {
             }
         }
         compose.waitForIdle()
-        val accent = QuillTheme.Light.colors.accent
+        val accent = TestThemes.fixture.defaultLight.colors.accent
         fun radioCenterX(): Float {
             val map = pixels("group")
             val group = compose.onNodeWithTag("group").fetchSemanticsNode().boundsInRoot
@@ -630,11 +628,11 @@ class WeaveRadioListTest {
     fun reduceMotionSnapsTheDot() {
         var selected by mutableStateOf("Light")
         compose.mainClock.autoAdvance = false
-        showQuill(reduceMotion = true) {
+        showFixture(reduceMotion = true) {
             WeaveRadioList(listOf("Light", "Dark"), selected, { selected = it }, { it }, Modifier.testTag("group"))
         }
         compose.mainClock.advanceTimeBy(200)
-        val accent = QuillTheme.Light.colors.accent
+        val accent = TestThemes.fixture.defaultLight.colors.accent
         compose.runOnIdle { selected = "Dark" }
         Snapshot.sendApplyNotifications()
         val frames = List(6) {

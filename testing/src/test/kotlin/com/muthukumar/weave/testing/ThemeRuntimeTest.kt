@@ -12,8 +12,6 @@ import com.muthukumar.weave.WeaveSpringTokens
 import com.muthukumar.weave.WeaveThemeDefinition
 import com.muthukumar.weave.theme.northstar.NorthstarMode
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
-import com.muthukumar.weave.theme.quill.QuillMode
-import com.muthukumar.weave.theme.quill.QuillTheme
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -38,15 +36,15 @@ class ThemeRuntimeTest {
 
     @Test
     fun eachThemeAppliesItsChosenMode() {
-        var ns: Color? = null
-        var quill: Color? = null
+        var light: Color? = null
+        var dark: Color? = null
         compose.setContent {
-            NorthstarTheme(mode = NorthstarMode.GeistLight) { ns = Weave.colors.background }
-            QuillTheme(mode = QuillMode.Light) { quill = Weave.colors.background }
+            NorthstarTheme(mode = NorthstarMode.GeistLight) { light = Weave.colors.background }
+            NorthstarTheme(mode = NorthstarMode.GeistDark) { dark = Weave.colors.background }
         }
         compose.waitForIdle()
-        assertEquals(NorthstarTheme.GeistLight.colors.background, ns)
-        assertEquals(QuillTheme.Light.colors.background, quill)
+        assertEquals(NorthstarTheme.GeistLight.colors.background, light)
+        assertEquals(NorthstarTheme.GeistDark.colors.background, dark)
     }
 
     /** SPEC › Speed follows what moves: every theme may have its own character, inside the same band. */
@@ -56,7 +54,7 @@ class ThemeRuntimeTest {
             val v = FloatSpringSpec(spring.damping, spring.stiffness, 0.0001f)
             return (0..1000).last { abs(v.getValueFromNanos(it * 1_000_000L, 1f, 0f, 0f)) > 0.05f }
         }
-        val wrong = listOf(NorthstarTheme.definition, QuillTheme.definition).flatMap { theme ->
+        val wrong = listOf(NorthstarTheme.definition).flatMap { theme ->
             val m = theme.motion
             listOf(
                 Triple("snappy", m.snappy, 100..160), Triple("gentle", m.gentle, 180..240),
@@ -89,7 +87,7 @@ class ThemeRuntimeTest {
 
     @Test
     fun everyThemeDefinesEveryModeCompletely() {
-        val defs: List<WeaveThemeDefinition> = listOf(NorthstarTheme.definition, QuillTheme.definition)
+        val defs: List<WeaveThemeDefinition> = listOf(NorthstarTheme.definition)
         for (d in defs) {
             assertTrue(d.name, d.modes.any { it.isDark } && d.modes.any { !it.isDark })
             for (m in d.modes) assertEquals("${d.name}/${m.key} palette", 8, m.colors.palette.size)
@@ -101,10 +99,9 @@ class ThemeRuntimeTest {
         val seen = mutableMapOf<String, WeaveIcons>()
         compose.setContent {
             NorthstarTheme { seen["northstar"] = Weave.icons }
-            QuillTheme { seen["quill"] = Weave.icons }
         }
         compose.waitForIdle()
-        assertEquals(setOf("northstar", "quill"), seen.keys)
+        assertEquals(setOf("northstar"), seen.keys)
         val roles = WeaveIcons::class.java.declaredFields.filter { it.type.name.endsWith("ImageVector") }
         assertEquals(140, roles.size)
         for ((theme, icons) in seen) {

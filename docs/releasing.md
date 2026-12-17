@@ -2,7 +2,7 @@
 
 For whoever maintains Weave; an app doesn't need this page.
 
-1. Review motion on the catalog's Motion screen in every theme, on a release build (`installRelease`).
+1. Review motion on the catalog's Motion screen in light and dark modes, on a release build (`installRelease`).
 2. Set `weave.version` in `gradle.properties` and `weave` in `gradle/libs.versions.toml` to the release
    (`weaveCatalogVersionCheck` fails if they differ), then `./gradlew weaveCheck`.
 3. Run `docs/program/tools/theme_app.sh`: it builds a small app outside Weave with a theme of its own.

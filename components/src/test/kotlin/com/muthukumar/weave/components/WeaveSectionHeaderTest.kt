@@ -287,6 +287,14 @@ class WeaveSectionHeaderTest {
         return ink
     }
 
+    /** A sentence-case theme leaves the section title as written. */
+    @Test
+    fun sentenceCaseThemeLeavesTheSectionTitleAsWritten() {
+        compose.setContent { FixtureTheme(reduceMotion = true) { WeaveSectionHeader("Recent") } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Recent").assertExists()
+    }
+
     @Composable
     private fun Dot() = WeaveSurface(Modifier.size(Weave.space.space2), shape = Weave.shapes.round, ground = Weave.colors.paletteColor(0)) {}
 }

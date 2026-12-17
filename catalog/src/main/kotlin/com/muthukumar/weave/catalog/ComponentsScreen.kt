@@ -44,7 +44,7 @@ internal fun ComponentsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) 
                 "Components",
                 largeTitle = true,
                 subtitle = "${catalogEntries.size} in Weave",
-                actions = { WeaveIconButton(Weave.icons.settings, "Theme and settings", onSettings) },
+                actions = { WeaveIconButton(Weave.icons.settings, "Display and settings", onSettings) },
                 search = { WeaveSearchField(query, { query = it }, placeholder = "Find by name or what it does") },
             )
         },

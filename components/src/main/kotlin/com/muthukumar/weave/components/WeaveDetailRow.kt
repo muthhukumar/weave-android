@@ -33,7 +33,7 @@ import com.muthukumar.weave.components.internal.LocalWeaveDetailLayout
  * @param label the field name.
  * @param value the value, already masked by the app when it is sensitive.
  * @param modifier applied to the row.
- * @param mono true writes the value in the theme's monospace role (15sp in Tide): numbers, IDs and codes.
+ * @param mono true writes the value in the theme's monospace role: numbers, IDs and codes.
  * @param emphasis true for a totals row: `bodyStrong` label and value, a stronger figure than the rows above.
  * @param trailing an optional action slot beside the label in Stacked, at the row's end in Inline.
  */

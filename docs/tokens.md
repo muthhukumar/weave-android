@@ -50,7 +50,7 @@ Each status role has three colours: the strong `danger` (a fill, a dot, a 3:1 ic
 | `syntaxKeyword`, `syntaxString`, `syntaxNumber`, `syntaxComment`, `syntaxType`, `syntaxFunction` | `accentText`, `successText`, `warningText`, `textTertiary`, `infoText`, `text` |
 | `trendUp`, `trendDown` | `successText`, `dangerText` |
 
-Any of them can be set in the theme to override the derivation (Quill's light mode pins `successText`,
+Any of them can be set in the theme to override the derivation (a theme may pin `successText`,
 `warningText` and `infoText` so that its code colours also reach 4.5:1 on the raised code block). For text
 and icons on a solid status fill use `Weave.colors.contentOn(fill)`: black or white, whichever contrasts
 more, with the fill measured as if it were opaque. `accentPressed` no longer exists; it was never used.
