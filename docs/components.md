@@ -2261,8 +2261,8 @@ room; a slot that arrives or leaves later opens and closes with the theme's moti
 
 With [media], [leading] overlaps the cover's bottom edge by half, with the gap between them cut out of
 the cover — never a painted ring — so it shows whatever the cover is. Without [media], [leading]
-simply stands at the top. The title is a heading in the display style and wraps to at most three
-lines; it never pushes [leading] out. Stats are figures over captions, said as one node each
+simply stands at the top. The title is a heading in the display style when it fits on one line, otherwise
+in the headline style, wrapping to at most three lines; it never pushes [leading] out. Stats are figures over captions, said as one node each
 ("Followers, 1,24,500") and buttons only when they are tappable; at double text size or on a narrow
 window they wrap, whole, to their own rows. Actions wrap under each other rather than shrinking.
 
@@ -2283,7 +2283,7 @@ Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `title` | `String` | — | the heading, in the display style, at most three lines. |
+| `title` | `String` | — | the heading, in the display style when it fits on one line and the headline style otherwise, at most three lines. |
 | `modifier` | `Modifier` | `Modifier` | applied to the header. |
 | `subtitle` | `String?` | `null` | supporting words under the title, in the callout style; null shows nothing. |
 | `meta` | `(@Composable () -> Unit)?` | `null` | a small line under the subtitle (chips, a status dot, an amount); null shows nothing. |
@@ -2579,12 +2579,15 @@ WeavePreview { WeaveVisible("Shown while the value is set") { WeaveText(it) } }
 A short message across the top of a screen or section ("You're offline"). Tinted by [tone], with an optional
 action and close button.
 
-The tone sets the subtle ground and the icon's ink; the title is drawn in `text` and the message in `textSecondary`,
-so the words read easily and the tone is a signal; the message is a polite live region, so a screen reader says it once when the banner appears or its words
-change, and never just because the screen recomposed. The leading icon sits on the message's first line, so a
-wrapped message still starts beside it; an action or a close button opening or closing opens its place sideways
-instead of jumping. When an action and a close button would leave the words too narrow a column, the action moves
-under the message, where it keeps the banner's whole width.
+The tone sets the subtle ground and the icon's ink; the title is drawn in `text` and the message in
+`textSecondary`, so the words read easily and the tone is a signal. The message is a polite live region, so a
+screen reader says it once when the banner appears or its words change, and never just because the screen
+recomposed. The leading icon sits on the message's first line, so a wrapped message still starts beside it; an
+action or a close button opening or closing opens its place sideways instead of jumping. The choice between
+placing the action beside or under the words uses the action's full label width and the close button's full
+width, so it never flips halfway as a slot opens or closes. When an action would leave the words a column
+narrower than about 60% of the banner, or make the message need more than three lines, the action moves under
+the message, where it keeps the banner's whole width.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveBanner.kt`
 
@@ -2607,11 +2610,12 @@ WeavePreview { WeaveBanner("You're offline. Changes sync when you reconnect.", t
 The message shown where a list or screen has nothing yet: an icon or illustration, a title, a line of help and
 up to two actions ("No tasks yet · Add a task").
 
-The block is a centred column capped at `Weave.size.contentMaxWidth` with `space8` padding. Given a tall
-container (for example `Modifier.fillMaxSize()`) it is centred vertically. It does not scroll itself: in a short
-window (a landscape phone, the keyboard up, 200 % text or a 320 dp screen) put it in a scrollable container or a
-lazy item, which lets all of its actions be reached. Inside a `LazyColumn` item its height is unbounded and it
-lays out in full.
+The block uses the shared state anatomy: a 56 dp `surfaceRaised` tile with `container` corners holding a
+24 dp icon or your illustration, a `title` heading, a `callout` message at most 280 dp wide and the actions
+below it, capped at `Weave.size.contentMaxWidth` with `space8` padding. In a tall container it starts at about
+40% of the free height. It does not scroll itself: in a short window (a landscape phone, the keyboard up, 200 % text
+or a 320 dp screen) put it in a scrollable container or a lazy item, which lets all of its actions be reached.
+Inside a `LazyColumn` item its height is unbounded and it lays out in full.
 
 When both [icon] and [illustration] are given, [illustration] wins and [icon] is not drawn; an icon and an
 illustration replace each other with motion. A blank [message] is ignored, and an action (primary or secondary)
@@ -2638,14 +2642,15 @@ WeavePreview { WeaveEmptyState("No tasks yet", message = "Tasks you add show up 
 
 ### WeaveErrorState
 
-A full-page failure with a way forward: an alert icon in a raised tile, a heading, a line saying what happened,
-optional expandable details and a retry action ("Couldn't load your tasks" · "Try again").
+A full-page failure with a way forward: a 24dp alert icon in a 56dp raised `container` tile, a heading, a
+`callout` message (at most 280dp wide), a retry action, an optional secondary action and expandable details
+("Couldn't load your tasks" · "Try again").
 
-The layout is the shared state-view anatomy: a centred column capped at `Weave.size.contentMaxWidth` with
-`space8` padding, a 64dp round `surfaceRaised` tile with the icon in `dangerText`, a heading title, a
-`callout` message and the primary action above the secondary one. Given a tall container (for example
-`Modifier.fillMaxSize()`) it is centred vertically. It does not scroll itself: in a short window put it in a
-scrollable container or a lazy item so every action can be reached.
+The layout is the shared state-view anatomy: a column centred horizontally, capped at `Weave.size.contentMaxWidth`
+with `space8` padding, one 56dp `surfaceRaised` tile with `container` corners and a 24dp icon tinted by [tone], a
+`title` heading, a `callout` message and the actions below it in order: primary, secondary, then details. In a
+tall container (for example `Modifier.fillMaxSize()`) it starts at about 40% of the free height. It does not
+scroll itself: in a short window put it in a scrollable container or a lazy item so every action can be reached.
 
 The title is a polite live region, so a screen reader hears it when the error appears or its title changes, not
 on every recomposition or when details open. Details sit behind a "Show details" / "Hide details" text button
@@ -2670,7 +2675,8 @@ Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `onRetry` | `(() -> Unit)?` | `null` | called when Retry is tapped, once per double-tap window. |
 | `secondaryText` | `String?` | `null` | the secondary action's label, shown with [onSecondary]. |
 | `onSecondary` | `(() -> Unit)?` | `null` | called when the secondary action is tapped. |
-| `icon` | `ImageVector` | `Weave.icons.alert` | the icon in the raised tile, tinted `dangerText`; defaults to `Weave.icons.alert`. |
+| `icon` | `ImageVector` | `Weave.icons.alert` | the icon in the raised tile; defaults to `Weave.icons.alert`. |
+| `tone` | `WeaveTone` | `WeaveTone.Danger` | the tone of the icon: [WeaveTone.Danger] by default for a real failure, [WeaveTone.Neutral] for not-found, rate-limited or maintenance, and [WeaveTone.Warning] for offline. |
 
 ```kotlin
 WeavePreview {
@@ -2802,7 +2808,7 @@ Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/compone
 | `size` | `Dp` | `Weave.space.space14` | the ring's diameter. |
 | `color` | `Color` | `Weave.colors.accent` | the fill colour; changing it fades to the new colour. |
 | `showNumber` | `Boolean` | `true` | false hides the percentage (small rings in rows). |
-| `center` | `(@Composable () -> Unit)?` | `null` | shown inside the ring instead of the percentage: an icon, a short count ("3/5"). Keep it well inside [size]; the ring's line takes a tenth of it. |
+| `center` | `(@Composable () -> Unit)?` | `null` | shown inside the ring instead of the percentage: an icon, a short count ("3/5"). Keep it well inside [size]; the ring's line takes a ninth of it. |
 
 ```kotlin
 WeavePreview { WeaveProgressRing(0.42f) }
@@ -2835,6 +2841,126 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 
 ```kotlin
 WeavePreview { WeaveSkeleton(loading = true) { WeaveText("Loading title") } }
+```
+
+### WeaveSkeletonGroup
+
+One shared clock and highlight position for the skeleton shapes on a screen. Put the loading area in one group
+so the highlight sweeps across the whole screen at the same x in every shape; under reduce motion the shapes stay
+still. Shapes show at once: a loading flag carries no start time, so an app that knows loading began just now can
+delay mounting the group about 200 ms and show it only if loading lasts.
+
+Since 0.5.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSkeleton.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `modifier` | `Modifier` | `Modifier` | applied to the group. |
+| `loadingLabel` | `String?` | `"Loading"` | what a screen reader hears once for the whole group; null adds no announcement (for a parent that already sets one). |
+| `content` | `@Composable () -> Unit` | — | the skeleton shapes: [WeaveSkeletonRow]s, [WeaveSkeletonText] blocks or a [WeaveSkeletonHeader]. |
+
+```kotlin
+WeavePreview {
+    WeaveSkeletonGroup {
+        WeaveSkeletonHeader()
+        WeaveGroup {
+            item { WeaveSkeletonRow(index = 0) }
+            item { WeaveSkeletonRow(index = 1) }
+        }
+        WeaveSkeletonText(lines = 3)
+    }
+}
+```
+
+### WeaveSkeletonHeader
+
+The loading shape of a [WeaveHeroHeader]: an optional cover band at `Weave.metrics.mediaRatio`, an optional 56dp
+avatar, a title and subtitle block, optional stat columns and optional action buttons, placed with the hero
+header's own layout, sizes and insets on Compact and wide windows. With a cover the avatar overlaps the cover's
+bottom edge by half and the title block starts below it; without a cover the avatar stands above the title on
+Compact and beside it on Medium and wider windows, and the stats move to the end of the title block when they fit.
+The lines use the measured heights of the display, callout, figure and caption roles and the actions the button's
+touch height, so the screen that follows settles into the same frame.
+
+Since 0.5.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSkeleton.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `modifier` | `Modifier` | `Modifier` | applied to the header. |
+| `cover` | `Boolean` | `true` | true draws the cover band across the full width at the media ratio. |
+| `leading` | `Boolean` | `true` | true draws the avatar block in the hero header's leading slot. |
+| `stats` | `Int` | `2` | how many stat columns to suggest; zero leaves the row out. |
+| `actions` | `Int` | `2` | how many action button blocks to suggest; zero leaves the row out. |
+| `avatarSize` | `Dp` | `Weave.size.avatarLg` | the diameter of the leading avatar block, matching the real hero's avatar. |
+| `meta` | `Boolean` | `false` | true adds the small meta line between the subtitle and the stats. |
+
+```kotlin
+WeavePreview {
+    WeaveSkeletonGroup {
+        WeaveSkeletonHeader()
+        WeaveGroup {
+            item { WeaveSkeletonRow(index = 0) }
+            item { WeaveSkeletonRow(index = 1) }
+        }
+        WeaveSkeletonText(lines = 3)
+    }
+}
+```
+
+### WeaveSkeletonRow
+
+One loading row shaped like a list row: a leading rounded block, a title bar and a clearly shorter subtitle bar
+from a fixed per-row pair of widths, at the real row height and inset. The bars sit in frames as tall as the
+loaded row's text lines, so the row grows with double text exactly as [WeaveListRow] does. Put it inside a
+[WeaveGroup] for the group's card, outline and hairlines; the card stays the card and only the shapes inside are
+grey.
+
+Since 0.5.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSkeleton.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `modifier` | `Modifier` | `Modifier` | applied to the row. |
+| `index` | `Int` | `0` | which fixed width pattern this row uses ([index] mod 8), so neighbouring rows differ consistently. |
+| `leading` | `Boolean` | `true` | true shows the 40dp leading block. |
+| `twoLine` | `Boolean` | `true` | true uses the two-line row height and draws the shorter second bar. |
+| `detail` | `Boolean` | `false` | true draws a stacked detail-group row (a caption label line over a body value line at the detail row's inset and heights) instead of a list row; [leading] and [twoLine] do not apply. |
+
+```kotlin
+WeavePreview {
+    WeaveSkeletonGroup {
+        WeaveSkeletonHeader()
+        WeaveGroup {
+            item { WeaveSkeletonRow(index = 0) }
+            item { WeaveSkeletonRow(index = 1) }
+        }
+        WeaveSkeletonText(lines = 3)
+    }
+}
+```
+
+### WeaveSkeletonText
+
+A block of text-shaped bars: [lines] rounded bars of the body-text height, each with a fixed natural width from a
+descending pattern; the last line is shorter like a paragraph's. Put it in the loading area's
+[WeaveSkeletonGroup].
+
+Since 0.5.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSkeleton.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `modifier` | `Modifier` | `Modifier` | applied to the block. |
+| `lines` | `Int` | `3` | how many text lines to suggest; at least one. |
+
+```kotlin
+WeavePreview {
+    WeaveSkeletonGroup {
+        WeaveSkeletonHeader()
+        WeaveGroup {
+            item { WeaveSkeletonRow(index = 0) }
+            item { WeaveSkeletonRow(index = 1) }
+        }
+        WeaveSkeletonText(lines = 3)
+    }
+}
 ```
 
 ### WeaveSnackbar
@@ -2890,9 +3016,12 @@ WeavePreview { WeaveSnackbarHost(remember { WeaveSnackbarHostState() }) }
 ### WeaveSpinner
 
 An indeterminate spinner for work of unknown length: an arc that turns while its tail chases its
-head, growing and shrinking each turn, over a track in the arc colour at the theme's track opacity.
-Prefer [WeaveSkeleton] for content that is loading into a known layout. Holds still under reduce
-motion, and turns the same clockwise way right to left.
+head, growing and shrinking each turn, over a track with round ends. On the default colour the track is the theme's
+neutral track, matching [WeaveProgressRing] and [WeaveProgressBar]; when a caller gives [color] the track is that
+colour at the theme's track opacity, so the spinner stays legible on a filled button or other coloured ground.
+Prefer [WeaveSkeleton] for content that is loading into a known layout. Under reduce motion it stops turning
+and fades slowly between [Weave.opacity.spinnerMin] and full strength instead of sitting frozen, keeping the arc
+at least 3:1 against its ground; it always turns the same clockwise way right to left.
 
 A screen reader hears this as a progress indicator that is in progress, and nothing else: if the
 work already has a spoken status nearby, this stays silent beside it rather than saying "Loading"
@@ -2903,7 +3032,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `modifier` | `Modifier` | `Modifier` | applied to the spinner. |
-| `color` | `Color` | `Weave.colors.accent` | the arc colour. |
+| `color` | `Color` | `Color.Unspecified` | the arc colour; [Color.Unspecified] uses the theme's accent and its neutral track. |
 | `size` | `Dp` | `Weave.size.iconMd` | the diameter, an icon size. |
 
 ```kotlin
@@ -2915,19 +3044,23 @@ WeavePreview { WeaveSpinner() }
 A completed task or finished flow: a check in a raised tile, a heading, a line of confirmation and optional
 actions ("Task created" · "View task").
 
-The layout is the shared state-view anatomy: a centred column capped at `Weave.size.contentMaxWidth` with
-`space8` padding, a 64dp round `surfaceRaised` tile with the check in `successText`, a heading title, a
-`callout` message, the primary action above the secondary one. Given a tall container (for example
-`Modifier.fillMaxSize()`) it is centred vertically. It does not scroll itself: put it in a scrollable container
-or a lazy item when the window is short.
+The layout is the shared state-view anatomy: a column centred horizontally, capped at `Weave.size.contentMaxWidth` with
+`space8` padding, one 56dp `surfaceRaised` tile with `container` corners and a 24dp check drawn from the
+theme's check icon at [Weave.stroke.tick], the same path and trim as [WeaveCheckbox], a heading title, a
+`callout` message, and the actions below it. Given a tall container (for example `Modifier.fillMaxSize()`)
+it sits at about 40% of the free height. It does not scroll itself: put it in a scrollable container or a lazy
+item when the window is short.
 
-The check draws itself once when the view first appears, in `gentle()`. With [celebrate] true a one-shot ring
-burst expands from the tile without being clipped and without taking any layout room; with [celebrate] false the
-check still draws, but there is no burst. Reduce motion shows the whole check at once and no burst, and still
-plays the `confirm()` haptic. The haptic is played once on the first composition; coming back after a rotation,
-from a covered screen or after scrolling out of and back into a lazy list (the "seen" flag is saved) shows the
-settled check with no second draw, burst or haptic. A blank message is ignored and actions appear only when both
-their text is not blank and their callback is given.
+On first appearance the tile's fill scales from 0.8 on `bouncy`, the check draws on `enter`, and the title and
+message fade in from nothing while rising 8dp on `snappy`; all of it starts together and plays once in about
+500 ms. The title and message are in the accessibility tree from the first frame, so a screen reader hears them
+at once. With [celebrate] true a one-shot ring burst expands from the tile without being clipped and without
+taking any layout room; with [celebrate] false the check still draws, but there is no burst. Reduce motion shows
+the whole check at once and no burst, and still plays the `confirm()` haptic. The haptic is played once on the
+first composition; coming back after a rotation, from a covered screen or after scrolling out of and back into a
+lazy list (the "seen" flag is saved)
+shows the settled check with no second draw, burst or haptic. A blank message is ignored and actions appear only
+when both their text is not blank and their callback is given.
 
 Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSuccessState.kt`
 
@@ -2970,11 +3103,12 @@ grouped in the current locale, or "Pending" when [pendingCount] is zero or less.
 `dangerText` when [onRetry] is given: the whole pill is then a real Retry button with a 48dp target, and a tap
 calls [onRetry] once until [state] changes. Without [onRetry] the pill takes no tap and has no button role.
 
-The words and icon cross-fade with the theme's motion and the pill's width moves with them; a fast Syncing that
-starts and ends again never leaves a gap. Offline and Failed are polite live regions, announced once when they
-begin; the minute tick, Syncing and Synced are silent. In [WeaveSyncStyle.Icon] the description carries the whole
-state ("Sync failed, tap to retry" only when [onRetry] is given). Right-to-left mirrors the order; the turning
-glyph always turns clockwise.
+In [WeaveSyncStyle.Inline] the words keep the tone's ink because there is no ground or icon to carry it; Synced
+and Offline stay quiet in `textSecondary`. The words and icon cross-fade with the theme's motion and the pill's
+width moves with them; a fast Syncing that starts and ends again never leaves a gap. Offline and Failed are
+polite live regions, announced once when they begin; the minute tick, Syncing and Synced are silent. In
+[WeaveSyncStyle.Icon] the description carries the whole state ("Sync failed, tap to retry" only when [onRetry]
+is given). Right-to-left mirrors the order; the turning glyph always turns clockwise.
 
 Since 0.2.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSyncIndicator.kt`
 
@@ -3139,7 +3273,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `modifier` | `Modifier` | `Modifier` | applied to the menu card. |
 | `matchAnchorWidth` | `Boolean` | `false` | true makes the card exactly as wide as its anchor: for the choices of a field (`WeaveDropdownField`), which should read as one control. False: as wide as its widest item. |
 | `position` | `WeavePopupPosition` | `WeavePopupPosition.Auto` | where it sits beside its anchor: below or above it, or at a point inside it for a context menu. |
-| `anchorInset` | `PaddingValues` | `PaddingValues(0.dp)` | space between the anchor's layout bounds and its visible edge (a button's ground, a flat icon button's circle, or zero for a row). |
+| `anchor` | `WeaveMenuAnchor` | `WeaveMenuAnchor.Bounds` | which visible part of the trigger the card lines up with: [WeaveMenuAnchor.Bounds] for a row or field, [WeaveMenuAnchor.Button] for a Medium [WeaveButton] whose visible ground is `controlMd` high inside the touch target, or [WeaveMenuAnchor.FlatIconButton] for a flat icon button whose visible control circle sits inside its touch target. For a Small or Large [WeaveButton], use [WeaveMenuAnchor.Bounds]. |
 | `alignment` | `Alignment.Horizontal` | `Alignment.Start` | which of the anchor's horizontal edges the card lines up with (Start by default; End for a trailing edge). |
 | `content` | `@Composable ColumnScope.() -> Unit` | — | the items. |
 
@@ -4003,7 +4137,7 @@ Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveDa
 | `actions` | `@Composable RowScope.() -> Unit` | `{}` | the top bar's icon actions; hidden while the top bar shows a selection (wider windows). |
 | `empty` | `@Composable () -> Unit` | `{}` | the slot shown when loaded and empty without an active query or filter; empty by default. |
 | `noResults` | `@Composable () -> Unit` | `{}` | the slot shown when a query or filter is active and nothing matches; empty by default. |
-| `skeletonItem` | `@Composable () -> Unit` | `{}` | the content of one of the eight loading skeleton rows; an empty slot still shows the row's shimmer at row height. |
+| `skeletonItem` | `(@Composable () -> Unit)?` | `null` | an optional custom row shape for the eight loading rows; null draws [WeaveSkeletonRow]s that match the rows and share one highlight clock. |
 | `item` | `@Composable LazyItemScope.(item: T, selected: Boolean) -> Unit` | — | one row, given the item and whether it is selected; the app wires the row's look and gestures through [selection]. |
 
 ```kotlin
@@ -4111,7 +4245,7 @@ Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveLi
 | `grouped` | `Boolean` | `true` | true puts rows in grouped cards; false shows plain rows. |
 | `empty` | `@Composable () -> Unit` | `{}` | the slot shown when loaded and empty without an active query or filter; empty by default. |
 | `noResults` | `@Composable () -> Unit` | `{}` | the slot shown when a query or filter is active and nothing matches; empty by default. |
-| `skeletonItem` | `@Composable () -> Unit` | `{}` | the content of one of the eight loading skeleton rows; an empty slot still shows the row's shimmer at row height. |
+| `skeletonItem` | `(@Composable () -> Unit)?` | `null` | an optional custom row shape for the eight loading rows; null draws [WeaveSkeletonRow]s that match the list's rows and share one highlight clock. |
 | `item` | `@Composable LazyItemScope.(item: T, selected: Boolean) -> Unit` | — | one row, given the item and whether it is selected; the app wires the row's look and gestures through [selection]. |
 
 ```kotlin
@@ -4173,7 +4307,7 @@ Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveDe
 | `actions` | `@Composable RowScope.() -> Unit` | `{}` | the bar's actions at the end of the row, before the overflow button. |
 | `menu` | `(@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)?` | `null` | the items of the "More actions" menu; null hides the button. Its `dismiss` closes the menu before the action runs. |
 | `bottomBar` | `(@Composable () -> Unit)?` | `null` | a sticky bar under the content, usually a `WeaveBottomActionBar`; null or Loading/Empty/Error shows none. |
-| `skeleton` | `@Composable () -> Unit` | `{}` | the content's shape shown while Loading, usually a `WeaveSkeleton`; empty shows a blank body. |
+| `skeleton` | `(@Composable () -> Unit)?` | `null` | an optional custom shape shown while Loading; null shows the built-in skeleton shapes that follow the detail layout and share one highlight clock. |
 | `content` | `LazyListScope.() -> Unit` | — | the lazy sections of the loaded page, each separated by `sectionGap`. |
 
 ```kotlin
@@ -4223,7 +4357,7 @@ called.
 nothing and shows the first page; an empty list leaves the header alone. Nothing crashes.
 
 Without content (Loading, Empty, Error) the header, tabs and pages are not shown: Loading shimmers over [header]
-as its skeleton and announces "Loading" once; Empty shows "Nothing here yet"; Error shows "Couldn't load this
+with built-in skeleton shapes and announces "Loading" once; Empty shows "Nothing here yet"; Error shows "Couldn't load this
 profile" with [onRetry]. Offline keeps [header], the tabs and the pages with a warning banner above them and keeps
 the page scroll position across Content, Offline, Content. The top bar, its name and Back stay the same node in
 every status. Safe-drawing horizontal and bottom insets (including the keyboard) are applied once around the body,

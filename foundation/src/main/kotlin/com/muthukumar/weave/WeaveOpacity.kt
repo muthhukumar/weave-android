@@ -3,8 +3,8 @@ package com.muthukumar.weave
 import androidx.compose.runtime.Immutable
 
 /**
- * The alphas Weave draws with: hover and press layers, a dimmed neighbour, a spinner's track. Read them as
- * `Weave.opacity`; a colour's own alpha is separate (see `Weave.colors` and `contentOn`).
+ * The alphas Weave draws with: hover and press layers, a dimmed neighbour, a spinner's track and calm range. Read
+ * them as `Weave.opacity`; a colour's own alpha is separate (see `Weave.colors` and `contentOn`).
  *
  * Every value is an alpha in 0…1. Use one of these instead of a literal, so a layer reads the same in every
  * component and theme.
@@ -21,7 +21,7 @@ public data class WeaveOpacity(
     val dragged: Float = 0.16f,
     /** A de-emphasised item: a neighbouring carousel page, a disabled-looking extra. */
     val dimmed: Float = 0.40f,
-    /** A spinner or progress track, over its own colour. */
+    /** A spinner or progress track: over a caller's arc colour, or the neutral track for the default arc. */
     val track: Float = 0.18f,
     /** An icon tile's soft ground, in the icon's tint. */
     val tileGround: Float = 0.14f,
@@ -31,6 +31,8 @@ public data class WeaveOpacity(
     val skeletonHighlightDark: Float = 0.16f,
     /** The faintest a "thinking" dot gets as its wave passes. */
     val thinkingMin: Float = 0.40f,
+    /** The faintest a reduced-motion spinner fades to, keeping its arc at least 3:1 against its ground. */
+    val spinnerMin: Float = 0.70f,
 ) {
     public companion object {
         /** The one set of alphas: every theme shares them. */

@@ -34,12 +34,15 @@ import com.muthukumar.weave.weaveLiveRegion
  * A short message across the top of a screen or section ("You're offline"). Tinted by [tone], with an optional
  * action and close button.
  *
- * The tone sets the subtle ground and the icon's ink; the title is drawn in `text` and the message in `textSecondary`,
- * so the words read easily and the tone is a signal; the message is a polite live region, so a screen reader says it once when the banner appears or its words
- * change, and never just because the screen recomposed. The leading icon sits on the message's first line, so a
- * wrapped message still starts beside it; an action or a close button opening or closing opens its place sideways
- * instead of jumping. When an action and a close button would leave the words too narrow a column, the action moves
- * under the message, where it keeps the banner's whole width.
+ * The tone sets the subtle ground and the icon's ink; the title is drawn in `text` and the message in
+ * `textSecondary`, so the words read easily and the tone is a signal. The message is a polite live region, so a
+ * screen reader says it once when the banner appears or its words change, and never just because the screen
+ * recomposed. The leading icon sits on the message's first line, so a wrapped message still starts beside it; an
+ * action or a close button opening or closing opens its place sideways instead of jumping. The choice between
+ * placing the action beside or under the words uses the action's full label width and the close button's full
+ * width, so it never flips halfway as a slot opens or closes. When an action would leave the words a column
+ * narrower than about 60% of the banner, or make the message need more than three lines, the action moves under
+ * the message, where it keeps the banner's whole width.
  *
  * @param message the message, one or two sentences; it is announced when it appears or changes.
  * @param modifier applied to the banner.
@@ -67,6 +70,16 @@ public fun WeaveBanner(
     val iconInk = toneColors.content
     val space = Weave.space
     val action = if (actionText != null && onAction != null) actionText to onAction else null
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    // Keep the last label while the slot closes, so the side-or-under decision does not change halfway through.
+    val lastAction = remember { LastActionLabel() }
+    if (action != null) lastAction.text = action.first
+    val actionWidth = with(density) {
+        (measurer.measure(AnnotatedString(lastAction.text), Weave.type.label, maxLines = 1).size.width +
+            (space.space5 * 2).roundToPx()).coerceAtLeast(Weave.size.touchMin.roundToPx())
+    }
+    val closeWidth = with(density) { Weave.size.touchMin.roundToPx() }
     WeaveSurface(
         modifier.fillMaxWidth(),
         shape = Weave.shapes.container,
@@ -74,20 +87,16 @@ public fun WeaveBanner(
         border = iconInk.copy(alpha = Weave.opacity.track),
         contentColor = c.text,
     ) {
-        val measurer = rememberTextMeasurer()
-        val density = LocalDensity.current
-        // An action and a close button that need most of the row would leave the words a column of broken lines (at 200%
-        // text they do): the action moves under the message, on its own end edge. Decided by the label's whole width, so
-        // it can't change halfway while the action opens, and by the last label while it closes.
-        val label = remember { LastLabel() }
-        if (action != null) label.text = action.first
-        val actionRoom = with(density) {
-            (measurer.measure(AnnotatedString(label.text), Weave.type.label, maxLines = 1).size.width + (space.space5 * 2).roundToPx())
-                .coerceAtLeast(Weave.size.touchMin.roundToPx())
+        // An action that leaves the words under about 60% of the banner, or makes the message need more than three
+        // lines, moves under the message on its own end edge.
+        val messageStyle = Weave.type.callout
+        val messageLinesAt: (Int) -> Int = { widthPx ->
+            if (widthPx <= 0) {
+                Int.MAX_VALUE
+            } else {
+                measurer.measure(AnnotatedString(message), messageStyle, constraints = Constraints(maxWidth = widthPx)).lineCount
+            }
         }
-        val dismissRoom = if (onDismiss == null) 0 else with(density) { Weave.size.touchMin.roundToPx() }
-        // Everything beside the words: the insets, the icon, the gaps and the controls.
-        val beside = actionRoom + dismissRoom + with(density) { (Weave.size.iconMd + space.space3 * 5).roundToPx() }
         val icon = when (tone) {
             WeaveTone.Success -> Weave.icons.check
             WeaveTone.Warning, WeaveTone.Danger -> Weave.icons.warning
@@ -115,35 +124,58 @@ public fun WeaveBanner(
                 },
             ),
             modifier = Modifier.fillMaxWidth().padding(space.space3),
-            measurePolicy = BannerPolicy(gap = space.space3, inset = space.space3, beside = beside),
+            measurePolicy = BannerPolicy(
+                gap = space.space3,
+                inset = space.space3,
+                messageLinesAt = messageLinesAt,
+                actionWidth = actionWidth,
+                closeWidth = closeWidth,
+            ),
         )
     }
 }
 
-/** The last action label a banner showed, so its place is kept while the action closes. */
-private class LastLabel {
+/** The last action label a banner showed, so its full width is kept while the slot closes. */
+private class LastActionLabel {
     var text: String = ""
 }
 
 /**
- * The words, then the action and the close button beside them; or the action under them when everything [beside] the
- * words needs more than two thirds of the banner. Answers a parent that asks for its size without being measured.
+ * The words, then the close button beside them, with the action beside them only when it leaves the words at least
+ * about 60% of the banner and the message stays within three lines. Otherwise the action sits under the words at
+ * the end edge. Answers a parent that asks for its size without being measured.
  */
-private class BannerPolicy(private val gap: Dp, private val inset: Dp, private val beside: Int) : MultiContentMeasurePolicy {
-    private fun Density.under(width: Int): Boolean =
-        width != Constraints.Infinity && beside * 3 > (width + inset.roundToPx() * 2) * 2
+private class BannerPolicy(
+    private val gap: Dp,
+    private val inset: Dp,
+    private val messageLinesAt: (Int) -> Int,
+    private val actionWidth: Int,
+    private val closeWidth: Int,
+) : MultiContentMeasurePolicy {
+    private fun Density.actionGoesUnder(
+        width: Int,
+        actionWidth: Int,
+        closeWidth: Int,
+    ): Boolean {
+        if (width == Constraints.Infinity) return false
+        val gapPx = gap.roundToPx()
+        val sideUsed = actionWidth + gapPx + (if (closeWidth > 0) closeWidth + gapPx else 0)
+        val sideRoom = (width - sideUsed).coerceAtLeast(0)
+        val outer = width + inset.roundToPx() * 2
+        return sideRoom * 10 < outer * 6 || messageLinesAt(sideRoom) > 3
+    }
 
     override fun MeasureScope.measure(measurables: List<List<Measurable>>, constraints: Constraints): MeasureResult {
         val (words, action, dismiss) = measurables
         val gap = gap.roundToPx()
         val width = constraints.maxWidth
         val bounded = constraints.hasBoundedWidth
-        val under = under(width)
-        fun room(used: Int) = if (bounded) (width - used).coerceAtLeast(0) else Constraints.Infinity
         val act = action.firstOrNull()?.measure(Constraints(maxWidth = width))
-        var used = if (act != null && !under) act.width + gap else 0
-        val close = dismiss.firstOrNull()?.measure(Constraints(maxWidth = room(used)))
-        if (close != null) used += close.width + gap
+        val close = dismiss.firstOrNull()?.measure(Constraints(maxWidth = width))
+        val under = act != null && actionGoesUnder(width, actionWidth, if (close != null) closeWidth else 0)
+        fun room(used: Int) = if (bounded) (width - used).coerceAtLeast(0) else Constraints.Infinity
+        val used = (if (act != null && !under) act.width + gap else 0) +
+            (if (close != null) close.width + gap else 0)
         val text = words.first().measure(if (bounded) Constraints.fixedWidth(room(used)) else Constraints())
         val total = if (bounded) width else text.width + used
         val row = maxOf(text.height, close?.height ?: 0, if (under) 0 else act?.height ?: 0)
@@ -168,13 +200,18 @@ private class BannerPolicy(private val gap: Dp, private val inset: Dp, private v
 
     private fun Density.height(measurables: List<List<IntrinsicMeasurable>>, width: Int): Int {
         val (words, action, dismiss) = measurables.map { it.firstOrNull() }
-        val under = under(width)
-        fun taken(part: IntrinsicMeasurable?) = if (part == null) 0 else part.maxIntrinsicWidth(Constraints.Infinity) + gap.roundToPx()
-        val used = taken(dismiss) + if (under) 0 else taken(action)
+        val gapPx = gap.roundToPx()
+        val under = action != null && actionGoesUnder(width, actionWidth, if (dismiss != null) closeWidth else 0)
+        val used = (if (action != null && !under) actionWidth + gapPx else 0) +
+            (if (dismiss != null) closeWidth + gapPx else 0)
         val room = if (width == Constraints.Infinity) width else (width - used).coerceAtLeast(0)
-        val act = action?.minIntrinsicHeight(width) ?: 0
-        val row = maxOf(words?.minIntrinsicHeight(room) ?: 0, dismiss?.minIntrinsicHeight(width) ?: 0, if (under) 0 else act)
-        return row + if (under) act else 0
+        val actHeight = if (action != null) action.minIntrinsicHeight(width) else 0
+        val row = maxOf(
+            words?.minIntrinsicHeight(room) ?: 0,
+            dismiss?.minIntrinsicHeight(width) ?: 0,
+            if (under) 0 else actHeight,
+        )
+        return if (under) row + actHeight else row
     }
 
     override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<List<IntrinsicMeasurable>>, height: Int): Int =

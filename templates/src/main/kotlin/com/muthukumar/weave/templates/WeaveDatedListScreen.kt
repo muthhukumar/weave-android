@@ -21,6 +21,7 @@ import com.muthukumar.weave.components.WeaveActiveFilter
 import com.muthukumar.weave.components.WeaveAmountText
 import com.muthukumar.weave.components.WeaveCard
 import com.muthukumar.weave.components.WeaveListRow
+import com.muthukumar.weave.components.WeaveSkeletonRow
 import com.muthukumar.weave.components.WeaveText
 import java.time.LocalDate
 
@@ -68,7 +69,8 @@ import java.time.LocalDate
  * @param actions the top bar's icon actions; hidden while the top bar shows a selection (wider windows).
  * @param empty the slot shown when loaded and empty without an active query or filter; empty by default.
  * @param noResults the slot shown when a query or filter is active and nothing matches; empty by default.
- * @param skeletonItem the content of one of the eight loading skeleton rows; an empty slot still shows the row's shimmer at row height.
+ * @param skeletonItem an optional custom row shape for the eight loading rows; null draws [WeaveSkeletonRow]s that
+ *   match the rows and share one highlight clock.
  * @param item one row, given the item and whether it is selected; the app wires the row's look and gestures through [selection].
  */
 @WeaveTemplate(
@@ -104,7 +106,7 @@ public fun <T : Any> WeaveDatedListScreen(
     actions: @Composable RowScope.() -> Unit = {},
     empty: @Composable () -> Unit = {},
     noResults: @Composable () -> Unit = {},
-    skeletonItem: @Composable () -> Unit = {},
+    skeletonItem: (@Composable () -> Unit)? = null,
     item: @Composable LazyItemScope.(item: T, selected: Boolean) -> Unit,
 ) {
     val groups by remember(items) { derivedStateOf { weaveDateGroupList(items, key, date) } }

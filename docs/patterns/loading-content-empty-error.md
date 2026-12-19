@@ -44,6 +44,10 @@ state only when the loaded list has no rows, and the end line when it has some.
 |---|---|
 | `WeaveLoadState` | The shared model: `Idle`, `Loading`, `Error(message)`, `End`. |
 | `WeaveSkeleton` | A loading placeholder over the real layout; it hides what it covers from a screen reader and says "Loading" once. |
+| `WeaveSkeletonGroup` | One shared highlight clock for the skeleton shapes in a loading area. |
+| `WeaveSkeletonRow` | A row-shaped placeholder: leading block, title and subtitle bars at the real row height and inset. |
+| `WeaveSkeletonText` | A block of text-shaped bars with natural fixed widths. |
+| `WeaveSkeletonHeader` | A hero or profile header placeholder: cover, avatar, title, stats and actions. |
 | `WeaveSpinner` | Work of unknown length, small (a footer, a button). |
 | `WeaveProgressBar` | Work with a known part, with a label and a value. |
 | `WeaveProgressRing` | The same as a ring, for a compact header. |

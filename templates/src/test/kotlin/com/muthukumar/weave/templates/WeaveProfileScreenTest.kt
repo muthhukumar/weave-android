@@ -940,4 +940,68 @@ class WeaveProfileScreenTest {
         compose.runOnUiThread { compose.activity.window.decorView.dispatchApplyWindowInsets(insets) }
         compose.waitForIdle()
     }
+
+    /** The profile skeleton's rows keep the height of page rows with a leading avatar, at 200% text. */
+    @Test
+    fun loadingSkeletonRowsMatchLoadedRowsWithLeadingAvatar() {
+        var status by mutableStateOf(WeaveScreenStatus.Loading)
+        compose.setWeaveContent(reduceMotion = true) {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                WeaveProfileScreen(
+                    name = "Ananya Iyer",
+                    header = { WeaveText("Writer in Chennai") },
+                    tabs = listOf("Posts"),
+                    selectedTab = "Posts",
+                    onTabSelect = {},
+                    status = status,
+                    page = {
+                        WeaveListRow(
+                            "Loaded row",
+                            Modifier.testTag("loaded-row"),
+                            subtitle = "Today",
+                            leading = { WeaveAvatar("Loaded row", size = WeaveAvatarSize.Md) },
+                            onClick = {},
+                        )
+                    },
+                )
+            }
+        }
+        compose.waitForIdle()
+        val skeleton = compose.onNodeWithTag("weave-profile-skeleton-row-0", useUnmergedTree = true).getBoundsInRoot().height.value
+        status = WeaveScreenStatus.Content
+        compose.waitForIdle()
+        val loaded = compose.onNodeWithTag("loaded-row").getBoundsInRoot().height.value
+        assertEquals("the skeleton row is the leading-avatar row's height", loaded, skeleton, 0.5f)
+    }
+
+    /** The loading skeleton's rows are the height of the page rows that replace them. */
+    @Test
+    fun loadingSkeletonRowsMatchLoadedRows() {
+        var status by mutableStateOf(WeaveScreenStatus.Loading)
+        compose.setWeaveContent(reduceMotion = true) {
+            WeaveProfileScreen(
+                name = "Ananya Iyer",
+                header = { WeaveText("Writer in Chennai") },
+                tabs = listOf("Posts"),
+                selectedTab = "Posts",
+                onTabSelect = {},
+                status = status,
+                page = {
+                    WeaveListRow(
+                        "Loaded row",
+                        Modifier.testTag("loaded-row"),
+                        subtitle = "Today",
+                        onClick = {},
+                    )
+                },
+            )
+        }
+        compose.waitForIdle()
+        val skeleton = compose.onNodeWithTag("weave-profile-skeleton-row-0", useUnmergedTree = true).getBoundsInRoot().height.value
+        status = WeaveScreenStatus.Content
+        compose.waitForIdle()
+        val loaded = compose.onNodeWithTag("loaded-row").getBoundsInRoot().height.value
+        assertEquals("the skeleton row is the loaded row's height", loaded, skeleton, 0.5f)
+    }
 }

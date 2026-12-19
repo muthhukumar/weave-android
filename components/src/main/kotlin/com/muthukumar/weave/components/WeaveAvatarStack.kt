@@ -10,10 +10,13 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -239,7 +242,7 @@ public fun WeaveAvatarStack(
             // Reverse reading order: the first person composes last and is drawn on top.
             display.asReversed().forEachIndexed { reverseIndex, entry ->
                 val index = display.size - 1 - reverseIndex
-                androidx.compose.runtime.key(entry.key) {
+                key(entry.key) {
                     val target = targetX[entry.key] ?: 0f
                     val anim = anims[entry.key] ?: StackAnim(target, 1f)
                     val above = display.take(index).mapNotNull { anims[it.key] }
@@ -313,7 +316,7 @@ private fun OverflowTile(text: String, diameter: Dp, size: WeaveAvatarSize, cove
         shape = Weave.shapes.round,
         ground = Weave.colors.accentSubtle,
         contentColor = Weave.colors.accentText,
-        contentAlignment = androidx.compose.ui.Alignment.Center,
+        contentAlignment = Alignment.Center,
     ) {
         val density = LocalDensity.current
         val scale = if (role.fontSize.value > 0f) diameter.value * INITIALS_SCALE / role.fontSize.value else 1f
@@ -427,7 +430,7 @@ private class ExitingHolder(current: List<StackEntry>) {
 }
 
 /** One face's glide: where it stands and how present it is, read in layout and drawing only. */
-@androidx.compose.runtime.Stable
+@Stable
 private class StackAnim(initialX: Float, initialAlpha: Float) {
     val x = Animatable(initialX)
     val alpha = Animatable(initialAlpha)

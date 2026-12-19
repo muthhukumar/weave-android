@@ -34,14 +34,15 @@ internal const val WEAVE_ERROR_DETAILS_BUTTON_TAG = "weave-error-details-button"
 internal const val WEAVE_ERROR_DETAILS_SCROLL_TAG = "weave-error-details-scroll"
 
 /**
- * A full-page failure with a way forward: an alert icon in a raised tile, a heading, a line saying what happened,
- * optional expandable details and a retry action ("Couldn't load your tasks" · "Try again").
+ * A full-page failure with a way forward: a 24dp alert icon in a 56dp raised `container` tile, a heading, a
+ * `callout` message (at most 280dp wide), a retry action, an optional secondary action and expandable details
+ * ("Couldn't load your tasks" · "Try again").
  *
- * The layout is the shared state-view anatomy: a centred column capped at `Weave.size.contentMaxWidth` with
- * `space8` padding, a 64dp round `surfaceRaised` tile with the icon in `dangerText`, a heading title, a
- * `callout` message and the primary action above the secondary one. Given a tall container (for example
- * `Modifier.fillMaxSize()`) it is centred vertically. It does not scroll itself: in a short window put it in a
- * scrollable container or a lazy item so every action can be reached.
+ * The layout is the shared state-view anatomy: a column centred horizontally, capped at `Weave.size.contentMaxWidth`
+ * with `space8` padding, one 56dp `surfaceRaised` tile with `container` corners and a 24dp icon tinted by [tone], a
+ * `title` heading, a `callout` message and the actions below it in order: primary, secondary, then details. In a
+ * tall container (for example `Modifier.fillMaxSize()`) it starts at about 40% of the free height. It does not
+ * scroll itself: in a short window put it in a scrollable container or a lazy item so every action can be reached.
  *
  * The title is a polite live region, so a screen reader hears it when the error appears or its title changes, not
  * on every recomposition or when details open. Details sit behind a "Show details" / "Hide details" text button
@@ -62,7 +63,9 @@ internal const val WEAVE_ERROR_DETAILS_SCROLL_TAG = "weave-error-details-scroll"
  * @param onRetry called when Retry is tapped, once per double-tap window.
  * @param secondaryText the secondary action's label, shown with [onSecondary].
  * @param onSecondary called when the secondary action is tapped.
- * @param icon the icon in the raised tile, tinted `dangerText`; defaults to `Weave.icons.alert`.
+ * @param icon the icon in the raised tile; defaults to `Weave.icons.alert`.
+ * @param tone the tone of the icon: [WeaveTone.Danger] by default for a real failure, [WeaveTone.Neutral] for
+ *   not-found, rate-limited or maintenance, and [WeaveTone.Warning] for offline.
  */
 @WeaveComponent(WeaveCategory.Feedback, since = "0.2.0", keywords = ["error", "failed", "retry", "details", "problem", "error page"])
 @Composable
@@ -76,6 +79,7 @@ public fun WeaveErrorState(
     secondaryText: String? = null,
     onSecondary: (() -> Unit)? = null,
     icon: ImageVector = Weave.icons.alert,
+    tone: WeaveTone = WeaveTone.Danger,
 ) {
     val space = Weave.space
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -88,7 +92,7 @@ public fun WeaveErrorState(
         titleModifier = Modifier.weaveLiveRegion(),
         leading = {
             WeaveStateTile {
-                WeaveIcon(icon, contentDescription = null, tint = Weave.colors.dangerText, size = Weave.size.iconXl)
+                WeaveIcon(icon, contentDescription = null, tint = tone.colors().content, size = Weave.size.iconMd)
             }
         },
         message = message,

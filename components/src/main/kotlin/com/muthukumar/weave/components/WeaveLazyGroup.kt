@@ -20,9 +20,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.zIndex
 import com.muthukumar.weave.LocalGroupPosition
 import com.muthukumar.weave.Weave
@@ -145,7 +147,7 @@ private fun LazyItemScope.WeaveGroupRow(
             val drawBottom = isGap || corners.bottom.value > 0f
             val maxR = minOf(w, h) / 2f
             val box = Size(w, h)
-            val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+            val rtl = layoutDirection == LayoutDirection.Rtl
             val rTS = (container.topStart.toPx(box, this) * corners.top.value).coerceAtMost(maxR)
             val rTE = (container.topEnd.toPx(box, this) * corners.top.value).coerceAtMost(maxR)
             val rBS = (container.bottomStart.toPx(box, this) * corners.bottom.value).coerceAtMost(maxR)
@@ -189,7 +191,7 @@ private fun LazyItemScope.WeaveGroupRow(
     }
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLazyGroupBorder(
+private fun DrawScope.drawLazyGroupBorder(
     color: Color,
     w: Float,
     h: Float,

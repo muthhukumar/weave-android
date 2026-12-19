@@ -11,16 +11,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,11 +44,11 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveAxis
@@ -65,6 +65,18 @@ import com.muthukumar.weave.components.internal.LocalMenuSelection
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+/** The visible edge of a menu's trigger: what the card lines up with, one `space1` away. */
+public enum class WeaveMenuAnchor {
+    /** The trigger's full bounds: a row, a field, a full-width control. */
+    Bounds,
+
+    /** A Medium [WeaveButton]: its visible ground is `controlMd` high inside the touch target, full width. */
+    Button,
+
+    /** A flat or round [WeaveIconButton]: its visible `controlMd` circle sits inside the touch target on every side. */
+    FlatIconButton,
+}
 
 /**
  * A popover menu anchored to the element it sits next to: put it in the same `Box` as its trigger. It
@@ -86,15 +98,17 @@ import kotlinx.coroutines.launch
  * @param matchAnchorWidth true makes the card exactly as wide as its anchor: for the choices of a field
  *   (`WeaveDropdownField`), which should read as one control. False: as wide as its widest item.
  * @param position where it sits beside its anchor: below or above it, or at a point inside it for a context menu.
- * @param anchorInset space between the anchor's layout bounds and its visible edge (a button's ground, a flat icon
- *   button's circle, or zero for a row).
+ * @param anchor which visible part of the trigger the card lines up with: [WeaveMenuAnchor.Bounds] for a row or
+ *   field, [WeaveMenuAnchor.Button] for a Medium [WeaveButton] whose visible ground is `controlMd` high inside the
+ *   touch target, or [WeaveMenuAnchor.FlatIconButton] for a flat icon button whose visible control circle sits
+ *   inside its touch target. For a Small or Large [WeaveButton], use [WeaveMenuAnchor.Bounds].
  * @param alignment which of the anchor's horizontal edges the card lines up with (Start by default; End for a
  *   trailing edge).
  * @param content the items.
  */
 @WeaveComponent(WeaveCategory.Overlays, since = "0.1.0", keywords = ["menu", "dropdown", "popup", "context menu", "options", "submenu"])
 @WeaveChanged("0.2.0", "Adds keyboard navigation with type-ahead, a position, scrolling for long menus, and submenu levels")
-@WeaveChanged("0.5.0", "Adds anchorInset and alignment so the card lines up with the trigger's visible edge.")
+@WeaveChanged("0.5.0", "Adds anchor and alignment so the card lines up with the trigger's visible edge.")
 @Composable
 public fun WeaveMenu(
     expanded: Boolean,
@@ -102,12 +116,18 @@ public fun WeaveMenu(
     modifier: Modifier = Modifier,
     matchAnchorWidth: Boolean = false,
     position: WeavePopupPosition = WeavePopupPosition.Auto,
-    anchorInset: PaddingValues = PaddingValues(0.dp),
+    anchor: WeaveMenuAnchor = WeaveMenuAnchor.Bounds,
     alignment: Alignment.Horizontal = Alignment.Start,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var levels by remember { mutableStateOf<List<SubmenuLevel>>(emptyList()) }
     val margin = if (matchAnchorWidth) PaddingValues(vertical = Weave.space.space1) else PaddingValues(Weave.space.space1)
+    val edge = (Weave.size.touchMin - Weave.size.controlMd) / 2
+    val anchorInset = when (anchor) {
+        WeaveMenuAnchor.Bounds -> PaddingValues(0.dp)
+        WeaveMenuAnchor.Button -> PaddingValues(vertical = edge)
+        WeaveMenuAnchor.FlatIconButton -> PaddingValues(edge)
+    }
     WeavePopup(
         expanded = expanded,
         // Back (or an outside tap) goes one level up while a submenu is open; the whole menu only from the top.

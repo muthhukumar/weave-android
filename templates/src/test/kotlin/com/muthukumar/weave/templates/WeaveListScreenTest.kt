@@ -1,5 +1,7 @@
 package com.muthukumar.weave.templates
 
+import android.graphics.Insets
+import android.view.WindowInsets
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,12 +24,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -44,8 +47,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import android.graphics.Insets
-import android.view.WindowInsets
+import androidx.compose.ui.unit.height
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveIconAction
 import com.muthukumar.weave.WeaveLoadState
@@ -62,6 +64,7 @@ import com.muthukumar.weave.testing.weaveFrames
 import com.muthukumar.weave.testing.weaveKeyboardFocusSnapshot
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
+import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import kotlinx.coroutines.delay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -196,7 +199,6 @@ class WeaveListScreenTest {
             onQueryChange = {},
             query = "",
             fab = WeaveFabSpec(Weave.icons.add, "New task", onClick = {}),
-            skeletonItem = { WeaveListRow("Task being loaded", subtitle = "Today") },
             item = { task, selected -> TaskItem(task, selected, null) },
         )
     }
@@ -1327,4 +1329,89 @@ class WeaveListScreenTest {
         compose.onNodeWithText("Other").assertExists()
     }
 
+
+    /** Loading rows have the exact height of the rows that replace them, and every one shares the highlight clock. */
+    @Test
+    fun loadingSkeletonRowsMatchLoadedRowsAndShareHighlight() {
+        var status by mutableStateOf(WeaveScreenStatus.Loading)
+        compose.setWeaveContent(reduceMotion = true) {
+            WeaveListScreen(
+                title = "Tasks",
+                items = listSampleTasks,
+                key = { it.id },
+                status = status,
+                item = { task, selected -> TaskItem(task, selected, null) },
+            )
+        }
+        compose.waitForIdle()
+        fun sk(index: Int) = compose.onNodeWithTag("weave-list-skeleton-row-$index", useUnmergedTree = true)
+            .getBoundsInRoot().height.value
+        val skeletonRows = (0 until 8).map { sk(it) }
+        assertTrue("all eight rows share one height: $skeletonRows", skeletonRows.max() - skeletonRows.min() < 0.5f)
+        status = WeaveScreenStatus.Content
+        compose.waitForIdle()
+        val loaded = compose.onNodeWithTag("task-1").getBoundsInRoot().height.value
+        assertEquals("the skeleton row is the loaded row's height", loaded, skeletonRows.first(), 0.5f)
+    }
+
+    /** The paging footer's message starts where the list rows' text starts. */
+    @Test
+    fun loadMoreErrorLinesUpWithListRows() {
+        compose.setWeaveContent(reduceMotion = true) {
+            WeaveListScreen(
+                title = "Tasks",
+                items = listSampleTasks,
+                key = { it.id },
+                status = WeaveScreenStatus.Content,
+                loadState = WeaveLoadState.Error("Couldn't load more."),
+                onLoadMore = {},
+                item = { task, selected -> TaskItem(task, selected, null) },
+            )
+        }
+        compose.waitForIdle()
+        val rowTitle = compose.onNodeWithText(listSampleTasks.first().title, useUnmergedTree = true).getBoundsInRoot()
+        val footer = compose.onNodeWithText("Couldn't load more.").getBoundsInRoot()
+        assertEquals("load-more message lines up with row titles", rowTitle.left.value, footer.left.value, 1f)
+    }
+
+    /** Taps on the bottom selection bar's action or clear button do nothing while the bar leaves. */
+    @Test
+    fun selectionBarIgnoresTapsWhileLeaving() {
+        compose.mainClock.autoAdvance = false
+        var selectionRef: WeaveSelectionState<Any>? = null
+        val actions = mutableListOf<String>()
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                val selection = rememberWeaveSelectionState<Any>(initial = setOf(1))
+                selectionRef = selection
+                WeaveListScreen(
+                    title = "Tasks",
+                    items = listSampleTasks,
+                    key = { it.id },
+                    status = WeaveScreenStatus.Content,
+                    selection = selection,
+                    selectionActions = listOf(
+                        WeaveIconAction(Weave.icons.archive, "Archive", onClick = { actions += "Archive" }),
+                        WeaveIconAction(Weave.icons.delete, "Delete", onClick = { actions += "Delete" }),
+                    ),
+                    item = { task, selected -> TaskItem(task, selected, selection) },
+                )
+            }
+        }
+        repeat(80) { compose.mainClock.advanceTimeByFrame() }
+        assertTrue("1 selected", countNodes("1 selected") > 0)
+        compose.onNodeWithContentDescription("Clear selection").assertExists()
+        compose.runOnIdle { selectionRef!!.clear() }
+        // Step into the fade-through exit, while the old bar is still on screen.
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeByFrame()
+        val leaving = compose.onAllNodesWithText("Archive", useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue("the bar is still leaving", leaving.isNotEmpty())
+        compose.onNodeWithText("Archive", useUnmergedTree = true).performClick()
+        compose.onNodeWithContentDescription("Clear selection").performClick()
+        repeat(40) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals("no action ran while leaving", emptyList<String>(), actions)
+        assertEquals("selection stays cleared", 0, selectionRef!!.count)
+        compose.mainClock.autoAdvance = true
+    }
 }

@@ -1,52 +1,57 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.foundation.background
-import org.junit.Assert.assertNotEquals
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.graphics.toPixelMap
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveFormat
 import com.muthukumar.weave.testing.WeaveTestWidth
@@ -54,8 +59,11 @@ import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.weaveKeyboardFocusSnapshot
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
+import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import java.util.Locale
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -76,7 +84,10 @@ class WeaveHeroHeaderTest {
                 title = "Priya Raman",
                 subtitle = "Illustrator in Chennai",
                 meta = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Weave.space.space2),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         WeaveStatusDot(Weave.colors.success)
                         WeaveText("Open for work", style = Weave.type.caption, color = Weave.colors.textSecondary)
                     }
@@ -116,7 +127,10 @@ class WeaveHeroHeaderTest {
                 WeaveHeroHeader(
                     title = "Harbour ferry",
                     meta = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(Weave.space.space2),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             WeaveStatusDot(Weave.colors.success)
                             WeaveText("Runs on time", style = Weave.type.caption, color = Weave.colors.textSecondary)
                         }
@@ -653,5 +667,143 @@ class WeaveHeroHeaderTest {
         assertNotEquals("the cover touches the side", Color.Blue, at(tile.left.value - 1f, tile.top.value + 4f))
         assertNotEquals("the cover touches the top", Color.Blue, at(tile.left.value + 4f, tile.top.value - 1f))
         assertEquals("the cover goes on past the gap", Color.Blue, at(tile.left.value - 6f, tile.top.value + 4f))
+    }
+
+    /** Display only when the title fits one line; otherwise headline. The choice is made before the first frame. */
+    @Test
+    fun titleStyleFollowsWhetherOneLineFitsWithoutChangingAfterTheFirstFrame() {
+        val longTitle = "A title long enough to wrap onto a second line at display size"
+        var displaySize = 0f
+        var headlineSize = 0f
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                displaySize = Weave.type.display.fontSize.value
+                headlineSize = Weave.type.headline.fontSize.value
+                Column {
+                    WeaveHeroHeader("Priya Raman", Modifier.testTag("short"))
+                    WeaveHeroHeader(longTitle, Modifier.testTag("long"))
+                }
+            }
+        }
+        fun textLayout(text: String): TextLayoutResult {
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+                .config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            return layouts.last()
+        }
+        val boxes = mutableListOf<androidx.compose.ui.unit.DpRect>()
+        val sizes = mutableListOf<Pair<Float, Float>>()
+        repeat(4) {
+            compose.mainClock.advanceTimeByFrame()
+            boxes += compose.onNodeWithText(longTitle, useUnmergedTree = true).getBoundsInRoot()
+            sizes += textLayout(longTitle).layoutInput.style.fontSize.value to
+                textLayout(longTitle).layoutInput.style.fontWeight!!.weight.toFloat()
+        }
+        assertEquals("a one-line title uses display", displaySize, textLayout("Priya Raman").layoutInput.style.fontSize.value, 0.01f)
+        assertEquals("a wrapping title uses headline", headlineSize, textLayout(longTitle).layoutInput.style.fontSize.value, 0.01f)
+        assertTrue("the long title really wraps", textLayout(longTitle).lineCount >= 2)
+        assertTrue("its size never changes after the first frame: $boxes", boxes.all { it.width == boxes.first().width && it.height == boxes.first().height })
+        assertEquals("its style never changes after the first frame: $sizes", 1, sizes.distinct().size)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    /** A centred title draws in the centre of the width, and only the chosen style is in the semantics tree. */
+    @Test
+    fun centeredTitleInkIsCenteredAndOnlyTheChosenTitleIsInSemantics() {
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                Box(Modifier.fillMaxWidth().background(Color.White).testTag("root")) {
+                    WeaveHeroHeader(title = "H H", alignment = WeaveHeroAlignment.Center)
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals("the chosen title appears once", 1, compose.onAllNodesWithText("H H", useUnmergedTree = true).fetchSemanticsNodes().size)
+        val map = compose.onNodeWithTag("root").captureToImage().toPixelMap()
+        val ink = inkColumns(map)
+        assertTrue("the title drew ink", ink != null)
+        val center = (ink!!.first + ink.second + 1) / 2f
+        assertEquals("centred ink sits in the middle", map.width / 2f, center, 2f)
+    }
+
+    /** In right-to-left the title starts at the right edge of its content, not the left. */
+    @Test
+    fun rtlTitleInkReachesTheRightEdge() {
+        var gutterDp = 0f
+        var pxPerDp = 1f
+        compose.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                NorthstarTheme(reduceMotion = true) {
+                    pxPerDp = LocalDensity.current.density
+                    gutterDp = Weave.space.screenGutter.value
+                    Box(Modifier.fillMaxWidth().background(Color.White).testTag("root")) {
+                        WeaveHeroHeader(title = "H H H")
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val map = compose.onNodeWithTag("root").captureToImage().toPixelMap()
+        val ink = inkColumns(map)
+        assertTrue("the title drew ink", ink != null)
+        val gutter = gutterDp * pxPerDp
+        val message = "RTL ink at " + ink!!.second + " of " + map.width + ", gutter " + gutter
+        assertTrue(message, ink.second >= map.width - gutter - 6f)
+        assertTrue("RTL ink does not start at the left", ink.first > map.width / 2f)
+    }
+
+    /** Changing to another one-line title at the same layout size redraws the new name's pixels. */
+    @Test
+    fun changingTitleAtTheSameSizeRedrawsTheNewName() {
+        var title by mutableStateOf("Priya Raman")
+        var generation by mutableStateOf(0)
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                Box(Modifier.fillMaxWidth().background(Color.White).testTag("root")) {
+                    key(generation) { WeaveHeroHeader(title = title) }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val before = compose.onNodeWithTag("root").captureToImage().toPixelMap()
+        title = "Anita Sharma"
+        compose.waitForIdle()
+        val changed = compose.onNodeWithTag("root").captureToImage().toPixelMap()
+        assertTrue("the title changed on screen", differingPixels(before, changed) > 80)
+        compose.onNodeWithText("Anita Sharma").assertExists()
+        assertEquals("the old title is gone", 0, compose.onAllNodesWithText("Priya Raman", useUnmergedTree = true).fetchSemanticsNodes().size)
+        generation = 1
+        compose.waitForIdle()
+        val fresh = compose.onNodeWithTag("root").captureToImage().toPixelMap()
+        assertEquals("the changed title has the new name's pixels", 0, differingPixels(changed, fresh))
+    }
+
+    private fun inkColumns(map: androidx.compose.ui.graphics.PixelMap): Pair<Int, Int>? {
+        var first = -1
+        var last = -1
+        for (y in 0 until map.height) {
+            for (x in 0 until map.width) {
+                val c = map[x, y]
+                if (c.red < 0.6f && c.green < 0.6f && c.blue < 0.6f) {
+                    if (first < 0 || x < first) first = x
+                    if (x > last) last = x
+                }
+            }
+        }
+        return if (first < 0 || last < 0) null else first to last
+    }
+
+    private fun differingPixels(a: androidx.compose.ui.graphics.PixelMap, b: androidx.compose.ui.graphics.PixelMap): Int {
+        var count = 0
+        for (y in 0 until minOf(a.height, b.height)) {
+            for (x in 0 until minOf(a.width, b.width)) {
+                val p = a[x, y]
+                val q = b[x, y]
+                if (abs(p.red - q.red) > 0.01f || abs(p.green - q.green) > 0.01f || abs(p.blue - q.blue) > 0.01f) count++
+            }
+        }
+        return count
     }
 }

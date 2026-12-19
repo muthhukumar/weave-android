@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
@@ -133,14 +134,13 @@ public fun WeaveConnectionRow(
             withStyle(SpanStyle(color = c.textTertiary)) { append(detailText) }
         }
     }
-    val tone = when (state) {
+    val statusColor = when (state) {
         WeaveConnectionState.Connected -> WeaveTone.Success
         WeaveConnectionState.Disconnected -> WeaveTone.Neutral
         WeaveConnectionState.Connecting -> WeaveTone.Info
         WeaveConnectionState.Error -> WeaveTone.Danger
         WeaveConnectionState.NeedsAttention -> WeaveTone.Warning
-    }
-    val toneColors = tone.colors()
+    }.colors().content
     val dotColor = when (state) {
         WeaveConnectionState.Connected -> c.success
         WeaveConnectionState.Disconnected -> c.borderStrong
@@ -182,7 +182,7 @@ public fun WeaveConnectionRow(
             if (name.isNotBlank()) {
                 WeaveText(name, style = Weave.type.bodyStrong, color = c.text)
             }
-            ConnectionStatus(dotColor = dotColor, status = status)
+            ConnectionStatus(dotColor = dotColor, statusColor = statusColor, status = status)
         }
     }
     val button: @Composable () -> Unit = {
@@ -220,7 +220,6 @@ public fun WeaveConnectionRow(
             WeaveIndication.TonalRipple,
             rowModifier,
             shape = shape,
-            ground = toneColors.ground,
             contentColor = c.text,
             contentAlignment = Alignment.CenterStart,
         ) { row() }
@@ -228,7 +227,6 @@ public fun WeaveConnectionRow(
         WeaveSurface(
             rowModifier,
             shape = shape,
-            ground = toneColors.ground,
             contentColor = c.text,
             contentAlignment = Alignment.CenterStart,
         ) { row() }
@@ -255,7 +253,7 @@ private fun connectionStateLabel(state: WeaveConnectionState): String = when (st
 
 /** The dot and the status sentence, the dot centred on the caption's first line. */
 @Composable
-private fun ConnectionStatus(dotColor: Color, status: AnnotatedString) {
+private fun ConnectionStatus(dotColor: Color, statusColor: Color, status: AnnotatedString) {
     val caption = Weave.type.caption
     val motion = Weave.motion
     val dotSize = Weave.space.space2
@@ -275,7 +273,7 @@ private fun ConnectionStatus(dotColor: Color, status: AnnotatedString) {
             contentAlignment = Alignment.CenterStart,
             label = "weave-connection-status",
         ) { shown ->
-            WeaveText(shown, Modifier.saidOnlyWhen(shown == status), style = caption, color = Weave.colors.textSecondary)
+            WeaveText(shown, Modifier.saidOnlyWhen(shown == status), style = caption, color = statusColor)
         }
     }
 }
@@ -291,7 +289,7 @@ private class ConnectionPolicy(
     private val stackGap: Dp,
     private val open: State<Float>,
 ) : MeasurePolicy {
-    override fun MeasureScope.measure(measurables: List<androidx.compose.ui.layout.Measurable>, constraints: Constraints): MeasureResult {
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         val inlinePx = inlineGap.roundToPx()
         val stackPx = stackGap.roundToPx()
         val progress = open.value.coerceIn(0f, 1f)

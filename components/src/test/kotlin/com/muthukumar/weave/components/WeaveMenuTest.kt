@@ -1,6 +1,9 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -36,6 +39,12 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.theme.northstar.NorthstarMode
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
 import com.muthukumar.weave.testing.WeaveTestWidth
 import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.setWeaveContent
@@ -388,5 +397,44 @@ class WeaveMenuTest {
             compose.waitForIdle()
         }
         assertEquals(3, changes)
+    }
+
+    /** A selected row is a visible step against the card in both modes, and only one step in light mode. */
+    @Test
+    fun selectedRowIsAVisibleStepAgainstTheCardInBothModes() {
+        val grounds = mutableMapOf<String, Color>()
+        val accents = mutableMapOf<String, Color>()
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space4)) {
+                    for (mode in listOf(NorthstarMode.GeistLight, NorthstarMode.GeistDark)) {
+                        NorthstarTheme(mode = mode, reduceMotion = true) {
+                            grounds[mode.name] = Weave.colors.surfaceOverlay
+                            accents[mode.name] = Weave.colors.accentSubtle
+                            Box(Modifier.width(300.dp).background(Weave.colors.surfaceOverlay).padding(Weave.space.space1)) {
+                                WeaveMenuItem("Sort by date", {}, modifier = Modifier.testTag("row-${mode.name}"), selected = true)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        fun contrast(a: Color, b: Color): Double {
+            val x = a.luminance().toDouble(); val y = b.luminance().toDouble()
+            return (maxOf(x, y) + 0.05) / (minOf(x, y) + 0.05)
+        }
+        val selected = mutableMapOf<String, Color>()
+        for (mode in listOf(NorthstarMode.GeistLight, NorthstarMode.GeistDark)) {
+            val map = compose.onNodeWithTag("row-${mode.name}").captureToImage().toPixelMap()
+            // Bottom centre is inside the rounded highlight and clear of the label and check.
+            selected[mode.name] = map[map.width / 2, map.height - 4]
+            val ground = grounds.getValue(mode.name)
+            val ratio = contrast(selected[mode.name]!!, ground)
+            assertTrue("${mode.name}: selected ground $selected[${mode.name}] on $ground is only $ratio:1", ratio >= 1.15)
+        }
+        val light = selected.getValue("GeistLight")
+        assertTrue("light highlight is one step lighter than accentSubtle: $light vs ${accents.getValue("GeistLight")}",
+            light.luminance() > accents.getValue("GeistLight").luminance())
     }
 }

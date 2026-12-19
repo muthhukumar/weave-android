@@ -4,7 +4,6 @@ import android.content.Context
 import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
@@ -114,7 +113,7 @@ class WeaveMenuAlignmentTest {
                         WeaveMenu(
                             expanded = true,
                             onDismiss = {},
-                            anchorInset = PaddingValues(vertical = inset),
+                            anchor = WeaveMenuAnchor.Button,
                         ) { WeaveMenuItem("Rename", {}) }
                     }
                 }
@@ -149,7 +148,7 @@ class WeaveMenuAlignmentTest {
                             expanded = true,
                             onDismiss = {},
                             alignment = Alignment.End,
-                            anchorInset = PaddingValues(vertical = inset),
+                            anchor = WeaveMenuAnchor.Button,
                         ) { WeaveMenuItem("Rename", {}) }
                     }
                 }
@@ -181,7 +180,7 @@ class WeaveMenuAlignmentTest {
                             WeaveMenu(
                                 expanded = true,
                                 onDismiss = {},
-                                anchorInset = PaddingValues(inset),
+                                anchor = WeaveMenuAnchor.FlatIconButton,
                             ) { WeaveMenuItem("Rename", {}) }
                         }
                     }

@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeavePreview
@@ -43,10 +44,16 @@ import com.muthukumar.weave.components.WeaveButton
 import com.muthukumar.weave.components.WeaveButtonKind
 import com.muthukumar.weave.components.WeaveEmptyState
 import com.muthukumar.weave.components.WeaveErrorState
+import com.muthukumar.weave.components.WeaveGroup
 import com.muthukumar.weave.components.WeaveIconButton
 import com.muthukumar.weave.components.WeaveMenu
+import com.muthukumar.weave.components.WeaveMenuAnchor
 import com.muthukumar.weave.components.WeaveMenuItem
 import com.muthukumar.weave.components.WeaveScaffold
+import com.muthukumar.weave.components.WeaveSkeletonGroup
+import com.muthukumar.weave.components.WeaveSkeletonHeader
+import com.muthukumar.weave.components.WeaveSkeletonRow
+import com.muthukumar.weave.components.WeaveSkeletonText
 import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.components.WeaveTone
 import com.muthukumar.weave.components.WeaveTopBar
@@ -94,7 +101,8 @@ import com.muthukumar.weave.weaveHidden
  * @param actions the bar's actions at the end of the row, before the overflow button.
  * @param menu the items of the "More actions" menu; null hides the button. Its `dismiss` closes the menu before the action runs.
  * @param bottomBar a sticky bar under the content, usually a `WeaveBottomActionBar`; null or Loading/Empty/Error shows none.
- * @param skeleton the content's shape shown while Loading, usually a `WeaveSkeleton`; empty shows a blank body.
+ * @param skeleton an optional custom shape shown while Loading; null shows the built-in skeleton shapes that
+ *   follow the detail layout and share one highlight clock.
  * @param content the lazy sections of the loaded page, each separated by `sectionGap`.
  */
 @WeaveTemplate(
@@ -113,7 +121,7 @@ public fun WeaveDetailScreen(
     actions: @Composable RowScope.() -> Unit = {},
     menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? = null,
     bottomBar: (@Composable () -> Unit)? = null,
-    skeleton: @Composable () -> Unit = {},
+    skeleton: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val motion = Weave.motion
@@ -160,11 +168,10 @@ public fun WeaveDetailScreen(
                     if (menu != null) {
                         Box {
                             WeaveIconButton(Weave.icons.more, "More actions", { menuOpen = true })
-                            val iconInset = (Weave.size.touchMin - Weave.size.controlMd) / 2
                             WeaveMenu(
                                 expanded = menuOpen,
                                 onDismiss = { menuOpen = false },
-                                anchorInset = PaddingValues(iconInset),
+                                anchor = WeaveMenuAnchor.FlatIconButton,
                                 alignment = Alignment.End,
                             ) { menu { menuOpen = false } }
                         }
@@ -262,21 +269,47 @@ private fun DetailContent(
 
 /** While loading, the skeleton slot fills the content and can scroll when its shape is taller than the window. */
 @Composable
-private fun DetailLoading(skeleton: @Composable () -> Unit) {
+private fun DetailLoading(skeleton: (@Composable () -> Unit)?) {
     Box(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(vertical = Weave.space.space4),
-    ) { skeleton() }
+    ) {
+        if (skeleton != null) {
+            skeleton()
+        } else {
+            WeaveSkeletonGroup(Modifier.fillMaxSize()) {
+                Column(
+                    Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(Weave.space.sectionGap),
+                ) {
+                    WeaveSkeletonHeader(cover = false, leading = false, stats = 0, actions = 0)
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter),
+                        verticalArrangement = Arrangement.spacedBy(Weave.space.space4),
+                    ) {
+                        WeaveSkeletonText(Modifier.fillMaxWidth(0.32f), lines = 1)
+                        WeaveGroup {
+                            item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-0"), index = 0, leading = false, detail = true) }
+                            item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-1"), index = 1, leading = false, detail = true) }
+                            item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-2"), index = 2, leading = false, detail = true) }
+                        }
+                        WeaveSkeletonText(lines = 3)
+                        WeaveGroup {
+                            item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-3"), index = 3, leading = false, detail = true) }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** Empty and Error sit in a lazy item so they take their full height and scroll in a short window. */
 @Composable
 private fun DetailMessage(content: @Composable () -> Unit) {
-    LazyColumn(Modifier.fillMaxSize()) {
-        item(key = "state", contentType = "state") { content() }
-    }
+    WeaveStatePage(Modifier.fillMaxSize()) { content() }
 }
 
 /** The caller's own keys share the list with this one. */

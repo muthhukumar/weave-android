@@ -4,7 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
@@ -20,10 +23,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.focus.FocusRequester
@@ -31,8 +40,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.testing.WeaveTestWidth
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import com.muthukumar.weave.WeaveColors
 import com.muthukumar.weave.WeaveMode
@@ -290,5 +301,269 @@ class WeaveSkeletonTest {
     private object KeyboardMode : InputModeManager {
         override val inputMode: InputMode = InputMode.Keyboard
         override fun requestInputMode(inputMode: InputMode): Boolean = true
+    }
+
+    @Test
+    fun skeletonShapesSnapshot() = compose.weaveSnapshot("WeaveSkeleton_shapes", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
+        WeaveSkeletonGroup {
+            Column(Modifier.fillMaxWidth()) {
+                WeaveSkeletonHeader()
+                WeaveGroup {
+                    item { WeaveSkeletonRow(index = 0) }
+                    item { WeaveSkeletonRow(index = 1) }
+                }
+                WeaveSkeletonText(
+                    Modifier.padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4),
+                    lines = 3,
+                )
+            }
+        }
+    }
+
+    /** Every row's subtitle bar is clearly shorter than its title bar; no fixed pattern makes the second line win. */
+    @Test
+    fun rowSkeletonSubtitleBarIsAlwaysShorterThanTheTitleBar() {
+        var background = Color.Unspecified
+        compose.setWeaveContent(reduceMotion = true) {
+            background = Weave.colors.background
+            Box(Modifier.width(320.dp).background(Weave.colors.background)) {
+                WeaveSkeletonGroup {
+                    Column(Modifier.fillMaxWidth()) {
+                        repeat(8) { index ->
+                            WeaveSkeletonRow(Modifier.testTag("row$index"), index = index, leading = false)
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        fun differs(pixel: Color, reference: Color): Boolean =
+            abs(pixel.red - reference.red) > 0.03f || abs(pixel.green - reference.green) > 0.03f || abs(pixel.blue - reference.blue) > 0.03f
+        for (index in 0 until 8) {
+            val map = compose.onNodeWithTag("row$index", useUnmergedTree = true).captureToImage().toPixelMap()
+            val bands = mutableListOf<IntRange>()
+            var start = -1
+            for (y in 0 until map.height) {
+                val hasInk = (0 until map.width).any { x -> differs(map[x, y], background) }
+                if (hasInk && start < 0) start = y
+                if (!hasInk && start >= 0) {
+                    bands += start until y
+                    start = -1
+                }
+            }
+            if (start >= 0) bands += start until map.height
+            val bars = bands.filter { it.last - it.first >= 4 }
+            assertTrue("row $index has a title bar and a subtitle bar: $bands", bars.size >= 2)
+            fun barWidth(band: IntRange): Int {
+                val y = (band.first + band.last) / 2
+                var left = map.width
+                var right = -1
+                for (x in 0 until map.width) if (differs(map[x, y], background)) { left = minOf(left, x); right = maxOf(right, x) }
+                return right - left + 1
+            }
+            val title = barWidth(bars.first())
+            val subtitle = barWidth(bars.last())
+            assertTrue("row $index: subtitle bar ${subtitle}dp is clearly shorter than title bar ${title}dp", subtitle <= title * 0.8f)
+        }
+    }
+
+    /** The header skeleton has the real hero header's geometry on Compact and wide windows. */
+    @Test
+    fun headerSkeletonMatchesHeroHeaderOnCompactWithCover() = assertHeaderMatches(WeaveTestWidth.Phone, cover = true)
+
+    @Test
+    fun headerSkeletonMatchesHeroHeaderOnWideWithoutCover() = assertHeaderMatches(WeaveTestWidth.Foldable, cover = false)
+
+    private fun assertHeaderMatches(window: WeaveTestWidth, cover: Boolean) {
+        var actionWidth = 0.dp
+        compose.setWeaveContent(window, reduceMotion = true) {
+            actionWidth = Weave.space.space18 + Weave.space.space8
+            Box(Modifier.fillMaxWidth()) {
+                Box(Modifier.fillMaxWidth().testTag("real-frame")) {
+                    WeaveHeroHeader(
+                        title = "Meera Nair",
+                        subtitle = "Illustrator in Chennai",
+                        leading = { WeaveAvatar("Meera Nair", Modifier.testTag("real-avatar"), size = WeaveAvatarSize.Lg) },
+                        media = if (cover) {
+                            { Box(Modifier.fillMaxSize().background(Weave.colors.accentSubtle)) }
+                        } else {
+                            null
+                        },
+                        stats = listOf(
+                            WeaveHeroStat("Posts", "128"),
+                            WeaveHeroStat("Likes", "124"),
+                        ),
+                        actions = {
+                            WeaveButton("Follow", {}, Modifier.testTag("real-action-0").width(actionWidth), kind = WeaveButtonKind.Secondary)
+                            WeaveButton("Share", {}, Modifier.testTag("real-action-1").width(actionWidth), kind = WeaveButtonKind.Secondary)
+                        },
+                    )
+                }
+                Box(Modifier.fillMaxWidth().testTag("skeleton-frame")) {
+                    WeaveSkeletonHeader(cover = cover, leading = true, stats = 2, actions = 2)
+                }
+            }
+        }
+        compose.waitForIdle()
+        val realFrame = compose.onNodeWithTag("real-frame").fetchSemanticsNode().boundsInRoot
+        val skeletonFrame = compose.onNodeWithTag("skeleton-frame").fetchSemanticsNode().boundsInRoot
+        val density = compose.onNodeWithTag("real-frame").fetchSemanticsNode().layoutInfo.density.density
+        val tolerance = 4f * density
+        fun relative(rect: androidx.compose.ui.geometry.Rect, frame: androidx.compose.ui.geometry.Rect) =
+            androidx.compose.ui.geometry.Rect(rect.left - frame.left, rect.top - frame.top, rect.right - frame.left, rect.bottom - frame.top)
+        val mismatches = mutableListOf<String>()
+        val seen = mutableListOf<String>()
+        fun assertRole(name: String, realTag: String? = null, realText: String? = null, realDescription: String? = null, skeletonTag: String) {
+            val realBounds = when {
+                realTag != null -> compose.onNodeWithTag(realTag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                realText != null -> compose.onNodeWithText(realText, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                else -> compose.onNodeWithContentDescription(requireNotNull(realDescription), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            }
+            val skeletonBounds = compose.onNodeWithTag(skeletonTag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val r = relative(realBounds, realFrame)
+            val s = relative(skeletonBounds, skeletonFrame)
+            val near = abs(r.left - s.left) <= tolerance && abs(r.top - s.top) <= tolerance &&
+                abs(r.right - s.right) <= tolerance && abs(r.bottom - s.bottom) <= tolerance
+            seen += "$name real=$r skeleton=$s"
+            if (!near) mismatches += "$name: skeleton $s is not within 4dp (density $density, tolerance $tolerance) of the real header $r"
+        }
+        assertRole("avatar", realTag = "real-avatar", skeletonTag = WEAVE_SKELETON_HEADER_AVATAR_TAG)
+        assertRole("title", realText = "Meera Nair", skeletonTag = WEAVE_SKELETON_HEADER_TITLE_TAG)
+        assertRole("first stat", realDescription = "Posts, 128", skeletonTag = "$WEAVE_SKELETON_HEADER_STAT_TAG-0")
+        assertRole("second stat", realDescription = "Likes, 124", skeletonTag = "$WEAVE_SKELETON_HEADER_STAT_TAG-1")
+        assertRole("first action", realTag = "real-action-0", skeletonTag = "$WEAVE_SKELETON_HEADER_ACTION_TAG-0")
+        assertRole("second action", realTag = "real-action-1", skeletonTag = "$WEAVE_SKELETON_HEADER_ACTION_TAG-1")
+        assertEquals(
+            "the whole header matches the hero's height: realFrame=$realFrame skeletonFrame=$skeletonFrame roles=$seen",
+            realFrame.height,
+            skeletonFrame.height,
+            tolerance,
+        )
+        assertTrue(mismatches.joinToString("\n"), mismatches.isEmpty())
+    }
+
+    /** Loaded rows with and without a leading slot keep their height under the matching skeleton, at normal and 200% text. */
+    @Test
+    fun rowSkeletonMatchesLoadedRowsWithAndWithoutLeading() {
+        var fontScale by mutableStateOf(1f)
+        compose.setWeaveContent(reduceMotion = true) {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                Column(Modifier.fillMaxWidth()) {
+                    WeaveListRow("Two line leading", Modifier.testTag("loaded-2-lead"), subtitle = "Today", leading = { WeaveAvatar("A", size = WeaveAvatarSize.Md) })
+                    WeaveListRow("Two line plain", Modifier.testTag("loaded-2-plain"), subtitle = "Today")
+                    WeaveListRow("One line leading", Modifier.testTag("loaded-1-lead"), leading = { WeaveAvatar("A", size = WeaveAvatarSize.Md) })
+                    WeaveListRow("One line plain", Modifier.testTag("loaded-1-plain"))
+                    WeaveSkeletonGroup {
+                        WeaveSkeletonRow(Modifier.testTag("sk-2-lead"), index = 0, leading = true, twoLine = true)
+                        WeaveSkeletonRow(Modifier.testTag("sk-2-plain"), index = 1, leading = false, twoLine = true)
+                        WeaveSkeletonRow(Modifier.testTag("sk-1-lead"), index = 2, leading = true, twoLine = false)
+                        WeaveSkeletonRow(Modifier.testTag("sk-1-plain"), index = 3, leading = false, twoLine = false)
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        for (scale in listOf(1f, 2f)) {
+            fontScale = scale
+            compose.waitForIdle()
+            for ((loaded, skeleton) in listOf(
+                "loaded-2-lead" to "sk-2-lead",
+                "loaded-2-plain" to "sk-2-plain",
+                "loaded-1-lead" to "sk-1-lead",
+                "loaded-1-plain" to "sk-1-plain",
+            )) {
+                val loadedHeight = compose.onNodeWithTag(loaded, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.height
+                val skeletonHeight = compose.onNodeWithTag(skeleton, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.height
+                assertEquals("at ${scale * 100}% text $loaded and $skeleton have the same height", loadedHeight, skeletonHeight, 0.5f)
+            }
+        }
+    }
+
+    /** The row skeleton has exactly the height of the loaded row it stands in for. */
+    @Test
+    fun rowSkeletonHeightMatchesTheLoadedRow() {
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                Column(Modifier.fillMaxWidth()) {
+                    WeaveListRow("Plan the week", Modifier.testTag("loaded"), subtitle = "Today", onClick = {})
+                    WeaveSkeletonGroup {
+                        WeaveSkeletonRow(Modifier.testTag("skeleton"), index = 0)
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val loaded = compose.onNodeWithTag("loaded").getBoundsInRoot().height.value
+        val skeleton = compose.onNodeWithTag("skeleton").getBoundsInRoot().height.value
+        assertEquals("skeleton row is the loaded row's height", loaded, skeleton, 0.5f)
+    }
+
+    /** Every shape in one group shows the highlight at the same screen x. */
+    @Test
+    fun sharedClockPutsTheHighlightAtTheSameXInEveryShape() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                Box(Modifier.background(Weave.colors.background)) {
+                    WeaveSkeletonGroup {
+                        Column(Modifier.fillMaxWidth()) {
+                            WeaveSkeletonRow(Modifier.testTag("sk-row"), index = 0, leading = false)
+                            WeaveSkeletonRow(Modifier.testTag("sk-text"), index = 3, leading = false)
+                        }
+                    }
+                }
+            }
+        }
+        fun peakX(tag: String): Float {
+            val map = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+            var best = 0f
+            for (y in 0 until map.height) for (x in 0 until map.width) best = maxOf(best, map[x, y].luminance())
+            var sum = 0f; var count = 0
+            for (y in 0 until map.height) for (x in 0 until map.width) {
+                if (map[x, y].luminance() >= best - 0.004f) { sum += x; count++ }
+            }
+            return if (count == 0) -1f else sum / count
+        }
+        var text = -1f
+        var row = -1f
+        for (frame in 0 until 80) {
+            compose.mainClock.advanceTimeByFrame()
+            val p = peakX("sk-text")
+            if (p in 150f..210f) {
+                text = p
+                row = peakX("sk-row")
+                break
+            }
+        }
+        assertTrue("a highlight passed through the middle: $text", text in 150f..210f)
+        assertEquals("the highlight sits at the same screen x in both: $row vs $text", text, row, 4f)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    /** Under reduce motion the shapes stay still, with no sweep and no pulse. */
+    @Test
+    fun skeletonShapesHoldStillUnderReduceMotion() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                WeaveSkeletonGroup {
+                    Column(Modifier.fillMaxWidth()) {
+                        WeaveSkeletonRow(Modifier.testTag("sk-still"), index = 0)
+                        WeaveSkeletonText(lines = 2)
+                    }
+                }
+            }
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        fun pixels() = compose.onNodeWithTag("sk-still").captureToImage().toPixelMap().let { m ->
+            List(m.height) { y -> List(m.width) { x -> m[x, y] } }
+        }
+        val first = pixels()
+        repeat(20) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals("the skeleton does not move under reduce motion", first, pixels())
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
     }
 }

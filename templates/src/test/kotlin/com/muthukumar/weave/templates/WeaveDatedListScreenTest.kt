@@ -40,6 +40,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollToIndex
@@ -941,4 +943,27 @@ class WeaveDatedListScreenTest {
         assertEquals(3, calls)
     }
 
+
+    /** Loading rows match the height of the dated rows that replace them. */
+    @Test
+    fun loadingSkeletonRowsMatchLoadedRows() {
+        val today = LocalDate.now()
+        var status by mutableStateOf(WeaveScreenStatus.Loading)
+        compose.setWeaveContent(reduceMotion = true) {
+            WeaveDatedListScreen(
+                title = "Transactions",
+                items = datedSample(today),
+                key = { it.id },
+                date = { it.day },
+                status = status,
+                item = { entry, selected -> DatedRow(entry, selected, null) },
+            )
+        }
+        compose.waitForIdle()
+        val skeleton = compose.onNodeWithTag("weave-list-skeleton-row-0", useUnmergedTree = true).getBoundsInRoot().height.value
+        status = WeaveScreenStatus.Content
+        compose.waitForIdle()
+        val loaded = compose.onNodeWithTag("entry-1").getBoundsInRoot().height.value
+        assertEquals("the skeleton row is the loaded row's height", loaded, skeleton, 0.5f)
+    }
 }

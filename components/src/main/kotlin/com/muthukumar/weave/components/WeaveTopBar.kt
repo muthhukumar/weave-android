@@ -12,7 +12,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -70,6 +69,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveChanged
@@ -83,6 +83,7 @@ import com.muthukumar.weave.animateWeaveColor
 import com.muthukumar.weave.weaveHeading
 import com.muthukumar.weave.weaveHidden
 import com.muthukumar.weave.weaveLiveRegion
+import com.muthukumar.weave.rememberWeaveScrollBehavior
 import com.muthukumar.weave.rememberWhileOpen
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -459,9 +460,9 @@ private fun LargeTitleRow(
     leading: (@Composable () -> Unit)?,
     titleLeading: (@Composable () -> Unit)?,
     alpha: (() -> Float)? = null,
-    endPadding: androidx.compose.ui.unit.Dp = Weave.space.space4,
-    topPadding: androidx.compose.ui.unit.Dp = Weave.space.space0,
-    bottomPadding: androidx.compose.ui.unit.Dp = Weave.space.space2,
+    endPadding: Dp = Weave.space.space4,
+    topPadding: Dp = Weave.space.space0,
+    bottomPadding: Dp = Weave.space.space2,
 ) {
     Row(
         Modifier
@@ -587,11 +588,10 @@ private fun SelectionRow(
             var open by remember { mutableStateOf(false) }
             Box {
                 WeaveIconButton(Weave.icons.more, "More actions", { open = true }, enabled = active, tint = c.accentText)
-                val iconInset = (Weave.size.touchMin - Weave.size.controlMd) / 2
                 WeaveMenu(
                     open,
                     { open = false },
-                    anchorInset = PaddingValues(iconInset),
+                    anchor = WeaveMenuAnchor.FlatIconButton,
                     alignment = Alignment.End,
                 ) {
                     if (all != null && !allInline) {
@@ -904,7 +904,7 @@ private fun WeaveTopBarSelectionPreview() {
 @Composable
 private fun WeaveTopBarCollapsingPreview() {
     WeavePreview {
-        val behavior = com.muthukumar.weave.rememberWeaveScrollBehavior()
+        val behavior = rememberWeaveScrollBehavior()
         WeaveTopBar("Inbox", subtitle = "12 tasks", largeTitle = true, scrollBehavior = behavior, onBack = {})
     }
 }

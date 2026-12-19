@@ -618,9 +618,9 @@ class WeaveErrorStateTest {
         val retry = compose.onNodeWithText("Try again").fetchSemanticsNode().boundsInRoot
         val secondary = compose.onNodeWithText("العمل دون اتصال").fetchSemanticsNode().boundsInRoot
         assertTrue("title before message", title.bottom <= message.top + 1f)
-        assertTrue("message before details", message.bottom <= show.top + 1f)
-        assertTrue("details before primary", show.bottom <= retry.top + 1f)
+        assertTrue("message before primary", message.bottom <= retry.top + 1f)
         assertTrue("primary before secondary", retry.bottom <= secondary.top + 1f)
+        assertTrue("secondary before details", secondary.bottom <= show.top + 1f)
         val root = compose.onNodeWithTag("state").fetchSemanticsNode().boundsInRoot
         assertEquals("the title is centred in RTL", root.center.x, title.center.x, 1f)
         assertEquals("the actions are centred in RTL", root.center.x, retry.center.x, 1f)
@@ -636,5 +636,35 @@ class WeaveErrorStateTest {
         val first = ink.luminance()
         val second = ground.luminance()
         return (maxOf(first, second) + 0.05f) / (minOf(first, second) + 0.05f)
+    }
+
+    /** Danger is the default; Neutral and Warning change the icon tone. */
+    @Test
+    fun toneDefaultsToDangerAndNeutralAndWarningStyleTheIcon() {
+        compose.setWeaveContent(reduceMotion = true) {
+            Column(Modifier.width(360.dp)) {
+                WeaveErrorState("Failed", Modifier.testTag("default"), message = "Something failed.")
+                WeaveErrorState("Failed", Modifier.testTag("danger"), message = "Something failed.", tone = WeaveTone.Danger)
+                WeaveErrorState("Failed", Modifier.testTag("neutral"), message = "Something failed.", tone = WeaveTone.Neutral)
+                WeaveErrorState("Failed", Modifier.testTag("warning"), message = "Something failed.", tone = WeaveTone.Warning)
+            }
+        }
+        compose.waitForIdle()
+        fun map(tag: String) = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+        fun diff(a: androidx.compose.ui.graphics.PixelMap, b: androidx.compose.ui.graphics.PixelMap): Int {
+            var n = 0
+            for (y in 0 until minOf(a.height, b.height)) for (x in 0 until minOf(a.width, b.width)) {
+                val p = a[x, y]; val q = b[x, y]
+                if (maxOf(kotlin.math.abs(p.red - q.red), kotlin.math.abs(p.green - q.green), kotlin.math.abs(p.blue - q.blue)) > 0.03f) n++
+            }
+            return n
+        }
+        val default = map("default")
+        val sameTone = diff(default, map("danger"))
+        val neutral = diff(default, map("neutral"))
+        val warning = diff(default, map("warning"))
+        assertTrue("the default matches the danger tone ($sameTone vs $neutral / $warning)", sameTone * 4 < neutral && sameTone * 4 < warning)
+        assertTrue("neutral changes the icon tone", neutral > 60)
+        assertTrue("warning changes the icon tone", warning > 60)
     }
 }

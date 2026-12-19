@@ -12,38 +12,46 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.Measured
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.getTextLayoutResult
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.LayoutDirection
-import kotlin.math.roundToInt
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.geometry.toRect
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
@@ -52,7 +60,12 @@ import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.WeaveWidthClass
+import com.muthukumar.weave.animateWeaveColor
 import com.muthukumar.weave.weaveHeading
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** How a [WeaveHeroHeader] lines its title block up. */
 public enum class WeaveHeroAlignment {
@@ -74,8 +87,8 @@ public data class WeaveHeroStat(val label: String, val value: String, val onClic
  *
  * With [media], [leading] overlaps the cover's bottom edge by half, with the gap between them cut out of
  * the cover — never a painted ring — so it shows whatever the cover is. Without [media], [leading]
- * simply stands at the top. The title is a heading in the display style and wraps to at most three
- * lines; it never pushes [leading] out. Stats are figures over captions, said as one node each
+ * simply stands at the top. The title is a heading in the display style when it fits on one line, otherwise
+ * in the headline style, wrapping to at most three lines; it never pushes [leading] out. Stats are figures over captions, said as one node each
  * ("Followers, 1,24,500") and buttons only when they are tappable; at double text size or on a narrow
  * window they wrap, whole, to their own rows. Actions wrap under each other rather than shrinking.
  *
@@ -92,7 +105,7 @@ public data class WeaveHeroStat(val label: String, val value: String, val onClic
  * TalkBack reads, in order: the title (a heading), the subtitle, the meta line, each stat as
  * "label, value", then the actions. The cover is not announced unless the app describes its picture.
  *
- * @param title the heading, in the display style, at most three lines.
+ * @param title the heading, in the display style when it fits on one line and the headline style otherwise, at most three lines.
  * @param modifier applied to the header.
  * @param subtitle supporting words under the title, in the callout style; null shows nothing.
  * @param meta a small line under the subtitle (chips, a status dot, an amount); null shows nothing.
@@ -220,8 +233,8 @@ public fun WeaveHeroHeader(
         }
 
         var bottom = 0
-        val placements = mutableListOf<Triple<androidx.compose.ui.layout.Placeable, Int, Int>>()
-        fun place(placeable: androidx.compose.ui.layout.Placeable, x: Int, y: Int) {
+        val placements = mutableListOf<Triple<Placeable, Int, Int>>()
+        fun place(placeable: Placeable, x: Int, y: Int) {
             placements += Triple(placeable, x, y)
             bottom = maxOf(bottom, y + placeable.height)
         }
@@ -315,14 +328,7 @@ private fun HeroTitleBlock(
         Modifier.fillMaxWidth(),
         horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
     ) {
-        WeaveText(
-            title,
-            Modifier.weaveHeading(),
-            style = Weave.type.display,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = textAlign,
-        )
+        HeroTitleText(title, textAlign)
         WeaveVisible(subtitle) { text ->
             WeaveText(
                 text,
@@ -337,6 +343,88 @@ private fun HeroTitleBlock(
             Box(Modifier.padding(top = Weave.space.space2)) { metaHolder.current?.invoke() }
         }
     }
+}
+
+/**
+ * The title in display when one line fits the measured width, otherwise headline. A [TextMeasurer] lays it out into
+ * snapshot state, so a new title or width redraws at once, and the full available width aligns it for centre and
+ * right-to-left text. Intrinsic sizes are measured without subcomposing.
+ */
+@Composable
+private fun HeroTitleText(title: String, textAlign: TextAlign?) {
+    val display = Weave.type.display
+    val headline = Weave.type.headline
+    val measurer = rememberTextMeasurer()
+    val direction = LocalLayoutDirection.current
+    val color = animateWeaveColor(Weave.contentColor)
+    val last = remember { mutableStateOf<TextLayoutResult?>(null) }
+    val displayFit = remember(title, display, measurer, direction) {
+        val measured = measurer.measure(AnnotatedString(title), style = display, softWrap = false, layoutDirection = direction)
+        (measured.lineCount == 1) to measured.size.width
+    }
+    Layout(
+        modifier = Modifier
+            .fillMaxWidth()
+            .weaveHeading()
+            .semantics {
+                this[SemanticsProperties.Text] = listOf(AnnotatedString(title))
+                getTextLayoutResult { out ->
+                    last.value?.let { out += it }
+                    true
+                }
+            }
+            .drawBehind { last.value?.let { drawText(it, color = color.value) } },
+        content = {},
+        measurePolicy = object : MeasurePolicy {
+            override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+                val fits = displayFit.first && (!constraints.hasBoundedWidth || displayFit.second <= constraints.maxWidth)
+                val style = (if (fits) display else headline).let { if (textAlign == null) it else it.copy(textAlign = textAlign) }
+                val result = measurer.measure(
+                    text = AnnotatedString(title),
+                    style = style,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 3,
+                    // Lay the text out across the full width so its alignment (centre, or start in right-to-left) lines the ink up.
+                    constraints = if (constraints.hasBoundedWidth) {
+                        Constraints(minWidth = constraints.maxWidth, maxWidth = constraints.maxWidth)
+                    } else {
+                        Constraints()
+                    },
+                    layoutDirection = direction,
+                )
+                if (last.value?.layoutInput != result.layoutInput || last.value?.size != result.size) last.value = result
+                val width = if (constraints.hasBoundedWidth) constraints.maxWidth else result.size.width
+                val height = result.size.height.coerceIn(constraints.minHeight, if (constraints.maxHeight == Constraints.Infinity) result.size.height else constraints.maxHeight)
+                return layout(width, height) {}
+            }
+
+            override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int {
+                val measured = measurer.measure(AnnotatedString(title), style = headline, layoutDirection = direction)
+                return measured.size.width
+            }
+
+            override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int {
+                val measured = measurer.measure(AnnotatedString(title), style = display, maxLines = 1, softWrap = false, layoutDirection = direction)
+                return measured.size.width
+            }
+
+            override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int {
+                val fits = displayFit.first && (width == Constraints.Infinity || displayFit.second <= width)
+                val measured = measurer.measure(
+                    AnnotatedString(title),
+                    style = if (fits) display else headline,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 3,
+                    constraints = if (width == Constraints.Infinity) Constraints() else Constraints(maxWidth = width),
+                    layoutDirection = direction,
+                )
+                return measured.size.height
+            }
+
+            override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+                minIntrinsicHeight(measurables, width)
+        },
+    )
 }
 
 /**
@@ -400,7 +488,7 @@ private fun HeroStats(stats: List<WeaveHeroStat>, centered: Boolean) {
         }
 
         override fun MeasureScope.measure(
-            measurables: List<androidx.compose.ui.layout.Measurable>,
+            measurables: List<Measurable>,
             constraints: Constraints,
         ): MeasureResult {
             val gapXPx = gapX.roundToPx()
@@ -511,9 +599,9 @@ private fun HeroActions(actions: @Composable RowScope.() -> Unit, centered: Bool
         val row = object : RowScope {
             override fun Modifier.weight(weight: Float, fill: Boolean): Modifier = with(flow) { this@weight.weight(weight, fill) }
             override fun Modifier.align(alignment: Alignment.Vertical): Modifier = with(flow) { this@align.align(alignment) }
-            override fun Modifier.alignBy(alignmentLine: androidx.compose.ui.layout.HorizontalAlignmentLine): Modifier =
+            override fun Modifier.alignBy(alignmentLine: HorizontalAlignmentLine): Modifier =
                 with(flow) { this@alignBy.alignBy(alignmentLine) }
-            override fun Modifier.alignBy(alignmentLineBlock: (androidx.compose.ui.layout.Measured) -> Int): Modifier =
+            override fun Modifier.alignBy(alignmentLineBlock: (Measured) -> Int): Modifier =
                 with(flow) { this@alignBy.alignBy(alignmentLineBlock) }
             override fun Modifier.alignByBaseline(): Modifier = with(flow) { this@alignByBaseline.alignByBaseline() }
         }

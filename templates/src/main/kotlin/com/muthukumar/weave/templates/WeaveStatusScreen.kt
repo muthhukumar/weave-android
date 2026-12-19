@@ -45,6 +45,7 @@ import com.muthukumar.weave.components.WeaveErrorState
 import com.muthukumar.weave.components.WeaveScaffold
 import com.muthukumar.weave.components.WeaveSuccessState
 import com.muthukumar.weave.components.WeaveText
+import com.muthukumar.weave.components.WeaveTone
 import com.muthukumar.weave.components.WeaveTopBar
 import com.muthukumar.weave.components.WeaveVisible
 import com.muthukumar.weave.weaveContentWidth
@@ -376,6 +377,11 @@ private fun StatusPage(
                     WeaveStatusKind.QuotaReached -> Weave.icons.wallet
                     WeaveStatusKind.UpdateRequired -> Weave.icons.download
                     else -> Weave.icons.alert
+                },
+                tone = when (kind) {
+                    WeaveStatusKind.Error -> WeaveTone.Danger
+                    WeaveStatusKind.Offline -> WeaveTone.Warning
+                    else -> WeaveTone.Neutral
                 },
             )
         }

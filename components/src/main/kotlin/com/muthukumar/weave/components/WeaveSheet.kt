@@ -42,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -78,6 +77,7 @@ import com.muthukumar.weave.WeaveScrimAndPanel
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.components.internal.ignoreInputWhen
 import com.muthukumar.weave.components.internal.keepTaps
+import com.muthukumar.weave.nonOvershootingVelocity
 import com.muthukumar.weave.rememberWeaveOverlayTransition
 import com.muthukumar.weave.weaveHeading
 import com.muthukumar.weave.weaveInteractive
@@ -264,6 +264,9 @@ private fun computeSheetStops(
 private class SheetState {
     val panelHeight = Animatable(0f)
     val visibleHeight = Animatable(0f)
+    // The scrim only lightens when a drag lowers the sheet below where it rested (or when it leaves); programmatic
+    // grows, shrinks, expands and collapses leave it at full.
+    val scrimAlpha = Animatable(1f)
     var ready by mutableStateOf(false)
     var activeDetent by mutableStateOf<WeaveSheetDetent?>(null)
     var naturalHeightPx by mutableIntStateOf(0)
@@ -284,6 +287,7 @@ private class SheetState {
     var settleNow: (Float) -> Unit = {}
     var dragNow: (Float) -> Unit = {}
     var nestedMoved = false
+    var pendingHeightTarget: Pair<Float, Float>? = null
 }
 
 internal const val SHEET_HANDLE_TAG = "weave-sheet-handle"
@@ -356,7 +360,11 @@ private fun SheetBody(
                         val target = currentStops.firstOrNull { it.kind == state.activeDetent } ?: currentStops.firstOrNull()
                         if (target != null) {
                             state.activeDetent = target.kind
-                            state.visibleHeight.animateTo(target.heightPx.toFloat(), (state.motion ?: motion).gentle())
+                            val spec = (state.motion ?: motion).gentle<Float>()
+                            coroutineScope {
+                                launch { state.visibleHeight.animateTo(target.heightPx.toFloat(), spec) }
+                                if (state.scrimAlpha.value != 1f) launch { state.scrimAlpha.animateTo(1f, spec) }
+                            }
                         }
                     }
                 }
@@ -371,7 +379,13 @@ private fun SheetBody(
                 if (currentStops.isNotEmpty()) {
                     val max = currentStops.last().heightPx.toFloat()
                     val target = requested.coerceIn(-max, max)
-                    scope.launch(start = CoroutineStart.UNDISPATCHED) { state.visibleHeight.snapTo(target) }
+                    // The scrim lightens only below the lowest stop, where the sheet is actually leaving.
+                    val lowest = currentStops.first().heightPx.toFloat()
+                    val alpha = if (lowest > 0f && target < lowest) (target / lowest).coerceIn(0f, 1f) else 1f
+                    scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                        state.visibleHeight.snapTo(target)
+                        state.scrimAlpha.snapTo(alpha)
+                    }
                 }
             }
         }
@@ -386,19 +400,62 @@ private fun SheetBody(
             val dismissPx = state.availableHeightPx * Weave.metrics.sheetDismissDistance
             if (below > dismissPx || (below > 0f && velocityY > dismissPx * GESTURE_END_VELOCITY)) {
                 haptics.gestureEnd()
-                // Continue at the finger's speed rather than starting a fresh exit from rest.
+                // Continue at the finger's speed rather than starting a fresh exit from rest, without passing zero:
+                // once the sheet reaches 0 it is dismissed in that same frame.
                 scope.launch {
-                    val spec = (state.motion ?: motion).gentle<Float>()
-                    state.visibleHeight.animateTo(0f, spec, initialVelocity = -velocityY)
-                    if (state.isVisible) state.dismissNow()
+                    val motionNow = state.motion ?: motion
+                    val spec = motionNow.gentle<Float>()
+                    val start = state.visibleHeight.value
+                    val velocity = -nonOvershootingVelocity(spec, start, velocityY)
+                    val fade = launch {
+                        val a = state.scrimAlpha.value
+                        if (a > 0f) state.scrimAlpha.animateTo(0f, motionNow.enter<Float>())
+                    }
+                    var finished = false
+                    try {
+                        if (start > 0f) state.visibleHeight.animateTo(0f, spec, initialVelocity = velocity)
+                        finished = true
+                    } finally {
+                        // A finger that catches the fall cancels this animation and takes over from where it is;
+                        // only a fall that really reached the bottom dismisses the sheet.
+                        if (finished) {
+                            state.visibleHeight.snapTo(0f)
+                            state.scrimAlpha.snapTo(0f)
+                        }
+                        fade.cancel()
+                    }
+                    if (finished && state.isVisible) state.dismissNow()
                 }
             } else {
                 val projected = current - velocityY * Weave.metrics.sheetDismissDistance
                 val target = currentStops.minByOrNull { abs(it.heightPx - projected) } ?: return@settle
                 val spec = (state.motion ?: motion).gentle<Float>()
                 scope.launch {
-                    state.visibleHeight.animateTo(target.heightPx.toFloat(), spec)
+                    coroutineScope {
+                        launch { state.visibleHeight.animateTo(target.heightPx.toFloat(), spec) }
+                        if (state.scrimAlpha.value != 1f) launch { state.scrimAlpha.animateTo(1f, spec) }
+                    }
                     if (state.isVisible) state.activeDetent = target.kind
+                }
+            }
+        }
+
+        fun startHeightAnimation(targetPanel: Float, targetVisible: Float) {
+            val target = targetPanel to targetVisible
+            if (state.pendingHeightTarget == target) return
+            val spec = (state.motion ?: motion).gentle<Float>()
+            val movePanel = state.panelHeight.value != targetPanel
+            val moveVisible = state.visibleHeight.value != targetVisible
+            if (!movePanel && !moveVisible) return
+            state.pendingHeightTarget = target
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    coroutineScope {
+                        if (movePanel) launch { state.panelHeight.animateTo(targetPanel, spec) }
+                        if (moveVisible) launch { state.visibleHeight.animateTo(targetVisible, spec) }
+                    }
+                } finally {
+                    if (state.pendingHeightTarget == target) state.pendingHeightTarget = null
                 }
             }
         }
@@ -414,6 +471,7 @@ private fun SheetBody(
                 state.dismissRequested = false
                 state.activeDetent = null
                 state.ready = false
+                state.scrimAlpha.snapTo(1f)
             }
             if (state.naturalHeightPx <= 0 || stops.isEmpty()) return@LaunchedEffect
             val active = state.activeDetent
@@ -436,15 +494,7 @@ private fun SheetBody(
                 state.lastWindowPx = availableHeightPx
                 state.ready = true
             } else {
-                val spec = (state.motion ?: motion).gentle<Float>()
-                coroutineScope {
-                    if (state.panelHeight.value != targetPanel) {
-                        launch { state.panelHeight.animateTo(targetPanel, spec) }
-                    }
-                    if (state.visibleHeight.value != targetVisible) {
-                        launch { state.visibleHeight.animateTo(targetVisible, spec) }
-                    }
-                }
+                startHeightAnimation(targetPanel, targetVisible)
             }
         }
 
@@ -472,10 +522,6 @@ private fun SheetBody(
         val sides = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
             .exclude(WindowInsets(left = margin, right = margin))
-        // The scrim dims in proportion to how far the sheet has fallen from its resting stop; dragging up never
-        // darkens it past full.
-        val scrimBase = (stops.firstOrNull { it.kind == effectiveActive }?.heightPx ?: stops.firstOrNull()?.heightPx ?: 1)
-            .coerceAtLeast(1).toFloat()
         WeaveScrimAndPanel(
             transition = transition,
             onScrimClick = if (scrim) requestDismiss else null,
@@ -483,7 +529,7 @@ private fun SheetBody(
             spec = motion.modalSheet(),
             modifier = panelWrapper,
             scrim = scrim,
-            scrimAlpha = if (scrim) ({ (state.visibleHeight.value / scrimBase).coerceIn(0f, 1f) }) else null,
+            scrimAlpha = if (scrim) ({ state.scrimAlpha.value.coerceIn(0f, 1f) }) else null,
         ) {
             WeaveOverlayTier {
                 SheetPanel(
@@ -499,7 +545,22 @@ private fun SheetBody(
                     onExpand = expand,
                     onCollapse = collapse,
                     onNaturalHeight = { height ->
-                        if (state.naturalHeightPx != height) state.naturalHeightPx = height
+                        if (state.naturalHeightPx != height) {
+                            state.naturalHeightPx = height
+                            // The incoming page's height is measured in this frame: start the one gentle height
+                            // change now, so the top edge moves without waiting for another composition round-trip.
+                            if (state.ready && state.isVisible && state.activeDetent != null) {
+                                val newContentPx = height.coerceAtMost(fullHeightPx)
+                                val newStops = computeSheetStops(detents, newContentPx, halfHeightPx, fullHeightPx, gapPx)
+                                val active = state.activeDetent
+                                if (newStops.isNotEmpty() && active != null) {
+                                    val chosen = newStops.firstOrNull { it.kind == active }
+                                        ?: newStops.minByOrNull { abs(it.heightPx - state.visibleHeight.value) }
+                                        ?: newStops.first()
+                                    startHeightAnimation(newStops.last().heightPx.toFloat(), chosen.heightPx.toFloat())
+                                }
+                            }
+                        }
                     },
                     title = title,
                     onBack = onBack,
@@ -612,7 +673,7 @@ private fun SheetPanel(
                 ground = Weave.colors.sheetGround,
                 lift = WeaveLift.Overlay,
             ) {}
-            Box(Modifier.fillMaxWidth().clip(sheetShape)) {
+            Box(Modifier.fillMaxWidth()) {
                 Column(
                     Modifier
                         .fillMaxWidth()

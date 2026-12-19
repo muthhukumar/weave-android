@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -65,12 +64,12 @@ import com.muthukumar.weave.components.WeaveEmptyState
 import com.muthukumar.weave.components.WeaveErrorState
 import com.muthukumar.weave.components.WeaveGroup
 import com.muthukumar.weave.components.WeaveIconButton
-import com.muthukumar.weave.components.WeaveListRow
 import com.muthukumar.weave.components.WeaveScaffold
 import com.muthukumar.weave.components.WeaveSearchField
 import com.muthukumar.weave.components.WeaveSearchScopes
 import com.muthukumar.weave.components.WeaveSearchSuggestions
-import com.muthukumar.weave.components.WeaveSkeleton
+import com.muthukumar.weave.components.WeaveSkeletonGroup
+import com.muthukumar.weave.components.WeaveSkeletonRow
 import com.muthukumar.weave.components.WeaveSuggestion
 import com.muthukumar.weave.components.WeaveSuggestionKind
 import com.muthukumar.weave.components.WeaveTone
@@ -645,15 +644,10 @@ private fun LoadingHere() {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space2),
         ) {
-            WeaveGroup {
-                repeat(SKELETON_ROWS) { index ->
-                    item(index) {
-                        WeaveSkeleton(
-                            loading = true,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = Weave.size.rowHeight),
-                        ) {
-                            WeaveListRow("A result of usual length", subtitle = "What it is")
-                        }
+            WeaveSkeletonGroup {
+                WeaveGroup {
+                    repeat(SKELETON_ROWS) { index ->
+                        item(index) { WeaveSkeletonRow(Modifier.testTag("weave-search-skeleton-row-$index"), index = index) }
                     }
                 }
             }
@@ -664,14 +658,10 @@ private fun LoadingHere() {
 /** A full-page state that scrolls in a short window and centres in a tall one. */
 @Composable
 private fun StateHere(safeBottom: Dp, content: @Composable () -> Unit) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().weaveContentWidth(),
+    WeaveStatePage(
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = Weave.space.space2, bottom = safeBottom + Weave.space.space2),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        item(key = "weave-search-state", contentType = "state") { content() }
-    }
+    ) { content() }
 }
 
 /** A failed search offers to try again. */
@@ -692,6 +682,7 @@ private fun OfflineErrorHere(onRetry: () -> Unit) {
         message = "Connect to the internet and try again.",
         onRetry = onRetry,
         icon = Weave.icons.cloudOff,
+        tone = WeaveTone.Warning,
     )
 }
 

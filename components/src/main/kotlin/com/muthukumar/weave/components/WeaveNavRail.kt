@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -152,7 +153,7 @@ private fun <T : Any> RailCell(
     selectedIndex: Int,
     selectedKey: T?,
     selection: WeaveSelection<Int>,
-    pillShape: androidx.compose.ui.graphics.Shape,
+    pillShape: Shape,
     onSelect: (T) -> Unit,
 ) {
     val c = Weave.colors

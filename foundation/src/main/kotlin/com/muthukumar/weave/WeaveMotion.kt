@@ -11,6 +11,7 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.InfiniteRepeatableSpec
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.TwoWayConverter
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.VectorizedFiniteAnimationSpec
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /** A spring from the theme's tokens. Effects springs (`enter`, `color`) always have damping 1.0. */
 @Immutable
@@ -168,8 +170,10 @@ private data class Delayed<T>(private val base: FiniteAnimationSpec<T>, private 
  * plus [fadeThrough] (loading → content), [expandCollapse], [numberRoll] and [listItemPlacement].
  *
  * Reduce motion (the system "Remove animations" setting or the app's override on its theme) is handled
- * here, so no caller checks it: spatial springs snap (zero travel), effects become a short `instant` fade
- * (never a cut), loops hold still at their start value, and transitions become short fades.
+ * here for every spec: spatial springs snap (zero travel), effects become a short `instant` fade
+ * (never a cut), loops hold still at their start value, and transitions become short fades. A component
+ * reads [reduced] only when it picks between two entirely different behaviours — for example, a fade with no
+ * moving corners or no travel instead of a slide — never to shorten or replace a spec's own motion.
  */
 @Stable
 public class WeaveMotion internal constructor(
@@ -213,7 +217,7 @@ public class WeaveMotion internal constructor(
         if (reduced) snap() else spring(1f, t.gentle.stiffness * HERO_STIFFNESS)
 
     /** What effects become under reduce motion: a short fade, never an instant cut. */
-    private fun <T> shortFade(): FiniteAnimationSpec<T> = tween(t.instantMs)
+    private fun <T> shortFade(delayMs: Int = 0): FiniteAnimationSpec<T> = tween(t.instantMs, delayMillis = delayMs)
 
     /**
      * A card turning to its other face. Animate one 0→1 progress value with it: the card turns
@@ -335,9 +339,29 @@ public class WeaveMotion internal constructor(
     private fun sheetExitFade(): FiniteAnimationSpec<Float> = spring(1f, t.gentle.stiffness * EXIT_STIFFNESS)
     private fun <T> after(ms: Int, spec: FiniteAnimationSpec<T>): FiniteAnimationSpec<T> = if (ms == 0) spec else Delayed(spec, ms)
 
-    private fun quickFadeIn(): EnterTransition = fadeIn(shortFade())
-    private fun quickFadeOut(): ExitTransition = fadeOut(shortFade())
+    private fun quickFadeIn(delayMs: Int = 0): EnterTransition = fadeIn(shortFade(delayMs))
+    private fun quickFadeOut(delayMs: Int = 0): ExitTransition = fadeOut(shortFade(delayMs))
     private val quickPair: WeaveVisibilityMotion get() = WeaveVisibilityMotion(quickFadeIn(), quickFadeOut())
+
+    /** How long a [FiniteAnimationSpec] runs from [initial] to [target], rounded up to whole milliseconds. */
+    private fun fadeMillis(initial: Float, target: Float, spec: FiniteAnimationSpec<Float>): Int {
+        val vector = spec.vectorize(Float.VectorConverter)
+        val zero = Float.VectorConverter.convertToVector(0f)
+        return ((vector.getDurationNanos(
+            Float.VectorConverter.convertToVector(initial),
+            Float.VectorConverter.convertToVector(target),
+            zero,
+        ) + 999_999L) / 1_000_000L).toInt()
+    }
+
+    /** How long the outgoing quick fade runs. */
+    private fun quickFadeMillis(): Int = fadeMillis(1f, 0f, quick())
+
+    /** When the new content may arrive: after the outgoing quick fade is gone, plus [SWAP_GAP_MS]. */
+    private fun arriveAfterQuickMs(): Int = quickFadeMillis() + SWAP_GAP_MS
+
+    /** Under reduce motion: same sequence, with the short fades and their gap. */
+    private fun reducedArriveMs(): Int = t.instantMs + SWAP_GAP_MS
     private fun sizeTransform(): SizeTransform = SizeTransform(clip = false) { _, _ -> resize() }
 
     /** Enter + exit with Weave's size transform (never Compose's default spring). */
@@ -363,9 +387,9 @@ public class WeaveMotion internal constructor(
      */
     public fun fadeThrough(): ContentTransform =
         if (reduced) {
-            transform(quickFadeIn(), quickFadeOut())
+            transform(quickFadeIn(reducedArriveMs()), quickFadeOut())
         } else {
-            transform(fadeIn(after(SWAP_GAP_MS, enter())), fadeOut(quick()))
+            transform(fadeIn(after(arriveAfterQuickMs(), enter())), fadeOut(quick()))
         }
 
     /**
@@ -454,22 +478,23 @@ public class WeaveMotion internal constructor(
      * `forward = false` plays it backwards. Never for full-screen navigation: screens use [screenPush].
      */
     public fun sharedAxis(axis: WeaveAxis, forward: Boolean = true): ContentTransform {
-        if (reduced) return transform(quickFadeIn(), quickFadeOut())
+        if (reduced) return transform(quickFadeIn(reducedArriveMs()), quickFadeOut())
         val dir = if (forward) 1 else -1
         val travel = (SHARED_AXIS_TRAVEL_DP * density).roundToInt()
-        val arrive = fadeIn(after(SWAP_GAP_MS, enter()))
+        val arriveMs = arriveAfterQuickMs()
+        val arrive = fadeIn(after(arriveMs, enter()))
         val leave = fadeOut(quick())
         return when (axis) {
             WeaveAxis.X -> transform(
-                slideInHorizontally(surface()) { dir * travel } + arrive,
+                slideInHorizontally(after(arriveMs, surface())) { dir * travel } + arrive,
                 slideOutHorizontally(surface()) { -dir * travel } + leave,
             )
             WeaveAxis.Y -> transform(
-                slideInVertically(surface()) { dir * travel } + arrive,
+                slideInVertically(after(arriveMs, surface())) { dir * travel } + arrive,
                 slideOutVertically(surface()) { -dir * travel } + leave,
             )
             WeaveAxis.Z -> transform(
-                scaleIn(grow(), initialScale = if (forward) 0.92f else 1.08f) + arrive,
+                scaleIn(after(arriveMs, grow()), initialScale = if (forward) 0.92f else 1.08f) + arrive,
                 scaleOut(enter(), targetScale = if (forward) 1.08f else 0.92f) + leave,
             )
         }
@@ -531,21 +556,36 @@ public class WeaveMotion internal constructor(
      * this per digit.
      */
     public fun numberRoll(increasing: Boolean, place: Int = 0): ContentTransform {
-        if (reduced) return ContentTransform(quickFadeIn(), quickFadeOut(), 0f, SizeTransform(clip = false) { _, _ -> snap() })
+        if (reduced) {
+            return ContentTransform(
+                quickFadeIn(reducedArriveMs()),
+                quickFadeOut(),
+                0f,
+                SizeTransform(clip = false) { _, _ -> snap() },
+            )
+        }
         val d = if (increasing) 1 else -1
         val delay = (place.coerceIn(0, 6) * t.fastMs / 3).coerceAtMost(MAX_STAGGER_MS)
         val travel = { height: Int -> d * (height * 0.4f).roundToInt() }
-        val arriveSlide = after(delay + SWAP_GAP_MS, spring(1f, t.enter.stiffness, IntOffset.VisibilityThreshold))
+        val arriveDelay = delay + quickFadeMillis() + SWAP_GAP_MS
+        val arriveSlide = after(arriveDelay, spring(1f, t.enter.stiffness, IntOffset.VisibilityThreshold))
         val leaveSlide = after(delay, spring(1f, t.enter.stiffness * QUICK_FADE_STIFFNESS, IntOffset.VisibilityThreshold))
         return ContentTransform(
             slideInVertically(arriveSlide) { travel(it) } +
-                fadeIn(after(delay + SWAP_GAP_MS, enter())),
+                fadeIn(after(arriveDelay, enter())),
             slideOutVertically(leaveSlide) { -travel(it) } +
                 fadeOut(after(delay, quick())),
             0f,
             SizeTransform(clip = false) { _, _ -> snap() },
         )
     }
+
+    /**
+     * A slow opacity wave for an indeterminate indicator that would otherwise sit frozen under reduce motion.
+     * It is only for that reduced-motion presentation; an ordinary spinner uses [spin].
+     */
+    public fun calmFade(): InfiniteRepeatableSpec<Float> =
+        infiniteRepeatable(tween(t.deliberateMs * 2, easing = t.standardEasing), RepeatMode.Reverse)
 
     /** Scale of a pressed item (1 under reduced motion). */
     internal val pressScale: Float get() = if (reduced) 1f else t.pressScale
@@ -568,4 +608,14 @@ public class WeaveMotion internal constructor(
  */
 public object WeaveRealTimeMotion : MotionDurationScale {
     override val scaleFactor: Float get() = 1f
+}
+
+/**
+ * Caps a spring's speed towards its target so a critically damped spring never crosses it. Shared by Weave's
+ * overlays; apps do not call this directly.
+ */
+public fun nonOvershootingVelocity(spec: FiniteAnimationSpec<Float>, distance: Float, requested: Float): Float {
+    val spring = spec as? SpringSpec<Float> ?: return requested
+    val limit = sqrt(spring.stiffness) * distance.coerceAtLeast(0f)
+    return requested.coerceIn(0f, limit)
 }

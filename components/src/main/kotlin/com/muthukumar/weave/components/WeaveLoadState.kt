@@ -102,7 +102,6 @@ private fun LoadingFooterRow() {
     ) {
         WeaveSpinner(
             Modifier.semantics { contentDescription = LOADING },
-            color = Weave.colors.accent,
             size = Weave.size.iconMd,
         )
     }

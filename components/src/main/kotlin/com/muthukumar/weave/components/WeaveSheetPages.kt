@@ -1,6 +1,7 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,9 +14,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
@@ -53,38 +59,85 @@ public fun <T : Any> WeaveSheetPages(stack: List<T>, modifier: Modifier = Modifi
     val motion = Weave.motion
     val latestStack by rememberUpdatedState(stack)
     val lastFocused = remember { mutableStateOf(stack.size to stack.lastOrNull()) }
-    AnimatedContent(
-        stack,
-        modifier,
-        transitionSpec = { motion.sharedAxis(WeaveAxis.X, forward = targetState.size >= initialState.size) },
-        contentKey = { it.size to it.lastOrNull() },
-        label = "weave-sheet-pages",
-    ) { s ->
-        val pageKey = s.size to s.lastOrNull()
-        if (pageKey.second == null) return@AnimatedContent
-        val requester = remember { FocusRequester() }
-        val isTarget = s == latestStack
-        var hasFocus by remember { mutableStateOf(false) }
-        LaunchedEffect(isTarget, pageKey, s) {
-            if (isTarget && pageKey != lastFocused.value) {
-                withFrameNanos { }
-                // A page that put the cursor in a field of its own keeps it, and the keyboard with it.
-                if (!hasFocus) requester.requestFocus()
-                lastFocused.value = pageKey
+    val targetHeight = remember(stack) { TargetHeight() }
+    Layout(
+        // The sheet follows this container's height, so clip only sideways here: the outgoing page keeps its full
+        // height while it slides out, even when the arriving page is shorter.
+        modifier = modifier.drawWithContent {
+            clipRect(left = 0f, top = -1_000_000f, right = size.width, bottom = 1_000_000f) {
+                this@drawWithContent.drawContent()
             }
-        }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .onFocusChanged { hasFocus = it.hasFocus }
-                .focusRequester(requester)
-                .focusable()
-                .testTag(SHEET_PAGE_TAG),
-        ) {
-            s.lastOrNull()?.let { page(it) }
-        }
-    }
+        },
+        measurePolicy = TargetHeightPolicy(targetHeight),
+        content = {
+            AnimatedContent(
+                stack,
+                // The sheet animates its own height once on gentle; the arriving page reports its height through
+                // the target box below, so the container is as tall as the arriving page in the frame it is measured.
+                transitionSpec = {
+                    val move = motion.sharedAxis(WeaveAxis.X, forward = targetState.size >= initialState.size)
+                    // No size transform of its own: the container below is sized to the arriving page, while the
+                    // outgoing page keeps its height and slides out unclipped.
+                    ContentTransform(
+                        targetContentEnter = move.targetContentEnter,
+                        initialContentExit = move.initialContentExit,
+                        targetContentZIndex = move.targetContentZIndex,
+                        sizeTransform = null,
+                    )
+                },
+                contentKey = { it.size to it.lastOrNull() },
+                label = "weave-sheet-pages",
+            ) { s ->
+                val pageKey = s.size to s.lastOrNull()
+                if (pageKey.second == null) return@AnimatedContent
+                val requester = remember { FocusRequester() }
+                val isTarget = s == latestStack
+                var hasFocus by remember { mutableStateOf(false) }
+                LaunchedEffect(isTarget, pageKey, s) {
+                    if (isTarget && pageKey != lastFocused.value) {
+                        withFrameNanos { }
+                        // A page that put the cursor in a field of its own keeps it, and the keyboard with it.
+                        if (!hasFocus) requester.requestFocus()
+                        lastFocused.value = pageKey
+                    }
+                }
+                val reportTarget = if (isTarget) {
+                    Modifier.layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints)
+                        targetHeight.px = placeable.height
+                        layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+                    }
+                } else {
+                    Modifier
+                }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .then(reportTarget)
+                        .onFocusChanged { hasFocus = it.hasFocus }
+                        .focusRequester(requester)
+                        .focusable()
+                        .testTag(SHEET_PAGE_TAG),
+                ) {
+                    s.lastOrNull()?.let { page(it) }
+                }
+            }
+        },
+    )
 }
+
+/** The arriving page's measured height, filled during the measure pass that first sees it. */
+private class TargetHeight {
+    var px: Int = -1
+}
+
+/** The pages container measures to the arriving page at once, while the outgoing page keeps its own height. */
+private fun TargetHeightPolicy(holder: TargetHeight): MeasurePolicy =
+    MeasurePolicy { measurables, constraints ->
+        val placeable = measurables.first().measure(constraints)
+        val height = holder.px.takeIf { it >= 0 }?.coerceIn(constraints.minHeight, constraints.maxHeight) ?: placeable.height
+        layout(placeable.width, height) { placeable.placeRelative(0, 0) }
+    }
 
 @Preview
 @Composable

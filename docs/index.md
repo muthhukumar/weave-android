@@ -140,6 +140,10 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | progress bar, loading, upload, download, percent, buffered, indeterminate | [`WeaveProgressBar`](components.md#weaveprogressbar) |
 | progress ring, circular progress, loading, percent, indeterminate | [`WeaveProgressRing`](components.md#weaveprogressring) |
 | skeleton, loading, placeholder, shimmer, loading state | [`WeaveSkeleton`](components.md#weaveskeleton) |
+| skeleton, loading, shimmer, placeholder, group | [`WeaveSkeletonGroup`](components.md#weaveskeletongroup) |
+| skeleton, loading, header, hero, profile, placeholder | [`WeaveSkeletonHeader`](components.md#weaveskeletonheader) |
+| skeleton, loading, row, placeholder, list | [`WeaveSkeletonRow`](components.md#weaveskeletonrow) |
+| skeleton, loading, text, paragraph, placeholder | [`WeaveSkeletonText`](components.md#weaveskeletontext) |
 | snackbar, toast, undo, message, confirmation | [`WeaveSnackbar`](components.md#weavesnackbar) |
 | snackbar, toast, host, undo, dismiss | [`WeaveSnackbarHost`](components.md#weavesnackbarhost) |
 | spinner, loading, indeterminate, busy indicator, please wait | [`WeaveSpinner`](components.md#weavespinner) |
