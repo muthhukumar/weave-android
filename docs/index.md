@@ -64,10 +64,10 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | search scopes, filters, chips, single choice, segments, search | [`WeaveSearchScopes`](components.md#weavesearchscopes) |
 | search suggestions, recents, search, typeahead, autocomplete, recent searches | [`WeaveSearchSuggestions`](components.md#weavesearchsuggestions) |
 | segmented, toggle, switch views, tabs, filter, range, one of many | [`WeaveSegmented`](components.md#weavesegmented) |
-| A slider for a value in a range | [`WeaveSlider`](components.md#weaveslider) |
+| slider, range, value, drag, steps | [`WeaveSlider`](components.md#weaveslider) |
 | sort, sort control, sort direction, ascending, descending, order | [`WeaveSortControl`](components.md#weavesortcontrol) |
-| A number with minus and plus buttons; as it changes each digit rolls on its own (up when it grows, down when it shrinks), clipped to the number's line | [`WeaveStepper`](components.md#weavestepper) |
-| Cards that preview colour choices (themes, modes, accents): each shows its colours and name; the chosen one gets an accent ring | [`WeaveSwatchPicker`](components.md#weaveswatchpicker) |
+| stepper, number, counter, plus, minus | [`WeaveStepper`](components.md#weavestepper) |
+| swatch, colour, theme, picker, palette | [`WeaveSwatchPicker`](components.md#weaveswatchpicker) |
 | switch, toggle, on off, setting | [`WeaveSwitch`](components.md#weaveswitch) |
 | text field, input, form, character limit, clear, prefix, suffix, read only | [`WeaveTextField`](components.md#weavetextfield) |
 | A time picker in a WeaveDialog (Material 3's clock, themed by Weave) | [`WeaveTimePicker`](components.md#weavetimepicker) |
@@ -83,7 +83,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | A small pill label: "Pro", "Beta", "Recommended", a count | [`WeaveBadge`](components.md#weavebadge) |
 | badge, count, unread, notification dot | [`WeaveBadgedBox`](components.md#weavebadgedbox) |
 | A bar chart: one bar per value with a label under it | [`WeaveBarChart`](components.md#weavebarchart) |
-| A month calendar: weekday header and a grid of days; tap a day to select it, and marked days show a dot | [`WeaveCalendarMonth`](components.md#weavecalendarmonth) |
+| A month calendar: weekday header and a six-week grid of days; tap a day to select it, and marked days show a dot inside their circle | [`WeaveCalendarMonth`](components.md#weavecalendarmonth) |
 | Swipeable cards that snap one at a time; the cards beside the current one shrink and dim | [`WeaveCarousel`](components.md#weavecarousel) |
 | A grid of cells shaded by value (activity per day, habit streaks) | [`WeaveHeatmap`](components.md#weaveheatmap) |
 | An icon from the theme's icon roles (`Weave.icons.search`), tinted and sized from tokens | [`WeaveIcon`](components.md#weaveicon) |
@@ -92,7 +92,8 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | A picture that fades in over a quiet placeholder once it has loaded, instead of popping in | [`WeaveImage`](components.md#weaveimage) |
 | A line chart for one or more series over the same steps, on a solid hairline grid and baseline, with a legend | [`WeaveLineChart`](components.md#weavelinechart) |
 | meta, caption, date, author, location, footer | [`WeaveMetaChip`](components.md#weavemetachip) |
-| Page indicator dots; the current page's dot widens into a pill | [`WeavePageDots`](components.md#weavepagedots) |
+| page dots, indicator, pager, carousel, steps | [`WeavePageDots`](components.md#weavepagedots) |
+| page dots, indicator, pager, carousel, steps | [`WeavePageDots`](components.md#weavepagedots) |
 | A tiny trend line with no axes, for rows and stat tiles | [`WeaveSparkline`](components.md#weavesparkline) |
 | One horizontal bar split into parts (where the time or money went), with a legend row per part showing its value | [`WeaveStackedBar`](components.md#weavestackedbar) |
 | Two or three metrics side by side (label, big value, optional caption) | [`WeaveStatRow`](components.md#weavestatrow) |
@@ -119,7 +120,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | list row, settings row, menu row, selection mode, unread, metadata, long press | [`WeaveListRow`](components.md#weavelistrow) |
 | A full-screen onboarding or "what's new" page: an illustration, a large title, a few icon bullets and a full-width call to action at the bottom | [`WeaveOnboardingPage`](components.md#weaveonboardingpage) |
 | pull to refresh, refresh list, reload, overscroll | [`WeavePullToRefresh`](components.md#weavepulltorefresh) |
-| A lazy list whose rows can be dragged into a new order after a long press | [`WeaveReorderableList`](components.md#weavereorderablelist) |
+| reorder, drag, sort, move, list | [`WeaveReorderableList`](components.md#weavereorderablelist) |
 | section, header, heading, group heading, collapsible section, count | [`WeaveSectionHeader`](components.md#weavesectionheader) |
 | swipe, delete row, archive row, dismiss, gesture action, schedule | [`WeaveSwipeActions`](components.md#weaveswipeactions) |
 | swipe, delete row, archive row, dismiss, gesture action, schedule | [`WeaveSwipeActions`](components.md#weaveswipeactions) |

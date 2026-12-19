@@ -801,7 +801,7 @@
         "category": "Display",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A month calendar: weekday header and a grid of days; tap a day to select it, and marked days show a\ndot. Changing month slides sideways.",
+        "summary": "A month calendar: weekday header and a six-week grid of days; tap a day to select it, and marked days show a\ndot inside their circle. Changing month slides sideways, and the grid keeps one height whether a month spans\nfive weeks or six. Days of the neighbouring months are shown quietly and cannot be selected; disabled days\ntake a [enabled] rule.",
         "keywords": [],
         "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveCalendarMonth.kt",
         "parameters": [
@@ -840,6 +840,12 @@
                 "type": "DayOfWeek",
                 "default": "DayOfWeek.SUNDAY",
                 "description": "the day weeks start on."
+            },
+            {
+                "name": "enabled",
+                "type": "(LocalDate) -> Boolean",
+                "default": "{ true }",
+                "description": "which in-month dates can be chosen; false shows the day muted and ignores taps."
             }
         ],
         "example": "WeavePreview { WeaveCalendarMonth(YearMonth.of(2026, 12), selected = LocalDate.of(2026, 12, 11)) }"
@@ -873,7 +879,7 @@
         "category": "Layout",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A card: content on the surface colour with the theme's container corners, lifted by a border, a\nshadow or nothing, as the theme's elevation style says. Tappable cards ripple in the card's shape and shrink\nsubtly to 0.98 on the bouncy spring.",
+        "summary": "A card: content on the surface colour with the theme's container corners, lifted by a border, a\nshadow or nothing, as the theme's elevation style says. Tappable cards answer with the tonal press wash in the\ncard's shape and scale subtly on the theme's press spring; the travel cap keeps every edge within 3 dp.",
         "keywords": [],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveCard.kt",
         "parameters": [
@@ -1563,7 +1569,7 @@
         "category": "Actions",
         "kind": null,
         "since": "0.1.0",
-        "summary": "Copies [text] to the clipboard. The button flips to \"Copied\" with a check, then back after a moment.",
+        "summary": "Copies [text] to the clipboard. The button flips to \"Copied\" with a check, then back after a moment,\nkeeping one width so the row around it does not move.",
         "keywords": [],
         "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveCopyButton.kt",
         "parameters": [
@@ -1958,7 +1964,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "Pick days of the week: a row of seven round toggles (S M T W T F S).",
+        "summary": "Pick days of the week: a row of seven round toggles (S M T W T F S). An unselected day has a hairline border\non its control ground; choosing one blends its ground, ink and border on the theme's motion.",
         "keywords": [],
         "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveDayPicker.kt",
         "parameters": [
@@ -5043,8 +5049,14 @@
         "category": "Display",
         "kind": null,
         "since": "0.1.0",
-        "summary": "Page indicator dots; the current page's dot widens into a pill.",
-        "keywords": [],
+        "summary": "Page indicator dots, centred in the row they are given; the current page's dot widens into a pill.",
+        "keywords": [
+            "page dots",
+            "indicator",
+            "pager",
+            "carousel",
+            "steps"
+        ],
         "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeavePageDots.kt",
         "parameters": [
             {
@@ -5058,6 +5070,36 @@
                 "type": "Int",
                 "default": null,
                 "description": "the current page."
+            },
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the row."
+            }
+        ],
+        "example": "WeavePreview { WeavePageDots(count = 4, current = 1) }"
+    },
+    {
+        "name": "WeavePageDots",
+        "category": "Display",
+        "kind": null,
+        "since": "0.5.0",
+        "summary": "Page dots paired with a [PagerState]: the active pill's width and ink follow the pager continuously while the\nfinger drags, read only in the draw phase.",
+        "keywords": [
+            "page dots",
+            "indicator",
+            "pager",
+            "carousel",
+            "steps"
+        ],
+        "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeavePageDots.kt",
+        "parameters": [
+            {
+                "name": "state",
+                "type": "PagerState",
+                "default": null,
+                "description": "the pager state shared with [WeaveCarousel]."
             },
             {
                 "name": "modifier",
@@ -5677,8 +5719,14 @@
         "category": "Layout",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A lazy list whose rows can be dragged into a new order after a long press. The lifted row follows the\nfinger; the others glide out of its way.",
-        "keywords": [],
+        "summary": "A lazy list whose rows can be dragged into a new order after a long press. The lifted row rises one tone,\nscales to 1.02 and follows the finger; the other rows glide out of its way on the gentle spring, and on\nrelease the lifted row settles exactly onto its slot. Each row also offers \"Move up\" and \"Move down\" to a\nscreen reader.",
+        "keywords": [
+            "reorder",
+            "drag",
+            "sort",
+            "move",
+            "list"
+        ],
         "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveReorderableList.kt",
         "parameters": [
             {
@@ -6054,7 +6102,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.3.0",
-        "summary": "A tappable search entry: the open pill of [WeaveSearchField] as one button. It has the same pill shape, raised\nground, hairline border, search icon and placeholder, and a tap calls [onClick] to open a search screen. Use it at\nthe top of a browse screen, or whenever a field would only navigate; never draw one by hand.\n\nThe entry is at least the touch target tall and fills its width. Its ripple is a tonal ripple in the pill's\nshape; the placeholder stays on one line and ends in an ellipsis when the pill is narrow.",
+        "summary": "A tappable search entry: the open pill of [WeaveSearchField] as one button. It has the same pill shape, raised\nground, hairline border, search icon and placeholder, and a tap calls [onClick] to open a search screen. Use it at\nthe top of a browse screen, or whenever a field would only navigate; never draw one by hand.\n\nThe entry is at least the touch target tall and fills its width. Its press is a tonal wash in the pill's\nshape; the placeholder stays on one line and ends in an ellipsis when the pill is narrow.",
         "keywords": [
             "search",
             "search entry",
@@ -6406,7 +6454,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.2.0",
-        "summary": "A plain column of search suggestions: recent searches first under a \"Recent\" heading with a \"Clear\" action, then\nsuggestions, then results, each group keeping the order it was given.\n\nIt is lazy-friendly: a plain [Column] of at most a few dozen rows that the caller puts inside its own vertical\nscroll (for example a screen below a [WeaveSearchField]). A row shows its text with the matching part of [query]\nhighlighted (nothing is highlighted while [query] is empty). A recent row has the history icon and, when\n[onRemoveRecent] is given, a remove ×; other rows have the search icon and, when [onFill] is given, a \"↖\" button\nthat puts the text in the field without searching. A row shows at most one trailing button, and the row, the × and\nthe fill button are separate 48dp targets that never trigger each other.\n\nRemoving a recent folds its row away (its words stay while it leaves), and tapping a leaving row does nothing; a\nremoved row hands keyboard focus to the next row. \"Clear\" folds the whole Recent group with its heading. Changing\nsuggestions or results while the person types swaps them at once, with no leaving rows; only recents fold.",
+        "summary": "A plain column of search suggestions: recent searches first under a \"Recent\" heading with a \"Clear\" action, then\nsuggestions, then results, each group keeping the order it was given.\n\nIt is lazy-friendly: a plain [Column] of at most a few dozen rows that the caller puts inside its own vertical\nscroll (for example a screen below a [WeaveSearchField]). A row shows its text with the matching part of [query] in the\nprimary ink at the strong weight and the rest in secondary ink (nothing is marked while [query] is empty). A recent row has the history icon and, when\n[onRemoveRecent] is given, a remove ×; other rows have the search icon and, when [onFill] is given, a \"↖\" button\nthat puts the text in the field without searching. A row shows at most one trailing button, and the row, the × and\nthe fill button are separate 48dp targets that never trigger each other.\n\nRemoving a recent folds its row away (its words stay while it leaves), and tapping a leaving row does nothing; a\nremoved row hands keyboard focus to the next row. \"Clear\" folds the whole Recent group with its heading. Changing\nsuggestions or results while the person types swaps them at once, with no leaving rows; only recents fold.",
         "keywords": [
             "search suggestions",
             "recents",
@@ -6421,7 +6469,7 @@
                 "name": "query",
                 "type": "String",
                 "default": null,
-                "description": "the text in the search field, used to highlight matches; empty highlights nothing."
+                "description": "the text in the search field, used to mark matches; empty marks nothing."
             },
             {
                 "name": "suggestions",
@@ -6889,8 +6937,14 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A slider for a value in a range. The thumb follows the finger with the drag spring; a tap jumps there.\nWith [steps] it snaps to evenly spaced values, each one a light haptic tick as the thumb reaches it.",
-        "keywords": [],
+        "summary": "A slider for a value in a range. Its track is the same track as progress bars and its thumb grows on hold,\nfollows the finger at once while dragging and settles on the theme's `snappy` spring; a tap jumps there.\nWith [steps] it snaps to evenly spaced values, each one a light haptic tick as the thumb reaches it. A\nvertical drag lets a surrounding list scroll.",
+        "keywords": [
+            "slider",
+            "range",
+            "value",
+            "drag",
+            "steps"
+        ],
         "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSlider.kt",
         "parameters": [
             {
@@ -7395,8 +7449,14 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A number with minus and plus buttons; as it changes each digit rolls on its own (up when it grows,\ndown when it shrinks), clipped to the number's line. The buttons disable\nat the ends of [range].",
-        "keywords": [],
+        "summary": "A number with minus and plus buttons; as it changes each digit rolls on its own like [WeaveRollingNumber]\n(up when it grows, down when it shrinks), without clipping. The buttons keep one 48 dp touch target and one\n44 dp visible shape at every value, where at the ends of [range] they are muted; holding a button repeats\nslowly at first and then more quickly, ticking once per step. Inside a row, keep `space3` between the label\nand the stepper.",
+        "keywords": [
+            "stepper",
+            "number",
+            "counter",
+            "plus",
+            "minus"
+        ],
         "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveStepper.kt",
         "parameters": [
             {
@@ -7427,7 +7487,7 @@
                 "name": "step",
                 "type": "Int",
                 "default": "1",
-                "description": "how much one tap changes it."
+                "description": "how much one step changes it."
             }
         ],
         "example": "WeavePreview { WeaveStepper(3, {}) }"
@@ -7551,8 +7611,14 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "Cards that preview colour choices (themes, modes, accents): each shows its colours and name; the\nchosen one gets an accent ring.",
-        "keywords": [],
+        "summary": "Cards that preview colour choices (themes, modes, accents): each shows its colours and name. An unselected\ncard has a hairline border; the chosen one sits inside a [Weave.stroke.emphasis] accent ring with a small gap\nbetween ring and card, and nothing moves when the choice changes.",
+        "keywords": [
+            "swatch",
+            "colour",
+            "theme",
+            "picker",
+            "palette"
+        ],
         "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSwatchPicker.kt",
         "parameters": [
             {
