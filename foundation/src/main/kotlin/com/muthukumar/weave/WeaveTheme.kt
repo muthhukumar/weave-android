@@ -7,6 +7,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.ripple
@@ -158,7 +159,8 @@ public fun WeaveTheme(
     val stroke = remember(density) { WeaveStroke(density) }
     val colors = if (animateColors) animatedColors(active.colors, motion) else active.colors
     val scheme = materialBridge(colors, active.isDark)
-    MaterialTheme(colorScheme = scheme) {
+    val typography = remember(theme.type) { materialTypography(theme.type) }
+    MaterialTheme(colorScheme = scheme, typography = typography) {
         ProvideWeaveWindow {
             CompositionLocalProvider(
                 LocalWeaveTheme provides theme,
@@ -200,6 +202,25 @@ private fun materialBridge(c: WeaveColors, dark: Boolean) = (if (dark) darkColor
     surfaceContainer = c.surface, surfaceContainerHigh = c.surfaceRaised, surfaceContainerHighest = c.surfaceOverlay,
     outline = c.border, outlineVariant = c.divider, error = c.danger, onError = c.onDanger,
     errorContainer = c.dangerSubtle, onErrorContainer = c.text, scrim = c.scrim,
+)
+
+/** Material text styles, built from Weave's roles so every Material part inside the theme uses Weave's font. */
+private fun materialTypography(t: WeaveType): Typography = Typography(
+    displayLarge = t.numeral,
+    displayMedium = t.numeral,
+    displaySmall = t.display,
+    headlineLarge = t.headline,
+    headlineMedium = t.title,
+    headlineSmall = t.titleSmall,
+    titleLarge = t.title,
+    titleMedium = t.titleSmall,
+    titleSmall = t.label,
+    bodyLarge = t.body,
+    bodyMedium = t.callout,
+    bodySmall = t.caption,
+    labelLarge = t.bodyStrong,
+    labelMedium = t.label,
+    labelSmall = t.caption,
 )
 
 /** Colours cross-fade with the `color` motion spec when the mode or theme changes. */

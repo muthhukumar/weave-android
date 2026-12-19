@@ -1,13 +1,22 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.onNodeWithText
+import com.muthukumar.weave.testing.weaveVariants
+import com.muthukumar.weave.testing.weaveWindowSnapshot
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
+import java.time.LocalDate
+import java.time.ZoneOffset
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -51,6 +60,48 @@ class WeaveDatePickerTest {
             compose.onNodeWithText("Overlay $i").assertDoesNotExist()
         }
     }
+    @Test
+    fun datePickerRealState() = compose.weaveWindowSnapshot("WeaveDatePicker", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
+        val today = LocalDate.of(2026, 12, 9)
+        val picked = LocalDate.of(2026, 12, 11)
+        CompositionLocalProvider(LocalWeaveToday provides today) {
+            WeaveDatePicker(
+                visible = true,
+                onDismiss = {},
+                onConfirm = {},
+                initialMillis = picked.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+                title = "Pick a date",
+            )
+        }
+    }
+
+    @Test
+    fun daysStayCircularInTheDialogAt320dpAnd200PercentText() {
+        val picked = LocalDate.of(2026, 12, 11)
+        val today = LocalDate.of(2026, 12, 9)
+        compose.setContent {
+            val base = LocalDensity.current
+            NorthstarTheme(reduceMotion = true) {
+                CompositionLocalProvider(LocalDensity provides Density(base.density, 2f), LocalWeaveToday provides today) {
+                    WeaveDatePicker(
+                        visible = true,
+                        onDismiss = {},
+                        onConfirm = {},
+                        initialMillis = picked.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+                        title = "Pick a date",
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        val density = compose.onNodeWithTag(calendarDayTag(picked), useUnmergedTree = true).fetchSemanticsNode().layoutInfo.density.density
+        for (day in listOf(picked, today)) {
+            val bounds = compose.onNodeWithTag(calendarDayTag(day), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            assertEquals("day " + day + " is a circle in the dialog", bounds.width, bounds.height, 0.6f)
+            assertTrue("day " + day + " stays under 40dp: " + bounds.width, bounds.width <= 40f * density + 0.6f)
+        }
+    }
+
     @Test
     fun datePickersOpenInADialog() {
         compose.setContent {

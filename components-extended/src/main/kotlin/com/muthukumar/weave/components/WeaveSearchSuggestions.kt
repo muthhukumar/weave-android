@@ -66,8 +66,9 @@ public data class WeaveSuggestion(
  * suggestions, then results, each group keeping the order it was given.
  *
  * It is lazy-friendly: a plain [Column] of at most a few dozen rows that the caller puts inside its own vertical
- * scroll (for example a screen below a [WeaveSearchField]). A row shows its text with the matching part of [query]
- * highlighted (nothing is highlighted while [query] is empty). A recent row has the history icon and, when
+ * scroll (for example a screen below a [WeaveSearchField]). A row shows its text with the matching part of [query] in the
+ * primary ink at the strong weight and the rest in secondary ink while there is a query; with an empty query the whole row uses primary ink. The matching and
+ * folding are [WeaveHighlightedText]'s own. A recent row has the history icon and, when
  * [onRemoveRecent] is given, a remove ×; other rows have the search icon and, when [onFill] is given, a "↖" button
  * that puts the text in the field without searching. A row shows at most one trailing button, and the row, the × and
  * the fill button are separate 48dp targets that never trigger each other.
@@ -76,7 +77,7 @@ public data class WeaveSuggestion(
  * removed row hands keyboard focus to the next row. "Clear" folds the whole Recent group with its heading. Changing
  * suggestions or results while the person types swaps them at once, with no leaving rows; only recents fold.
  *
- * @param query the text in the search field, used to highlight matches; empty highlights nothing.
+ * @param query the text in the search field, used to mark matches; empty marks nothing.
  * @param suggestions the rows to show, in any order; they are grouped into recent, suggestion and result rows in the
  *   order given. Rows with equal [WeaveSuggestion.key] are allowed.
  * @param onSelect called with the tapped row.
@@ -287,9 +288,11 @@ private fun SuggestionRow(
                     WeaveHighlightedText(
                         text = suggestion.text,
                         query = query,
+                        modifier = Modifier.fillMaxWidth(),
                         style = Weave.textStyle,
-                        color = c.text,
+                        color = if (query.isNotBlank()) c.textSecondary else c.text,
                         maxLines = 2,
+                        look = WeaveHighlightLook.WeightAndInk,
                     )
                     WeaveVisible(suggestion.subtitle) {
                         WeaveText(it, style = Weave.type.caption, color = c.textSecondary, maxLines = 2)

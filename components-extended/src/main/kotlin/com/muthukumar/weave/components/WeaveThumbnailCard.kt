@@ -1,5 +1,6 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
@@ -13,6 +14,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeaveLift
@@ -29,6 +31,7 @@ import com.muthukumar.weave.WeaveSurface
  * @param preview the picture or rendering shown in a 4:3 frame.
  */
 @WeaveComponent(WeaveCategory.Layout, since = "0.1.0")
+@WeaveChanged("0.5.0", "Pads the caption with the shared card inset and pairs title and meta closely.")
 @Composable
 public fun WeaveThumbnailCard(
     title: String,
@@ -47,7 +50,10 @@ public fun WeaveThumbnailCard(
                 contentAlignment = Alignment.Center,
             ) { preview() }
             WeaveDivider()
-            Column(Modifier.padding(Weave.space.space3)) {
+            Column(
+                Modifier.padding(Weave.space.cardInset),
+                verticalArrangement = Arrangement.spacedBy(Weave.space.space05),
+            ) {
                 WeaveText(title, style = Weave.type.bodyStrong, maxLines = 1)
                 WeaveVisible(meta) { WeaveText(it, style = Weave.type.caption, color = Weave.colors.textSecondary, maxLines = 1) }
             }

@@ -24,23 +24,52 @@ import org.robolectric.RobolectricTestRunner
 class WeaveMarkdownTest {
     @get:Rule val compose = createComposeRule()
 
+    private val sample = """
+        Ship **wave 1** with `weaveCheck` green.
+
+        ## Before you merge
+
+        - run the checks
+        - read the [review guide](https://example.com/guide) when a line wraps under its text
+          - nested detail
+        - tag only when asked
+
+        ```kotlin
+        fun main() = println("a long line that keeps going past the edge of the block so the fade shows where the rest is")
+        ```
+    """.trimIndent()
+
     @Test
     fun codeAndMarkdown() = compose.weaveSnapshot("WeaveMarkdown", weaveVariants(TestThemes.all)) {
         Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
-            WeaveMarkdown("## Plan\nShip **wave 1** with `weaveCheck` green. *Soon.*\n- icons\n- buttons\n1. record\n2. verify")
-            WeaveCodeBlock("fun main() = println(\"hi\")", language = "kotlin")
+            WeaveMarkdown(sample)
         }
     }
+
     @Test
     fun markdownBlocks() {
-        val blocks = MarkdownBlocks.parse("# T\n\npara one\nstill one\n\n- a\n2. b\n```\ncode\n```")
+        val blocks = MarkdownBlocks.parse("# T\n\npara one\nstill one\n\n- a\n  - nested\n2. b\n```kotlin\ncode\n```")
         assertEquals(
-            listOf(MarkdownBlocks.Kind.H1, MarkdownBlocks.Kind.Paragraph, MarkdownBlocks.Kind.Item, MarkdownBlocks.Kind.Item, MarkdownBlocks.Kind.Code),
+            listOf(
+                MarkdownBlocks.Kind.H1,
+                MarkdownBlocks.Kind.Paragraph,
+                MarkdownBlocks.Kind.Item,
+                MarkdownBlocks.Kind.Item,
+                MarkdownBlocks.Kind.Item,
+                MarkdownBlocks.Kind.Code,
+            ),
             blocks.map { it.kind },
         )
         assertEquals("para one still one", blocks[1].text)
-        assertEquals("2.  ", blocks[3].prefix)
-        assertEquals("code", blocks[4].text)
+        assertEquals("•", blocks[2].marker)
+        assertEquals(0, blocks[2].level)
+        assertEquals("nested", blocks[3].text)
+        assertEquals("◦", blocks[3].marker)
+        assertEquals(1, blocks[3].level)
+        assertEquals("2.", blocks[4].marker)
+        assertEquals(true, blocks[4].ordered)
+        assertEquals("kotlin", blocks[5].language)
+        assertEquals("code", blocks[5].text)
     }
 
     /** A screen reader hears the sentence once and opens the link from its actions, also after the app changed its callback. */

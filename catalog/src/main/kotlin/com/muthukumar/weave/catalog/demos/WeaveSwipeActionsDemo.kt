@@ -1,11 +1,17 @@
 package com.muthukumar.weave.catalog.demos
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.animateWeaveItem
 import com.muthukumar.weave.catalog.DemoColumn
 import com.muthukumar.weave.catalog.DemoSection
 import com.muthukumar.weave.components.WeaveListRow
@@ -18,6 +24,7 @@ import com.muthukumar.weave.components.WeaveTone
 @Composable
 internal fun WeaveSwipeActionsDemo() {
     var last by remember { mutableStateOf("Nothing yet") }
+    var rows by remember { mutableStateOf(listOf("Plan the launch", "Review the budget", "Call the printer")) }
     val archive = WeaveSwipeAction(Weave.icons.archive, "Archive", WeaveTone.Success) { last = "Archived" }
     val schedule = WeaveSwipeAction(Weave.icons.clock, "Schedule", WeaveTone.Warning) { last = "Scheduled" }
     val delete = WeaveSwipeAction(Weave.icons.delete, "Delete") { last = "Deleted" }
@@ -33,6 +40,19 @@ internal fun WeaveSwipeActionsDemo() {
                 WeaveListRow("Swipe further for more", subtitle = "Short swipe: Archive or Schedule · Long: Schedule or Delete")
             }
             WeaveText("Last action: " + last)
+        }
+        DemoSection("Deleting closes the gap on gentle") {
+            LazyColumn(Modifier.fillMaxWidth().height(Weave.space.space18 * 3)) {
+                items(rows, key = { it }) { row ->
+                    WeaveSwipeActions(
+                        modifier = Modifier.animateWeaveItem(this, Weave.motion),
+                        endActions = listOf(WeaveSwipeAction(Weave.icons.delete, "Delete") { rows = rows - row }),
+                    ) {
+                        WeaveListRow(row, subtitle = "Swipe left and let go past the threshold")
+                    }
+                }
+            }
+            if (rows.isEmpty()) WeaveText("All done")
         }
         DemoSection("TalkBack actions") {
             WeaveSwipeActions(startActions = listOf(archive), endActions = listOf(schedule, delete)) {

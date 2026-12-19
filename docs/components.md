@@ -8,8 +8,10 @@ this file is stale. To find something by what it does, read [index.md](index.md)
 
 ### WeaveCodeBlock
 
-A block of code: mono type on a raised ground, scrolling sideways for long lines, with the language
-and a copy button in a header.
+A block of code: mono type on a raised ground, scrolling sideways for long lines with a soft edge fade only on
+the side where more content lies, and a copy button that swaps its icon through. With a language, a header
+shows the language and the copy button above a divider; without one, a compact form places the button at the
+top end without a header or divider and never over readable code.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveCodeBlock.kt`
 
@@ -75,6 +77,7 @@ Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `maxLines` | `Int` | `Int.MAX_VALUE` | lines shown before the text is cut; the first match is kept in view (see above). |
 | `ignoreCase` | `Boolean` | `true` | true matches "Today" for "today". |
 | `ignoreAccents` | `Boolean` | `true` | true matches "Café" for "cafe", "ﬁ" for "fi" and "İ" for "i". |
+| `look` | `WeaveHighlightLook` | `WeaveHighlightLook.Marker` | how matches are marked: on the theme's highlight ground ([WeaveHighlightLook.Marker]) or by heavier primary ink ([WeaveHighlightLook.WeightAndInk]). |
 
 ```kotlin
 WeavePreview {
@@ -84,7 +87,8 @@ WeavePreview {
 
 ### WeaveInlineCode
 
-A short piece of code inside running text: mono type on a quiet ground.
+A short piece of code inside running text: mono type in the inline code ink on the inline code ground, on a
+rounded indicator shape.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveInlineCode.kt`
 
@@ -101,6 +105,8 @@ WeavePreview { WeaveInlineCode("./gradlew weaveCheck") }
 
 Tappable text in the accent text colour, underlined: "Learn more", a web address, an external link. Only for text
 that opens something to read. An action ("Add", "Save", "See all") is a `WeaveButton(kind = WeaveButtonKind.Text)`.
+The visible text starts at the column edge like the text around it, while the press wash keeps a little room
+around it and the touch target stays 48 dp high.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveLink.kt`
 
@@ -141,8 +147,11 @@ WeavePreview {
 
 ### WeaveMarkdown
 
-Light Markdown rendered in the theme's prose style: `#`/`##` headings, paragraphs, `-` and `1.` lists,
-`**bold**`, `*italic*`, `` `code` ``, `[links](url)` and fenced code blocks. Not a full CommonMark
+Light Markdown rendered in the theme's prose style: `#`/`##` headings, paragraphs, `-` and `1.` lists
+(with one nested level), `**bold**`, `*italic*`, ```code```, `[links](url)` and fenced code blocks rendered
+with [WeaveCodeBlock] and the fence's language. Inline code uses the inline code roles on a rounded ground with a
+little side space, also where it wraps. Lists use a measured marker column with a hanging indent and end-aligned
+numbers. Headings are headings for screen readers; links show a focused or pressed ground. Not a full CommonMark
 renderer: for chat answers, notes and help text.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveMarkdown.kt`
@@ -276,7 +285,8 @@ WeavePreview { WeaveButton("Save", onClick = {}) }
 
 ### WeaveCopyButton
 
-Copies [text] to the clipboard. The button flips to "Copied" with a check, then back after a moment.
+Copies [text] to the clipboard. The button flips to "Copied" with a check, then back after a moment,
+keeping one width so the row around it does not move.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveCopyButton.kt`
 
@@ -578,9 +588,11 @@ for a value the app sets itself. Deleting a digit and typing it again fires it o
 
 When [error] arrives or changes to another text the row shakes sideways once, the cells turn `danger` and
 [Weave.haptics] plays `reject()` once; an error present at the start, after rotation or on recomposition does not
-repeat. The shake moves only the drawing and is skipped under reduce motion, while the haptic stays. To show the
-same wrong code twice, clear [error] in between (setting it to null and then to the same text is a new arrival).
-The message opens and closes with motion and keeps its words while closing.
+repeat. The shake moves only the drawing and is skipped under reduce motion, while the haptic stays. Editing the
+code dismisses the message only while the code is incomplete: when the code is full again and [error] is still set,
+the message shows, shakes and announces again. Apps normally clear [error] in [onValueChange] as the person edits,
+so a new wrong code is a new error; clearing it and setting the same text again is also a new arrival. The message
+opens and closes with motion and keeps its words while closing.
 
 Use it for an SMS code or verification code. For a PIN pad with a keypad use [WeaveKeypad] and [WeavePinDots].
 
@@ -651,7 +663,8 @@ WeavePreview { WeaveDatePicker(visible = true, onDismiss = {}, onConfirm = {}) }
 
 ### WeaveDayPicker
 
-Pick days of the week: a row of seven round toggles (S M T W T F S).
+Pick days of the week: a row of seven round toggles (S M T W T F S). An unselected day has a hairline border
+on its control ground; choosing one blends its ground, ink and border on the theme's motion.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveDayPicker.kt`
 
@@ -1046,7 +1059,7 @@ A tappable search entry: the open pill of [WeaveSearchField] as one button. It h
 ground, hairline border, search icon and placeholder, and a tap calls [onClick] to open a search screen. Use it at
 the top of a browse screen, or whenever a field would only navigate; never draw one by hand.
 
-The entry is at least the touch target tall and fills its width. Its ripple is a tonal ripple in the pill's
+The entry is at least the touch target tall and fills its width. Its press is a tonal wash in the pill's
 shape; the placeholder stays on one line and ends in an ellipsis when the pill is narrow.
 
 Since 0.3.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSearchEntry.kt`
@@ -1151,8 +1164,9 @@ A plain column of search suggestions: recent searches first under a "Recent" hea
 suggestions, then results, each group keeping the order it was given.
 
 It is lazy-friendly: a plain [Column] of at most a few dozen rows that the caller puts inside its own vertical
-scroll (for example a screen below a [WeaveSearchField]). A row shows its text with the matching part of [query]
-highlighted (nothing is highlighted while [query] is empty). A recent row has the history icon and, when
+scroll (for example a screen below a [WeaveSearchField]). A row shows its text with the matching part of [query] in the
+primary ink at the strong weight and the rest in secondary ink while there is a query; with an empty query the whole row uses primary ink. The matching and
+folding are [WeaveHighlightedText]'s own. A recent row has the history icon and, when
 [onRemoveRecent] is given, a remove ×; other rows have the search icon and, when [onFill] is given, a "↖" button
 that puts the text in the field without searching. A row shows at most one trailing button, and the row, the × and
 the fill button are separate 48dp targets that never trigger each other.
@@ -1165,7 +1179,7 @@ Since 0.2.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/compone
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `query` | `String` | — | the text in the search field, used to highlight matches; empty highlights nothing. |
+| `query` | `String` | — | the text in the search field, used to mark matches; empty marks nothing. |
 | `suggestions` | `List<WeaveSuggestion>` | — | the rows to show, in any order; they are grouped into recent, suggestion and result rows in the order given. Rows with equal [WeaveSuggestion.key] are allowed. |
 | `onSelect` | `(WeaveSuggestion) -> Unit` | — | called with the tapped row. |
 | `modifier` | `Modifier` | `Modifier` | applied to the column. |
@@ -1220,8 +1234,10 @@ WeavePreview { WeaveSegmented(listOf("Day", "Week", "Month"), "Week", {}, label 
 
 ### WeaveSlider
 
-A slider for a value in a range. The thumb follows the finger with the drag spring; a tap jumps there.
-With [steps] it snaps to evenly spaced values, each one a light haptic tick as the thumb reaches it.
+A slider for a value in a range. Its track is the same track as progress bars and its thumb grows on hold or
+horizontal drag, follows the finger at once while dragging and settles on the theme's `snappy` spring; a tap
+jumps there. With [steps] it snaps to evenly spaced values, each one a light haptic tick as the thumb reaches it.
+A vertical drag lets a surrounding list scroll. In a right-to-left layout the minimum is on the right.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSlider.kt`
 
@@ -1287,9 +1303,11 @@ WeavePreview {
 
 ### WeaveStepper
 
-A number with minus and plus buttons; as it changes each digit rolls on its own (up when it grows,
-down when it shrinks), clipped to the number's line. The buttons disable
-at the ends of [range].
+A number with minus and plus buttons; as it changes each digit rolls on its own like [WeaveRollingNumber]
+(up when it grows, down when it shrinks), without clipping. The buttons keep one 48 dp touch target and one
+44 dp visible shape at every value, where at the ends of [range] they are muted; holding a button repeats
+slowly at first and then more quickly, ticking once per step; a scroll or a finger that leaves the button stops
+it. Inside a row, keep `space3` between the label and the stepper.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveStepper.kt`
 
@@ -1299,7 +1317,7 @@ Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/compone
 | `onValueChange` | `(Int) -> Unit` | — | called with the new number. |
 | `modifier` | `Modifier` | `Modifier` | applied to the row. |
 | `range` | `IntRange` | `0..99` | the allowed numbers. |
-| `step` | `Int` | `1` | how much one tap changes it. |
+| `step` | `Int` | `1` | how much one step changes it. |
 
 ```kotlin
 WeavePreview { WeaveStepper(3, {}) }
@@ -1307,8 +1325,9 @@ WeavePreview { WeaveStepper(3, {}) }
 
 ### WeaveSwatchPicker
 
-Cards that preview colour choices (themes, modes, accents): each shows its colours and name; the
-chosen one gets an accent ring.
+Cards that preview colour choices (themes, modes, accents): each shows its colours and name. An unselected
+card has a hairline border; the chosen one sits inside a [Weave.stroke.emphasis] accent ring with a small gap
+between ring and card (concentric corners), and nothing moves when the choice changes.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSwatchPicker.kt`
 
@@ -1606,8 +1625,10 @@ WeavePreview {
 
 ### WeaveBarChart
 
-A bar chart: one bar per value with a label under it. Bars grow smoothly from the baseline and morph
-directly to new values when the count stays the same.
+A bar chart: one bar per value with a label under it. Bars grow together from the zero baseline on a solid
+hairline grid and baseline, with rounded top corners and a cap on their width, and morph to new values when the
+bar count stays the same. Labels that do not fit are skipped (every second or third) instead of being cut off;
+a different bar count fades through without a draw-in, and a restored chart never draws in again.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveBarChart.kt`
 
@@ -1618,6 +1639,7 @@ Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/
 | `modifier` | `Modifier` | `Modifier` | applied to the chart. |
 | `height` | `Dp` | `Weave.space.space18 * 2` | the plot height. |
 | `color` | `Color` | `Weave.colors.accent` | the bar colour. |
+| `contentDescription` | `String?` | `null` | what a screen reader says instead of the generated summary; null uses the summary. |
 
 ```kotlin
 WeavePreview { WeaveBarChart(listOf(3f, 5f, 2f, 6f, 4f), listOf("M", "T", "W", "T", "F")) }
@@ -1625,8 +1647,10 @@ WeavePreview { WeaveBarChart(listOf(3f, 5f, 2f, 6f, 4f), listOf("M", "T", "W", "
 
 ### WeaveCalendarMonth
 
-A month calendar: weekday header and a grid of days; tap a day to select it, and marked days show a
-dot. Changing month slides sideways.
+A month calendar: weekday header and a six-week grid of days; tap a day to select it, and marked days show a
+dot inside their circle. Changing month slides sideways, and the grid keeps one height whether a month spans
+five weeks or six. Days of the neighbouring months are shown quietly and cannot be selected; disabled days
+take a [enabled] rule.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveCalendarMonth.kt`
 
@@ -1638,6 +1662,7 @@ Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/compone
 | `onSelect` | `(LocalDate) -> Unit` | `{}` | called with the tapped day. |
 | `marked` | `Set<LocalDate>` | `emptySet()` | days with a dot (have events). |
 | `firstDay` | `DayOfWeek` | `DayOfWeek.SUNDAY` | the day weeks start on. |
+| `enabled` | `(LocalDate) -> Boolean` | `{ true }` | which in-month dates can be chosen; false shows the day muted and ignores taps. |
 
 ```kotlin
 WeavePreview { WeaveCalendarMonth(YearMonth.of(2026, 12), selected = LocalDate.of(2026, 12, 11)) }
@@ -1662,7 +1687,10 @@ WeavePreview { WeaveCarousel(rememberPagerState { 3 }) { WeaveCard { WeaveText("
 
 ### WeaveHeatmap
 
-A grid of cells shaded by value (activity per day, habit streaks). Cells fade up to their shade.
+A grid of cells shaded by value (activity per day, habit streaks). Cells fade up to their shade in a short
+diagonal wave the first time the chart appears, kept in saveable state. A value above zero is always at least
+the first of five even steps, so it never looks empty in either mode. New values with the same cell count morph
+their shade from the values on screen; a different grid fades through without a draw-in.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveHeatmap.kt`
 
@@ -1672,6 +1700,7 @@ Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/
 | `columns` | `Int` | — | cells per row (7 for weeks). |
 | `modifier` | `Modifier` | `Modifier` | applied to the grid; it fills the width. |
 | `color` | `Color` | `Weave.colors.accent` | the colour of a full cell. |
+| `contentDescription` | `String?` | `null` | what a screen reader says instead of the generated summary; null uses the summary. |
 
 ```kotlin
 WeavePreview { WeaveHeatmap(List(28) { (it % 5) / 4f }, columns = 7) }
@@ -1760,8 +1789,11 @@ WeavePreview {
 
 ### WeaveLineChart
 
-A line chart for one or more series over the same steps, on a dashed grid and baseline, with a legend. Smooth
-lines with a soft wash and an end dot draw in from the left; a new data set fades through.
+A line chart for one or more series over the same steps, on a solid hairline grid and baseline, with a legend.
+Smooth monotone lines with round caps draw in once from the left, a soft wash appears only for a single series,
+and the end dot fades and scales in as the line arrives. New data with the same series labels and point count
+morphs from the values on screen; any other new data fades through without a draw-in. Empty and flat data never
+divide by zero, and the zero baseline is drawn wherever zero falls, also with negative values.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveLineChart.kt`
 
@@ -1771,6 +1803,7 @@ Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/
 | `modifier` | `Modifier` | `Modifier` | applied to the chart; it fills the width. |
 | `height` | `Dp` | `Weave.space.space18 * 2` | the plot height. |
 | `legend` | `Boolean` | `true` | false hides the legend (one obvious series). |
+| `contentDescription` | `String?` | `null` | what a screen reader says instead of the generated summary; null uses the summary. |
 
 ```kotlin
 WeavePreview { WeaveLineChart(listOf(WeaveSeries("Done", listOf(2f, 4f, 3f, 6f)), WeaveSeries("Added", listOf(3f, 3f, 5f, 4f)))) }
@@ -1799,7 +1832,8 @@ WeavePreview { WeaveMetaChip("Dec 11", icon = Weave.icons.calendar) }
 
 ### WeavePageDots
 
-Page indicator dots; the current page's dot widens into a pill.
+Page indicator dots that take only the room they need and centre themselves when given a wider row
+(`Modifier.fillMaxWidth()`); the current page's dot widens into a pill.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeavePageDots.kt`
 
@@ -1813,9 +1847,29 @@ Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/compone
 WeavePreview { WeavePageDots(count = 4, current = 1) }
 ```
 
+### WeavePageDots
+
+Page dots paired with a [PagerState]: the active pill's width and ink follow the pager continuously while the
+finger drags, read only in the draw phase.
+
+Since 0.5.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeavePageDots.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `state` | `PagerState` | — | the pager state shared with [WeaveCarousel]. |
+| `modifier` | `Modifier` | `Modifier` | applied to the row. |
+
+```kotlin
+WeavePreview { WeavePageDots(count = 4, current = 1) }
+```
+
 ### WeaveSparkline
 
-A tiny trend line with no axes, for rows and stat tiles. Draws in from the left with a smooth curve and soft wash.
+A tiny trend line with no axes, for rows and stat tiles. Draws in once from the left with a smooth monotone curve
+and soft wash, in the chart line's dp width. Equal values sit in the middle of the box rather than on its bottom
+edge. New data with the same point count morphs from the values on screen; a different count fades through without
+a draw-in. By default it is decorative and hidden from screen readers; pass [contentDescription] when it stands
+alone.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveSparkline.kt`
 
@@ -1824,6 +1878,7 @@ Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/
 | `values` | `List<Float>` | — | the points. |
 | `modifier` | `Modifier` | `Modifier` | applied to the line; give it a size (defaults to a small inline size). |
 | `color` | `Color` | `Weave.colors.accent` | the line colour. |
+| `contentDescription` | `String?` | `null` | what a screen reader says for the sparkline; null hides it as decoration. |
 
 ```kotlin
 WeavePreview { WeaveSparkline(listOf(1f, 3f, 2f, 5f, 4f, 6f)) }
@@ -1831,8 +1886,10 @@ WeavePreview { WeaveSparkline(listOf(1f, 3f, 2f, 5f, 4f, 6f)) }
 
 ### WeaveStackedBar
 
-One horizontal bar split into parts (where the time or money went), with a legend row per part
-showing its value. Parts grow in from the start.
+One horizontal bar split into parts (where the time or money went), with a legend row per part showing its value.
+A small gap of the ground separates neighbouring parts and any positive part stays visible even when tiny. Parts
+draw in once from the start and morph to new values when the labels and count stay the same; otherwise a new
+shape fades through without a draw-in. Legend values use tabular figures, end-aligned.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveStackedBar.kt`
 
@@ -1841,6 +1898,7 @@ Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/
 | `segments` | `List<WeaveSegment>` | — | the parts. |
 | `modifier` | `Modifier` | `Modifier` | applied to the column. |
 | `format` | `(Float) -> String` | `{ "%.0f".format(it) }` | turns a value into its legend text. |
+| `contentDescription` | `String?` | `null` | what a screen reader says instead of the generated summary; null uses the summary. |
 
 ```kotlin
 WeavePreview { WeaveStackedBar(listOf(WeaveSegment("Rent", 1200f), WeaveSegment("Food", 400f), WeaveSegment("Other", 250f))) }
@@ -1989,8 +2047,8 @@ WeavePreview { WeaveCanvas { WeaveText("Panel content", Modifier.padding(Weave.s
 ### WeaveCard
 
 A card: content on the surface colour with the theme's container corners, lifted by a border, a
-shadow or nothing, as the theme's elevation style says. Tappable cards ripple in the card's shape and shrink
-subtly to 0.98 on the bouncy spring.
+shadow or nothing, as the theme's elevation style says. Tappable cards answer with the tonal press wash in the
+card's shape and scale subtly on the theme's press spring; the travel cap keeps every edge within 3 dp.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveCard.kt`
 
@@ -2289,7 +2347,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `selected` | `Boolean?` | `null` | makes the row one choice of several: true shows a check at the end, false is a choice not taken, null (the default) is an ordinary row. |
 | `onLongClick` | `(() -> Unit)?` | `null` | adds a long press (and a secondary, right click on a pointer) that opens something for this row: a menu, a dragged copy. It plays the long-press haptic once and never also clicks. A row with only this and no [onClick] still works by long press, and a screen reader offers the gesture from its actions menu. |
 | `checked` | `Boolean?` | `null` | selection mode: null (the default) is a row outside it. True or false slides the checkbox in at the start and makes the whole row one checkbox — tapping anywhere toggles through [onClick], the checkbox itself takes no tap and is not a second thing for a screen reader to stop on — and a long press does nothing more. |
-| `emphasis` | `Boolean` | `false` | true marks the row unread: a dot in the accent colour before the title and the title in `bodyStrong`, announced as "Unread". Reading it clears the dot with a fade and keeps the row's height. |
+| `emphasis` | `Boolean` | `false` | true marks the row unread: a dot in the accent colour at the end of the title line, ending at the content's end edge with `space2` before it, before the value/trailing slot, and the title in `bodyStrong`, announced as "Unread". Reading it fades the dot out while the title keeps its room, so the title does not jump or reflow and the row keeps its height. |
 | `subtitleMaxLines` | `Int` | `2` | how many lines the subtitle may take, 1 or 2 (the default: two lines, as rows have today). |
 | `meta` | `(@Composable () -> Unit)?` | `null` | an optional third line under the subtitle in the caption style: emit meta chips directly and they wrap onto as many lines as they need. It arrives and leaves with the theme's motion. |
 | `a11yActions` | `List<WeaveA11yAction>` | `emptyList()` | extra actions for the screen reader's menu, for something only a gesture can do here (a swipe, a drag); they are added to the row's own node. |
@@ -2355,8 +2413,10 @@ WeavePreview { WeavePullToRefresh(refreshing = false, onRefresh = {}) { WeaveTex
 
 ### WeaveReorderableList
 
-A lazy list whose rows can be dragged into a new order after a long press. The lifted row follows the
-finger; the others glide out of its way.
+A lazy list whose rows can be dragged into a new order after a long press. The lifted row rises one tone,
+scales to 1.02 and follows the finger; the other rows glide out of its way on the gentle spring, and on
+release the lifted row settles exactly onto its slot while its scale, shadow and ground come down with the
+settle. Each row also offers "Move up" and "Move down" to a screen reader.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveReorderableList.kt`
 
@@ -2417,7 +2477,8 @@ back. The row can be caught again at any moment while it springs back, slides of
 catching it on the way off stops that trigger, and the row then follows the finger.
 
 Up to two actions per side. The first in the list is the near one: it arms at the swipe threshold.
-The second arms at the second-stage distance, and the ground and icon blend to it; going back to
+The second arms at the second-stage distance; the first action fades out before the second arrives, so
+their labels never overlap, and long labels ellipsize inside the uncovered part of the row. Going back to
 the first distance arms the first again. Actions past the first two are ignored. Letting go
 triggers the action armed where the finger let go, even on a fling. In right-to-left layouts
 "start" is on the right and the whole row mirrors. Every action is also offered as a TalkBack
@@ -3988,9 +4049,10 @@ One notification: an optional leading avatar or icon tile, an unread dot and str
 optional two-line body, the relative time and caller actions such as "Accept" and "Decline". Use it in a
 notification centre; wrap it in the caller's `WeaveSwipeActions` when swiping should dismiss it.
 
-Unread is said first ("Unread, <title>, …") and takes no layout room: a small dot is drawn in the gap the row
-already leaves before the title, never touching it, fades when the row is read, and the title starts at the same
-place whether read or unread. A two-line row is at least 64dp tall and its body uses `callout`. The time follows [WeaveFormat] ("5m ago", "Yesterday", "12 Dec 2025") and moves once a minute only while
+Unread is said first ("Unread, <title>, …"); a small accent dot sits at the end of the title line, ending at the
+content's end edge with `space2` before it, and fades as the row is read while the title keeps its room, so it
+neither jumps nor reflows and the row keeps its height. A leading avatar or icon shares the centreline of the title's first line, with the row's `space3` inset
+above the taller of the two. A two-line row is at least 64dp tall and its body uses `callout`. The time follows [WeaveFormat] ("5m ago", "Yesterday", "12 Dec 2025") and moves once a minute only while
 the row is on screen; a time ahead of the clock reads "Just now" rather than in the future. A null or blank
 [body] takes no room. [actions] wrap onto a second line at large text or narrow widths instead of squeezing their
 buttons; a tap on an action never also opens the row. With [onDismiss] the row

@@ -6,5 +6,11 @@ import com.muthukumar.weave.components.*
 /** The catalog demo of [WeaveStackedBar]. */
 @Composable
 internal fun WeaveStackedBarDemo() {
-    WeaveStackedBar(listOf(WeaveSegment("Rent", 1200f), WeaveSegment("Food", 400f)))
+    WeaveStackedBar(
+        listOf(
+            WeaveSegment("Rent", 1200f),
+            WeaveSegment("Food", 400f),
+            WeaveSegment("Fun", 3f),
+        ),
+    )
 }

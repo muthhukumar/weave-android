@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveTheme
+import com.muthukumar.weave.testing.weaveVariants
+import com.muthukumar.weave.testing.weaveWindowSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -22,6 +24,11 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class WeaveTimePickerTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun timePickerRealState() = compose.weaveWindowSnapshot("WeaveTimePicker", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
+        WeaveTimePicker(visible = true, onDismiss = {}, onConfirm = { _, _ -> }, initialHour = 14, initialMinute = 30, title = "Pick a time")
+    }
 
     /** The clock reads Weave's roles even when an app has changed Material's scheme, and its face shows on the dialog. */
     @OptIn(ExperimentalMaterial3Api::class)
@@ -46,6 +53,13 @@ class WeaveTimePickerTest {
                         val hour = ratio(c.timeSelectorSelectedContentColor, c.timeSelectorSelectedContainerColor)
                         if (hour < 4.5f) failures += "$name: hour field $hour:1"
                         if (c.clockDialColor == Weave.colors.surfaceOverlay) failures += "$name: the clock face is the dialog's colour"
+                        val weaveColors = Weave.colors
+                        if (c.timeSelectorSelectedContainerColor != weaveColors.accent) failures += "$name: selected hour field is not accent"
+                        if (c.timeSelectorSelectedContentColor != weaveColors.onAccent) failures += "$name: selected hour digits are not onAccent"
+                        val material = MaterialTheme.typography
+                        if (material.titleLarge.fontFamily != Weave.type.title.fontFamily) failures += "$name: Material title uses the wrong font"
+                        if (material.displayLarge.fontFamily != Weave.type.numeral.fontFamily) failures += "$name: Material display uses the wrong font"
+                        if (material.bodyLarge.fontFamily != Weave.type.body.fontFamily) failures += "$name: Material body uses the wrong font"
                     }
                 }
             }

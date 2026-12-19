@@ -1,5 +1,5 @@
 public final class com/muthukumar/weave/components/WeaveBarChartKt {
-	public static final fun WeaveBarChart-xfPyhaw (Ljava/util/List;Ljava/util/List;Landroidx/compose/ui/Modifier;FJLandroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveBarChart-NKG1LGE (Ljava/util/List;Ljava/util/List;Landroidx/compose/ui/Modifier;FJLjava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveCodeBlockKt {
@@ -7,7 +7,7 @@ public final class com/muthukumar/weave/components/WeaveCodeBlockKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveHeatmapKt {
-	public static final fun WeaveHeatmap-ww6aTOc (Ljava/util/List;ILandroidx/compose/ui/Modifier;JLandroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveHeatmap-uDo3WH8 (Ljava/util/List;ILandroidx/compose/ui/Modifier;JLjava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveInlineCodeKt {
@@ -15,7 +15,7 @@ public final class com/muthukumar/weave/components/WeaveInlineCodeKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveLineChartKt {
-	public static final fun WeaveLineChart-942rkJo (Ljava/util/List;Landroidx/compose/ui/Modifier;FZLandroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveLineChart-TN_CM5M (Ljava/util/List;Landroidx/compose/ui/Modifier;FZLjava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveLinkKt {
@@ -61,10 +61,10 @@ public final class com/muthukumar/weave/components/WeaveSeries {
 }
 
 public final class com/muthukumar/weave/components/WeaveSparklineKt {
-	public static final fun WeaveSparkline-FNF3uiM (Ljava/util/List;Landroidx/compose/ui/Modifier;JLandroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveSparkline-cf5BqRc (Ljava/util/List;Landroidx/compose/ui/Modifier;JLjava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveStackedBarKt {
-	public static final fun WeaveStackedBar (Ljava/util/List;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveStackedBar (Ljava/util/List;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
 

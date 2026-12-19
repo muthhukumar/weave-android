@@ -62,8 +62,8 @@ internal fun weaveTimePickerColors(): TimePickerColors {
         periodSelectorBorderColor = c.border,
         periodSelectorSelectedContainerColor = c.accentSubtle, periodSelectorContainerColor = Color.Transparent,
         periodSelectorSelectedContentColor = c.accentText, periodSelectorContentColor = c.textSecondary,
-        timeSelectorSelectedContainerColor = c.accentSubtle, timeSelectorContainerColor = c.controlGround,
-        timeSelectorSelectedContentColor = c.accentText, timeSelectorContentColor = c.text,
+        timeSelectorSelectedContainerColor = c.accent, timeSelectorContainerColor = c.controlGround,
+        timeSelectorSelectedContentColor = c.onAccent, timeSelectorContentColor = c.text,
     )
 }
 

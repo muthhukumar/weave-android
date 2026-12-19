@@ -155,6 +155,26 @@ class WeaveHighlightedTextTest {
         assertEquals(ink, span.item.color)
     }
 
+    /** The other look marks matches with heavier primary ink instead of the highlight ground. */
+    @Test
+    fun weightAndInkLookUsesWeightAndInkWithoutAGround() {
+        var ink = Color.Unspecified
+        var strong = androidx.compose.ui.text.font.FontWeight.Normal
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                ink = Weave.colors.text
+                strong = Weave.type.bodyStrong.fontWeight ?: strong
+                WeaveHighlightedText("Water the plants", query = "plants", look = WeaveHighlightLook.WeightAndInk)
+            }
+        }
+        val span = shownLayout().layoutInput.text.spanStyles.single()
+        assertEquals(10, span.start)
+        assertEquals(16, span.end)
+        assertEquals(ink, span.item.color)
+        assertEquals(strong, span.item.fontWeight)
+        assertEquals("no highlight ground is painted", Color.Unspecified, span.item.background)
+    }
+
     /** Twice the text, in a narrow column: the whole thing still reads, nothing overlaps and nothing is clipped. */
     @Test
     fun nothingIsClippedAtTwiceTheText() {

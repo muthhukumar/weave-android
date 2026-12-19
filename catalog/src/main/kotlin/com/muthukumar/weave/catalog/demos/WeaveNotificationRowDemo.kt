@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.animateWeaveItem
 import com.muthukumar.weave.catalog.DemoColumn
 import com.muthukumar.weave.catalog.DemoSection
 import com.muthukumar.weave.components.WeaveAvatar
@@ -116,6 +117,7 @@ internal fun WeaveNotificationRowDemo() {
             LazyColumn(Modifier.fillMaxWidth().height(Weave.space.space18 * 5)) {
                 items(notices, key = { it.id }) { notice ->
                     WeaveSwipeActions(
+                        modifier = Modifier.animateWeaveItem(this, Weave.motion),
                         endActions = listOf(
                             WeaveSwipeAction(Weave.icons.delete, "Dismiss", WeaveTone.Danger) {
                                 notices = notices.filterNot { it.id == notice.id }

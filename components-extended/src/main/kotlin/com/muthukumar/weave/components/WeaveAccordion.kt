@@ -9,10 +9,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
@@ -49,6 +49,7 @@ public fun WeaveAccordion(
 ) {
     val motion = Weave.motion
     val turn = animateFloatAsState(if (expanded) 180f else 0f, motion.gentle(), label = "weave-accordion-chevron")
+    val headerShape = Weave.shapes.container.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize)
     WeaveSurface(
         modifier.fillMaxWidth(),
         shape = Weave.shapes.container,
@@ -58,10 +59,10 @@ public fun WeaveAccordion(
     ) {
     Column {
         WeaveSurface(
-            WeaveAction.Click({ onExpandedChange(!expanded) }),
+            WeaveAction.Expand(expanded, onExpandedChange),
             WeaveIndication.TonalRipple,
             Modifier.fillMaxWidth().heightIn(min = Weave.size.rowHeight),
-            shape = RectangleShape,
+            shape = headerShape,
             contentColor = Weave.colors.text,
             contentAlignment = Alignment.CenterStart,
         ) {

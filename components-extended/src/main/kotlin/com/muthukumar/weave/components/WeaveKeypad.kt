@@ -10,6 +10,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
@@ -112,29 +114,66 @@ private fun KeypadDigit(
     val c = Weave.colors
     val latestOnDigit by rememberUpdatedState(onDigit)
     val latestHaptics by rememberUpdatedState(Weave.haptics)
+    val down = remember { KeyDown() }
+    val press: () -> Unit = {
+        latestOnDigit(digit)
+        latestHaptics.tick()
+    }
+    val latestPress by rememberUpdatedState(press)
     WeaveSurface(
+        // The gesture answers on finger-down through the pointer input below; this click stays for keyboard and
+        // screen-reader activation and suppresses the lift that follows a pointer press.
         action = WeaveAction.Click({
-            latestOnDigit(digit)
-            latestHaptics.tick()
+            if (down.handled) down.handled = false else latestPress()
         }),
         indication = WeaveIndication.PressScale,
-        modifier = Modifier.testTag(keypadDigitTag(digit)),
+        modifier = Modifier
+            .testTag(keypadDigitTag(digit))
+            .pointerInput(enabled, digit) {
+                if (!enabled) return@pointerInput
+                coroutineScope {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        down.handled = true
+                        latestPress()
+                        var pressed = true
+                        try {
+                            while (pressed) {
+                                val event = awaitPointerEvent(PointerEventPass.Final)
+                                pressed = event.changes.any { it.pressed }
+                            }
+                        } finally {
+                            // Cancelled while the finger is still down (the last digit disables the pad): reset now so
+                            // the next screen-reader or keyboard activation is not swallowed.
+                            if (pressed) down.handled = false
+                        }
+                        launch {
+                            withFrameNanos { }
+                            down.handled = false
+                        }
+                    }
+                }
+            },
         enabled = enabled,
         shape = Weave.shapes.round,
-        ground = c.controlGround,
-        contentColor = if (enabled) c.text else c.textDisabled,
+        ground = if (enabled) c.controlGround else c.controlGround.copy(alpha = c.controlGround.alpha * Weave.opacity.dimmed),
+        contentColor = if (enabled) c.text else c.textTertiary,
         contentAlignment = Alignment.Center,
     ) {
         FitText(
             text = digit.toString(),
             style = Weave.type.figure,
-            color = if (enabled) c.text else c.textDisabled,
+            color = if (enabled) c.text else c.textTertiary,
         )
     }
 }
 
-private class HoldState {
-    var suppressClick = false
+private class KeyDown {
+    var handled = false
+}
+
+private class BackspacePress {
+    var handled = false
 }
 
 @Composable
@@ -146,7 +185,7 @@ private fun KeypadBackspace(
     val c = Weave.colors
     val latestBackspace by rememberUpdatedState(onBackspace)
     val latestHaptics by rememberUpdatedState(Weave.haptics)
-    val hold = remember { HoldState() }
+    val press = remember { BackspacePress() }
     val viewConfiguration = LocalViewConfiguration.current
     val holdDelay = viewConfiguration.longPressTimeoutMillis
     val repeatEvery = (holdDelay / REPEAT_STEPS).coerceAtLeast(1L)
@@ -154,60 +193,65 @@ private fun KeypadBackspace(
         latestBackspace()
         latestHaptics.tick()
     }
+    val latestDelete by rememberUpdatedState(deleteOnce)
     WeaveSurface(
+        // As on the digits, the pointer gesture answers at finger-down and this click stays for keyboard and
+        // screen-reader activation, suppressing the lift that follows a pointer press.
         action = WeaveAction.Click({
-            if (hold.suppressClick) hold.suppressClick = false else deleteOnce()
+            if (press.handled) press.handled = false else latestDelete()
         }),
-        indication = WeaveIndication.PressScale,
+        indication = WeaveIndication.TonalRipple,
         modifier = modifier.pointerInput(enabled, holdDelay, repeatEvery) {
-            hold.suppressClick = false
             if (!enabled) return@pointerInput
             coroutineScope {
                 awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    hold.suppressClick = false
-                    val id = down.id
-                    var downNow = true
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    press.handled = true
+                    latestDelete()
+                    var inside = true
+                    var pressed = true
                     val repeatJob = launch {
                         delay(holdDelay)
-                        if (!downNow) return@launch
-                        hold.suppressClick = true
-                        while (true) {
-                            deleteOnce()
+                        while (inside && pressed) {
+                            latestDelete()
                             delay(repeatEvery)
                         }
                     }
                     try {
-                        while (downNow) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == id } ?: break
-                            if (!change.pressed) break
-                            val p = change.position
-                            if (p.x < 0f || p.y < 0f || p.x > size.width || p.y > size.height) break
+                        while (pressed) {
+                            val event = awaitPointerEvent(PointerEventPass.Final)
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            pressed = change.pressed
+                            if (pressed) {
+                                val p = change.position
+                                if (p.x < 0f || p.y < 0f || p.x > size.width || p.y > size.height) {
+                                    inside = false
+                                    repeatJob.cancel()
+                                }
+                            }
                         }
                     } finally {
-                        downNow = false
                         repeatJob.cancel()
+                        if (pressed) press.handled = false
                     }
-                    // Let the click for this lift reach clickable first; then a cancelled gesture can never eat a
-                    // later keyboard activation.
+                    // Let the lift's click reach the button first; then the next tap or keyboard press works.
                     launch {
                         withFrameNanos { }
-                        hold.suppressClick = false
+                        press.handled = false
                     }
                 }
             }
         },
         enabled = enabled,
         shape = Weave.shapes.round,
-        ground = c.controlGround,
-        contentColor = if (enabled) c.text else c.textDisabled,
+        ground = Color.Transparent,
+        contentColor = if (enabled) c.text else c.textTertiary,
         contentAlignment = Alignment.Center,
     ) {
         WeaveIcon(
             icon = Weave.icons.backspace,
             contentDescription = DELETE_DESCRIPTION,
-            tint = if (enabled) c.text else c.textDisabled,
+            tint = if (enabled) c.text else c.textTertiary,
             size = Weave.size.iconLg,
         )
     }

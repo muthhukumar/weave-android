@@ -118,26 +118,26 @@ private fun PinDot(filled: Boolean, error: Boolean, size: Dp, modifier: Modifier
     val c = Weave.colors
     val motion = Weave.motion
     val startScale = Weave.metrics.pinDotStartScale
-    val scale = remember { Animatable(1f) }
     val seen = remember { FilledSeen(filled) }
-    LaunchedEffect(filled) {
-        val changed = filled != seen.value
-        seen.value = filled
-        if (!changed) return@LaunchedEffect
-        if (!filled || motion.reduced) {
-            scale.snapTo(1f)
-            return@LaunchedEffect
-        }
-        scale.snapTo(startScale)
-        scale.animateTo(1f, motion.snappy())
+    val changed = filled != seen.value
+    if (changed) seen.value = filled
+    // Start at the small size during composition so the very first frame is never drawn full and then snapped down.
+    val arrival = remember(filled, motion.reduced) {
+        Animatable(if (changed && filled && !motion.reduced) 0f else 1f)
+    }
+    LaunchedEffect(arrival) {
+        if (arrival.value < 1f) arrival.animateTo(1f, motion.snappy())
     }
     val ground = if (filled) (if (error) c.danger else c.text) else Color.Transparent
     val border = if (filled) Color.Transparent else (if (error) c.danger else c.borderStrong)
     WeaveSurface(
         modifier = modifier
             .graphicsLayer {
-                scaleX = scale.value
-                scaleY = scale.value
+                val p = arrival.value.coerceIn(0f, 1f)
+                val s = startScale + (1f - startScale) * p
+                scaleX = s
+                scaleY = s
+                alpha = p
             },
         shape = Weave.shapes.round,
         ground = ground,

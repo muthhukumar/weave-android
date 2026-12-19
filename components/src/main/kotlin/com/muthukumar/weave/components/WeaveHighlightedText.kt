@@ -25,12 +25,22 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.weaveHidden
 import java.text.Normalizer
 import kotlin.math.ceil
 import kotlin.math.max
+
+/** How [WeaveHighlightedText] marks the words that matched the query. */
+public enum class WeaveHighlightLook {
+    /** Paints each match on the theme's `highlight` ground with `text` ink. */
+    Marker,
+
+    /** Writes each match in `text` ink at the `bodyStrong` weight, leaving the rest in the surrounding colour. */
+    WeightAndInk,
+}
 
 /**
  * Text with the words that match a search underlined by the theme's highlight ground, so a result shows why it was
@@ -49,8 +59,11 @@ import kotlin.math.max
  * @param maxLines lines shown before the text is cut; the first match is kept in view (see above).
  * @param ignoreCase true matches "Today" for "today".
  * @param ignoreAccents true matches "Café" for "cafe", "ﬁ" for "fi" and "İ" for "i".
+ * @param look how matches are marked: on the theme's highlight ground ([WeaveHighlightLook.Marker]) or by heavier
+ *   primary ink ([WeaveHighlightLook.WeightAndInk]).
  */
 @WeaveComponent(WeaveCategory.Text, since = "0.2.0", keywords = ["search", "match", "highlight", "results", "query", "find"])
+@WeaveChanged("0.5.0", "Adds a look parameter so matches can be marked by weight and ink as well as the highlight ground.")
 @Composable
 public fun WeaveHighlightedText(
     text: String,
@@ -61,15 +74,18 @@ public fun WeaveHighlightedText(
     maxLines: Int = Int.MAX_VALUE,
     ignoreCase: Boolean = true,
     ignoreAccents: Boolean = true,
+    look: WeaveHighlightLook = WeaveHighlightLook.Marker,
 ) {
     val ranges = remember(text, query, ignoreCase, ignoreAccents) {
         weaveHighlightRanges(text, query, ignoreCase, ignoreAccents)
     }
-    val ground = Weave.colors.highlight
-    val ink = Weave.colors.text
+    val mark = when (look) {
+        WeaveHighlightLook.Marker -> SpanStyle(background = Weave.colors.highlight, color = Weave.colors.text)
+        WeaveHighlightLook.WeightAndInk -> SpanStyle(color = Weave.colors.text, fontWeight = Weave.type.bodyStrong.fontWeight)
+    }
     val first = ranges.firstOrNull()
     if (maxLines == Int.MAX_VALUE || first == null) {
-        val shown = remember(text, ranges, ground, ink) { highlighted(text, 0, ranges, 0, "", ground, ink) }
+        val shown = remember(text, ranges, mark) { highlighted(text, 0, ranges, 0, "", mark) }
         WeaveText(shown, modifier, style = style, color = color, maxLines = maxLines)
         return
     }
@@ -77,11 +93,11 @@ public fun WeaveHighlightedText(
     // text is never composed, so it can never flash for a frame before the window appears.
     // A reader hears the whole text, never the "…" we put in to cut it: the visible lines are only a view of it.
     val measurer = rememberTextMeasurer()
-    val sizes = remember(text, ranges, maxLines, style, measurer) {
-        // Colours don't change a size, so any will do here.
+    val sizes = remember(text, ranges, maxLines, style, measurer, mark) {
+        // The mark's weight can change a size; its colours cannot.
         WindowSizes(AnnotatedString(text), style, measurer) { width ->
             measurer.measure(
-                windowedText(text, ranges, width, maxLines, style, measurer, Color.Unspecified, Color.Unspecified),
+                windowedText(text, ranges, width, maxLines, style, measurer, mark),
                 style,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = maxLines,
@@ -91,8 +107,8 @@ public fun WeaveHighlightedText(
     }
     BoxWithConstraints(modifier.semantics { this.text = AnnotatedString(text) }.then(sizes)) {
         val width = constraints.maxWidth
-        val shown = remember(text, ranges, width, maxLines, style, ground, ink) {
-            windowedText(text, ranges, width, maxLines, style, measurer, ground, ink)
+        val shown = remember(text, ranges, width, maxLines, style, mark) {
+            windowedText(text, ranges, width, maxLines, style, measurer, mark)
         }
         WeaveText(shown, Modifier.weaveHidden(), style = style, color = color, maxLines = maxLines)
     }
@@ -134,8 +150,7 @@ private fun highlighted(
     ranges: List<IntRange>,
     prefixLength: Int,
     prefix: String,
-    ground: Color,
-    ink: Color,
+    mark: SpanStyle,
 ): AnnotatedString = buildAnnotatedString {
     append(prefix)
     append(text, from, text.length)
@@ -143,7 +158,7 @@ private fun highlighted(
     for (range in ranges) {
         val start = max(prefixLength, range.first + shift)
         val end = minOf(prefixLength + text.length - from, range.last + 1 + shift)
-        if (end > start) addStyle(SpanStyle(background = ground, color = ink), start, end)
+        if (end > start) addStyle(mark, start, end)
     }
 }
 
@@ -158,18 +173,17 @@ private fun windowedText(
     maxLines: Int,
     style: TextStyle,
     measurer: TextMeasurer,
-    ground: Color,
-    ink: Color,
+    mark: SpanStyle,
 ): AnnotatedString {
     val first = ranges.first()
     val bounds = Constraints(maxWidth = width)
-    val full = highlighted(text, 0, ranges, 0, "", ground, ink)
+    val full = highlighted(text, 0, ranges, 0, "", mark)
     val fullLayout = measurer.measure(full, style, overflow = TextOverflow.Ellipsis, maxLines = maxLines, constraints = bounds)
     if (shows(fullLayout, first.first, first.last + 1, maxLines)) return full
     var words = WORDS_BEFORE_MATCH
     while (true) {
         val start = if (words == 0) wordStart(text, first.first) else wordsBefore(text, first.first, words)
-        val shown = highlighted(text, start, ranges, ELLIPSIS.length, ELLIPSIS, ground, ink)
+        val shown = highlighted(text, start, ranges, ELLIPSIS.length, ELLIPSIS, mark)
         val layout = measurer.measure(shown, style, overflow = TextOverflow.Ellipsis, maxLines = maxLines, constraints = bounds)
         val shift = ELLIPSIS.length - start
         if (start == wordStart(text, first.first) || shows(layout, first.first + shift, first.last + 1 + shift, maxLines)) return shown

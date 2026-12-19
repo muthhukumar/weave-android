@@ -469,19 +469,21 @@ class WeaveListRowTest {
         compose.mainClock.autoAdvance = false
         show(reduceMotion = false) { WeaveListRow("Standup notes", Modifier.testTag("row"), subtitle = "Today", emphasis = unread, onClick = {}) }
         compose.mainClock.advanceTimeBy(2_000)
-        val lit = ink(0, 14, "row")
+        val rowWidth = bounds("row").width.toInt()
+        val tail = rowWidth / 2
+        val lit = ink(tail, rowWidth, "row")
         val left = textBounds("Standup notes").left
         val height = bounds("row").height
-        assertTrue("the dot is drawn before the title", lit > 20)
+        assertTrue("the dot is drawn at the end of the title line", lit > 20)
         unread = false
         Snapshot.sendApplyNotifications()
         val fading = mutableListOf<Int>()
         repeat(30) {
             compose.mainClock.advanceTimeByFrame()
-            fading += ink(0, 14, "row")
+            fading += ink(tail, rowWidth, "row")
         }
         compose.mainClock.advanceTimeBy(2_000)
-        val gone = ink(0, 14, "row")
+        val gone = ink(tail, rowWidth, "row")
         assertTrue("the dot faded rather than cut: $lit → $fading → $gone", fading.any { it in 1 until lit })
         assertEquals("a read row has no dot", 0, gone)
         assertEquals("the title did not move", left, textBounds("Standup notes").left, 0f)
@@ -557,6 +559,31 @@ class WeaveListRowTest {
         assertEquals("the next tap toggles", false, checked)
     }
 
+    @Test
+    fun theUnreadDotEndsAtTheContentEdgeAndTheTitleKeepsItsWidth() {
+        var space2 = 0f
+        var space4 = 0f
+        var diameter = 0f
+        val longTitle = "Reconcile the quarterly supplier invoices for the north and west regions"
+        show {
+            accent = Weave.colors.accent
+            space2 = Weave.space.space2.value
+            space4 = Weave.space.space4.value
+            diameter = (Weave.space.space1 + Weave.space.space05).value
+            WeaveListRow(longTitle, Modifier.testTag("row"), emphasis = true, onClick = {})
+        }
+        compose.waitForIdle()
+        val row = bounds("row")
+        val density = compose.onNodeWithTag("row").fetchSemanticsNode().layoutInfo.density.density
+        val local = accentBounds("row", (row.width / 2f).toInt(), row.width.toInt()) ?: error("no unread dot drawn")
+        val contentEnd = row.width - space4 * density
+        assertEquals("the unread dot ends at the content's end edge", contentEnd, local.right, 1f)
+        val title = layout(longTitle)
+        val contentWidth = row.width - 2 * space4 * density
+        val expectedTitleWidth = contentWidth - (space2 + diameter) * density
+        assertEquals("the title gets the room left by only space2 and the dot", expectedTitleWidth, title.size.width.toFloat(), 1f)
+    }
+
     /** A row with nothing to tap still says "Unread" as part of itself, not from a node of no size that nothing can reach. */
     @Test
     fun anUnreadRowWithoutATapIsOneNode() {
@@ -565,18 +592,56 @@ class WeaveListRowTest {
         assertEquals(listOf("Unread", "Invoice"), said)
     }
 
-    /** Right to left, the dot is before the title on the right, and the checkbox opens at the right. */
+    /** Right to left, the end of the title line is its left edge, before the value and trailing slot. */
     @Test
-    fun theDotIsBeforeTheTitleInRightToLeft() {
+    fun theDotSitsAtTheTitleLinesEndInRightToLeft() {
         show {
+            accent = Weave.colors.accent
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                WeaveListRow("Invoice", Modifier.testTag("row"), emphasis = true, onClick = {})
+                WeaveListRow("Invoice", Modifier.testTag("row"), value = "3", emphasis = true, onClick = {})
             }
         }
+        compose.waitForIdle()
         val title = textBounds("Invoice")
+        val value = textBounds("3")
         val row = bounds("row")
+        val local = accentBounds("row", 0, (row.width / 2f).toInt()) ?: error("no accent dot drawn")
+        val dotLeft = local.left + row.left
+        val dotRight = local.right + row.left
         assertTrue("the title is at the right", title.right > row.center.x)
-        assertTrue("the dot is right of the title", ink(title.right.toInt() + 2, row.right.toInt() - 1, "row") > 0)
+        assertTrue("the dot is left of the title node", dotRight < title.left + 1f)
+        assertTrue("the dot is to the right of the value in reading order", dotLeft > value.right - 1f)
+    }
+
+    @Test
+    fun theUnreadDotSitsAtTheTitleLinesEndBeforeValueAndTrailing() {
+        var gapDp = 0f
+        show {
+            accent = Weave.colors.accent
+            gapDp = Weave.space.space2.value
+            WeaveListRow(
+                "Inbox",
+                Modifier.testTag("row"),
+                value = "3",
+                trailing = { Box(Modifier.testTag("trail").size(Weave.space.space6)) },
+                emphasis = true,
+                onClick = {},
+            )
+        }
+        compose.waitForIdle()
+        val row = bounds("row")
+        val title = textBounds("Inbox")
+        val value = textBounds("3")
+        val trailing = bounds("trail")
+        val local = accentBounds("row", (row.width / 2f).toInt(), row.width.toInt()) ?: error("no accent dot drawn")
+        val dot = androidx.compose.ui.geometry.Rect(local.left + row.left, local.top + row.top, local.right + row.left, local.bottom + row.top)
+        val density = compose.onNodeWithTag("row").fetchSemanticsNode().layoutInfo.density.density
+        assertTrue("the dot is after the title line: dot " + dot + " title " + title, dot.left >= title.right + gapDp * density - 1.5f)
+        assertTrue("the dot is before the value: dot " + dot + " value " + value, dot.right <= value.left - gapDp * density + 1f)
+        assertTrue("the dot is before the trailing slot", dot.right < trailing.left)
+        val dotCentreY = (dot.top + dot.bottom) / 2f
+        val titleCentreY = (title.top + title.bottom) / 2f
+        assertEquals("the dot is centred on the title's only line", titleCentreY, dotCentreY, 1.5f)
     }
 
     @Test
@@ -788,6 +853,29 @@ class WeaveListRowTest {
 
     /** The theme's accent, read once the theme is up: what a ticked box is painted in. */
     private var accent = Color.Unspecified
+
+    /** The bounds of accent-coloured pixels in the row image, in the row's own pixel coordinates. */
+    private fun accentBounds(tag: String, fromX: Int = 0, toX: Int = Int.MAX_VALUE): androidx.compose.ui.geometry.Rect? {
+        val image = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+        var left = Int.MAX_VALUE
+        var top = Int.MAX_VALUE
+        var right = -1
+        var bottom = -1
+        for (y in 0 until image.height) for (x in fromX until minOf(toX, image.width)) {
+            val pixel = image[x, y]
+            val distance = kotlin.math.abs(pixel.red - accent.red) +
+                kotlin.math.abs(pixel.green - accent.green) +
+                kotlin.math.abs(pixel.blue - accent.blue)
+            if (pixel.alpha > 0.9f && distance < 0.08f) {
+                if (x < left) left = x
+                if (x > right) right = x
+                if (y < top) top = y
+                if (y > bottom) bottom = y
+            }
+        }
+        if (right < left) return null
+        return androidx.compose.ui.geometry.Rect(left.toFloat(), top.toFloat(), (right + 1).toFloat(), (bottom + 1).toFloat())
+    }
 
     /** Pixels in the columns [from] until [to] painted in the accent colour: a ticked box, and nothing else. */
     private fun accentInk(from: Int, to: Int, tag: String): Int {

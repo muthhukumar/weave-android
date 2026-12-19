@@ -1,5 +1,7 @@
 package com.muthukumar.weave.components
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.EditorInfo
@@ -726,6 +728,182 @@ class WeaveCodeFieldTest {
         compose.waitForIdle()
         assertTrue("the next empty cell takes the ring: ${edge("$CODE_CELL_TAG-2")} vs $focusRing", near(edge("$CODE_CELL_TAG-2"), focusRing))
         assertTrue("the filled first cell is at rest", near(edge("$CODE_CELL_TAG-0"), border))
+    }
+
+    @Test
+    fun theNextDigitClearsTheErrorMessageUntilTheAppReportsItAgain() {
+        var code by mutableStateOf("12")
+        var error by mutableStateOf<String?>("Wrong code")
+        var danger = Color.Unspecified
+        show(reduceMotion = true) {
+            danger = Weave.colors.danger
+            WeaveCodeField(code, { code = it }, length = 6, error = error)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Wrong code").assertExists()
+        assertNotNull(fieldConfig().getOrNull(SemanticsProperties.Error))
+        focusedField()
+        compose.waitForIdle()
+        compose.onNode(editable, useUnmergedTree = true).performTextInput("3")
+        compose.waitForIdle()
+        assertEquals("123", code)
+        assertEquals("the prop still carries the old error", "Wrong code", error)
+        assertTrue("the message is cleared by the next digit", compose.onAllNodesWithText("Wrong code").fetchSemanticsNodes().isEmpty())
+        assertNull("and the field no longer reports it", fieldConfig().getOrNull(SemanticsProperties.Error))
+        val edge = compose.onNodeWithTag("$CODE_CELL_TAG-0", useUnmergedTree = true).captureToImage().toPixelMap().let { it[0, it.height / 2] }
+        assertFalse("the danger border is gone: " + edge, near(edge, danger))
+        error = null
+        compose.waitForIdle()
+        error = "Wrong code"
+        compose.waitForIdle()
+        compose.onNodeWithText("Wrong code").assertExists()
+        assertNotNull("a new report arrives again", fieldConfig().getOrNull(SemanticsProperties.Error))
+    }
+
+    @Test
+    fun keepingTheSameErrorShowsItAgainWhenTheCodeIsFullAgain() {
+        var code by mutableStateOf("123456")
+        val error = "Wrong code"
+        show(reduceMotion = true) {
+            WeaveCodeField(code, { code = it }, length = 6, error = error)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(error).assertExists()
+        haptics.clear()
+        focusedField()
+        compose.waitForIdle()
+        compose.onNode(editable, useUnmergedTree = true).performKeyInput { pressKey(Key.Backspace) }
+        compose.waitForIdle()
+        assertEquals("12345", code)
+        assertTrue("editing an incomplete code dismisses the old message", compose.onAllNodesWithText(error).fetchSemanticsNodes().isEmpty())
+        assertNull("and the field no longer reports the error", fieldConfig().getOrNull(SemanticsProperties.Error))
+        type("6")
+        assertEquals("123456", code)
+        compose.onNodeWithText(error).assertExists()
+        assertNotNull("the same message is back on the full code", fieldConfig().getOrNull(SemanticsProperties.Error))
+        assertEquals("the message announces itself with one reject again", listOf(HapticFeedbackType.Reject), haptics.played)
+        compose.assertWeaveA11y()
+    }
+
+    @Test
+    fun theVeryFirstDrawnFrameOfANewDigitStartsSmallAndFaded() {
+        var code by mutableStateOf("")
+        var captureFirstFrame = false
+        var firstFrame: Pair<Int, Float>? = null
+        var cell = androidx.compose.ui.geometry.Rect.Zero
+        fun drawnInk(): Pair<Int, Float> {
+            val bmp = Bitmap.createBitmap(view!!.width, view!!.height, Bitmap.Config.ARGB_8888)
+            view!!.draw(Canvas(bmp))
+            val left = cell.left.toInt() + 8
+            val right = cell.right.toInt() - 8
+            val top = cell.top.toInt() + 8
+            val bottom = cell.bottom.toInt() - 8
+            var min = 1f
+            var firstX = Int.MAX_VALUE
+            var last = -1
+            for (y in top until bottom) for (x in left until right) {
+                val pixel = bmp.getPixel(x, y)
+                val l = (android.graphics.Color.red(pixel) + android.graphics.Color.green(pixel) + android.graphics.Color.blue(pixel)) / (3f * 255f)
+                if (l < min) min = l
+                if (l < 0.55f) {
+                    if (x < firstX) firstX = x
+                    if (x > last) last = x
+                }
+            }
+            return (if (firstX <= last) last - firstX + 1 else 0) to min
+        }
+        compose.setContent {
+            CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                WeaveTheme(TestThemes.default, mode = TestThemes.default.defaultLight, reduceMotion = false) {
+                    Box(Modifier.fillMaxSize().background(Weave.colors.background)) {
+                        view = LocalView.current
+                        // Runs as soon as the state change has been composed, before the frame's effects animate it:
+                        // the very first frame the new digit can be drawn in.
+                        androidx.compose.runtime.SideEffect {
+                            if (captureFirstFrame) {
+                                captureFirstFrame = false
+                                firstFrame = drawnInk()
+                            }
+                        }
+                        WeaveCodeField(code, { code = it }, length = 6)
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        cell = compose.onNodeWithTag("$CODE_CELL_TAG-0", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        compose.mainClock.autoAdvance = false
+        repeat(4) { compose.mainClock.advanceTimeByFrame() }
+        code = "1"
+        captureFirstFrame = true
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeByFrame()
+        val first = requireNotNull(firstFrame) { "the first frame after the change was not drawn" }
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.waitForIdle()
+        val settled = drawnInk()
+        assertTrue("the settled digit is drawn: " + settled, settled.first > 2)
+        assertTrue("the very first drawn frame is not full ink: first=" + first + " settled=" + settled, first.second > settled.second + 0.05f)
+        assertTrue("and it starts smaller than its settled width: first=" + first + " settled=" + settled, first.first < settled.first)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun theActiveCellIsMarkedEvenWithoutTheKeyboardOpen() {
+        var borderStrong = Color.Unspecified
+        var border = Color.Unspecified
+        show(reduceMotion = true) {
+            borderStrong = Weave.colors.borderStrong
+            border = Weave.colors.border
+            WeaveCodeField("12", {})
+        }
+        compose.waitForIdle()
+        fun edge(index: Int): Color {
+            val p = compose.onNodeWithTag("$CODE_CELL_TAG-$index", useUnmergedTree = true).captureToImage().toPixelMap()
+            return p[0, p.height / 2]
+        }
+        assertTrue("the third cell, where the next digit goes, has the strong outline: " + edge(2) + " vs " + borderStrong, near(edge(2), borderStrong))
+        assertTrue("a resting cell keeps the hairline border", near(edge(0), border))
+        assertEquals("no keyboard focus is needed for the outline", false, fieldConfig().getOrNull(SemanticsProperties.Focused) == true)
+    }
+
+    @Test
+    fun aTypedDigitArrivesFromSixtyPercentWithAFadeOnSnappy() {
+        var code by mutableStateOf("")
+        show(reduceMotion = false) {
+            WeaveCodeField(code, { code = it }, length = 6)
+        }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        val cell = compose.onNodeWithTag("$CODE_CELL_TAG-0", useUnmergedTree = true)
+        fun ink(): Pair<Int, Float> {
+            val p = cell.captureToImage().toPixelMap()
+            var min = 1f
+            var left = Int.MAX_VALUE
+            var right = -1
+            for (y in 2 until p.height - 2) for (x in 2 until p.width - 2) {
+                val c = p[x, y]
+                val l = (c.red + c.green + c.blue) / 3f
+                if (l < min) min = l
+                if (l < 0.55f) {
+                    if (x < left) left = x
+                    if (x > right) right = x
+                }
+            }
+            return (if (left <= right) right - left + 1 else 0) to min
+        }
+        code = "1"
+        val frames = compose.weaveFrames(50) { ink() }
+        val finalWidth = frames.last().first
+        val finalInk = frames.last().second
+        assertTrue("the digit is drawn (" + finalWidth + " px)", finalWidth > 2)
+        val visible = frames.filter { it.second < 0.8f }
+        assertTrue("the digit fades in instead of appearing at once", frames.first().second > finalInk + 0.05f)
+        assertTrue("the digit grows from a smaller scale: " + visible.map { it.first }.distinct().take(8), visible.map { it.first }.distinct().size >= 2)
+        assertTrue("it starts smaller than its full width: " + visible.map { it.first }.take(12), visible.any { it.first in (finalWidth * 0.45f).toInt()..(finalWidth * 0.9f).toInt() })
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
     }
 
     @Test

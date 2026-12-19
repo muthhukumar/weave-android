@@ -2,12 +2,14 @@ package com.muthukumar.weave.components
 
 import android.graphics.Rect
 import android.view.View
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -20,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
@@ -767,6 +770,208 @@ class WeaveNotificationRowTest {
         compose.mainClock.advanceTimeBy(1_000)
         compose.mainClock.advanceTimeByFrame()
         assertEquals(settled, titleLeft(), 0.5f)
+    }
+
+    @Test
+    fun theLeadingAvatarAndIconSitOnTheTitleFirstLine() {
+        var lineHalf = 0f
+        var space3 = 0f
+        compose.setWeaveContent(reduceMotion = true) {
+            lineHalf = Weave.type.body.lineHeight.value / 2f
+            space3 = Weave.space.space3.value
+            Fixed {
+                Column {
+                    WeaveNotificationRow(
+                        "Priya shared the October budget",
+                        base.minus(Duration.ofMinutes(5)),
+                        Modifier.testTag("avatarRow"),
+                        body = "Please check the supplier invoices before Friday and the revised totals.",
+                        leading = { WeaveAvatar("Priya Nair", Modifier.testTag("avatarLead")) },
+                        onClick = {},
+                    )
+                    WeaveNotificationRow(
+                        "Team meeting moved to 4:00",
+                        base.minus(Duration.ofHours(2)),
+                        Modifier.testTag("iconRow"),
+                        body = "Can you still make it?",
+                        leading = { WeaveIconTile(Weave.icons.calendar, Modifier.testTag("iconLead")) },
+                        onClick = {},
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        for ((title, leadTag, rowTag) in listOf(
+            Triple("Priya shared the October budget", "avatarLead", "avatarRow"),
+            Triple("Team meeting moved to 4:00", "iconLead", "iconRow"),
+        )) {
+            val titleTop = compose.onNodeWithText(title, useUnmergedTree = true).getBoundsInRoot().top.value
+            val lead = compose.onNodeWithTag(leadTag, useUnmergedTree = true).getBoundsInRoot()
+            val rowTop = compose.onNodeWithTag(rowTag, useUnmergedTree = true).getBoundsInRoot().top.value
+            val firstLineCenter = titleTop + lineHalf
+            val leadCenter = (lead.top.value + lead.bottom.value) / 2f
+            assertEquals("$title: the leading block is centred on the title's first line, not the whole text block (titleTop $titleTop, lineHalf $lineHalf, lead $lead)", firstLineCenter, leadCenter, 1.5f)
+            assertEquals("$title: with the row's normal space3 inset above the taller block", space3, lead.top.value - rowTop, 1f)
+        }
+    }
+
+    @Test
+    fun theUnreadDotTakesItsOwnPlaceLikeAListRow() {
+        compose.setWeaveContent(reduceMotion = true) {
+            Fixed {
+                Column {
+                    WeaveNotificationRow(
+                        "Unread notice",
+                        base.minus(Duration.ofMinutes(5)),
+                        Modifier.testTag("notice"),
+                        unread = true,
+                        leading = { Box(Modifier.testTag("noticeLead")) { WeaveAvatar("Priya Nair") } },
+                        onClick = {},
+                    )
+                    WeaveListRow(
+                        title = "Unread row",
+                        modifier = Modifier.testTag("row"),
+                        leading = { Box(Modifier.testTag("rowLead")) { WeaveAvatar("Priya Nair") } },
+                        emphasis = true,
+                        onClick = {},
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        val noticeTitle = compose.onNodeWithText("Unread notice", useUnmergedTree = true).getBoundsInRoot()
+        val rowTitle = compose.onNodeWithText("Unread row", useUnmergedTree = true).getBoundsInRoot()
+        val noticeRow = compose.onNodeWithTag("notice").getBoundsInRoot()
+        val row = compose.onNodeWithTag("row").getBoundsInRoot()
+        assertEquals("the dot takes the same gap in both rows", noticeTitle.left.value - noticeRow.left.value, rowTitle.left.value - row.left.value, 0.5f)
+        assertTrue("both rows keep the title at one place with the dot drawn beside it", noticeTitle.left.value - noticeRow.left.value > 60f)
+    }
+
+    @Test
+    fun aTitleOnlyRowSitsCentredWithTheNormalInset() {
+        var space3 = 0f
+        compose.setWeaveContent(reduceMotion = true) {
+            space3 = Weave.space.space3.value
+            Fixed {
+                WeaveNotificationRow(
+                    "Only a title",
+                    base.minus(Duration.ofMinutes(5)),
+                    Modifier.testTag("row"),
+                )
+            }
+        }
+        compose.waitForIdle()
+        val row = compose.onNodeWithTag("row").getBoundsInRoot()
+        val title = compose.onNodeWithText("Only a title", useUnmergedTree = true).getBoundsInRoot()
+        val time = compose.onNodeWithText("5m ago", useUnmergedTree = true).getBoundsInRoot()
+        val topGap = title.top.value - row.top.value
+        val bottomGap = row.bottom.value - time.bottom.value
+        assertEquals("the row's content is centred, not hung at the top", topGap, bottomGap, 1.2f)
+        assertTrue("with at least the normal space3 inset above the title: " + topGap, topGap >= space3 - 0.2f)
+    }
+
+    private fun accentBounds(tag: String, accent: Color, fromX: Int = 0, toX: Int = Int.MAX_VALUE): androidx.compose.ui.geometry.Rect? {
+        val image = pixels(tag)
+        var left = Int.MAX_VALUE
+        var top = Int.MAX_VALUE
+        var right = -1
+        var bottom = -1
+        for (y in 0 until image.height) for (x in fromX until minOf(toX, image.width)) {
+            val p = image[x, y]
+            val d = abs(p.red - accent.red) + abs(p.green - accent.green) + abs(p.blue - accent.blue)
+            if (p.alpha > 0.9f && d < 0.08f) {
+                if (x < left) left = x
+                if (x > right) right = x
+                if (y < top) top = y
+                if (y > bottom) bottom = y
+            }
+        }
+        if (right < left) return null
+        return androidx.compose.ui.geometry.Rect(left.toFloat(), top.toFloat(), (right + 1).toFloat(), (bottom + 1).toFloat())
+    }
+
+    @Test
+    fun theUnreadDotEndsAtTheContentEdgeAndTheTitleKeepsItsWidth() {
+        var accent = Color.Unspecified
+        var space2 = 0f
+        var space4 = 0f
+        var diameter = 0f
+        val longTitle = "Priya shared the October budget with the revised supplier totals"
+        compose.setWeaveContent(reduceMotion = true) {
+            accent = Weave.colors.accent
+            space2 = Weave.space.space2.value
+            space4 = Weave.space.space4.value
+            diameter = (Weave.space.space1 + Weave.space.space05).value
+            Fixed {
+                WeaveNotificationRow(
+                    longTitle,
+                    base.minus(Duration.ofMinutes(5)),
+                    Modifier.testTag("row"),
+                    unread = true,
+                )
+            }
+        }
+        compose.waitForIdle()
+        val row = compose.onNodeWithTag("row").fetchSemanticsNode().boundsInRoot
+        val density = compose.onNodeWithTag("row").fetchSemanticsNode().layoutInfo.density.density
+        val local = accentBounds("row", accent, (row.width / 2f).toInt(), row.width.toInt()) ?: error("no unread dot drawn")
+        val contentEnd = row.width - space4 * density
+        assertEquals("the unread dot ends at the content's end edge", contentEnd, local.right, 1f)
+        val title = textLayout(longTitle)
+        val contentWidth = row.width - 2 * space4 * density
+        val expectedTitleWidth = contentWidth - (space2 + diameter) * density
+        assertEquals("the title gets the room left by only space2 and the dot", expectedTitleWidth, title.size.width.toFloat(), 1f)
+    }
+
+    @Test
+    fun unreadDotsSitAtTheEndOfTheTitleLineInBothRows() {
+        var accent = Color.Unspecified
+        var gapDp = 0f
+        compose.setWeaveContent(reduceMotion = true) {
+            accent = Weave.colors.accent
+            gapDp = Weave.space.space2.value
+            Fixed {
+                Box(Modifier.fillMaxSize().background(Weave.colors.background)) {
+                    Column {
+                        WeaveNotificationRow(
+                            "Unread notice",
+                            base.minus(Duration.ofMinutes(5)),
+                            Modifier.testTag("notice"),
+                            unread = true,
+                            leading = { WeaveAvatar("Priya Nair") },
+                            onClick = {},
+                        )
+                        WeaveListRow(
+                            title = "Unread row",
+                            modifier = Modifier.testTag("row"),
+                            value = "3",
+                            leading = { WeaveAvatar("Priya Nair") },
+                            emphasis = true,
+                            onClick = {},
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val density = compose.onNodeWithTag("notice").fetchSemanticsNode().layoutInfo.density.density
+        val noticeRow = compose.onNodeWithTag("notice").fetchSemanticsNode().boundsInRoot
+        val noticeTitle = compose.onNodeWithText("Unread notice", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val noticeLocal = accentBounds("notice", accent, (noticeRow.width / 2f).toInt(), noticeRow.width.toInt()) ?: error("notification dot missing")
+        val noticeDot = androidx.compose.ui.geometry.Rect(noticeLocal.left + noticeRow.left, noticeLocal.top + noticeRow.top, noticeLocal.right + noticeRow.left, noticeLocal.bottom + noticeRow.top)
+        assertTrue("the notification dot sits at the end of the row: " + noticeDot + " in " + noticeRow, noticeDot.center.x > noticeRow.center.x)
+        assertTrue("after the title line: " + noticeDot + " title " + noticeTitle, noticeDot.left >= noticeTitle.right + gapDp * density - 1.5f)
+        assertEquals("centred on the first line of the title", noticeTitle.center.y, noticeDot.center.y, 1.5f)
+
+        val row = compose.onNodeWithTag("row").fetchSemanticsNode().boundsInRoot
+        val rowTitle = compose.onNodeWithText("Unread row", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val value = compose.onNodeWithText("3", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val rowLocal = accentBounds("row", accent, (row.width / 2f).toInt(), row.width.toInt()) ?: error("list row dot missing")
+        val rowDot = androidx.compose.ui.geometry.Rect(rowLocal.left + row.left, rowLocal.top + row.top, rowLocal.right + row.left, rowLocal.bottom + row.top)
+        assertTrue("the list row dot sits at the end: " + rowDot + " in " + row, rowDot.center.x > row.center.x)
+        assertTrue("after the title line: " + rowDot + " title " + rowTitle, rowDot.left >= rowTitle.right + gapDp * density - 1.5f)
+        assertTrue("before the value slot: " + rowDot + " value " + value, rowDot.right <= value.left - gapDp * density + 1f)
+        assertEquals("centred on the first line of the title", rowTitle.center.y, rowDot.center.y, 1.5f)
     }
 
     private fun pixels(tag: String): PixelMap = compose.onNodeWithTag(tag).captureToImage().toPixelMap()

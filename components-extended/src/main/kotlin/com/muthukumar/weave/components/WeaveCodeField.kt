@@ -1,5 +1,6 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.animateTo
 import androidx.compose.foundation.layout.Box
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
@@ -90,9 +92,11 @@ private const val CODE_DOT = "\u2022"
  *
  * When [error] arrives or changes to another text the row shakes sideways once, the cells turn `danger` and
  * [Weave.haptics] plays `reject()` once; an error present at the start, after rotation or on recomposition does not
- * repeat. The shake moves only the drawing and is skipped under reduce motion, while the haptic stays. To show the
- * same wrong code twice, clear [error] in between (setting it to null and then to the same text is a new arrival).
- * The message opens and closes with motion and keeps its words while closing.
+ * repeat. The shake moves only the drawing and is skipped under reduce motion, while the haptic stays. Editing the
+ * code dismisses the message only while the code is incomplete: when the code is full again and [error] is still set,
+ * the message shows, shakes and announces again. Apps normally clear [error] in [onValueChange] as the person edits,
+ * so a new wrong code is a new error; clearing it and setting the same text again is also a new arrival. The message
+ * opens and closes with motion and keeps its words while closing.
  *
  * Use it for an SMS code or verification code. For a PIN pad with a keypad use [WeaveKeypad] and [WeavePinDots].
  *
@@ -144,7 +148,9 @@ public fun WeaveCodeField(
     // Not from an interaction source: one that gets the focus as the screen opens tells nobody who listens a moment later.
     var focused by remember { mutableStateOf(false) }
     val errorMessage = error?.takeIf { it.isNotEmpty() }
-    val hasError = errorMessage != null
+    var dismissedError by remember(errorMessage) { mutableStateOf(false) }
+    val shownError = errorMessage.takeUnless { dismissedError }
+    val hasError = shownError != null
     val count = shown.text.length
     val stateText = "$count of $cells entered"
     val active = if (count < cells) count else cells - 1
@@ -162,7 +168,8 @@ public fun WeaveCodeField(
                 WeaveBasicField(
                     value = shown,
                     onValueChange = { next ->
-                        memory.edit(next, numeric, cells, enabled, onValueChange, onComplete)
+                        val changed = memory.edit(next, numeric, cells, enabled, onValueChange, onComplete)
+                        if (changed && errorMessage != null) dismissedError = memory.length < cells
                     },
                     modifier = Modifier
                         .testTag(CODE_FIELD_TAG)
@@ -176,7 +183,7 @@ public fun WeaveCodeField(
                     visualTransformation = if (secure) PasswordVisualTransformation() else VisualTransformation.None,
                     semanticLabel = label,
                     semanticHelper = stateText,
-                    semanticError = errorMessage,
+                    semanticError = shownError,
                     contentType = ContentType.SmsOtpCode,
                     decoration = { inner ->
                         Box {
@@ -184,7 +191,7 @@ public fun WeaveCodeField(
                                 modifier = Modifier
                                     .testTag(CODE_ROW_TAG)
                                     .weaveHidden()
-                                    .weaveShake(errorMessage, onShake = { haptics.reject() }),
+                                    .weaveShake(shownError, onShake = { haptics.reject() }),
                                 content = {
                                     for (i in 0 until cells) {
                                         val ch = shown.text.getOrNull(i)
@@ -192,13 +199,13 @@ public fun WeaveCodeField(
                                         val border = when {
                                             !enabled -> c.border
                                             hasError -> c.danger
-                                            isActive && focused -> c.focusRing
+                                            isActive -> if (focused) c.focusRing else c.borderStrong
                                             else -> c.border
                                         }
                                         val borderWidth = when {
                                             !enabled -> Dp.Hairline
                                             hasError -> Weave.stroke.focus
-                                            isActive && focused -> Weave.stroke.focus
+                                            isActive -> if (focused) Weave.stroke.focus else Weave.stroke.emphasis
                                             else -> Dp.Hairline
                                         }
                                         WeaveSurface(
@@ -209,14 +216,13 @@ public fun WeaveCodeField(
                                             borderWidth = borderWidth,
                                             contentAlignment = Alignment.Center,
                                         ) {
-                                            if (ch != null) {
-                                                FitText(
-                                                    text = if (secure) CODE_DOT else ch.toString(),
-                                                    modifier = Modifier.testTag("$CODE_DIGIT_TAG-$i"),
-                                                    style = figure,
-                                                    color = digitInk,
-                                                )
-                                            }
+                                            CodeDigit(
+                                                ch = ch,
+                                                shown = if (secure) CODE_DOT else ch.toString(),
+                                                modifier = Modifier.testTag("$CODE_DIGIT_TAG-$i"),
+                                                style = figure,
+                                                color = digitInk,
+                                            )
                                         }
                                     }
                                 },
@@ -238,7 +244,7 @@ public fun WeaveCodeField(
             modifier = Modifier,
             measurePolicy = sizingPolicy,
         )
-        WeaveVisible(errorMessage) { message ->
+        WeaveVisible(shownError) { message ->
             WeaveText(
                 message,
                 Modifier
@@ -250,6 +256,38 @@ public fun WeaveCodeField(
         }
     }
 }
+
+/** One cell's digit: arrives from 0.6 with a fade on `snappy` when it is first typed; existing digits rest. */
+@Composable
+private fun CodeDigit(ch: Char?, shown: String, modifier: Modifier, style: TextStyle, color: Color) {
+    val motion = Weave.motion
+    val startScale = Weave.metrics.pinDotStartScale
+    val seen = remember { SeenDigit(ch) }
+    val changed = ch != seen.value
+    if (changed) seen.value = ch
+    // Start at the small size during composition so the very first frame is never drawn full and then snapped down.
+    val progress = remember(ch, motion.reduced) {
+        Animatable(if (changed && ch != null && !motion.reduced) 0f else 1f)
+    }
+    LaunchedEffect(progress) {
+        if (progress.value < 1f) progress.animateTo(1f, motion.snappy())
+    }
+    if (ch == null) return
+    FitText(
+        text = shown,
+        modifier = modifier.graphicsLayer {
+            val p = progress.value.coerceIn(0f, 1f)
+            val scale = startScale + (1f - startScale) * p
+            scaleX = scale
+            scaleY = scale
+            alpha = p
+        },
+        style = style,
+        color = color,
+    )
+}
+
+private class SeenDigit(var value: Char?)
 
 /** The row of cells: equal gaps, cells square and shared across the width, never stretched, left to right in RTL. */
 private class CodeCellsPolicy(
@@ -350,13 +388,34 @@ internal fun FitText(
     modifier: Modifier = Modifier,
 ) {
     val animated = animateWeaveColor(color)
+    FitTextContent(text, style, { animated.value }, modifier)
+}
+
+/** [FitText] whose colour is already an animated producer read while drawing. */
+@Composable
+internal fun FitText(
+    text: String,
+    style: TextStyle,
+    color: ColorProducer,
+    modifier: Modifier = Modifier,
+) {
+    FitTextContent(text, style, { color() }, modifier)
+}
+
+@Composable
+private fun FitTextContent(
+    text: String,
+    style: TextStyle,
+    color: () -> Color,
+    modifier: Modifier,
+) {
     Layout(
         content = {
             BasicText(
                 text = text,
                 modifier = modifier,
                 style = style,
-                color = { animated.value },
+                color = color,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Clip,
@@ -391,6 +450,8 @@ private class CodeFieldMemory(initial: String) {
     var revision by mutableStateOf(0)
         private set
 
+    val length: Int get() = shownText.length
+
     fun hasPending(): Boolean = sent.isNotEmpty()
 
     fun display(external: String): TextFieldValue {
@@ -416,10 +477,10 @@ private class CodeFieldMemory(initial: String) {
         enabled: Boolean,
         onValueChange: (String) -> Unit,
         onComplete: (String) -> Unit,
-    ) {
-        if (!enabled) return
+    ): Boolean {
+        if (!enabled) return false
         val clean = sanitizeCode(next.text, numeric).take(length)
-        if (clean == shownText) return
+        if (clean == shownText) return false
         // Anything that gets here is a new text, so a full one is a new code: typed to its end or put over a wrong one.
         val becameFull = clean.length == length
         shownText = clean
@@ -427,6 +488,7 @@ private class CodeFieldMemory(initial: String) {
         revision++
         onValueChange(clean)
         if (becameFull) onComplete(clean)
+        return true
     }
 
     fun refused(external: String, against: Int) {
