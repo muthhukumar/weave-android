@@ -79,6 +79,9 @@ class WeaveContextMenuTest {
         return IntOffset(params.x, params.y)
     }
 
+    /** The menu card's visible corner is inside the popup's shadow margin (space1 = 4dp). */
+    private fun cardOffset(): IntOffset = popupOffset() + IntOffset(4, 4)
+
     private fun hasPopup(): Boolean = compose.onAllNodes(isPopup()).fetchSemanticsNodes().isNotEmpty()
 
     /** A finger's long press: down, hold past the long-press time, up. */
@@ -96,7 +99,7 @@ class WeaveContextMenuTest {
         val row = rowBounds()
         longPress("row", Offset(60f, 30f))
         assertTrue("no menu opened", hasPopup())
-        assertEquals(IntOffset((row.left + 60).toInt(), (row.top + 30).toInt()), popupOffset())
+        assertEquals(IntOffset((row.left + 60).toInt(), (row.top + 30).toInt()), cardOffset())
         assertEquals("the long press also clicked", 0, clicks)
     }
 
@@ -136,7 +139,7 @@ class WeaveContextMenuTest {
         val row = rowBounds()
         compose.onNodeWithTag("row").performMouseInput { rightClick(Offset(40f, 20f)) }
         compose.waitForIdle()
-        assertEquals(IntOffset((row.left + 40).toInt(), (row.top + 20).toInt()), popupOffset())
+        assertEquals(IntOffset((row.left + 40).toInt(), (row.top + 20).toInt()), cardOffset())
     }
 
     /** A finger that moves is a scroll, not a long press: nothing opens. */
@@ -169,7 +172,7 @@ class WeaveContextMenuTest {
         val b = compose.onNodeWithTag("b").fetchSemanticsNode().boundsInRoot
         longPress("b", Offset(30f, 10f))
         assertEquals(1, compose.onAllNodes(isPopup()).fetchSemanticsNodes().size)
-        assertEquals(IntOffset((b.left + 30).toInt(), (b.top + 10).toInt()), popupOffset())
+        assertEquals(IntOffset((b.left + 30).toInt(), (b.top + 10).toInt()), cardOffset())
     }
 
     /** A finger that scrolls the list is not a hold: the row moves under it, so the menu stays shut. */
@@ -258,7 +261,7 @@ class WeaveContextMenuTest {
         assertEquals(1, actions.size)
         compose.runOnUiThread { actions.first().action() }
         compose.waitForIdle()
-        assertEquals(IntOffset(row.left.toInt(), row.top.toInt()), popupOffset())
+        assertEquals(IntOffset(row.left.toInt(), row.top.toInt()), cardOffset())
     }
 
     /** In a right-to-left layout, pressed near the far corner, the card is still fully inside the window. */

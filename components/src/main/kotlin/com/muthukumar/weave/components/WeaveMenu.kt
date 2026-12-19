@@ -46,6 +46,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import com.muthukumar.weave.Weave
@@ -85,10 +86,15 @@ import kotlinx.coroutines.launch
  * @param matchAnchorWidth true makes the card exactly as wide as its anchor: for the choices of a field
  *   (`WeaveDropdownField`), which should read as one control. False: as wide as its widest item.
  * @param position where it sits beside its anchor: below or above it, or at a point inside it for a context menu.
+ * @param anchorInset space between the anchor's layout bounds and its visible edge (a button's ground, a flat icon
+ *   button's circle, or zero for a row).
+ * @param alignment which of the anchor's horizontal edges the card lines up with (Start by default; End for a
+ *   trailing edge).
  * @param content the items.
  */
 @WeaveComponent(WeaveCategory.Overlays, since = "0.1.0", keywords = ["menu", "dropdown", "popup", "context menu", "options", "submenu"])
 @WeaveChanged("0.2.0", "Adds keyboard navigation with type-ahead, a position, scrolling for long menus, and submenu levels")
+@WeaveChanged("0.5.0", "Adds anchorInset and alignment so the card lines up with the trigger's visible edge.")
 @Composable
 public fun WeaveMenu(
     expanded: Boolean,
@@ -96,16 +102,21 @@ public fun WeaveMenu(
     modifier: Modifier = Modifier,
     matchAnchorWidth: Boolean = false,
     position: WeavePopupPosition = WeavePopupPosition.Auto,
+    anchorInset: PaddingValues = PaddingValues(0.dp),
+    alignment: Alignment.Horizontal = Alignment.Start,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var levels by remember { mutableStateOf<List<SubmenuLevel>>(emptyList()) }
+    val margin = if (matchAnchorWidth) PaddingValues(vertical = Weave.space.space1) else PaddingValues(Weave.space.space1)
     WeavePopup(
         expanded = expanded,
         // Back (or an outside tap) goes one level up while a submenu is open; the whole menu only from the top.
         onDismissRequest = { if (levels.isNotEmpty()) levels = levels.dropLast(1) else onDismiss() },
         position = position,
-        alignment = Alignment.Start,
+        alignment = alignment,
         matchAnchorWidth = matchAnchorWidth,
+        anchorInset = anchorInset,
+        popupInset = margin,
     ) { transition ->
         // Items register their selection as the menu opens (it appears at once); a change then hands over single-owner.
         val group = rememberSelectionGroup()
@@ -165,7 +176,7 @@ public fun WeaveMenu(
             // As wide as its anchor, or as its widest item (never the whole window) and at least the minimum menu width.
             minWidth = if (matchAnchorWidth) Dp.Unspecified else Weave.space.space18 * 2 + Weave.space.space14,
             // Exactly as wide as its anchor: the space for the card's shadow stays off its sides.
-            margin = if (matchAnchorWidth) PaddingValues(vertical = Weave.space.space1) else PaddingValues(Weave.space.space1),
+            margin = margin,
         ) {
             Column(
                 Modifier

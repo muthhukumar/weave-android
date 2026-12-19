@@ -2,6 +2,7 @@ package com.muthukumar.weave.components
 
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -59,17 +61,20 @@ import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveIconAction
 import com.muthukumar.weave.WeaveIndication
+import com.muthukumar.weave.WeaveLift
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSelectionState
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.components.internal.keepTaps
 import com.muthukumar.weave.weaveHeading
 import com.muthukumar.weave.weaveLiveRegion
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * The bottom bar shown while items are selected: a close button that leaves selection mode, the rolling count
+ * The floating bottom bar shown while items are selected: a container-shaped bar inset from the screen gutters, a close
+ * button that leaves selection mode, the rolling count
  * ("3 selected") read politely as one sentence, an optional "Select all", and up to four labelled actions (icon
  * over caption). Use it in place of [WeaveNavBar] while [WeaveSelectionState] is active; the caller decides
  * when it shows, and Back, or Escape while focus is inside the bar, calls [onClear] once while something is
@@ -93,7 +98,7 @@ import kotlinx.coroutines.launch
  * @param onClear leaves selection mode: the close button, system Back and Escape call it once.
  * @param actions the bulk actions as labelled icon cells, in order; at most four show inline and the rest move to
  *   the "More" menu.
- * @param modifier applied to the outermost surface.
+ * @param modifier applied to the floating bar's outer wrapper.
  * @param onSelectAll adds every item to the selection, as an inline "Select all" button or in the "More" menu;
  *   null leaves it out.
  * @param overflow extra actions that always live in the "More" menu, after the actions that did not fit.
@@ -120,6 +125,7 @@ public fun WeaveSelectionBar(
         return
     }
     val active = count > 0
+    val motion = Weave.motion
     val colors = Weave.colors
     val space = Weave.space
     val density = LocalDensity.current
@@ -128,8 +134,8 @@ public fun WeaveSelectionBar(
     val labelStyle = Weave.type.caption
     val selectAllStyle = Weave.type.label
     val touchMinPx = with(density) { Weave.size.touchMin.roundToPx() }
-    val edgePx = with(density) { space.space2.roundToPx() }
-    val countPadPx = with(density) { space.space2.roundToPx() }
+    val countPadPx = with(density) { space.space1.roundToPx() }
+    val hPadPx = with(density) { space.space1.roundToPx() }
     val selectAllPadPx = with(density) { (space.space5 * 2).roundToPx() }
     val reservedCountText = selectionBarLabel(maxOf(shown, WIDEST_USUAL_COUNT))
     val countBlockPx = maxOf(
@@ -144,13 +150,13 @@ public fun WeaveSelectionBar(
     }
     val overflowPresent = overflow.isNotEmpty()
     val windowWidthPx = with(density) { Weave.window.widthDp.roundToPx() }
-    val estimateWidth = (windowWidthPx - edgePx * 2).coerceAtLeast(0)
+    val estimateWidth = (windowWidthPx - with(density) { space.screenGutter.roundToPx() } * 2 - with(density) { space.space2.roundToPx() } * 2).coerceAtLeast(0)
     val initialFit = selectionFit(
         widthPx = estimateWidth,
         closePx = touchMinPx,
         countPx = countBlockPx,
         touchMinPx = touchMinPx,
-        hPadPx = countPadPx,
+        hPadPx = hPadPx,
         hasSelectAll = onSelectAll != null,
         selectAllPx = selectAllWidthPx,
         actionLabelWidthsPx = labelWidthsPx,
@@ -170,78 +176,105 @@ public fun WeaveSelectionBar(
     SelectionBackHandler(active) { requestClear() }
     var menuOpen by remember { mutableStateOf(false) }
     LaunchedEffect(active) { if (!active) menuOpen = false }
+    val enterRise = remember { Animatable(if (motion.reduced) 1f else 0f) }
+    val enterFade = remember { Animatable(0f) }
+    LaunchedEffect(motion.reduced) {
+        if (motion.reduced) {
+            enterRise.snapTo(1f)
+            enterFade.animateTo(1f, motion.enter<Float>())
+        } else {
+            coroutineScope {
+                launch { enterRise.animateTo(1f, motion.gentle<Float>()) }
+                enterFade.animateTo(1f, motion.color<Float>())
+            }
+        }
+    }
 
-    WeaveSurface(
+    Box(
         modifier
             .fillMaxWidth()
             .keepTaps()
-            .then(if (active) Modifier.escapeClearsSelection { requestClear() } else Modifier),
-        ground = colors.accentSubtle,
-        contentColor = colors.accentText,
-    ) {
-        Layout(
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                .padding(horizontal = space.space2, vertical = space.space2),
-            content = {
-                WeaveIconButton(
-                    Weave.icons.close,
-                    CLEAR_SELECTION,
-                    onClick = requestClear,
-                    modifier = Modifier.testTag(SELECTION_BAR_CLOSE_TAG).selectionPart(SelectionPart.Close),
-                    tint = colors.accentText,
-                )
-                CountLabel(
-                    count = shown,
-                    modifier = Modifier.selectionPart(SelectionPart.Count).testTag(SELECTION_BAR_COUNT_TAG),
-                )
-                onSelectAll?.let { selectAll ->
-                    if (selectAllInline) {
-                        WeaveButton(
-                            SELECT_ALL,
-                            onClick = { if (active) selectAllOnce.run(selectAll) },
-                            modifier = Modifier.selectionPart(SelectionPart.SelectAll),
-                            kind = WeaveButtonKind.Text,
-                        )
-                    }
-                }
-                actions.take(fit.inline).forEachIndexed { index, action ->
-                    key(index) {
-                        SelectionActionCell(
-                            action = action,
-                            active = active,
-                            modifier = Modifier.selectionPart(SelectionPart.Action(index)),
-                        )
-                    }
-                }
-                if (needsMore) {
-                    SelectionMore(
-                        active = active,
-                        open = menuOpen && active,
-                        onOpen = { if (active) menuOpen = true },
-                        onDismiss = { menuOpen = false },
-                        onSelectAll = requestAll,
-                        showSelectAll = onSelectAll != null && !fit.selectAllInline,
-                        dropped = actions.drop(fit.inline),
-                        overflow = overflow,
-                        modifier = Modifier.selectionPart(SelectionPart.More),
-                    )
-                }
+            .then(if (active) Modifier.escapeClearsSelection { requestClear() } else Modifier)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+            .padding(start = space.screenGutter, end = space.screenGutter, bottom = space.screenGutter)
+            .graphicsLayer {
+                translationY = (1f - enterRise.value.coerceIn(0f, 1f)) * size.height
+                alpha = enterFade.value.coerceIn(0f, 1f)
             },
-            measurePolicy = SelectionBarMeasurePolicy(
-                countBlockPx = countBlockPx,
-                touchMinPx = touchMinPx,
-                hPadPx = countPadPx,
-                selectAllWidthPx = selectAllWidthPx,
-                labelWidthsPx = labelWidthsPx,
-                hasSelectAll = onSelectAll != null,
-                overflow = overflowPresent,
-                onFit = { next -> if (fitState.value != next) fitState.value = next },
-            ),
-        )
+    ) {
+        WeaveSurface(
+            modifier = Modifier.fillMaxWidth().testTag(SELECTION_BAR_SURFACE_TAG),
+            shape = Weave.shapes.container,
+            ground = colors.surfaceOverlay,
+            contentColor = colors.text,
+            lift = WeaveLift.Overlay,
+        ) {
+            Layout(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = space.space2, vertical = space.space2),
+                content = {
+                    WeaveIconButton(
+                        Weave.icons.close,
+                        CLEAR_SELECTION,
+                        onClick = requestClear,
+                        modifier = Modifier.testTag(SELECTION_BAR_CLOSE_TAG).selectionPart(SelectionPart.Close),
+                        tint = colors.text,
+                    )
+                    CountLabel(
+                        count = shown,
+                        modifier = Modifier.selectionPart(SelectionPart.Count).testTag(SELECTION_BAR_COUNT_TAG),
+                    )
+                    onSelectAll?.let { selectAll ->
+                        if (selectAllInline) {
+                            WeaveButton(
+                                SELECT_ALL,
+                                onClick = { if (active) selectAllOnce.run(selectAll) },
+                                modifier = Modifier.selectionPart(SelectionPart.SelectAll),
+                                kind = WeaveButtonKind.Text,
+                            )
+                        }
+                    }
+                    actions.take(fit.inline).forEachIndexed { index, action ->
+                        key(index) {
+                            SelectionActionCell(
+                                action = action,
+                                active = active,
+                                modifier = Modifier.selectionPart(SelectionPart.Action(index)),
+                            )
+                        }
+                    }
+                    if (needsMore) {
+                        SelectionMore(
+                            active = active,
+                            open = menuOpen && active,
+                            onOpen = { if (active) menuOpen = true },
+                            onDismiss = { menuOpen = false },
+                            onSelectAll = requestAll,
+                            showSelectAll = onSelectAll != null && !fit.selectAllInline,
+                            dropped = actions.drop(fit.inline),
+                            overflow = overflow,
+                            modifier = Modifier.selectionPart(SelectionPart.More),
+                        )
+                    }
+                },
+                measurePolicy = SelectionBarMeasurePolicy(
+                    countBlockPx = countBlockPx,
+                    touchMinPx = touchMinPx,
+                    hPadPx = hPadPx,
+                    selectAllWidthPx = selectAllWidthPx,
+                    labelWidthsPx = labelWidthsPx,
+                    hasSelectAll = onSelectAll != null,
+                    overflow = overflowPresent,
+                    onFit = { next -> if (fitState.value != next) fitState.value = next },
+                ),
+            )
+        }
     }
 }
+
+/** The visible floating pill's tag, for measured-width tests. */
+internal const val SELECTION_BAR_SURFACE_TAG = "weave-selection-bar-surface"
 
 /** The count shown while leaving: [value] keeps the last positive count so "0 selected" never appears. */
 private class SelectionLastCount {
@@ -254,7 +287,7 @@ private fun CountLabel(count: Int, modifier: Modifier) {
     val style = Weave.type.titleSmall
     Row(
         modifier
-            .padding(horizontal = Weave.space.space2)
+            .padding(horizontal = Weave.space.space1)
             .weaveHeading()
             .semantics { contentDescription = selectionBarLabel(count) }
             .weaveLiveRegion(),
@@ -264,13 +297,13 @@ private fun CountLabel(count: Int, modifier: Modifier) {
             count.toString(),
             Modifier.clearAndSetSemantics {},
             style = style,
-            color = colors.accentText,
+            color = colors.text,
         )
         WeaveText(
             " selected",
             Modifier.clearAndSetSemantics {},
             style = style,
-            color = colors.accentText,
+            color = colors.text,
             maxLines = 1,
         )
     }
@@ -281,7 +314,7 @@ private fun SelectionActionCell(action: WeaveIconAction, active: Boolean, modifi
     val once = rememberSelectionActOnce()
     val enabled = action.enabled
     val colors = Weave.colors
-    val ink = if (enabled) colors.accentText else colors.textDisabled
+    val ink = if (enabled) colors.text else colors.textDisabled
     WeaveSurface(
         action = WeaveAction.Click({ if (active) once.run(action.onClick) }),
         indication = WeaveIndication.TonalRipple,
@@ -293,7 +326,7 @@ private fun SelectionActionCell(action: WeaveIconAction, active: Boolean, modifi
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(horizontal = Weave.space.space2, vertical = Weave.space.space1),
+            Modifier.padding(horizontal = Weave.space.space1, vertical = Weave.space.space1),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Weave.space.space05),
         ) {
@@ -321,9 +354,15 @@ private fun SelectionMore(
             Weave.icons.more,
             MORE_ACTIONS,
             onClick = onOpen,
-            tint = colors.accentText,
+            tint = colors.text,
         )
-        WeaveMenu(expanded = open, onDismiss = onDismiss) {
+        val iconInset = (Weave.size.touchMin - Weave.size.controlMd) / 2
+        WeaveMenu(
+            expanded = open,
+            onDismiss = onDismiss,
+            anchorInset = androidx.compose.foundation.layout.PaddingValues(iconInset),
+            alignment = Alignment.End,
+        ) {
             if (showSelectAll) {
                 WeaveMenuItem(
                     SELECT_ALL,

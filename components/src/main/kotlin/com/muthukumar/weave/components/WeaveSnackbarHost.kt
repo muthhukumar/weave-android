@@ -30,10 +30,10 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveA11yAction
-import com.muthukumar.weave.WeaveAxis
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
@@ -200,7 +200,7 @@ public fun WeaveSnackbarHost(state: WeaveSnackbarHostState, modifier: Modifier =
     AnimatedContent(
         targetState = state.current,
         modifier = modifier,
-        transitionSpec = { motion.sharedAxis(WeaveAxis.Y) },
+        transitionSpec = { motion.fadeThrough() },
         label = "weave-snackbar",
     ) { shown ->
         if (shown != null) WeaveSnackbarSlot(state, shown)
@@ -238,12 +238,19 @@ private fun WeaveSnackbarSlot(state: WeaveSnackbarHostState, shown: WeaveSnackba
     }
     var width by remember(shown) { mutableIntStateOf(0) }
     val offset = remember(shown) { Animatable(0f) }
+    val rise = remember(shown) { Animatable(if (motion.reduced) 0f else 1f) }
+    LaunchedEffect(shown) {
+        if (!motion.reduced) rise.animateTo(0f, motion.gentle())
+    }
+    val risePx = with(LocalDensity.current) { Weave.space.space4.toPx() }
     Box(Modifier.padding(Weave.space.space4)) {
         Box(
             Modifier
                 .onSizeChanged { width = it.width }
                 .graphicsLayer {
                     translationX = offset.value
+                    // It rises 16dp as it arrives; the crossfade handles opacity.
+                    translationY = rise.value * risePx
                     // It fades as it leaves the row, so a swipe reads as gone before it has travelled its width.
                     alpha = 1f - (abs(offset.value) / width.coerceAtLeast(1)).coerceIn(0f, 1f)
                 }

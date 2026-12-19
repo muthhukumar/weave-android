@@ -74,7 +74,7 @@ public data class WeaveHeroStat(val label: String, val value: String, val onClic
  *
  * With [media], [leading] overlaps the cover's bottom edge by half, with the gap between them cut out of
  * the cover — never a painted ring — so it shows whatever the cover is. Without [media], [leading]
- * simply stands at the top. The title is a heading in the headline style and wraps to at most three
+ * simply stands at the top. The title is a heading in the display style and wraps to at most three
  * lines; it never pushes [leading] out. Stats are figures over captions, said as one node each
  * ("Followers, 1,24,500") and buttons only when they are tappable; at double text size or on a narrow
  * window they wrap, whole, to their own rows. Actions wrap under each other rather than shrinking.
@@ -92,7 +92,7 @@ public data class WeaveHeroStat(val label: String, val value: String, val onClic
  * TalkBack reads, in order: the title (a heading), the subtitle, the meta line, each stat as
  * "label, value", then the actions. The cover is not announced unless the app describes its picture.
  *
- * @param title the heading, in the headline style, at most three lines.
+ * @param title the heading, in the display style, at most three lines.
  * @param modifier applied to the header.
  * @param subtitle supporting words under the title, in the callout style; null shows nothing.
  * @param meta a small line under the subtitle (chips, a status dot, an amount); null shows nothing.
@@ -318,7 +318,7 @@ private fun HeroTitleBlock(
         WeaveText(
             title,
             Modifier.weaveHeading(),
-            style = Weave.type.headline,
+            style = Weave.type.display,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
             textAlign = textAlign,

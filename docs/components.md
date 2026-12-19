@@ -2203,7 +2203,7 @@ room; a slot that arrives or leaves later opens and closes with the theme's moti
 
 With [media], [leading] overlaps the cover's bottom edge by half, with the gap between them cut out of
 the cover — never a painted ring — so it shows whatever the cover is. Without [media], [leading]
-simply stands at the top. The title is a heading in the headline style and wraps to at most three
+simply stands at the top. The title is a heading in the display style and wraps to at most three
 lines; it never pushes [leading] out. Stats are figures over captions, said as one node each
 ("Followers, 1,24,500") and buttons only when they are tappable; at double text size or on a narrow
 window they wrap, whole, to their own rows. Actions wrap under each other rather than shrinking.
@@ -2225,7 +2225,7 @@ Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `title` | `String` | — | the heading, in the headline style, at most three lines. |
+| `title` | `String` | — | the heading, in the display style, at most three lines. |
 | `modifier` | `Modifier` | `Modifier` | applied to the header. |
 | `subtitle` | `String?` | `null` | supporting words under the title, in the callout style; null shows nothing. |
 | `meta` | `(@Composable () -> Unit)?` | `null` | a small line under the subtitle (chips, a status dot, an amount); null shows nothing. |
@@ -2518,8 +2518,8 @@ WeavePreview { WeaveVisible("Shown while the value is set") { WeaveText(it) } }
 A short message across the top of a screen or section ("You're offline"). Tinted by [tone], with an optional
 action and close button.
 
-The title and the message are drawn in the tone's own ink, which reads at 4.5:1 on its ground in every theme and
-mode; the message is a polite live region, so a screen reader says it once when the banner appears or its words
+The tone sets the subtle ground and the icon's ink; the title is drawn in `text` and the message in `textSecondary`,
+so the words read easily and the tone is a signal; the message is a polite live region, so a screen reader says it once when the banner appears or its words
 change, and never just because the screen recomposed. The leading icon sits on the message's first line, so a
 wrapped message still starts beside it; an action or a close button opening or closing opens its place sideways
 instead of jumping. When an action and a close button would leave the words too narrow a column, the action moves
@@ -2968,9 +2968,9 @@ WeavePreview { WeaveTooltip("Pin to top") { WeaveIcon(Weave.icons.pin, "Pin") } 
 
 ### WeaveDialog
 
-A centred dialog over a scrim: an optional icon, a title, body text or custom content, an optional "don't ask
-again" checkbox, and two buttons (dismiss outlined, confirm filled). It settles up from just under full size as
-it fades in, and leaves the same way.
+A centred dialog over a scrim: an optional icon, a title in the title style, body text in callout (or custom
+content), an optional "don't ask again" checkbox, and two buttons (dismiss outlined, confirm filled) of equal width
+that stack when a label does not fit. It settles up from just under full size as it fades in, and leaves the same way.
 
 For short confirmations and destructive alerts with one or two actions, never for typing: forms go in a
 [WeaveFullScreenSheet], light choices in a [WeaveSheet].
@@ -3078,6 +3078,8 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `modifier` | `Modifier` | `Modifier` | applied to the menu card. |
 | `matchAnchorWidth` | `Boolean` | `false` | true makes the card exactly as wide as its anchor: for the choices of a field (`WeaveDropdownField`), which should read as one control. False: as wide as its widest item. |
 | `position` | `WeavePopupPosition` | `WeavePopupPosition.Auto` | where it sits beside its anchor: below or above it, or at a point inside it for a context menu. |
+| `anchorInset` | `PaddingValues` | `PaddingValues(0.dp)` | space between the anchor's layout bounds and its visible edge (a button's ground, a flat icon button's circle, or zero for a row). |
+| `alignment` | `Alignment.Horizontal` | `Alignment.Start` | which of the anchor's horizontal edges the card lines up with (Start by default; End for a trailing edge). |
 | `content` | `@Composable ColumnScope.() -> Unit` | — | the items. |
 
 ```kotlin
@@ -3357,8 +3359,10 @@ WeavePreview {
 
 ### WeaveDrawer
 
-A push drawer: opening slides the drawer in from the start and pushes the screen aside under a scrim.
-Tap the scrim or press back to close.
+A push drawer: opening slides the drawer in from the start and pushes the screen aside under a scrim, and a
+horizontal drag moves both the panel and the scrim with the finger. Tap the scrim or press back to close.
+
+The panel's ground is sheetGround and its content reads the overlay tier one step above the page in dark mode.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveDrawer.kt`
 
@@ -3632,7 +3636,8 @@ WeavePreview {
 
 ### WeaveSelectionBar
 
-The bottom bar shown while items are selected: a close button that leaves selection mode, the rolling count
+The floating bottom bar shown while items are selected: a container-shaped bar inset from the screen gutters, a close
+button that leaves selection mode, the rolling count
 ("3 selected") read politely as one sentence, an optional "Select all", and up to four labelled actions (icon
 over caption). Use it in place of [WeaveNavBar] while [WeaveSelectionState] is active; the caller decides
 when it shows, and Back, or Escape while focus is inside the bar, calls [onClear] once while something is
@@ -3659,7 +3664,7 @@ Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `count` | `Int` | — | how many items are selected; 0 means the selection has been cleared and the bar is on its way out. |
 | `onClear` | `() -> Unit` | — | leaves selection mode: the close button, system Back and Escape call it once. |
 | `actions` | `List<WeaveIconAction>` | — | the bulk actions as labelled icon cells, in order; at most four show inline and the rest move to the "More" menu. |
-| `modifier` | `Modifier` | `Modifier` | applied to the outermost surface. |
+| `modifier` | `Modifier` | `Modifier` | applied to the floating bar's outer wrapper. |
 | `onSelectAll` | `(() -> Unit)?` | `null` | adds every item to the selection, as an inline "Select all" button or in the "More" menu; null leaves it out. |
 | `overflow` | `List<WeaveIconAction>` | `emptyList()` | extra actions that always live in the "More" menu, after the actions that did not fit. |
 
@@ -3767,7 +3772,7 @@ WeavePreview { WeaveTabs(listOf("Open", "Done"), "Open", {}, tab = { WeaveTab(it
 
 The top of a screen: a flat back button, the title (with an optional subtitle) and an action cluster of flat
 icon buttons.
-With [largeTitle] the title is set large for a screen's top level. With no [onBack] and no [leading] it shares the
+With [largeTitle] the title is set in the display style for a screen's top level and collapses to titleSmall. With no [onBack] and no [leading] it shares the
 top band with trailing [actions], the way a top-level home screen does; with either slot it sits under the compact
 row instead. An optional [search] slot sits under the title.
 

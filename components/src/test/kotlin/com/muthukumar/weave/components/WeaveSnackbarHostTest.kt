@@ -7,6 +7,7 @@ import android.view.View
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,9 +22,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalView
@@ -34,6 +38,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -111,6 +116,53 @@ class WeaveSnackbarHostTest {
         compose.onNodeWithText("Undo").performClick()
         advance(200)
         assertEquals(listOf(WeaveSnackbarResult.Dismissed, WeaveSnackbarResult.ActionPerformed), first)
+    }
+
+
+    /** The host's new message rises sixteen dp into place while it fades in. */
+    @Test
+    fun theSnackbarRisesSixteenDpAsItFadesIn() {
+        val state = WeaveSnackbarHostState()
+        var show by mutableStateOf(false)
+        var background = androidx.compose.ui.graphics.Color.Unspecified
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                background = Weave.colors.background
+                LaunchedEffect(show) { if (show) state.show("Saved") }
+                Box(Modifier.fillMaxSize().background(background).testTag("page")) {
+                    WeaveSnackbarHost(state, Modifier.align(Alignment.BottomCenter).testTag("host"))
+                }
+            }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        show = true
+        Snapshot.sendApplyNotifications()
+        val tops = mutableListOf<Float>()
+        val samples = mutableListOf<Int>()
+        var density = 1f
+        repeat(36) {
+            compose.mainClock.advanceTimeByFrame()
+            val node = compose.onAllNodesWithText("Saved", useUnmergedTree = true).fetchSemanticsNodes().firstOrNull() ?: return@repeat
+            density = node.layoutInfo.density.density
+            val b = node.boundsInRoot
+            val hostTop = compose.onNodeWithTag("host").fetchSemanticsNode().boundsInRoot.top
+            // Relative to the host's top, the words only travel by the 16dp rise (the host height grows separately).
+            val relative = (b.top - hostTop) / density
+            if (relative < 100f) tops += relative
+            // A little left of the words is the snackbar's ground, so its fade reads as a colour against the page.
+            val map = compose.onNodeWithTag("page").captureToImage().toPixelMap()
+            val x = (b.left - 8f * density).toInt().coerceIn(0, map.width - 1)
+            val y = (b.center.y).toInt().coerceIn(0, map.height - 1)
+            samples += map[x, y].hashCode()
+        }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertTrue("the snackbar was on screen", tops.size > 8)
+        val travel = tops.max() - tops.min()
+        assertEquals("it rises about 16dp: $tops", 16f, travel, 2f)
+        assertTrue("the rise moves over frames: $tops", tops.distinct().size > 2)
+        assertTrue("it fades through intermediate colours: $samples", samples.distinct().size > 2)
     }
 
     /** A cancelled caller takes its own snackbar away. */

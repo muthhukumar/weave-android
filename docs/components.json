@@ -572,7 +572,7 @@
         "category": "Feedback",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A short message across the top of a screen or section (\"You're offline\"). Tinted by [tone], with an optional\naction and close button.\n\nThe title and the message are drawn in the tone's own ink, which reads at 4.5:1 on its ground in every theme and\nmode; the message is a polite live region, so a screen reader says it once when the banner appears or its words\nchange, and never just because the screen recomposed. The leading icon sits on the message's first line, so a\nwrapped message still starts beside it; an action or a close button opening or closing opens its place sideways\ninstead of jumping. When an action and a close button would leave the words too narrow a column, the action moves\nunder the message, where it keeps the banner's whole width.",
+        "summary": "A short message across the top of a screen or section (\"You're offline\"). Tinted by [tone], with an optional\naction and close button.\n\nThe tone sets the subtle ground and the icon's ink; the title is drawn in `text` and the message in `textSecondary`,\nso the words read easily and the tone is a signal; the message is a polite live region, so a screen reader says it once when the banner appears or its words\nchange, and never just because the screen recomposed. The leading icon sits on the message's first line, so a\nwrapped message still starts beside it; an action or a close button opening or closing opens its place sideways\ninstead of jumping. When an action and a close button would leave the words too narrow a column, the action moves\nunder the message, where it keeps the banner's whole width.",
         "keywords": [
             "banner",
             "notice",
@@ -2152,7 +2152,7 @@
         "category": "Overlays",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A centred dialog over a scrim: an optional icon, a title, body text or custom content, an optional \"don't ask\nagain\" checkbox, and two buttons (dismiss outlined, confirm filled). It settles up from just under full size as\nit fades in, and leaves the same way.\n\nFor short confirmations and destructive alerts with one or two actions, never for typing: forms go in a\n[WeaveFullScreenSheet], light choices in a [WeaveSheet].\n\nWhile [confirmLoading] the dialog cannot be left: the scrim, system Back and the dismiss button do nothing, the\ncheckbox is disabled, and the confirm button shows the spinner [WeaveButton] draws without changing width. When\nthe work finishes without closing the dialog (an error), everything works again. Body text longer than the window\nscrolls while the title and the buttons stay in place, and two labels that no longer fit side by side stack\ninstead of being cut. The [icon] is decoration: a screen reader skips it and hears the title, as the dialog's\nheading and its pane title, once when the dialog opens.",
+        "summary": "A centred dialog over a scrim: an optional icon, a title in the title style, body text in callout (or custom\ncontent), an optional \"don't ask again\" checkbox, and two buttons (dismiss outlined, confirm filled) of equal width\nthat stack when a label does not fit. It settles up from just under full size as it fades in, and leaves the same way.\n\nFor short confirmations and destructive alerts with one or two actions, never for typing: forms go in a\n[WeaveFullScreenSheet], light choices in a [WeaveSheet].\n\nWhile [confirmLoading] the dialog cannot be left: the scrim, system Back and the dismiss button do nothing, the\ncheckbox is disabled, and the confirm button shows the spinner [WeaveButton] draws without changing width. When\nthe work finishes without closing the dialog (an error), everything works again. Body text longer than the window\nscrolls while the title and the buttons stay in place, and two labels that no longer fit side by side stack\ninstead of being cut. The [icon] is decoration: a screen reader skips it and hears the title, as the dialog's\nheading and its pane title, once when the dialog opens.",
         "keywords": [
             "dialog",
             "alert",
@@ -2339,7 +2339,7 @@
         "category": "Navigation",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A push drawer: opening slides the drawer in from the start and pushes the screen aside under a scrim.\nTap the scrim or press back to close.",
+        "summary": "A push drawer: opening slides the drawer in from the start and pushes the screen aside under a scrim, and a\nhorizontal drag moves both the panel and the scrim with the finger. Tap the scrim or press back to close.\n\nThe panel's ground is sheetGround and its content reads the overlay tier one step above the page in dark mode.",
         "keywords": [],
         "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveDrawer.kt",
         "parameters": [
@@ -3018,7 +3018,7 @@
         "category": "Layout",
         "kind": null,
         "since": "0.2.0",
-        "summary": "The top of a detail or profile screen: an optional cover band, a leading avatar or tile overlapping it,\na title, supporting words, figures and actions. Every slot is optional and a missing slot takes no\nroom; a slot that arrives or leaves later opens and closes with the theme's motion.\n\nWith [media], [leading] overlaps the cover's bottom edge by half, with the gap between them cut out of\nthe cover — never a painted ring — so it shows whatever the cover is. Without [media], [leading]\nsimply stands at the top. The title is a heading in the headline style and wraps to at most three\nlines; it never pushes [leading] out. Stats are figures over captions, said as one node each\n(\"Followers, 1,24,500\") and buttons only when they are tappable; at double text size or on a narrow\nwindow they wrap, whole, to their own rows. Actions wrap under each other rather than shrinking.\n\n[alignment] `Start` lines everything from the start edge and, on Medium and wider windows, puts the\nstats at the end of the title block (beside a wide leading where there is room); `Center` centres the\nleading, the words, the stats and the actions on every window. The leading and the title share a row\non Medium and wider only when there is no cover and the title still has room to breathe.\n\nThe header adds no status-bar padding and no connection to a top bar: an app that runs the cover under\nthe status bar insets its own scrolling content (for example with the scaffold's top insets), and an\napp that wants the collapse puts the header in the scrolling content under its `WeaveTopBar` with a\nscroll behaviour, so the bar picks the title up as the header scrolls away.\n\nTalkBack reads, in order: the title (a heading), the subtitle, the meta line, each stat as\n\"label, value\", then the actions. The cover is not announced unless the app describes its picture.",
+        "summary": "The top of a detail or profile screen: an optional cover band, a leading avatar or tile overlapping it,\na title, supporting words, figures and actions. Every slot is optional and a missing slot takes no\nroom; a slot that arrives or leaves later opens and closes with the theme's motion.\n\nWith [media], [leading] overlaps the cover's bottom edge by half, with the gap between them cut out of\nthe cover — never a painted ring — so it shows whatever the cover is. Without [media], [leading]\nsimply stands at the top. The title is a heading in the display style and wraps to at most three\nlines; it never pushes [leading] out. Stats are figures over captions, said as one node each\n(\"Followers, 1,24,500\") and buttons only when they are tappable; at double text size or on a narrow\nwindow they wrap, whole, to their own rows. Actions wrap under each other rather than shrinking.\n\n[alignment] `Start` lines everything from the start edge and, on Medium and wider windows, puts the\nstats at the end of the title block (beside a wide leading where there is room); `Center` centres the\nleading, the words, the stats and the actions on every window. The leading and the title share a row\non Medium and wider only when there is no cover and the title still has room to breathe.\n\nThe header adds no status-bar padding and no connection to a top bar: an app that runs the cover under\nthe status bar insets its own scrolling content (for example with the scaffold's top insets), and an\napp that wants the collapse puts the header in the scrolling content under its `WeaveTopBar` with a\nscroll behaviour, so the bar picks the title up as the header scrolls away.\n\nTalkBack reads, in order: the title (a heading), the subtitle, the meta line, each stat as\n\"label, value\", then the actions. The cover is not announced unless the app describes its picture.",
         "keywords": [
             "hero",
             "header",
@@ -3034,7 +3034,7 @@
                 "name": "title",
                 "type": "String",
                 "default": null,
-                "description": "the heading, in the headline style, at most three lines."
+                "description": "the heading, in the display style, at most three lines."
             },
             {
                 "name": "modifier",
@@ -4443,6 +4443,18 @@
                 "type": "WeavePopupPosition",
                 "default": "WeavePopupPosition.Auto",
                 "description": "where it sits beside its anchor: below or above it, or at a point inside it for a context menu."
+            },
+            {
+                "name": "anchorInset",
+                "type": "PaddingValues",
+                "default": "PaddingValues(0.dp)",
+                "description": "space between the anchor's layout bounds and its visible edge (a button's ground, a flat icon\nbutton's circle, or zero for a row)."
+            },
+            {
+                "name": "alignment",
+                "type": "Alignment.Horizontal",
+                "default": "Alignment.Start",
+                "description": "which of the anchor's horizontal edges the card lines up with (Start by default; End for a\ntrailing edge)."
             },
             {
                 "name": "content",
@@ -6590,7 +6602,7 @@
         "category": "Navigation",
         "kind": null,
         "since": "0.2.0",
-        "summary": "The bottom bar shown while items are selected: a close button that leaves selection mode, the rolling count\n(\"3 selected\") read politely as one sentence, an optional \"Select all\", and up to four labelled actions (icon\nover caption). Use it in place of [WeaveNavBar] while [WeaveSelectionState] is active; the caller decides\nwhen it shows, and Back, or Escape while focus is inside the bar, calls [onClear] once while something is\nselected.\n\nThe count is always whole, never cut or covered: actions give way first, from the end into \"More\", with\n\"Select all\" moving there before them. Every visible action cell has the same width and at least a 48 × 48 dp\ntarget; a label that cannot fit on one line moves its action to \"More\" instead of being ellipsized. The \"More\"\nmenu keeps the order (dropped actions, then [overflow]) and leaves a disabled action visible and disabled, inline\nor behind \"More\". On a wide screen the bar fills the width; on a narrow one at 200 % text only \"More\" may remain\nbeside the close button and the whole count.\n\nWith `count = 0` the bar is leaving: it keeps showing the last positive count while the caller removes it, so\n\"0 selected\" never flashes and nothing turns grey; every control ignores taps and Back, and Escape does nothing. If it was never given a\npositive count it shows nothing and takes no room (the caller's [modifier] is still applied to the empty box).\nTwo quick taps on the same close, action or \"Select all\" act once; a caller that answers after a moment or not at\nall leaves the bar usable again after the double-tap window. While the bar leaves, taps, Back, and Escape\nwhile focus was inside it do nothing.",
+        "summary": "The floating bottom bar shown while items are selected: a container-shaped bar inset from the screen gutters, a close\nbutton that leaves selection mode, the rolling count\n(\"3 selected\") read politely as one sentence, an optional \"Select all\", and up to four labelled actions (icon\nover caption). Use it in place of [WeaveNavBar] while [WeaveSelectionState] is active; the caller decides\nwhen it shows, and Back, or Escape while focus is inside the bar, calls [onClear] once while something is\nselected.\n\nThe count is always whole, never cut or covered: actions give way first, from the end into \"More\", with\n\"Select all\" moving there before them. Every visible action cell has the same width and at least a 48 × 48 dp\ntarget; a label that cannot fit on one line moves its action to \"More\" instead of being ellipsized. The \"More\"\nmenu keeps the order (dropped actions, then [overflow]) and leaves a disabled action visible and disabled, inline\nor behind \"More\". On a wide screen the bar fills the width; on a narrow one at 200 % text only \"More\" may remain\nbeside the close button and the whole count.\n\nWith `count = 0` the bar is leaving: it keeps showing the last positive count while the caller removes it, so\n\"0 selected\" never flashes and nothing turns grey; every control ignores taps and Back, and Escape does nothing. If it was never given a\npositive count it shows nothing and takes no room (the caller's [modifier] is still applied to the empty box).\nTwo quick taps on the same close, action or \"Select all\" act once; a caller that answers after a moment or not at\nall leaves the bar usable again after the double-tap window. While the bar leaves, taps, Back, and Escape\nwhile focus was inside it do nothing.",
         "keywords": [
             "selection bar",
             "selection mode",
@@ -6623,7 +6635,7 @@
                 "name": "modifier",
                 "type": "Modifier",
                 "default": "Modifier",
-                "description": "applied to the outermost surface."
+                "description": "applied to the floating bar's outer wrapper."
             },
             {
                 "name": "onSelectAll",
@@ -8447,7 +8459,7 @@
         "category": "Navigation",
         "kind": null,
         "since": "0.1.0",
-        "summary": "The top of a screen: a flat back button, the title (with an optional subtitle) and an action cluster of flat\nicon buttons.\nWith [largeTitle] the title is set large for a screen's top level. With no [onBack] and no [leading] it shares the\ntop band with trailing [actions], the way a top-level home screen does; with either slot it sits under the compact\nrow instead. An optional [search] slot sits under the title.\n\nWith a [scrollBehavior] the large title collapses into the compact one as the content scrolls: it travels up (or\nfades in place when it is inline) while the small title fades in, and the bar's ground changes once content is under\nit. With a [selection] the bar swaps to the selection's count, actions and a close button, and the large title closes\nwith it.",
+        "summary": "The top of a screen: a flat back button, the title (with an optional subtitle) and an action cluster of flat\nicon buttons.\nWith [largeTitle] the title is set in the display style for a screen's top level and collapses to titleSmall. With no [onBack] and no [leading] it shares the\ntop band with trailing [actions], the way a top-level home screen does; with either slot it sits under the compact\nrow instead. An optional [search] slot sits under the title.\n\nWith a [scrollBehavior] the large title collapses into the compact one as the content scrolls: it travels up (or\nfades in place when it is inline) while the small title fades in, and the bar's ground changes once content is under\nit. With a [selection] the bar swaps to the selection's count, actions and a close button, and the large title closes\nwith it.",
         "keywords": [
             "top bar",
             "app bar",

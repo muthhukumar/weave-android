@@ -75,6 +75,7 @@ public fun WeaveTooltip(text: String, modifier: Modifier = Modifier, content: @C
             onDismissRequest = {},
             position = WeavePopupPosition.Above,
             alignment = Alignment.CenterHorizontally,
+            popupInset = PaddingValues(bottom = Weave.space.space1),
             focusable = false,
         ) { transition ->
             WeavePopupPanel(

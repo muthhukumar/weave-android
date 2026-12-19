@@ -57,7 +57,7 @@ import kotlin.math.roundToInt
 private const val MESSAGE_LINES = 3
 
 /** The least contrast a tone's icon needs against the snackbar's inverted ground. Icons are not text. */
-private const val ICON_CONTRAST = 3.0
+private const val ICON_CONTRAST = 4.5
 
 /** How many 5% steps the icon's ink may take from the status colour toward the snackbar's ink. */
 private const val ICON_STEPS = 20

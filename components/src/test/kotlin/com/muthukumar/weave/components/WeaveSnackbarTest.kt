@@ -96,7 +96,7 @@ class WeaveSnackbarTest {
 
     /** Every tone in every theme and mode, measured from the themes' own colours as the snackbar draws them. */
     @Test
-    fun everyToneIconReaches3OnTheInvertedGroundInEveryThemeAndMode() {
+    fun everyToneIconReaches4Point5OnTheInvertedGroundInEveryThemeAndMode() {
         val measured = mutableMapOf<String, Pair<Color, Color>>()
         compose.setContent {
             Column {
@@ -117,9 +117,9 @@ class WeaveSnackbarTest {
             TestThemes.all.sumOf { it.modes.size } * WeaveTone.entries.size,
             measured.size,
         )
-        val failing = measured.filterValues { (ink, ground) -> contrast(ink, ground) < 3.0 }
+        val failing = measured.filterValues { (ink, ground) -> contrast(ink, ground) < 4.5 }
         assertEquals(
-            "a tone's icon must read at 3:1 on the inverted ground (it is a symbol, not a word): " +
+            "a tone's icon must read at 4.5:1 on the inverted ground (it is a symbol, not a word): " +
                 failing.mapValues { (_, pair) -> "${pair.first} on ${pair.second} = ${"%.2f".format(contrast(pair.first, pair.second))}:1" },
             emptyMap<String, String>(),
             failing.mapValues { (_, pair) -> "${"%.2f".format(contrast(pair.first, pair.second))}:1" },

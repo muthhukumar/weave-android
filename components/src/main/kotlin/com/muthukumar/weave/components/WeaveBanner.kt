@@ -34,8 +34,8 @@ import com.muthukumar.weave.weaveLiveRegion
  * A short message across the top of a screen or section ("You're offline"). Tinted by [tone], with an optional
  * action and close button.
  *
- * The title and the message are drawn in the tone's own ink, which reads at 4.5:1 on its ground in every theme and
- * mode; the message is a polite live region, so a screen reader says it once when the banner appears or its words
+ * The tone sets the subtle ground and the icon's ink; the title is drawn in `text` and the message in `textSecondary`,
+ * so the words read easily and the tone is a signal; the message is a polite live region, so a screen reader says it once when the banner appears or its words
  * change, and never just because the screen recomposed. The leading icon sits on the message's first line, so a
  * wrapped message still starts beside it; an action or a close button opening or closing opens its place sideways
  * instead of jumping. When an action and a close button would leave the words too narrow a column, the action moves
@@ -61,15 +61,18 @@ public fun WeaveBanner(
     onAction: (() -> Unit)? = null,
     onDismiss: (() -> Unit)? = null,
 ) {
-    val (ground, ink) = tone.colors()
+    val c = Weave.colors
+    val toneColors = tone.colors()
+    val ground = toneColors.ground
+    val iconInk = toneColors.content
     val space = Weave.space
     val action = if (actionText != null && onAction != null) actionText to onAction else null
     WeaveSurface(
         modifier.fillMaxWidth(),
         shape = Weave.shapes.container,
         ground = ground,
-        border = ink.copy(alpha = Weave.opacity.track),
-        contentColor = ink,
+        border = iconInk.copy(alpha = Weave.opacity.track),
+        contentColor = c.text,
     ) {
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
@@ -96,18 +99,18 @@ public fun WeaveBanner(
                     // The icon stands on the first line, and is centred with the words as one: a taller button beside
                     // them can't pull them apart.
                     FirstLineRow(
-                        icon = { WeaveIcon(icon, contentDescription = null, tint = ink, modifier = Modifier.padding(end = space.space3)) },
+                        icon = { WeaveIcon(icon, contentDescription = null, tint = iconInk, modifier = Modifier.padding(end = space.space3)) },
                     ) {
                         Column {
-                            WeaveVisible(title) { WeaveText(it, style = Weave.type.bodyStrong) }
-                            WeaveText(message, Modifier.weaveLiveRegion(), style = Weave.type.callout)
+                            WeaveVisible(title) { WeaveText(it, style = Weave.type.bodyStrong, color = c.text) }
+                            WeaveText(message, Modifier.weaveLiveRegion(), style = Weave.type.callout, color = c.textSecondary)
                         }
                     }
                 },
                 { WeaveRowSlot(action) { (text, click) -> WeaveButton(text, click, kind = WeaveButtonKind.Text) } },
                 {
                     WeaveRowSlot(onDismiss) { dismiss ->
-                        WeaveIconButton(Weave.icons.close, "Dismiss", dismiss, ground = false, tint = ink)
+                        WeaveIconButton(Weave.icons.close, "Dismiss", dismiss, ground = false, tint = c.textSecondary)
                     }
                 },
             ),

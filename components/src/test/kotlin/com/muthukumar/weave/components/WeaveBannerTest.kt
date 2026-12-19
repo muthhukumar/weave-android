@@ -78,21 +78,22 @@ class WeaveBannerTest {
     }
 
     /**
-     * The banner's own ink, taken from the theme, reaches 4.5:1 on every tone's ground in every theme and mode; the
-     * message is then drawn in it (the pixel check), so the words are readable wherever the banner appears.
+     * The words use the theme's text and textSecondary inks, which reach 4.5:1 on every tone's subtle ground in every
+     * theme and mode; the tone colours the ground and the icon only.
      */
     @Test
-    fun bannerInkReaches4Point5OnEveryToneGroundInEveryThemeAndMode() {
-        val measured = mutableMapOf<String, Triple<Color, Color, Color>>()
+    fun bannerWordsReach4Point5OnEveryToneGroundInEveryThemeAndMode() {
+        val measured = mutableMapOf<String, Pair<Color, Color>>()
         compose.setContent {
             Column {
                 for (theme in TestThemes.all) {
                     for (mode in theme.modes) {
                         WeaveTheme(theme, mode) {
                             for (tone in WeaveTone.entries) {
-                                val colors = tone.colors()
-                                measured["${theme.name} ${mode.key} ${tone.name}"] =
-                                    Triple(colors.content, colors.ground, Weave.colors.background)
+                                val ground = tone.colors().ground
+                                val page = Weave.colors.background
+                                measured["${theme.name} ${mode.key} ${tone.name} title"] = Weave.colors.text to ground.compositeOver(page)
+                                measured["${theme.name} ${mode.key} ${tone.name} text"] = Weave.colors.textSecondary to ground.compositeOver(page)
                             }
                         }
                     }
@@ -102,35 +103,42 @@ class WeaveBannerTest {
         compose.waitForIdle()
         assertEquals(
             "every theme, mode and tone is measured",
-            TestThemes.all.sumOf { it.modes.size } * WeaveTone.entries.size,
+            TestThemes.all.sumOf { it.modes.size } * WeaveTone.entries.size * 2,
             measured.size,
         )
-        val failing = measured.filterValues { (ink, ground, page) -> ratio(ink, ground, page) < 4.5 }
-        assertEquals("banner text must reach 4.5:1 on its ground: $failing", emptyMap<String, Any>(), failing)
+        val failing = measured.filterValues { (ink, ground) -> ratio(ink, ground, ground) < 4.5 }
+        assertEquals("banner words must reach 4.5:1 on its ground: $failing", emptyMap<String, Any>(), failing)
     }
 
-    /** The message is drawn in the tone's ink, not in the page's text colour. Drawn at 2x so a stroke has solid pixels. */
+    /** The title is drawn in text, the message in textSecondary, and the icon in the tone's ink. */
     @Test
-    fun theMessageIsDrawnInTheToneInk() {
-        val inks = mutableMapOf<WeaveTone, Color>()
+    fun theWordsUseTextInksAndTheIconUsesTheToneInk() {
+        val tones = mutableMapOf<WeaveTone, Color>()
+        val grounds = mutableMapOf<WeaveTone, Color>()
+        var titleInk = Color.Unspecified
+        var textInk = Color.Unspecified
         compose.setContent {
             val density = LocalDensity.current
-            // At 200% the letters are thick enough to have solid pixels of their own colour.
             CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
                 NorthstarTheme(reduceMotion = true) {
+                    titleInk = Weave.colors.text
+                    textInk = Weave.colors.textSecondary
                     Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
                         for (tone in WeaveTone.entries) {
-                            inks[tone] = tone.colors().content
-                            WeaveBanner("Saved", Modifier.testTag("banner ${tone.name}"), tone = tone)
+                            tones[tone] = tone.colors().content
+                            grounds[tone] = tone.colors().ground
+                            WeaveBanner(message = "All done", title = "Saved", modifier = Modifier.testTag("banner ${tone.name}"), tone = tone)
                         }
                     }
                 }
             }
         }
         compose.waitForIdle()
-        assertEquals(WeaveTone.entries.size, inks.size)
-        for ((tone, ink) in inks) {
-            assertTrue("$tone: the words are in the tone's ink", containsInk("banner ${tone.name}", ink))
+        assertEquals(WeaveTone.entries.size, tones.size)
+        for ((tone, ink) in tones) {
+            assertTrue("$tone: the title is in text", containsInk("banner ${tone.name}", titleInk))
+            assertTrue("$tone: the message is in textSecondary", containsInk("banner ${tone.name}", textInk))
+            assertTrue("$tone: the icon leans to the tone's ink", iconLeansTo("banner ${tone.name}", ink, grounds.getValue(tone)))
         }
     }
 
@@ -341,14 +349,32 @@ class WeaveBannerTest {
     }
 
     /** The banner's words are to the right of its icon; an exact ink pixel there is a letter's core. */
-    private fun containsInk(tag: String, ink: Color): Boolean {
+    private fun containsInk(tag: String, ink: Color, from: Int? = null): Boolean {
         val bitmap = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
         val expected = ink.toArgb()
-        val from = compress(bitmap.width)
-        for (y in 0 until bitmap.height) for (x in from until bitmap.width) if (bitmap.getPixel(x, y) == expected) return true
+        val start = from ?: compress(bitmap.width)
+        for (y in 0 until bitmap.height) for (x in start until bitmap.width) if (bitmap.getPixel(x, y) == expected) return true
         return false
     }
 
+    /** The leading icon's antialiased pixels lean to [ink] over [ground] (a thin icon stroke has no solid core at 1x). */
+    private fun iconLeansTo(tag: String, ink: Color, ground: Color): Boolean {
+        val bitmap = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+        val vr = ink.red - ground.red
+        val vg = ink.green - ground.green
+        val vb = ink.blue - ground.blue
+        val len = vr * vr + vg * vg + vb * vb
+        if (len < 1e-4f) return true
+        var best = 0f
+        val end = compress(bitmap.width)
+        for (y in 0 until bitmap.height) for (x in 0 until end) {
+            val p = Color(bitmap.getPixel(x, y))
+            val along = ((p.red - ground.red) * vr + (p.green - ground.green) * vg + (p.blue - ground.blue) * vb) / len
+            if (along > best) best = along
+        }
+        return best > 0.35f
+    }
+
     /** The left edge of the text column: past the icon, its gap and the banner's inset. */
-    private fun compress(width: Int): Int = width / 4
+    private fun compress(width: Int): Int = width / 8
 }

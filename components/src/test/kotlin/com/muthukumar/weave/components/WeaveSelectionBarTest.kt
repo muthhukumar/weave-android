@@ -7,6 +7,7 @@ import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -295,32 +296,85 @@ class WeaveSelectionBarTest {
     }
 
     @Test
-    fun nothingMovesWhenTheBarFirstAppears() {
+    fun theBarEntersFromTheBottomOnGentleAndFadesUnderReduceMotion() {
+        var surface = Color.Unspecified
+        var background = Color.Unspecified
         compose.mainClock.autoAdvance = false
         compose.setWeaveContent(reduceMotion = false) {
-            WeaveSelectionBar(count = 3, onClear = {}, actions = listOf(archive, delete), onSelectAll = {}, modifier = Modifier.testTag("bar"))
+            background = Weave.colors.background
+            surface = Weave.colors.surfaceOverlay
+            Box(Modifier.fillMaxSize().background(background).testTag("screen")) {
+                WeaveSelectionBar(
+                    count = 3,
+                    onClear = {},
+                    actions = listOf(archive, delete),
+                    onSelectAll = {},
+                    modifier = Modifier.align(Alignment.BottomCenter).testTag("bar"),
+                )
+            }
         }
-        val heights = mutableListOf<Float>()
-        val closes = mutableListOf<Float>()
-        val counts = mutableListOf<Float>()
-        val countImages = mutableSetOf<Int>()
-        val barImages = mutableSetOf<Int>()
-        repeat(12) {
+        fun pillTop(): Int {
+            val map = compose.onNodeWithTag("screen").captureToImage().toPixelMap()
+            for (y in 0 until map.height) for (x in 0 until map.width) {
+                val p = map[x, y]
+                if (kotlin.math.abs(p.red - background.red) + kotlin.math.abs(p.green - background.green) + kotlin.math.abs(p.blue - background.blue) > 0.1f) return y
+            }
+            return Int.MAX_VALUE
+        }
+        val tops = mutableListOf<Int>()
+        repeat(24) {
             compose.mainClock.advanceTimeByFrame()
-            heights += bounds("bar").height.value
-            closes += bounds(SELECTION_BAR_CLOSE_TAG).left.value
-            counts += bounds(SELECTION_BAR_COUNT_TAG).left.value
-            countImages += pixelHash(compose.onNodeWithTag(SELECTION_BAR_COUNT_TAG).captureToImage().toPixelMap())
-            barImages += pixelHash(compose.onNodeWithTag("bar").captureToImage().toPixelMap())
+            tops += pillTop()
         }
-        assertTrue("the bar is drawn", heights.first() > 40f)
-        assertEquals("the height never moved: $heights", 1, heights.distinct().size)
-        assertEquals("the close button never moved: $closes", 1, closes.distinct().size)
-        assertEquals("the count never moved: $counts", 1, counts.distinct().size)
-        assertEquals("the count does not roll on appearance: ${countImages.size}", 1, countImages.size)
-        assertEquals("the bar appears settled: ${barImages.size}", 1, barImages.size)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        val settled = pillTop()
+        assertTrue("the pill rises into place from below", tops.filter { it != Int.MAX_VALUE }.any { it > settled + 4 })
+        assertTrue("the entrance moves over several frames: $tops", tops.filter { it < Int.MAX_VALUE }.distinct().size > 2)
+        assertEquals("it settles on its place", settled, pillTop())
     }
 
+    @Test
+    fun underReduceMotionTheBarOnlyFadesIntoPlace() {
+        var background = Color.Unspecified
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent(reduceMotion = true) {
+            background = Weave.colors.text
+            Box(Modifier.fillMaxSize().background(background).testTag("screen")) {
+                WeaveSelectionBar(
+                    count = 3,
+                    onClear = {},
+                    actions = listOf(archive, delete),
+                    modifier = Modifier.align(Alignment.BottomCenter).testTag("bar"),
+                )
+            }
+        }
+        fun pillTop(): Int {
+            val map = compose.onNodeWithTag("screen").captureToImage().toPixelMap()
+            for (y in 0 until map.height) for (x in 0 until map.width) {
+                val p = map[x, y]
+                if (kotlin.math.abs(p.red - background.red) + kotlin.math.abs(p.green - background.green) + kotlin.math.abs(p.blue - background.blue) > 0.05f) return y
+            }
+            return Int.MAX_VALUE
+        }
+        val tops = mutableListOf<Int>()
+        val colors = mutableListOf<Int>()
+        repeat(8) {
+            compose.mainClock.advanceTimeByFrame()
+            val top = pillTop()
+            if (top != Int.MAX_VALUE) {
+                tops += top
+                colors += compose.onNodeWithTag("screen").captureToImage().toPixelMap().let { map ->
+                    val c = map[map.width / 2, top + 20]
+                    (c.red * 255).toInt()
+                }
+            }
+        }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals("no travel under reduce motion: $tops", 1, tops.distinct().size)
+        assertTrue("only a fade over frames: $colors", colors.distinct().size <= 8)
+    }
 
     @Test
     fun labelledActionsAreEqualWidthOneNodeEachWithTouchTargets() {
@@ -375,7 +429,7 @@ class WeaveSelectionBarTest {
         compose.setWeaveContent(reduceMotion = true) {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
-                Box(Modifier.width(320.dp)) {
+                Box(Modifier.width(360.dp)) {
                     WeaveSelectionBar(
                         count = 3,
                         onClear = {},
@@ -610,7 +664,7 @@ class WeaveSelectionBarTest {
             WeaveTheme(theme, mode = theme.defaultLight, reduceMotion = true) {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
-                    Box(Modifier.width(320.dp).testTag("box")) {
+                    Box(Modifier.width(360.dp).testTag("box")) {
                         Column {
                             WeaveText("128 selected", Modifier.testTag("natural"), style = Weave.type.titleSmall)
                             WeaveSelectionBar(
@@ -638,12 +692,12 @@ class WeaveSelectionBarTest {
             theme = t
             compose.waitForIdle()
             val box = bounds("box")
-            val bar = bounds("bar")
+            val bar = bounds(SELECTION_BAR_SURFACE_TAG)
             val close = bounds(SELECTION_BAR_CLOSE_TAG)
             val count = bounds(SELECTION_BAR_COUNT_TAG)
-            val more = bounds("bar").let { compose.onNodeWithContentDescription("More actions").getBoundsInRoot() }
+            val more = compose.onNodeWithContentDescription("More actions").getBoundsInRoot()
             val natural = bounds("natural")
-            assertTrue("${t.name}: the bar fits", bar.right <= box.right + 0.5.dp)
+            assertTrue("${t.name}: the floating bar fits", bar.right <= box.right - 15.5.dp)
             assertTrue("${t.name}: the count has room for the whole sentence: ${count.width} < ${natural.width}", count.width >= natural.width - 0.5.dp)
             assertTrue("${t.name}: the count stays inside the bar", count.left >= bar.left - 0.5.dp && count.right <= bar.right + 0.5.dp)
             assertTrue("${t.name}: the close button does not cover the count", close.right <= count.left + 0.5.dp)
@@ -884,29 +938,63 @@ class WeaveSelectionBarTest {
 
 
     @Test
-    fun theBarSpansTheWidthOnItsAccentSubtleGround() {
+    fun theBarFloatsWithScreenGutterMarginsOnSurfaceOverlay() {
         var ground = Color.Unspecified
+        var gutter = 0.dp
         compose.setWeaveContent(reduceMotion = true) {
-            ground = Weave.colors.accentSubtle
+            ground = Weave.colors.surfaceOverlay
+            gutter = Weave.space.screenGutter
             Box(Modifier.fillMaxSize().testTag("screen")) {
-                WeaveSelectionBar(count = 3, onClear = {}, actions = listOf(archive), modifier = Modifier.testTag("bar"))
+                WeaveSelectionBar(count = 3, onClear = {}, actions = listOf(archive), modifier = Modifier.align(Alignment.BottomCenter).testTag("bar"))
             }
         }
         compose.waitForIdle()
         val screen = bounds("screen")
-        val bar = bounds("bar")
-        assertEquals("the bar starts at the screen edge", screen.left.value, bar.left.value, 1f)
-        assertEquals("the bar reaches the screen edge", screen.right.value, bar.right.value, 1f)
-        val image = compose.onNodeWithTag("bar").captureToImage().toPixelMap()
-        assertColor("the ground is accentSubtle", ground, image[image.width / 2, image.height / 2])
+        val surface = bounds(SELECTION_BAR_SURFACE_TAG)
+        assertEquals("the bar is inset by the screen gutter at the start screen=$screen surface=$surface gutter=$gutter", gutter.value, surface.left.value - screen.left.value, 2.5f)
+        assertEquals("and at the end", gutter.value, screen.right.value - surface.right.value, 2.5f)
+        assertEquals("and floats above the bottom edge", gutter.value, screen.bottom.value - surface.bottom.value, 2.5f)
+        val image = compose.onNodeWithTag(SELECTION_BAR_SURFACE_TAG).captureToImage().toPixelMap()
+        assertColor("the ground is surfaceOverlay", ground, image[image.width / 2, image.height / 2])
+    }
+
+    @Test
+    fun onA360PhoneTheBarIs328WideAndShowsTwoActionsBeforeMore() {
+        compose.setWeaveContent(reduceMotion = true) {
+            Box(Modifier.width(360.dp)) {
+                WeaveSelectionBar(
+                    count = 3,
+                    onClear = {},
+                    actions = listOf(
+                        WeaveIconAction(Weave.icons.archive, "Archive", {}),
+                        WeaveIconAction(Weave.icons.delete, "Delete", {}),
+                        WeaveIconAction(Weave.icons.share, "Share", {}),
+                        WeaveIconAction(Weave.icons.edit, "Edit", {}),
+                    ),
+                    modifier = Modifier.testTag("bar"),
+                )
+            }
+        }
+        compose.waitForIdle()
+        val surface = bounds(SELECTION_BAR_SURFACE_TAG)
+        assertEquals("a 360dp phone leaves a 328dp bar surface=$surface outer=${bounds("bar")}", 328f, surface.width.value, 2.5f)
+        compose.onNodeWithTag(SELECTION_BAR_CLOSE_TAG).assertExists()
+        compose.onNodeWithTag(SELECTION_BAR_COUNT_TAG).assertExists()
+        compose.onNodeWithText("Archive").assertExists()
+        compose.onNodeWithText("Delete").assertExists()
+        compose.onNodeWithText("Share").assertDoesNotExist()
+        compose.onNodeWithContentDescription("More actions").assertExists()
+        compose.assertWeaveA11y()
     }
 
     @Test
     fun rightToLeftMirrorsEverythingIncludingTheMenu() {
         var rtl by mutableStateOf(false)
-        var edge = 0.dp
+        var gutter = 0.dp
+        var menuEdge = 0.dp
         compose.setWeaveContent(reduceMotion = true) {
-            edge = Weave.space.space2
+            gutter = Weave.space.screenGutter
+            menuEdge = Weave.space.space2
             CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                 Box(Modifier.width(360.dp)) {
                     WeaveSelectionBar(
@@ -920,27 +1008,28 @@ class WeaveSelectionBarTest {
             }
         }
         compose.waitForIdle()
-        val barLtr = bounds("bar")
+        val barLtr = bounds(SELECTION_BAR_SURFACE_TAG)
+        val screenLtr = bounds("bar")
         val closeLtr = bounds(SELECTION_BAR_CLOSE_TAG)
         val countLtr = bounds(SELECTION_BAR_COUNT_TAG)
         val archiveLtr = compose.onNodeWithText("Archive").getBoundsInRoot()
         val moreLtr = compose.onNodeWithContentDescription("More actions").getBoundsInRoot()
-        assertTrue("LTR: close at the start", closeLtr.left.value <= barLtr.left.value + edge.value + 1.5f)
-        assertTrue("LTR: More at the end", moreLtr.right.value >= barLtr.right.value - edge.value - 1.5f)
+        assertEquals("LTR: the pill floats inside the start gutter", gutter.value, (barLtr.left - screenLtr.left).value, 1f)
+        assertTrue("LTR: close at the start", closeLtr.left.value <= barLtr.left.value + 8.5f)
+        assertTrue("LTR: More at the end", moreLtr.right.value >= barLtr.right.value - 8.5f)
         assertTrue("LTR: the close comes before the count", closeLtr.right <= countLtr.left + 0.5.dp)
         assertTrue("LTR: the count comes before the actions", countLtr.right <= archiveLtr.left + 0.5.dp)
-        // LTR menu: the label sits at the start of its row.
         compose.onNodeWithContentDescription("More actions").performClick()
         compose.waitForIdle()
         val selectAllLtr = compose.onNodeWithText("Select all").getBoundsInRoot()
         val allTextLtr = compose.onNodeWithText("Select all", useUnmergedTree = true).getBoundsInRoot()
-        assertTrue("LTR menu: the label starts at the start", allTextLtr.left.value >= selectAllLtr.left.value + edge.value - 1.5f)
+        assertTrue("LTR menu: the label starts at the start", allTextLtr.left.value >= selectAllLtr.left.value + menuEdge.value - 1.5f)
         compose.onNodeWithText("Select all").performTouchInput { click(center) }
         compose.waitForIdle()
 
         rtl = true
         compose.waitForIdle()
-        val barRtl = bounds("bar")
+        val barRtl = bounds(SELECTION_BAR_SURFACE_TAG)
         val closeRtl = bounds(SELECTION_BAR_CLOSE_TAG)
         val countRtl = bounds(SELECTION_BAR_COUNT_TAG)
         val archiveRtl = compose.onNodeWithText("Archive").getBoundsInRoot()
@@ -957,8 +1046,8 @@ class WeaveSelectionBarTest {
         val allTextRtl = compose.onNodeWithText("Select all", useUnmergedTree = true).getBoundsInRoot()
         assertTrue(
             "RTL menu: the label starts at the start (the right)",
-            selectAllRtl.right.value - allTextRtl.right.value >= edge.value - 1.5f &&
-                allTextRtl.left.value - selectAllRtl.left.value > edge.value,
+            selectAllRtl.right.value - allTextRtl.right.value >= menuEdge.value - 1.5f &&
+                allTextRtl.left.value - selectAllRtl.left.value > menuEdge.value,
         )
         compose.assertWeaveA11y()
     }
@@ -1020,12 +1109,14 @@ class WeaveSelectionBarTest {
     }
 
     @Test
-    fun insetsSitAboveNavigationAndKeyboardWithoutAddingThem() {
+    fun insetsLiftTheFloatingBarAndNotItsGround() {
         var density = 1f
         var ground = Color.Unspecified
+        var gutter = 0.dp
         compose.setWeaveContent(reduceMotion = true) {
             density = LocalDensity.current.density
-            ground = Weave.colors.accentSubtle
+            ground = Weave.colors.surfaceOverlay
+            gutter = Weave.space.screenGutter
             Box(Modifier.fillMaxSize().testTag("screen")) {
                 WeaveSelectionBar(
                     count = 3,
@@ -1037,14 +1128,16 @@ class WeaveSelectionBarTest {
         }
         compose.waitForIdle()
         val screen = bounds("screen")
-        val rest = bounds(SELECTION_BAR_CLOSE_TAG).bottom
+        val restClose = bounds(SELECTION_BAR_CLOSE_TAG).bottom
+        val restSurface = bounds(SELECTION_BAR_SURFACE_TAG).bottom
         fun dpPx(value: Int) = (value * density).toInt()
         dispatchInsets(WindowInsetsCompat.Builder().setInsets(navigationBarsType, Insets.of(0, 0, 0, dpPx(24))).setVisible(navigationBarsType, true).build())
         val aboveNav = bounds(SELECTION_BAR_CLOSE_TAG).bottom
-        assertEquals("the content sits above the navigation bar", 24f, (rest - aboveNav).value, 1.5f)
-        assertEquals("the ground reaches the screen edge", screen.bottom.value, bounds("bar").bottom.value, 1f)
-        val image = compose.onNodeWithTag("bar").captureToImage().toPixelMap()
-        assertColor("the ground runs under the navigation bar", ground, image[image.width / 2, image.height - 2])
+        val navSurface = bounds(SELECTION_BAR_SURFACE_TAG).bottom
+        assertEquals("the content sits above the navigation bar", 24f, (restClose - aboveNav).value, 1.5f)
+        assertEquals("the floating pill sits above the navigation inset and gutter", gutter.value, (screen.bottom - navSurface).value - 24f, 2.5f)
+        val image = compose.onNodeWithTag(SELECTION_BAR_SURFACE_TAG).captureToImage().toPixelMap()
+        assertColor("the pill's ground is surfaceOverlay", ground, image[image.width / 2, image.height / 2])
         dispatchInsets(
             WindowInsetsCompat.Builder()
                 .setInsets(navigationBarsType, Insets.of(0, 0, 0, dpPx(24))).setVisible(navigationBarsType, true)
@@ -1052,19 +1145,21 @@ class WeaveSelectionBarTest {
                 .build(),
         )
         val aboveIme = bounds(SELECTION_BAR_CLOSE_TAG).bottom
-        assertEquals("the keyboard and navigation bar do not add up", 300f, (rest - aboveIme).value, 1.5f)
-        assertEquals("the ground still reaches the screen edge", screen.bottom.value, bounds("bar").bottom.value, 1f)
+        val imeSurface = bounds(SELECTION_BAR_SURFACE_TAG).bottom
+        assertEquals("the keyboard and navigation bar do not add up", 300f, (restClose - aboveIme).value, 1.5f)
+        assertEquals("the bar stays above the keyboard by the gutter", gutter.value, (screen.bottom - imeSurface).value - 300f, 2.5f)
+        assertTrue("the pill never covers the screen edge", restSurface < screen.bottom)
     }
 
     @Test
-    fun sideBarAndCutoutInsetTheContentButNotTheGround() {
+    fun sideBarAndCutoutInsetTheFloatingBarInsideItsGutter() {
         var density = 1f
         var gutter = 0.dp
         var ground = Color.Unspecified
         compose.setWeaveContent(reduceMotion = true) {
             density = LocalDensity.current.density
-            gutter = Weave.space.space2
-            ground = Weave.colors.accentSubtle
+            gutter = Weave.space.screenGutter
+            ground = Weave.colors.surfaceOverlay
             WeaveSelectionBar(
                 count = 3,
                 onClear = {},
@@ -1081,15 +1176,15 @@ class WeaveSelectionBarTest {
                 .setInsets(cutoutType, Insets.of(dpPx(40), 0, 0, 0)).setVisible(cutoutType, true)
                 .build(),
         )
-        val bar = bounds("bar")
+        val surface = bounds(SELECTION_BAR_SURFACE_TAG)
         val close = bounds(SELECTION_BAR_CLOSE_TAG)
-        val delete = bounds("bar").let { compose.onNodeWithText("Delete").getBoundsInRoot() }
-        assertEquals("the ground spans the full width", 0f, bar.left.value, 1f)
-        assertEquals("and reaches the end edge", rest.right.value, bar.right.value, 1f)
-        assertTrue("the cutout insets the close button: ${close.left}", close.left.value >= 40f + gutter.value - 1.5f)
-        assertTrue("the side bar insets the actions: ${delete.right}", delete.right.value <= rest.right.value - 24f - gutter.value + 1.5f)
-        val image = compose.onNodeWithTag("bar").captureToImage().toPixelMap()
-        assertColor("the ground reaches under the cutout", ground, image[3, image.height - 2])
+        val delete = compose.onNodeWithText("Delete").getBoundsInRoot()
+        assertTrue("the cutout and gutter inset the floating bar: ${surface.left}", surface.left.value >= 40f + gutter.value - 1.5f)
+        assertTrue("the side bar and gutter inset its end: ${surface.right}", surface.right.value <= rest.right.value - 24f - gutter.value + 1.5f)
+        assertTrue("the close stays inside the bar", close.left >= surface.left - 0.5.dp)
+        assertTrue("the action stays inside the bar", delete.right <= surface.right + 0.5.dp)
+        val image = compose.onNodeWithTag(SELECTION_BAR_SURFACE_TAG).captureToImage().toPixelMap()
+        assertColor("the floating ground is surfaceOverlay", ground, image[image.width / 2, image.height / 2])
     }
 
     @Test

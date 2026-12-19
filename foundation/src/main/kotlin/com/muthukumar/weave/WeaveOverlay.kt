@@ -30,6 +30,7 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
@@ -243,8 +244,10 @@ private class SharedIme(private val ime: WindowInsets, private val share: () -> 
  * @param modifier applied to the panel's wrapper.
  * @param scrim true draws the dimming scrim behind the panel and makes the overlay modal; false draws nothing behind
  *   the panel and leaves the page interactive (for a panel placed in the app's own layout).
+ * @param scrimAlpha optional scrim opacity, read while drawing (a sheet drag dims it with the panel); null is 1.
  * @param panel the overlay's surface.
  */
+@WeaveChanged("0.5.0", "Adds scrimAlpha so a dragged sheet can dim the scrim with its panel.")
 @Composable
 public fun WeaveScrimAndPanel(
     transition: WeaveOverlayTransition,
@@ -253,6 +256,7 @@ public fun WeaveScrimAndPanel(
     spec: WeaveOverlayMotion,
     modifier: Modifier = Modifier,
     scrim: Boolean = true,
+    scrimAlpha: (() -> Float)? = null,
     panel: @Composable () -> Unit,
 ) {
     val scrimColor = Weave.colors.scrim
@@ -265,6 +269,7 @@ public fun WeaveScrimAndPanel(
                     Modifier
                         .fillMaxSize()
                         .animateEnterExit(enter = spec.scrimEnter, exit = spec.scrimExit)
+                        .graphicsLayer { alpha = (scrimAlpha?.invoke() ?: 1f).coerceIn(0f, 1f) }
                         .pointerInput(Unit) { detectTapGestures { dismiss?.invoke() } },
                     ground = scrimColor,
                 ) {}

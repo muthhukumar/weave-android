@@ -70,6 +70,7 @@ import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeaveInteraction
 import com.muthukumar.weave.WeaveLift
 import com.muthukumar.weave.WeaveMotion
+import com.muthukumar.weave.WeaveOverlayTier
 import com.muthukumar.weave.WeaveOverlayTransition
 import com.muthukumar.weave.WeaveOverlayWindow
 import com.muthukumar.weave.WeavePreview
@@ -385,7 +386,12 @@ private fun SheetBody(
             val dismissPx = state.availableHeightPx * Weave.metrics.sheetDismissDistance
             if (below > dismissPx || (below > 0f && velocityY > dismissPx * GESTURE_END_VELOCITY)) {
                 haptics.gestureEnd()
-                state.dismissNow()
+                // Continue at the finger's speed rather than starting a fresh exit from rest.
+                scope.launch {
+                    val spec = (state.motion ?: motion).gentle<Float>()
+                    state.visibleHeight.animateTo(0f, spec, initialVelocity = -velocityY)
+                    if (state.isVisible) state.dismissNow()
+                }
             } else {
                 val projected = current - velocityY * Weave.metrics.sheetDismissDistance
                 val target = currentStops.minByOrNull { abs(it.heightPx - projected) } ?: return@settle
@@ -466,6 +472,10 @@ private fun SheetBody(
         val sides = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
             .exclude(WindowInsets(left = margin, right = margin))
+        // The scrim dims in proportion to how far the sheet has fallen from its resting stop; dragging up never
+        // darkens it past full.
+        val scrimBase = (stops.firstOrNull { it.kind == effectiveActive }?.heightPx ?: stops.firstOrNull()?.heightPx ?: 1)
+            .coerceAtLeast(1).toFloat()
         WeaveScrimAndPanel(
             transition = transition,
             onScrimClick = if (scrim) requestDismiss else null,
@@ -473,29 +483,32 @@ private fun SheetBody(
             spec = motion.modalSheet(),
             modifier = panelWrapper,
             scrim = scrim,
+            scrimAlpha = if (scrim) ({ (state.visibleHeight.value / scrimBase).coerceIn(0f, 1f) }) else null,
         ) {
-            SheetPanel(
-                modifier = modifier,
-                state = state,
-                detents = detents,
-                stops = stops,
-                fullHeightPx = fullHeightPx,
-                halfHeightPx = halfHeightPx,
-                gapPx = gapPx,
-                canExpand = canExpand,
-                canCollapse = canCollapse,
-                onExpand = expand,
-                onCollapse = collapse,
-                onNaturalHeight = { height ->
-                    if (state.naturalHeightPx != height) state.naturalHeightPx = height
-                },
-                title = title,
-                onBack = onBack,
-                action = action,
-                onClose = requestDismiss,
-                insets = sides,
-                content = content,
-            )
+            WeaveOverlayTier {
+                SheetPanel(
+                    modifier = modifier,
+                    state = state,
+                    detents = detents,
+                    stops = stops,
+                    fullHeightPx = fullHeightPx,
+                    halfHeightPx = halfHeightPx,
+                    gapPx = gapPx,
+                    canExpand = canExpand,
+                    canCollapse = canCollapse,
+                    onExpand = expand,
+                    onCollapse = collapse,
+                    onNaturalHeight = { height ->
+                        if (state.naturalHeightPx != height) state.naturalHeightPx = height
+                    },
+                    title = title,
+                    onBack = onBack,
+                    action = action,
+                    onClose = requestDismiss,
+                    insets = sides,
+                    content = content,
+                )
+            }
         }
     }
 }

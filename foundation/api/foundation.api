@@ -1014,9 +1014,13 @@ public final class com/muthukumar/weave/WeaveOpacity {
 public final class com/muthukumar/weave/WeaveOpacity$Companion {
 }
 
+public final class com/muthukumar/weave/WeaveOverlayEdgesKt {
+	public static final fun weaveMovingTopCorners-ycdVexs (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Landroidx/compose/foundation/shape/CornerBasedShape;Landroidx/compose/ui/graphics/Color;FLandroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
+}
+
 public final class com/muthukumar/weave/WeaveOverlayKt {
 	public static final fun WeaveOverlayWindow-3csKH6Y (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZZLjava/lang/String;JLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-	public static final fun WeaveScrimAndPanel (Lcom/muthukumar/weave/WeaveOverlayTransition;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Alignment;Lcom/muthukumar/weave/WeaveOverlayMotion;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveScrimAndPanel (Lcom/muthukumar/weave/WeaveOverlayTransition;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Alignment;Lcom/muthukumar/weave/WeaveOverlayMotion;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun rememberWeaveOverlayTransition (ZLandroidx/compose/runtime/Composer;I)Lcom/muthukumar/weave/WeaveOverlayTransition;
 	public static final fun rememberWhileOpen (ZLjava/lang/Object;Landroidx/compose/runtime/Composer;I)Ljava/lang/Object;
 	public static final fun weaveOverlayImePadding (Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/WeaveOverlayTransition;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
@@ -1052,7 +1056,7 @@ public final class com/muthukumar/weave/WeaveOverlayTransition {
 }
 
 public final class com/muthukumar/weave/WeavePopupKt {
-	public static final fun WeavePopup (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/WeavePopupPosition;Landroidx/compose/ui/Alignment$Horizontal;ZZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeavePopup-Wu8B24Y (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/WeavePopupPosition;Landroidx/compose/ui/Alignment$Horizontal;ZLandroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/foundation/layout/PaddingValues;FZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun WeavePopupPanel-HL7s0wM (Lcom/muthukumar/weave/WeaveOverlayTransition;Landroidx/compose/ui/Modifier;FLandroidx/compose/ui/graphics/Shape;JJLcom/muthukumar/weave/WeaveLift;Landroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 

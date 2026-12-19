@@ -211,7 +211,8 @@ private fun SyncPill(
     val interaction = remember(source, action) {
         if (action != null) WeaveInteraction(source, WeaveIndication.PressScale) else null
     }
-    val (ground, content) = look.tone.colors()
+    val c = Weave.colors
+    val ground = look.tone.colors().ground
     val root = modifier
         .heightIn(min = Weave.size.touchMin)
         .then(if (action != null) Modifier.weaveInteractive(action, source) else Modifier)
@@ -222,7 +223,7 @@ private fun SyncPill(
             Modifier.heightIn(min = Weave.space.space8),
             shape = Weave.shapes.pill,
             ground = ground,
-            contentColor = content,
+            contentColor = c.text,
             contentAlignment = Alignment.Center,
             interaction = interaction,
         ) {
@@ -242,7 +243,7 @@ private fun SyncPill(
                     WeaveText(
                         shown.text,
                         style = Weave.type.caption,
-                        color = tint,
+                        color = c.text,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -263,7 +264,8 @@ private fun SyncInline(
     val interaction = remember(source, action) {
         if (action != null) WeaveInteraction(source, WeaveIndication.TonalRipple) else null
     }
-    val (_, content) = look.tone.colors()
+    val c = Weave.colors
+    val content = look.tone.colors().content
     val root = modifier
         .then(if (action != null) Modifier.weaveInteractive(action, source) else Modifier)
         .semantics(mergeDescendants = true) {}
@@ -289,7 +291,7 @@ private fun SyncInline(
                     shown.text,
                     Modifier.saidOnlyWhen(shown == look),
                     style = Weave.type.caption,
-                    color = shown.tone.colors().content,
+                    color = c.text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
