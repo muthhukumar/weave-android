@@ -604,6 +604,26 @@ class WeaveKeypadTest {
     }
 
     @Test
+    fun deleteAlsoAnswersAtFingerDownAndLiftingDoesNotDeleteAgain() {
+        var deletes = 0
+        show {
+            WeaveKeypad(onDigit = {}, onBackspace = { deletes++ }, modifier = Modifier.testTag("keypad"))
+        }
+        compose.waitForIdle()
+        val delete = compose.onNodeWithTag(KEYPAD_DELETE_TAG, useUnmergedTree = true)
+        compose.mainClock.autoAdvance = false
+        delete.performTouchInput { down(center) }
+        assertEquals("the delete key answers while the finger is still down", 1, deletes)
+        compose.mainClock.advanceTimeByFrame()
+        delete.performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(20)
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals("lifting does not delete it a second time", 1, deletes)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test
     fun deleteHasNoGroundAtRestAndWashesOnPress() {
         var background = Color.Unspecified
         var ground = Color.Unspecified
@@ -635,6 +655,7 @@ class WeaveKeypadTest {
         compose.mainClock.advanceTimeByFrame()
         val pressed = delete.captureToImage().toPixelMap()
         assertTrue("pressing washes the delete key: " + differing(deleteRest, pressed) + " pixels", differing(deleteRest, pressed) > 100)
+        assertTrue("the wash paints its whole round ground, not only a scaled icon (" + pressed[sx, sy] + " vs " + background + ")", !close(pressed[sx, sy], background))
         delete.performTouchInput { up() }
         compose.mainClock.advanceTimeBy(1_000)
         compose.mainClock.advanceTimeByFrame()

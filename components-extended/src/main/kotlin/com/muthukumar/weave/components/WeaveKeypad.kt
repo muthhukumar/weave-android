@@ -166,8 +166,8 @@ private class KeyDown {
     var handled = false
 }
 
-private class HoldState {
-    var suppressClick = false
+private class BackspacePress {
+    var handled = false
 }
 
 @Composable
@@ -179,7 +179,7 @@ private fun KeypadBackspace(
     val c = Weave.colors
     val latestBackspace by rememberUpdatedState(onBackspace)
     val latestHaptics by rememberUpdatedState(Weave.haptics)
-    val hold = remember { HoldState() }
+    val press = remember { BackspacePress() }
     val viewConfiguration = LocalViewConfiguration.current
     val holdDelay = viewConfiguration.longPressTimeoutMillis
     val repeatEvery = (holdDelay / REPEAT_STEPS).coerceAtLeast(1L)
@@ -187,46 +187,51 @@ private fun KeypadBackspace(
         latestBackspace()
         latestHaptics.tick()
     }
+    val latestDelete by rememberUpdatedState(deleteOnce)
     WeaveSurface(
+        // As on the digits, the pointer gesture answers at finger-down and this click stays for keyboard and
+        // screen-reader activation, suppressing the lift that follows a pointer press.
         action = WeaveAction.Click({
-            if (hold.suppressClick) hold.suppressClick = false else deleteOnce()
+            if (press.handled) press.handled = false else latestDelete()
         }),
-        indication = WeaveIndication.PressScale,
+        indication = WeaveIndication.TonalRipple,
         modifier = modifier.pointerInput(enabled, holdDelay, repeatEvery) {
-            hold.suppressClick = false
             if (!enabled) return@pointerInput
             coroutineScope {
                 awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    hold.suppressClick = false
-                    val id = down.id
-                    var downNow = true
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    press.handled = true
+                    latestDelete()
+                    var inside = true
+                    var pressed = true
                     val repeatJob = launch {
                         delay(holdDelay)
-                        if (!downNow) return@launch
-                        hold.suppressClick = true
-                        while (true) {
-                            deleteOnce()
+                        while (inside && pressed) {
+                            latestDelete()
                             delay(repeatEvery)
                         }
                     }
                     try {
-                        while (downNow) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == id } ?: break
-                            if (!change.pressed) break
-                            val p = change.position
-                            if (p.x < 0f || p.y < 0f || p.x > size.width || p.y > size.height) break
+                        while (pressed) {
+                            val event = awaitPointerEvent(PointerEventPass.Final)
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            pressed = change.pressed
+                            if (pressed) {
+                                val p = change.position
+                                if (p.x < 0f || p.y < 0f || p.x > size.width || p.y > size.height) {
+                                    inside = false
+                                    repeatJob.cancel()
+                                }
+                            }
                         }
                     } finally {
-                        downNow = false
                         repeatJob.cancel()
+                        if (pressed) press.handled = false
                     }
-                    // Let the click for this lift reach clickable first; then a cancelled gesture can never eat a
-                    // later keyboard activation.
+                    // Let the lift's click reach the button first; then the next tap or keyboard press works.
                     launch {
                         withFrameNanos { }
-                        hold.suppressClick = false
+                        press.handled = false
                     }
                 }
             }
