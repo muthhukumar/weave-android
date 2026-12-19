@@ -924,6 +924,7 @@ public final class com/muthukumar/weave/WeaveMotion {
 	public final fun popover-__ExYCQ (J)Lcom/muthukumar/weave/WeaveVisibilityMotion;
 	public final fun pulse ()Landroidx/compose/animation/core/InfiniteRepeatableSpec;
 	public final fun screenPush (Z)Landroidx/compose/animation/ContentTransform;
+	public final fun settleVelocity (FF)F
 	public final fun sharedAxis (Lcom/muthukumar/weave/WeaveAxis;Z)Landroidx/compose/animation/ContentTransform;
 	public static synthetic fun sharedAxis$default (Lcom/muthukumar/weave/WeaveMotion;Lcom/muthukumar/weave/WeaveAxis;ZILjava/lang/Object;)Landroidx/compose/animation/ContentTransform;
 	public final fun sharedBounds ()Landroidx/compose/animation/BoundsTransform;

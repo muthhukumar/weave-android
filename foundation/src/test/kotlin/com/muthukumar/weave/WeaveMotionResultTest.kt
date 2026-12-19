@@ -3,9 +3,14 @@ package com.muthukumar.weave
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
@@ -23,8 +29,10 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.preview.TemplateTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -88,6 +96,113 @@ class WeaveMotionResultTest {
         compose.mainClock.autoAdvance = true
         assertTrue("the section never opened: max height " + maxHeight, maxHeight >= 110f * density)
         assertTrue("too few frames inspected: " + checked, checked > 6)
+    }
+
+    /** A transition driven by gentle() that is interrupted half-way keeps the gentle spring, not Compose's default. */
+    @Test
+    fun gentleExpandCollapseInterruptedHalfWayStaysOnTheGentleSpring() {
+        val tokens = TemplateTheme.definition.motion
+        var open by mutableStateOf(false)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            WeaveTheme(TemplateTheme.definition, reduceMotion = false) {
+                val actual = Weave.motion.gentle<IntSize>()
+                val expected = spring<IntSize>(tokens.gentle.damping, tokens.gentle.stiffness)
+                Row(Modifier.width(240.dp)) {
+                    Column(Modifier.width(120.dp)) {
+                        AnimatedVisibility(
+                            open,
+                            enter = expandVertically(actual, expandFrom = Alignment.Top),
+                            exit = shrinkVertically(actual, shrinkTowards = Alignment.Top),
+                            label = "gentle-actual",
+                        ) {
+                            Box(Modifier.size(120.dp, 120.dp).testTag("gentle-actual-content"))
+                        }
+                    }
+                    Column(Modifier.width(120.dp)) {
+                        AnimatedVisibility(
+                            open,
+                            enter = expandVertically(expected, expandFrom = Alignment.Top),
+                            exit = shrinkVertically(expected, shrinkTowards = Alignment.Top),
+                            label = "gentle-expected",
+                        ) {
+                            Box(Modifier.size(120.dp, 120.dp).testTag("gentle-expected-content"))
+                        }
+                    }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        open = true
+        Snapshot.sendApplyNotifications()
+        repeat(5) { compose.mainClock.advanceTimeByFrame() }
+        fun height(tag: String): Float? = compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.height
+        val halfway = height("gentle-actual-content")
+        assertTrue("opening did not reach halfway before interrupting: $halfway", halfway != null && halfway > 10f && halfway < 110f)
+        open = false
+        Snapshot.sendApplyNotifications()
+        var compared = 0
+        repeat(45) { frame ->
+            compose.mainClock.advanceTimeByFrame()
+            val actualHeight = height("gentle-actual-content")
+            val gentleHeight = height("gentle-expected-content")
+            assertEquals("frame $frame after interrupting at $halfway: actual $actualHeight vs gentle $gentleHeight", gentleHeight ?: -1f, actualHeight ?: -1f, 0.01f)
+            if (actualHeight != null && actualHeight > 1f) compared++
+        }
+        compose.mainClock.autoAdvance = true
+        assertTrue("not enough interrupted frames compared: $compared", compared >= 3)
+        compose.waitForIdle()
+    }
+
+    /** An expandCollapse interrupted half-way keeps following the gentle spring, not Compose's default one. */
+    @Test
+    fun expandCollapseInterruptedHalfWayStaysOnTheGentleSpring() {
+        val tokens = TemplateTheme.definition.motion
+        var open by mutableStateOf(false)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            WeaveTheme(TemplateTheme.definition, reduceMotion = false) {
+                val section = Weave.motion.expandCollapse()
+                val expected = spring<IntSize>(tokens.gentle.damping, tokens.gentle.stiffness, IntSize.VisibilityThreshold)
+                Row(Modifier.width(240.dp)) {
+                    Column(Modifier.width(120.dp)) {
+                        AnimatedVisibility(open, enter = section.enter, exit = section.exit, label = "actual") {
+                            Box(Modifier.size(120.dp, 120.dp).testTag("actual-content"))
+                        }
+                    }
+                    Column(Modifier.width(120.dp)) {
+                        AnimatedVisibility(
+                            open,
+                            enter = expandVertically(expected, expandFrom = Alignment.Top),
+                            exit = shrinkVertically(expected, shrinkTowards = Alignment.Top),
+                            label = "expected",
+                        ) {
+                            Box(Modifier.size(120.dp, 120.dp).testTag("expected-content"))
+                        }
+                    }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        open = true
+        Snapshot.sendApplyNotifications()
+        repeat(5) { compose.mainClock.advanceTimeByFrame() }
+        fun height(tag: String): Float? = compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.height
+        val halfway = height("actual-content")
+        assertTrue("opening did not reach halfway before interrupting: $halfway", halfway != null && halfway > 10f && halfway < 110f)
+        open = false
+        Snapshot.sendApplyNotifications()
+        var compared = 0
+        repeat(45) { frame ->
+            compose.mainClock.advanceTimeByFrame()
+            val actual = height("actual-content")
+            val gentle = height("expected-content")
+            assertEquals("frame $frame after interrupting at $halfway: actual $actual vs gentle $gentle", gentle ?: -1f, actual ?: -1f, 0.01f)
+            if (actual != null && actual > 1f) compared++
+        }
+        compose.mainClock.autoAdvance = true
+        assertTrue("not enough interrupted frames compared: $compared", compared >= 3)
+        compose.waitForIdle()
     }
 
     /**

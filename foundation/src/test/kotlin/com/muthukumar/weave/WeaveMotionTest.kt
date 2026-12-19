@@ -3,6 +3,7 @@ package com.muthukumar.weave
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.TwoWayConverter
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.runtime.LaunchedEffect
@@ -15,6 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import kotlin.math.sqrt
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -202,18 +204,31 @@ class WeaveMotionTest {
         assertEquals(1f, frames.last(), 0.01f)
     }
 
-    /** gentle() caps an arriving velocity so even a flung control never crosses its target. */
+    /** gentle() is the theme's plain SpringSpec, equal on every read so transitions keep it when interrupted. */
     @Test
-    fun gentleCapsAnInitialVelocitySoItNeverCrossesItsTarget() {
-        val spec = motion().gentle<Float>()
-        val vector = spec.vectorize(Float.VectorConverter)
-        val from = Float.VectorConverter.convertToVector(0f)
-        val to = Float.VectorConverter.convertToVector(1f)
-        val initialVelocity = Float.VectorConverter.convertToVector(900f)
-        val duration = vector.getDurationNanos(from, to, initialVelocity)
-        val frames = (0..80).map { vector.getValueFromNanos(duration * it / 80, from, to, initialVelocity).value }
-        assertTrue("the gentle spring crossed its target: max ${frames.max()} in $frames", frames.max() <= 1.0001f)
-        assertEquals(1f, vector.getValueFromNanos(duration * 2, from, to, initialVelocity).value, 0.001f)
+    fun gentleIsThePlainThemeSpring() {
+        val first = motion().gentle<Float>()
+        val second = motion().gentle<Float>()
+        assertEquals("gentle() returns unequal specs", first, second)
+        assertTrue("gentle() is not a plain SpringSpec: ${first::class}", first is SpringSpec<*>)
+        val spring = first as SpringSpec<*>
+        assertEquals("gentle damping", tokens.gentle.damping, spring.dampingRatio, 0f)
+        assertEquals("gentle stiffness", tokens.gentle.stiffness, spring.stiffness, 0f)
+    }
+
+    /** A drag speed handed to gentle() is capped towards the target, left alone away from it, and stopped at 0 distance. */
+    @Test
+    fun settleVelocityCapsTowardsTheTargetAndLeavesAwayOrAtRestSafe() {
+        val m = motion()
+        val limit = sqrt(tokens.gentle.stiffness)
+        assertEquals("towards a higher target", limit, m.settleVelocity(1f, 1_000f), 0.001f)
+        assertEquals("towards a lower target", -limit, m.settleVelocity(-1f, -1_000f), 0.001f)
+        assertEquals("slower than the limit is unchanged", 5f, m.settleVelocity(1f, 5f), 0.001f)
+        assertEquals("away from a higher target", -500f, m.settleVelocity(1f, -500f), 0.001f)
+        assertEquals("away from a lower target", 500f, m.settleVelocity(-1f, 500f), 0.001f)
+        assertEquals("distance 0, positive speed", 0f, m.settleVelocity(0f, 500f), 0f)
+        assertEquals("distance 0, negative speed", 0f, m.settleVelocity(0f, -500f), 0f)
+        assertEquals("distance scales the limit", limit * 2.5f, m.settleVelocity(2.5f, 1_000f), 0.001f)
     }
 
     /** drag() is the quickest spatial spring: it settles faster than gentle() and ends on 1. */

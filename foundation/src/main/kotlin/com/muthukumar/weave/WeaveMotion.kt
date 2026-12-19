@@ -6,7 +6,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.AnimationVector
-import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.InfiniteRepeatableSpec
@@ -126,38 +125,6 @@ public data class WeaveOverlayMotion(
     val scrimExit: ExitTransition,
 )
 
-/**
- * A spatial spring whose initial speed is capped so a critically damped float spring never crosses its target.
- * Only a [Float] animation arrives with a velocity here (a dragged overlay settling); all other converters pass through.
- */
-private class CappedSpringSpec<T>(private val base: FiniteAnimationSpec<T>, private val stiffness: Float) : FiniteAnimationSpec<T> {
-    override fun <V : AnimationVector> vectorize(converter: TwoWayConverter<T, V>): VectorizedFiniteAnimationSpec<V> {
-        val vector = base.vectorize(converter)
-        return object : VectorizedFiniteAnimationSpec<V> {
-            @Suppress("UNCHECKED_CAST")
-            private fun capped(initialValue: V, targetValue: V, initialVelocity: V): V {
-                val from = initialValue as? AnimationVector1D ?: return initialVelocity
-                val to = targetValue as? AnimationVector1D ?: return initialVelocity
-                val velocity = initialVelocity as? AnimationVector1D ?: return initialVelocity
-                val distance = to.value - from.value
-                if (distance == 0f || velocity.value * distance <= 0f) return initialVelocity
-                val limit = sqrt(stiffness) * abs(distance)
-                val capped = velocity.value.coerceIn(-limit, limit)
-                return if (capped == velocity.value) initialVelocity else AnimationVector1D(capped) as V
-            }
-
-            override fun getDurationNanos(initialValue: V, targetValue: V, initialVelocity: V): Long =
-                vector.getDurationNanos(initialValue, targetValue, capped(initialValue, targetValue, initialVelocity))
-
-            override fun getValueFromNanos(playTimeNanos: Long, initialValue: V, targetValue: V, initialVelocity: V): V =
-                vector.getValueFromNanos(playTimeNanos, initialValue, targetValue, capped(initialValue, targetValue, initialVelocity))
-
-            override fun getVelocityFromNanos(playTimeNanos: Long, initialValue: V, targetValue: V, initialVelocity: V): V =
-                vector.getVelocityFromNanos(playTimeNanos, initialValue, targetValue, capped(initialValue, targetValue, initialVelocity))
-        }
-    }
-}
-
 /** [base] started [delayMs] later. Compose has no delayed spring; this keeps staggered motion on the theme's springs. */
 private data class Delayed<T>(private val base: FiniteAnimationSpec<T>, private val delayMs: Int) : FiniteAnimationSpec<T> {
     override fun <V : AnimationVector> vectorize(converter: TwoWayConverter<T, V>): VectorizedFiniteAnimationSpec<V> {
@@ -221,9 +188,24 @@ public class WeaveMotion internal constructor(
     public fun <T> snappy(): FiniteAnimationSpec<T> =
         if (reduced) snap() else spring(t.snappy.damping, t.snappy.stiffness)
 
-    /** Spatial: layout changes and large surfaces (accordions, drawers, list reorder). An initial velocity is capped so it never crosses its target. */
+    /** Spatial: layout changes and large surfaces (accordions, drawers, list reorder). */
     public fun <T> gentle(): FiniteAnimationSpec<T> =
-        if (reduced) snap() else CappedSpringSpec<T>(spring<T>(t.gentle.damping, t.gentle.stiffness), t.gentle.stiffness)
+        if (reduced) snap() else spring(t.gentle.damping, t.gentle.stiffness)
+
+    /**
+     * Caps the drag speed a released control hands to [gentle] so its critically damped spring settles on the
+     * target without crossing it. [distance] is target minus current value (signed) and [velocity] the speed in
+     * the same unit per second. Towards the target, the speed is limited to `sqrt(gentle stiffness) * |distance|`.
+     * Away from the target, the speed is returned unchanged: a critically damped spring starting away from its
+     * target approaches it from that side and never passes it. With [distance] 0 it returns 0, so a release at
+     * the target cannot overshoot in either direction.
+     */
+    public fun settleVelocity(distance: Float, velocity: Float): Float {
+        if (distance == 0f) return 0f
+        if (velocity * distance <= 0f) return velocity
+        val limit = sqrt(t.gentle.stiffness) * abs(distance)
+        return velocity.coerceIn(-limit, limit)
+    }
 
     /** Spatial: press feedback and small attention pops; the springy one. */
     public fun <T> bouncy(): FiniteAnimationSpec<T> =

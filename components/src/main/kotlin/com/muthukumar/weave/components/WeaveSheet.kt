@@ -413,7 +413,7 @@ private fun SheetBody(
                     val motionNow = state.motion ?: motion
                     val spec = motionNow.gentle<Float>()
                     val start = state.visibleHeight.value
-                    val velocity = -velocityY
+                    val velocity = motionNow.settleVelocity(0f - start, -velocityY)
                     val fade = launch {
                         val a = state.scrimAlpha.value
                         if (a > 0f) state.scrimAlpha.animateTo(0f, motionNow.enter<Float>())

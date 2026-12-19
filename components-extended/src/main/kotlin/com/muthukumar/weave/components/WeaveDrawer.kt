@@ -91,7 +91,7 @@ public fun WeaveDrawer(
                 fade.snapTo(1f)
                 val velocity = pendingVelocity ?: 0f
                 pendingVelocity = null
-                progress.animateTo(1f, motion.gentle(), initialVelocity = velocity)
+                progress.animateTo(1f, motion.gentle(), initialVelocity = motion.settleVelocity(1f - progress.value, velocity))
             }
         } else if (shown) {
             if (motion.reduced) {
@@ -101,7 +101,7 @@ public fun WeaveDrawer(
             } else {
                 val velocity = pendingVelocity ?: 0f
                 pendingVelocity = null
-                progress.animateTo(0f, motion.gentle(), initialVelocity = velocity)
+                progress.animateTo(0f, motion.gentle(), initialVelocity = motion.settleVelocity(0f - progress.value, velocity))
             }
             shown = false
             fade.snapTo(0f)
@@ -144,7 +144,7 @@ public fun WeaveDrawer(
                 pendingVelocity = null
                 // Without a state change there is no effect to run the spring; start it here, at the finger's speed.
                 scope.launch {
-                    progress.animateTo(target, motion.gentle(), initialVelocity = progressVelocity)
+                    progress.animateTo(target, motion.gentle(), initialVelocity = motion.settleVelocity(target - progress.value, progressVelocity))
                 }
             } else {
                 pendingVelocity = if (!motion.reduced) progressVelocity else null
