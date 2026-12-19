@@ -1,18 +1,26 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.height
+import kotlin.math.abs
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveGroupSeparator
 import com.muthukumar.weave.testing.weaveSnapshot
@@ -74,11 +82,126 @@ class WeaveGroupTest {
                 item { WeaveListRow("Middle of three", value = "3", onClick = {}) }
                 item { WeaveListRow("Last of three", value = "3", onClick = {}) }
             }
-            WeaveGroup(separator = WeaveGroupSeparator.Divider, dividerInset = Weave.space.space4) {
-                item { WeaveListRow("First, divided", value = "3", onClick = {}) }
-                item { WeaveListRow("Middle, divided", value = "3", onClick = {}) }
-                item { WeaveListRow("Last, divided", value = "3", onClick = {}) }
+            WeaveGroup(separator = WeaveGroupSeparator.Gap) {
+                item { WeaveListRow("First, separate", value = "3", onClick = {}) }
+                item { WeaveListRow("Middle, separate", value = "3", onClick = {}) }
+                item { WeaveListRow("Last, separate", value = "3", onClick = {}) }
             }
         }
     }
+
+    @Test
+    fun aDefaultGroupUnderBordersDrawsOneOutlineAndInsetDividers() {
+        var bg = Color.Unspecified
+        var surface = Color.Unspecified
+        var border = Color.Unspecified
+        var divider = Color.Unspecified
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                bg = Weave.colors.background
+                surface = Weave.colors.surface
+                border = Weave.colors.border
+                divider = Weave.colors.divider
+                Box(Modifier.fillMaxWidth().background(bg)) {
+                    WeaveGroup(Modifier.fillMaxWidth().testTag("group")) {
+                        item { WeaveListRow("First", Modifier.testTag("r1"), value = "1", onClick = {}) }
+                        item { WeaveListRow("Second", Modifier.testTag("r2"), value = "2", onClick = {}) }
+                        item { WeaveListRow("Third", Modifier.testTag("r3"), value = "3", onClick = {}) }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val image = compose.onNodeWithTag("group").captureToImage().toPixelMap()
+        val group = bounds("group")
+        val r1 = localBounds("r1", group)
+        val r2 = localBounds("r2", group)
+        val r3 = localBounds("r3", group)
+        fun px(x: Int, y: Int): Color = image[x.coerceIn(0, image.width - 1), y.coerceIn(0, image.height - 1)]
+
+        // One outline around the whole group, not one per row.
+        val density = compose.onNodeWithTag("group").fetchSemanticsNode().layoutInfo.density.density
+        val midRow = (r1.top + 20f * density).toInt()
+        assertClose("left outline", border, px(0, midRow))
+        assertClose("right outline", border, px(image.width - 1, midRow))
+        assertClose("top outline", border, px(image.width / 2, 0))
+        assertClose("bottom outline", border, px(image.width / 2, image.height - 1))
+        for (x in 1 until (16f * density).toInt()) assertTrue("a second line inside the left outline at $x: " + px(x, midRow), !close(border, px(x, midRow)))
+
+        // One inset divider between each pair of rows, starting space4 in.
+        val inset = 16f * density
+        for ((top, bottom) in listOf(r1.bottom to r2.top, r2.bottom to r3.top)) {
+            var lineY = -1
+            for (y in top.toInt() until bottom.toInt()) if (close(divider, px(image.width / 2, y))) lineY = y
+            assertTrue("no divider between rows", lineY >= 0)
+            assertTrue("divider starts inset", !close(divider, px((inset / 2f).toInt(), lineY)))
+            assertClose("divider under the text", divider, px((inset + 8f).toInt(), lineY))
+            assertClose("divider stretches to the end", divider, px(image.width - 8, lineY))
+        }
+    }
+
+    @Test
+    fun anExplicitGapGroupDrawsSeparateCardsWithFullCornersAndOneOutlineEach() {
+        var bg = Color.Unspecified
+        var border = Color.Unspecified
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                bg = Weave.colors.background
+                border = Weave.colors.border
+                Box(Modifier.fillMaxWidth().background(bg)) {
+                    WeaveGroup(Modifier.fillMaxWidth().testTag("group"), separator = WeaveGroupSeparator.Gap) {
+                        item { WeaveListRow("First", Modifier.testTag("r1"), value = "1", onClick = {}) }
+                        item { WeaveListRow("Second", Modifier.testTag("r2"), value = "2", onClick = {}) }
+                        item { WeaveListRow("Third", Modifier.testTag("r3"), value = "3", onClick = {}) }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val image = compose.onNodeWithTag("group").captureToImage().toPixelMap()
+        val group = bounds("group")
+        val density = compose.onNodeWithTag("group").fetchSemanticsNode().layoutInfo.density.density
+        val rows = listOf("r1", "r2", "r3").map { localBounds(it, group) }
+        fun px(x: Int, y: Int): Color = image[x.coerceIn(0, image.width - 1), y.coerceIn(0, image.height - 1)]
+
+        // space2 between separate cards; the page shows through the gap.
+        for (i in 0 until rows.lastIndex) {
+            val gap = rows[i + 1].top - rows[i].bottom
+            assertEquals("gap after row $i", 8f * density, gap, 0.5f)
+        }
+        for ((top, bottom) in rows.zipWithNext().map { it.first.bottom to it.second.top }) {
+            val y = ((top + bottom) / 2f).toInt()
+            for (x in 0 until image.width) assertClose("page through the gap", bg, px(x, y))
+        }
+        // Every card, including a middle one, is round on all four corners and outlined once on all four sides.
+        for (r in rows) {
+            val left = r.left.toInt()
+            val right = r.right.toInt() - 1
+            val top = r.top.toInt()
+            val bottom = r.bottom.toInt() - 1
+            assertClose("top-left corner", bg, px(left, top))
+            assertClose("top-right corner", bg, px(right, top))
+            assertClose("bottom-left corner", bg, px(left, bottom))
+            assertClose("bottom-right corner", bg, px(right, bottom))
+            val cy = ((top + bottom) / 2f).toInt()
+            val cx = ((left + right) / 2f).toInt()
+            assertClose("left outline", border, px(left, cy))
+            assertClose("right outline", border, px(right, cy))
+            assertClose("top outline", border, px(cx, top))
+            assertClose("bottom outline", border, px(cx, bottom))
+        }
+    }
+
+    private fun bounds(tag: String): Rect = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+
+    private fun localBounds(tag: String, group: Rect): Rect {
+        val b = bounds(tag)
+        return Rect(b.left - group.left, b.top - group.top, b.right - group.left, b.bottom - group.top)
+    }
+
+    private fun close(a: Color, b: Color): Boolean =
+        abs(a.red - b.red) <= 2.5f / 255f && abs(a.green - b.green) <= 2.5f / 255f && abs(a.blue - b.blue) <= 2.5f / 255f
+
+    private fun assertClose(what: String, expected: Color, actual: Color) =
+        assertTrue(what + ": " + actual + ", expected " + expected, close(expected, actual))
 }

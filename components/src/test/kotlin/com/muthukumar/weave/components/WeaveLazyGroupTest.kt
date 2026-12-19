@@ -92,7 +92,7 @@ class WeaveLazyGroupTest {
     private fun ground(): Color = pageGround
 
     /** Pixels in a [size] box at the bottom-start (or top-start) corner of [tag] that show [colour]. */
-    private fun cornerPixels(tag: String, colour: Color, atTop: Boolean = false, size: Int = 24): Int {
+    private fun cornerPixels(tag: String, colour: Color, atTop: Boolean = false, size: Int = 16): Int {
         val image = imageOf("list")
         val (left, top) = originIn(tag)
         var painted = 0
@@ -490,11 +490,11 @@ class WeaveLazyGroupTest {
         }
         compose.onNodeWithTag("list").performScrollToIndex(25)
         compose.waitForIdle()
-        val top = compose.onNodeWithText("TODAY").getBoundsInRoot().top
-        compose.onNodeWithText("TODAY").performClick()
+        val top = compose.onNodeWithText("Today").getBoundsInRoot().top
+        compose.onNodeWithText("Today").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("TODAY").assertIsDisplayed()
-        assertEquals("the header the finger is on stays under it", top, compose.onNodeWithText("TODAY").getBoundsInRoot().top)
+        compose.onNodeWithText("Today").assertIsDisplayed()
+        assertEquals("the header the finger is on stays under it", top, compose.onNodeWithText("Today").getBoundsInRoot().top)
         compose.onNodeWithText("Next 0").assertIsDisplayed()
     }
 
@@ -516,12 +516,12 @@ class WeaveLazyGroupTest {
         }
         compose.waitForIdle()
         val listTop = compose.onNodeWithTag("list").getBoundsInRoot().top
-        val resting = compose.onNodeWithText("TODAY").getBoundsInRoot().top - listTop
-        compose.onNodeWithText("TODAY").performClick()
+        val resting = compose.onNodeWithText("Today").getBoundsInRoot().top - listTop
+        compose.onNodeWithText("Today").performClick()
         compose.waitForIdle()
-        assertEquals("the header stays where it was", resting, compose.onNodeWithText("TODAY").getBoundsInRoot().top - listTop)
+        assertEquals("the header stays where it was", resting, compose.onNodeWithText("Today").getBoundsInRoot().top - listTop)
         compose.onNodeWithText("Today 0").assertDoesNotExist()
-        compose.onNodeWithText("TODAY").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
+        compose.onNodeWithText("Today").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
     }
 
 
@@ -543,7 +543,7 @@ class WeaveLazyGroupTest {
         }
         compose.waitForIdle()
         compose.onNodeWithText("One").assertExists()
-        val header = compose.onNodeWithText("TODAY")
+        val header = compose.onNodeWithText("Today")
         header.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded"))
         header.performClick()
         compose.waitForIdle()
@@ -574,7 +574,7 @@ class WeaveLazyGroupTest {
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
         repeat(3) {
-            compose.onNodeWithText("TODAY").performClick()
+            compose.onNodeWithText("Today").performClick()
             compose.mainClock.advanceTimeByFrame()
         }
         compose.mainClock.autoAdvance = true
@@ -608,7 +608,7 @@ class WeaveLazyGroupTest {
         val seen = mutableListOf<Float>()
         repeat(20) {
             compose.mainClock.advanceTimeByFrame()
-            seen += compose.onNodeWithText("BELOW").getBoundsInRoot().top.value
+            seen += compose.onNodeWithText("Below").getBoundsInRoot().top.value
         }
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()

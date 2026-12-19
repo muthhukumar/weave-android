@@ -105,9 +105,9 @@ class CatalogSmokeTest {
         compose.onNodeWithText("snappy").assertExists()
         val names = motionVocabulary.map { it.name }
         assertEquals(names, names.distinct())
-        // SPEC › Motion: 4 spatial (snappy, gentle, bouncy, drag) + 2 effects + 4 loops + 12 transitions, the
+        // SPEC › Motion: 4 spatial (snappy, gentle, bouncy, drag) + 2 effects + 3 loops + 12 transitions, the
         // opt-in list placement, and countdown. The vocabulary is closed: this is all of it.
-        assertEquals(24, names.size)
+        assertEquals(23, names.size)
         for (added in listOf("bouncy", "drag", "flip", "sharedBounds", "countdown")) {
             assertTrue("$added is missing from the vocabulary", added in names)
         }

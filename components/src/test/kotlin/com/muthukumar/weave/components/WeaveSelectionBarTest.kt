@@ -545,7 +545,7 @@ class WeaveSelectionBarTest {
     fun disabledActionStaysVisibleAndDisabledBehindMore() {
         var acted = 0
         compose.setWeaveContent(reduceMotion = true) {
-            Box(Modifier.width(332.dp)) {
+            Box(Modifier.width(360.dp)) {
                 WeaveSelectionBar(
                     count = 3,
                     onClear = {},

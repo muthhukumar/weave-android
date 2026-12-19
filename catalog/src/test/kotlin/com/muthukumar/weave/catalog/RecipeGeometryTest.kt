@@ -50,9 +50,9 @@ class RecipeGeometryTest {
         assertEquals("Text size title", theme.bottom + 2 + 28, textBounds("Text size").center.y, 1f)
         // The thumb is 19 of the slider's 48, so this leaves 14 of space above it and 14 below.
         assertEquals("slider follows its title's line", theme.bottom + 2 + 48, slider.top, 1f)
-        val nextHeader = textBounds("NOTIFICATIONS")
+        val nextHeader = textBounds("Notifications")
         // The row keeps 12 under its control, the same as every row keeps above its title.
-        assertEquals("12 under the slider", textBounds("APPEARANCE").top - bounds(hasText("Ada Lovelace")).bottom + 12, nextHeader.top - slider.bottom, 1f)
+        assertEquals("12 under the slider", textBounds("Appearance").top - bounds(hasText("Ada Lovelace")).bottom + 12, nextHeader.top - slider.bottom, 1f)
     }
 
     /** Inbox: rows keep one pitch and one start, and loading rows are exactly as tall as the rows they stand for. */

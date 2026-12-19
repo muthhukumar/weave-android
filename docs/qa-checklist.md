@@ -4,22 +4,23 @@
 `./gradlew :catalog:installRelease` (never debug). Verify every item across **Northstar**,
 in both **Light and Dark modes**, and at **Font Scale 1.0 and 2.0**.
 
-## 1. Ripples, Presses & Borders (Most-Seen Details)
-- [ ] Every clickable component shows **at most one** ripple—never double ripples.
-- [ ] Ripple bounds clip **strictly** to the component's exact corner radius and size (no square
-      ripples on pills/circles/rounded cards).
-- [ ] Ripple color matches the component's content/ink color and is legible in both light & dark mode.
+## 1. Washes, Presses & Borders (Most-Seen Details)
+- [ ] Every clickable component shows **at most one** press wash—never double washes.
+- [ ] Wash pixels stay **strictly** inside the component's exact corner radius and size (no square
+      corners on pills/circles/rounded cards); a quick tap still shows the wash before it fades.
+- [ ] Wash color matches the component's content/ink color at the theme's pressed opacity and is legible in both light & dark mode.
 - [ ] Haptics follow SPEC.md › Haptic Grammar: one per change, none on a tap that changes nothing, none on rows,
       buttons, Back or cancel, and none at all with `hapticsEnabled = false`.
-- [ ] **Zero ripple** on `WeaveSwitch`, `WeaveCheckbox`, `WeaveChip`, `WeaveSegmented`, `WeaveTabs`, `WeaveNavBar`,
-      and calendar/day cells.
-- [ ] Pressing a button scales the **whole control**—ground, border, ripple, shadow, text and icons together
-      on the bouncy spring—and springs back; icon buttons are flat by default unless `ground = true`, and
-      scale more (0.88) than buttons (0.96), cards (0.98), chips (0.94) and FABs (0.90).
+- [ ] **No wash** on `WeaveSwitch`, `WeaveCheckbox`, `WeaveChip`, `WeaveSegmented`, `WeaveTabs`, `WeaveNavBar`,
+      `WeaveNavRail` and calendar/day cells; segmented, tab and nav cells scale only their icon and label (0.94).
+- [ ] Pressing a button scales the **whole control**—ground, border, wash, shadow, text and icons together
+      on the bouncy spring—and springs back without moving an edge more than 3dp; icon buttons are flat by
+      default unless `ground = true`, and scale more (0.88) than buttons (0.96), cards (0.98), chips (0.94) and FABs (0.90).
 - [ ] Inputs (`WeaveTextField`, `WeaveSearchField`, `WeaveDropdownField`, `WeaveComposer`) show **one** clean border
       that smoothly transitions to `focusRing` on focus—never two overlapping borders.
 - [ ] Dialogs, cards, and grouped rows have clean, uniform borders with no corner clipping artifacts; on a
-      Borders theme a group draws one outline (outside the whole divider group, or around each gap card).
+      Borders theme the default divider group draws one outline with `space4`-inset hairline dividers, and an
+      explicit gap draws separate full-corner cards `space2` apart with one outline each.
 
 ## 2. Light & Dark Mode Harmony
 - [ ] Adjacent surfaces (`background` vs `surface` vs `surfaceRaised` vs `controlGround`) are

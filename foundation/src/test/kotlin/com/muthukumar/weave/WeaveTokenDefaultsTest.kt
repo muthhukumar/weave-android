@@ -2,6 +2,7 @@ package com.muthukumar.weave
 
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.muthukumar.weave.preview.TemplateTheme
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -39,7 +40,7 @@ class WeaveTokenDefaultsTest {
         val o = Weave.opacity
         assertEquals(0.08f, o.hover)
         assertEquals(0.12f, o.focus)
-        assertEquals(0.14f, o.pressed)
+        assertEquals(0.10f, o.pressed)
         assertEquals(0.16f, o.dragged)
         assertEquals(0.40f, o.dimmed)
         assertEquals(0.18f, o.track)
@@ -60,7 +61,15 @@ class WeaveTokenDefaultsTest {
         assertEquals(2.dp, s.emphasis)
         assertEquals(2.dp, s.focus)
         assertEquals(2.dp, s.chartLine)
+        assertEquals(2.5.dp, s.tick)
         assertEquals(1.75f, s.icon)
+    }
+
+    @Test
+    fun namedSizeDefaultsForStatesAndTwoLineRows() {
+        val size = TemplateTheme.definition.size
+        assertEquals(280.dp, size.stateTextMaxWidth)
+        assertEquals(64.dp, size.rowTwoLine)
     }
 
     @Test

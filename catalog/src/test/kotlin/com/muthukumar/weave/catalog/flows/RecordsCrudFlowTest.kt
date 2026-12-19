@@ -105,7 +105,7 @@ class RecordsCrudFlowTest {
         }
         compose.waitForIdle()
         compose.onNodeWithText("Rent").assertExists()
-        compose.onNodeWithText("DECEMBER 2026").assertExists()
+        compose.onNodeWithText("December 2026").assertExists()
         compose.onNodeWithText("Electricity bill ₹1,240").assertExists()
         compose.assertWeaveA11y()
 
@@ -146,7 +146,7 @@ class RecordsCrudFlowTest {
 
         // Detail, then an edit whose blank title is refused and whose fixed title saves.
         openBill("Rent")
-        compose.onNodeWithText("DETAILS").assertExists()
+        compose.onNodeWithText("Details").assertExists()
         compose.onNodeWithText("Meena").assertExists()
         assertTrue(compose.onAllNodesWithText("₹18,500").fetchSemanticsNodes().isNotEmpty())
         compose.assertWeaveA11y()
@@ -342,7 +342,7 @@ class RecordsCrudFlowTest {
         pressBackInTheForm()
         compose.onNodeWithText("Discard").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("DETAILS").assertExists()
+        compose.onNodeWithText("Details").assertExists()
         assertEquals("Rent", state.bills.first { it.id == 1 }.title)
     }
 
@@ -363,7 +363,7 @@ class RecordsCrudFlowTest {
         compose.onNodeWithText("Rent").assertExists()
         compose.onNodeWithText("Rent").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("DETAILS").assertExists()
+        compose.onNodeWithText("Details").assertExists()
     }
 
     @Test
@@ -420,7 +420,7 @@ class RecordsCrudFlowTest {
         compose.waitForIdle()
         restoration.emulateSavedInstanceStateRestore()
         compose.waitForIdle()
-        compose.onNodeWithText("DETAILS").assertExists()
+        compose.onNodeWithText("Details").assertExists()
         compose.onNodeWithContentDescription("Edit bill").performClick()
         compose.waitForIdle()
         titleField().performTextReplacement("Typed before rotation")

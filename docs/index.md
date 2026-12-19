@@ -114,7 +114,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | A quiet one-line toggle that reveals detail underneath ("Ran 4 commands ›"), as in an assistant's transcript | [`WeaveDisclosureRow`](components.md#weavedisclosurerow) |
 | A one-pixel horizontal line between rows or sections, full width | [`WeaveDivider`](components.md#weavedivider) |
 | Small explanatory text under a group ("Notifications are delivered at most once an hour.") | [`WeaveFootnote`](components.md#weavefootnote) |
-| A grouped stack of rows on the theme's surface: only the outer corners are rounded, and the rows are separated by a hairline gap (each row its own card,… | [`WeaveGroup`](components.md#weavegroup) |
+| A grouped stack of rows on the theme's surface: divided by inset hairlines under a Borders theme and by gaps otherwise | [`WeaveGroup`](components.md#weavegroup) |
 | hero, header, profile, cover, stats, follow, detail | [`WeaveHeroHeader`](components.md#weaveheroheader) |
 | list row, settings row, menu row, selection mode, unread, metadata, long press | [`WeaveListRow`](components.md#weavelistrow) |
 | A full-screen onboarding or "what's new" page: an illustration, a large title, a few icon bullets and a full-width call to action at the bottom | [`WeaveOnboardingPage`](components.md#weaveonboardingpage) |

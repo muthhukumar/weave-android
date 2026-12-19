@@ -1189,7 +1189,8 @@ WeavePreview {
 ### WeaveSegmented
 
 A segmented control: two to four equal options on a track; the selected pill glides between them, with a haptic
-tick. For more than four use a single-choice [WeaveChipRow] or [WeaveTabs]: the labels no longer fit.
+tick. Pressing an option scales only that option's icon and label, never its cell, ground or the pill.
+For more than four use a single-choice [WeaveChipRow] or [WeaveTabs]: the labels no longer fit.
 
 One progress drives the pill and the labels, so a label under half the pill is half lit: the colour can never lag or
 lead the pill. An option may carry an icon before its label. Where one of the labels has no room beside its icon
@@ -2154,11 +2155,10 @@ WeavePreview { WeaveFootnote("Notifications are delivered at most once an hour."
 
 ### WeaveGroup
 
-A grouped stack of rows on the theme's surface: only the outer corners are rounded, and the rows are
-separated by a hairline gap (each row its own card, iOS-style settings groups) or by dividers. Declare
-each row with `item { }`; conditional items are fine. Rows inside know their position and draw square.
-Under a Borders elevation theme the group draws one hairline outline: around the whole group for dividers, or
-around each card for gaps.
+A grouped stack of rows on the theme's surface: divided by inset hairlines under a Borders theme and by gaps
+otherwise. Declare each row with `item { }`; conditional items are fine. Under Borders a divider group draws
+one outline around the whole group; an explicit gap draws each row as its own card with full corners and one
+outline, `space2` apart.
 
 ```
 WeaveGroup {
@@ -2174,8 +2174,8 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `modifier` | `Modifier` | `Modifier` | applied to the group. |
-| `separator` | `WeaveGroupSeparator` | `WeaveGroupSeparator.Gap` | a gap between rows, or hairline dividers. |
-| `dividerInset` | `Dp` | `Dp(0f)` | start inset of dividers (to line up with text after leading icons); full width by default. |
+| `separator` | `WeaveGroupSeparator?` | `null` | a gap between rows, or hairline dividers; null uses the theme's (dividers under Borders, gaps otherwise). |
+| `dividerInset` | `Dp` | `Weave.space.space4` | start inset of dividers, `space4` by default so the line starts under the text. |
 | `content` | `WeaveGroupScope.() -> Unit` | — | the rows, each in `item { }`. |
 
 ```kotlin
@@ -3378,8 +3378,8 @@ bar is open: the pill glides to the selected destination on [Weave.motion.snappy
 [WeaveNavItem.selectedIcon] fades the glyph in place without moving the icon or label.
 
 In the [Docked] style destinations show icon and label, or icons only when the theme says so
-(`style.navLabels`: then the bar sits on the background with no divider). Taps do not ripple:
-moving the pill, with a haptic tick, is the feedback. It collapses away while the keyboard is open. Labels
+(`style.navLabels`: then the bar sits on the background with no divider). Taps show no wash:
+moving the pill, with a haptic tick, is the feedback; pressing a destination scales only its icon and label. It collapses away while the keyboard is open. Labels
 grow with the system font size up to `metrics.navLabelMaxScale`; a screen reader always gets them whole.
 
 In the [Floating] style the pill is inset by `screenGutter` from the sides and bottom, sits above the
@@ -3731,8 +3731,8 @@ WeavePreview { WeaveTabScreens("Inbox") { WeaveText(it) } }
 
 ### WeaveTabs
 
-Tabs across the top of a section, with an underline that slides to the selected tab (no ripple: the underline
-moving, with a haptic tick, is the feedback). Fixed tabs share the width between two to four labels; scrollable
+Tabs across the top of a section, with an underline that slides to the selected tab (no wash: the underline
+moving, with a haptic tick, is the feedback; pressing a tab scales only its icon and label). Fixed tabs share the width between two to four labels; scrollable
 tabs are as wide as their labels, and the selected one is brought into view.
 
 One progress draws the underline and lights the labels, so the label under half the underline is half lit, and the

@@ -15,8 +15,8 @@ public data class WeaveOpacity(
     val hover: Float = 0.08f,
     /** A focus ground, where a ring is not used; rings themselves use `Weave.stroke.focus`. */
     val focus: Float = 0.12f,
-    /** The press ripple, in the surface's content colour. */
-    val pressed: Float = 0.14f,
+    /** The press wash, in the surface's own outline at its content colour. */
+    val pressed: Float = 0.10f,
     /** A dragged item's ink, where it is drawn over other content. */
     val dragged: Float = 0.16f,
     /** A de-emphasised item: a neighbouring carousel page, a disabled-looking extra. */

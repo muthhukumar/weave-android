@@ -31,11 +31,13 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 
 /** A spring from the theme's tokens. Effects springs (`enter`, `color`) always have damping 1.0. */
 @Immutable
@@ -70,21 +72,23 @@ public data class WeaveMotionTokens(
 )
 
 /** A dialog grows from just under full size and leaves to just under it. */
-private const val DIALOG_ENTER_SCALE = 0.96f
+private const val DIALOG_ENTER_SCALE = 0.92f
 private const val DIALOG_EXIT_SCALE = 0.97f
 
 /** A surface on its way out is done with: it leaves on a spring this much stiffer than the one it came in on. */
 private const val EXIT_STIFFNESS = 1.3f
 
 /**
- * The quick fade, this much stiffer than `enter` (about 75 ms): a pushed screen turns opaque before two titles can be
- * read through each other, and swapped content is gone before the new arrives, [SWAP_GAP_MS] later.
+ * The quick fade, this much stiffer than `enter`: swapped content is gone before the new arrives, [SWAP_GAP_MS] later.
  */
 private const val QUICK_FADE_STIFFNESS = 2.4f
-private const val SWAP_GAP_MS = 40
+private const val SWAP_GAP_MS = 24
+
+/** How far content travels in [WeaveMotion.sharedAxis]. */
+private const val SHARED_AXIS_TRAVEL_DP = 32f
 
 /** The theme reveal runs on `gentle` at this share of its stiffness: about 300 ms, the one slow motion in Weave. */
-private const val HERO_STIFFNESS = 0.4f
+private const val HERO_STIFFNESS = 0.66f
 
 /** Size a popover grows from and shrinks back to. */
 private const val POPOVER_START_SCALE = 0.88f
@@ -143,7 +147,7 @@ private data class Delayed<T>(private val base: FiniteAnimationSpec<T>, private 
  *   screens, sheets, dialogs), [bouncy] (press feedback and small attention pops) and [drag] (a dragged or
  *   swiped thing settling quickly off screen).
  * - Effects springs, for opacity and colour, never overshoot: [enter] (arriving and leaving), [color]; 80–150 ms.
- * - Duration-and-easing curves for the transitions where a spring would feel vague: [fadeThrough] and [screenPush].
+ * - The fixed eased curve of [screenPush], where a spring would feel vague.
  * - One slow motion, about 300 ms, for a rare moment: [themeReveal].
  * - Loops, for `rememberInfiniteTransition`: [pulse], [spin], [shimmer], [ambientLoop].
  * - Transitions, picked by what the change means to the user:
@@ -297,7 +301,7 @@ public class WeaveMotion internal constructor(
     /** A loop whose value never leaves its start: what every loop becomes under reduce motion. */
     private fun <T> still(): InfiniteRepeatableSpec<T> = infiniteRepeatable(tween(t.deliberateMs, easing = { 0f }))
 
-    /** Slow continuous loop for custom drawing (a swell, Northstar's star): there and back. */
+    /** Slow continuous loop for custom drawing (a swell, Northstar's star), only while something is active: there and back. */
     public fun <T> ambientLoop(): InfiniteRepeatableSpec<T> =
         if (reduced) still() else infiniteRepeatable(tween(t.deliberateMs * 8, easing = t.standardEasing), RepeatMode.Reverse)
 
@@ -324,7 +328,9 @@ public class WeaveMotion internal constructor(
     private fun grow(): FiniteAnimationSpec<Float> = spring(1f, t.gentle.stiffness)
     private fun resize(): FiniteAnimationSpec<IntSize> =
         if (reduced) snap() else spring(t.gentle.damping, t.gentle.stiffness, IntSize.VisibilityThreshold)
-    private fun quick(): FiniteAnimationSpec<Float> = spring(1f, t.enter.stiffness * QUICK_FADE_STIFFNESS)
+    private fun <T> quick(): FiniteAnimationSpec<T> = spring(1f, t.enter.stiffness * QUICK_FADE_STIFFNESS)
+    private fun sheetFade(): FiniteAnimationSpec<Float> = spring(1f, t.gentle.stiffness)
+    private fun sheetExitFade(): FiniteAnimationSpec<Float> = spring(1f, t.gentle.stiffness * EXIT_STIFFNESS)
     private fun <T> after(ms: Int, spec: FiniteAnimationSpec<T>): FiniteAnimationSpec<T> = if (ms == 0) spec else Delayed(spec, ms)
 
     private fun quickFadeIn(): EnterTransition = fadeIn(shortFade())
@@ -345,31 +351,28 @@ public class WeaveMotion internal constructor(
     }
 
     /** The new content fades in over the old, which stays opaque underneath: the page never empties. Nothing moves. */
-    private fun dissolve(): ContentTransform =
-        ContentTransform(fadeIn(enter()), holdUntilCovered(), targetContentZIndex = 1f, sizeTransform = null)
+    private fun dissolve(cover: FiniteAnimationSpec<Float> = enter()): ContentTransform =
+        ContentTransform(fadeIn(cover), holdUntilCovered(cover), targetContentZIndex = 1f, sizeTransform = null)
 
     /**
-     * Swapping content in place (loading → list, a changing label): the old content leaves first on the exit
-     * curve over the instant duration, then the new arrives on the enter curve, so two half-transparent layouts
-     * never overlap. For `AnimatedContent(transitionSpec = { Weave… })`.
+     * Swapping content in place (loading → list, a changing label): the old content leaves on the quick spring, then
+     * the new arrives on `enter` 24 ms later, so two readable layouts never overlap. For
+     * `AnimatedContent(transitionSpec = { Weave… })`.
      */
     public fun fadeThrough(): ContentTransform =
         if (reduced) {
             transform(quickFadeIn(), quickFadeOut())
         } else {
-            transform(
-                fadeIn(tween(t.baseMs, delayMillis = t.instantMs, easing = t.enterEasing)),
-                fadeOut(tween(t.instantMs, easing = t.exitEasing)),
-            )
+            transform(fadeIn(after(SWAP_GAP_MS, enter())), fadeOut(quick()))
         }
 
     /**
      * Peer to peer: switching whole screens behind a bottom nav bar (`WeaveTabScreens` uses it). The new screen
-     * fades in over the old one, which stays fully drawn until the new one is opaque. The page never empties, so
-     * nothing flashes, and nothing slides: tabs are beside each other, not before and after. Give each screen an
-     * opaque ground. For small swaps inside a screen use [fadeThrough].
+     * fades in over the old one on the quick spring, which stays fully drawn until the new one is opaque. The page
+     * never empties, so nothing flashes, and nothing slides: tabs are beside each other, not before and after. Give
+     * each screen an opaque ground. For small swaps inside a screen use [fadeThrough].
      */
-    public fun tabSwitch(): ContentTransform = dissolve()
+    public fun tabSwitch(): ContentTransform = if (reduced) dissolve() else dissolve(quick())
 
     /**
      * Root reset or context jump: signing in, switching account, finishing onboarding. A pure dissolve with no
@@ -413,15 +416,19 @@ public class WeaveMotion internal constructor(
     }
 
     /**
-     * Revealing and hiding a section (accordions, form sections): it grows and fades in, then shrinks and
-     * fades away, on the gentle spring with an `enter` fade.
+     * Revealing and hiding a section (accordions, form sections): it grows down from its top and fades in, then
+     * shrinks back towards its top and fades away, on the gentle spring with an `enter` fade, so the top of the
+     * content stays still.
      * `val (enter, exit) = Weave.motion.expandCollapse()`, then `AnimatedVisibility(open, enter = enter, exit = exit)`.
      */
     public fun expandCollapse(): WeaveVisibilityMotion =
         if (reduced) {
             quickPair
         } else {
-            WeaveVisibilityMotion(expandVertically(resize()) + fadeIn(enter()), shrinkVertically(resize()) + fadeOut(enter()))
+            WeaveVisibilityMotion(
+                expandVertically(resize(), expandFrom = Alignment.Top) + fadeIn(enter()),
+                shrinkVertically(resize(), shrinkTowards = Alignment.Top) + fadeOut(enter()),
+            )
         }
 
     /**
@@ -447,16 +454,17 @@ public class WeaveMotion internal constructor(
     public fun sharedAxis(axis: WeaveAxis, forward: Boolean = true): ContentTransform {
         if (reduced) return transform(quickFadeIn(), quickFadeOut())
         val dir = if (forward) 1 else -1
+        val travel = (SHARED_AXIS_TRAVEL_DP * density).roundToInt()
         val arrive = fadeIn(after(SWAP_GAP_MS, enter()))
         val leave = fadeOut(quick())
         return when (axis) {
             WeaveAxis.X -> transform(
-                slideInHorizontally(surface()) { dir * it / 8 } + arrive,
-                slideOutHorizontally(surface()) { -dir * it / 8 } + leave,
+                slideInHorizontally(surface()) { dir * travel } + arrive,
+                slideOutHorizontally(surface()) { -dir * travel } + leave,
             )
             WeaveAxis.Y -> transform(
-                slideInVertically(surface()) { dir * it / 8 } + arrive,
-                slideOutVertically(surface()) { -dir * it / 8 } + leave,
+                slideInVertically(surface()) { dir * travel } + arrive,
+                slideOutVertically(surface()) { -dir * travel } + leave,
             )
             WeaveAxis.Z -> transform(
                 scaleIn(grow(), initialScale = if (forward) 0.92f else 1.08f) + arrive,
@@ -491,8 +499,8 @@ public class WeaveMotion internal constructor(
             WeaveOverlayMotion(
                 enter = slideInVertically(surface()) { it },
                 exit = slideOutVertically(surfaceExit()) { it },
-                scrimEnter = fadeIn(enter()),
-                scrimExit = fadeOut(enter()),
+                scrimEnter = fadeIn(sheetFade()),
+                scrimExit = fadeOut(sheetExitFade()),
             )
         }
 
@@ -513,20 +521,25 @@ public class WeaveMotion internal constructor(
         }
 
     /**
-     * One digit rolling when a number changes: the old digit moves out (up when the number grew, down when
-     * it shrank) as the new one moves in from the other side, clipped to the digit's box. [place] is the
-     * digit's position from the right (0 = units): higher places start a beat later, so digits roll one
-     * after another. For `AnimatedContent(digit, transitionSpec = { Weave.motion.numberRoll(up, place) })`;
-     * `WeaveRollingNumber` does this per digit.
+     * One digit rolling when a number changes: the old digit leaves on the quick spring (up when the number grew,
+     * down when it shrank) and the new one arrives on `enter` 24 ms later from the other side, each travelling 40 %
+     * of the digit height without clipping. [place] is the digit's position from the right (0 = units): higher
+     * places start a beat later, so digits roll one after another. For
+     * `AnimatedContent(digit, transitionSpec = { Weave.motion.numberRoll(up, place) })`; `WeaveRollingNumber` does
+     * this per digit.
      */
     public fun numberRoll(increasing: Boolean, place: Int = 0): ContentTransform {
-        if (reduced) return ContentTransform(quickFadeIn(), quickFadeOut(), 0f, SizeTransform(clip = true))
+        if (reduced) return ContentTransform(quickFadeIn(), quickFadeOut(), 0f, SizeTransform(clip = false) { _, _ -> snap() })
         val d = if (increasing) 1 else -1
         val delay = place.coerceIn(0, 6) * t.fastMs / 3
-        val roll = after(delay, surface())
+        val travel = { height: Int -> d * (height * 0.4f).roundToInt() }
+        val arriveSlide = after(delay + SWAP_GAP_MS, spring(1f, t.enter.stiffness, IntOffset.VisibilityThreshold))
+        val leaveSlide = after(delay, spring(1f, t.enter.stiffness * QUICK_FADE_STIFFNESS, IntOffset.VisibilityThreshold))
         return ContentTransform(
-            slideInVertically(roll) { d * it } + fadeIn(after(delay, enter())),
-            slideOutVertically(roll) { -d * it } + fadeOut(after(delay, enter())),
+            slideInVertically(arriveSlide) { travel(it) } +
+                fadeIn(after(delay + SWAP_GAP_MS, enter())),
+            slideOutVertically(leaveSlide) { -travel(it) } +
+                fadeOut(after(delay, quick())),
             0f,
             SizeTransform(clip = true) { _, _ -> snap() },
         )

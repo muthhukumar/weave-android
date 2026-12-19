@@ -36,7 +36,7 @@ class WeaveDateHeaderDemoTest {
     @Test
     fun todayIsSaidInWords() {
         compose.setWeaveContent { ScrollableDemo { WeaveDateHeaderDemo() } }
-        compose.onAllNodesWithText("TODAY", useUnmergedTree = true)[0].assertIsDisplayed()
+        compose.onAllNodesWithText("Today", useUnmergedTree = true)[0].assertIsDisplayed()
         compose.onAllNodesWithText("₹1,200.50", useUnmergedTree = true)[0].assertIsDisplayed()
     }
 }

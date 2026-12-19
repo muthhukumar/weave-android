@@ -223,7 +223,7 @@ class WeaveMotionTest {
         }
     }
 
-    /** The exit curve leaves slowly and speeds up, unlike enter; fadeThrough uses it for the outgoing content. */
+    /** The exit curve leaves slowly and speeds up, unlike enter, and stays a theme token for swaps that use it. */
     @Test
     fun exitEasingAcceleratesOut() {
         val exit = tokens.exitEasing

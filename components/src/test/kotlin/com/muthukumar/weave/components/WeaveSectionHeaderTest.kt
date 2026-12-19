@@ -131,7 +131,7 @@ class WeaveSectionHeaderTest {
         // Its words are said in the order they are read, and the count comes after the title.
         header.assert(SemanticsMatcher("title and count") { node ->
             val said = node.config.getOrNull(SemanticsProperties.Text)?.map { it.text }
-            said == listOf("TODAY", "1,234")
+            said == listOf("Today", "1,234")
         })
         header.assertHeightIsAtLeast(48.dp)
         // A closed header says so, in the same node.
@@ -251,7 +251,7 @@ class WeaveSectionHeaderTest {
     @Test
     fun aSectionThatCannotBeOpenedStillSaysItIsClosed() {
         compose.setWeaveContent { WeaveSectionHeader("Today", collapsed = true) }
-        compose.onNodeWithText("TODAY").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
+        compose.onNodeWithText("Today").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
     }
 
     @Test

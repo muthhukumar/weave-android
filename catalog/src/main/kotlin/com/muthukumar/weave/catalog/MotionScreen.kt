@@ -37,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -75,8 +74,6 @@ import com.muthukumar.weave.components.WeaveTopBar
 import com.muthukumar.weave.rememberWeaveScrollBehavior
 import com.muthukumar.weave.weaveTrackColor
 import kotlinx.coroutines.withContext
-import kotlin.math.PI
-import kotlin.math.sin
 
 /** One entry of Weave's closed motion vocabulary (SPEC › Motion). */
 @Immutable
@@ -93,12 +90,11 @@ internal val motionVocabulary: List<MotionEntry> = listOf(
     MotionEntry("pulse", "Loop", "Calm attention loop: a live dot."),
     MotionEntry("spin", "Loop", "Steady rotation for spinners and thinking dots."),
     MotionEntry("shimmer", "Loop", "A broad highlight sweeping across skeleton placeholders."),
-    MotionEntry("ambientLoop", "Loop", "Slow loop for an app's custom drawing (a wave, Northstar's star)."),
     MotionEntry("screenPush", "Parent → child", "Opening a screen: both screens slide the full width together, opaque, on one fixed eased curve. Back is the exact reverse."),
     MotionEntry("sharedBounds", "Parent → child", "A card growing into its detail: one container travelling between the two while its content fades."),
     MotionEntry("tabSwitch", "Peer tabs", "Bottom-nav tabs: the new tab dissolves in over the old one. No slide, no flash."),
     MotionEntry("modalSheet", "Modal task", "Sheets and full-screen sheets rising from the bottom edge, and dropping back down."),
-    MotionEntry("dialog", "Interruption", "A dialog settling up from 0.96 as it fades in; leaving to 0.97 the same way."),
+    MotionEntry("dialog", "Interruption", "A dialog settling up from 0.92 as it fades in; leaving to 0.97 the same way."),
     MotionEntry("popover", "Trigger → menu", "Menus and tooltips growing out of their trigger and back into it."),
     MotionEntry("sharedAxis", "Sequential steps", "Next and previous inside one container: sheet pages, months, onboarding."),
     MotionEntry("crossDissolve", "Root reset", "Signing in, switching account: a pure dissolve, nothing moves."),
@@ -200,7 +196,6 @@ private val motionDemos: Map<String, @Composable (played: Boolean) -> Unit> = ma
     "sharedAxis" to { SwapDemo(it, shared = true) },
     "listItemPlacement" to { ListDemo(it) },
     "countdown" to { CountdownDemo(it) },
-    "ambientLoop" to { WaveDemo() },
     "pulse" to { PulseDemo() },
     "spin" to {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Weave.space.space5)) {
@@ -390,24 +385,6 @@ private fun SheetDemo(played: Boolean) {
     var open by remember(played) { mutableStateOf(played) }
     WeaveText("Play opens a sheet", color = Weave.colors.textSecondary)
     WeaveSheet(open, { open = false }, title = "A sheet") { WeaveText("Drag down or tap outside to close.") }
-}
-
-@Composable
-private fun WaveDemo() {
-    val phase = rememberInfiniteTransition(label = "demo-wave").animateFloat(0f, 1f, Weave.motion.ambientLoop(), label = "demo-wave-phase")
-    val color = Weave.colors.accent
-    val path = remember { Path() }
-    Canvas(Modifier.fillMaxSize()) {
-        path.rewind()
-        val mid = size.height / 2
-        val steps = 48
-        for (i in 0..steps) {
-            val x = size.width * i / steps
-            val y = mid + sin((i.toFloat() / steps + phase.value) * 2 * PI).toFloat() * size.height / 5
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        drawPath(path, color, style = Stroke(size.height / 30))
-    }
 }
 
 /** Play opens a menu growing out of the top-end corner of its trigger; Play again closes it into the corner. */

@@ -27,6 +27,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.InputMode
@@ -49,21 +50,21 @@ import kotlin.math.min
 /** How a [WeaveSurface] answers a press. */
 public enum class WeaveIndication {
     /**
-     * The whole surface — ground, border, ripple, shadow and its content — shrinks to the theme's press scale on
-     * the bouncy spring, then springs back. A ripple in the content colour spreads from the finger, clipped to
-     * the shape. For padded controls: buttons, icon buttons, FABs.
+     * The whole surface — ground, border, wash, shadow and its content — shrinks to the theme's press scale on
+     * the bouncy spring, then springs back. A press never moves an edge more than 3 dp. A tone wash in the
+     * content colour fills the shape on `color`. For padded controls: buttons, icon buttons, FABs.
      */
     PressScale,
 
     /**
-     * The ripple only, no scale by default: list rows, thumbnails, menu items. Give [WeaveInteraction.pressScale]
-     * (or [WeaveSurface]'s `pressScale`) to shrink the whole control subtly with the ripple, as cards do.
+     * The wash only, no scale by default: list rows, thumbnails, menu items. Give [WeaveInteraction.pressScale]
+     * (or [WeaveSurface]'s `pressScale`) to shrink the whole control subtly with the wash, as cards do.
      */
     TonalRipple,
 
     /**
-     * No ripple and no scale by default: switches, segmented controls, tabs, nav items, calendar cells. Their
-     * state motion is the feedback; a [WeaveInteraction.pressScale] still scales without a ripple, as chips do.
+     * No wash and no scale by default: switches, segmented controls, tabs, nav items, calendar cells. Their
+     * state motion is the feedback; a [WeaveInteraction.pressScale] still scales without a wash, as chips do.
      */
     NoRipple,
 }
@@ -336,36 +337,35 @@ internal fun rememberFocusVisuals(source: InteractionSource?): FocusVisuals {
     return visuals
 }
 
-/** The animated values one press draws: layer scale, ripple spread (0..1 of the reach) and opacity, and where the finger went down. */
+/** The animated values one press draws: the layer scale and the wash's opacity. */
 @Stable
 internal class PressVisuals {
     val scale = Animatable(1f)
-    val spread = Animatable(0f)
     val alpha = Animatable(0f)
-    val origin = mutableStateOf(Offset.Unspecified)
 }
 
 /** The press of everything that shows none (plain grounds, NoRipple controls): nothing to remember, nothing to collect. */
 private val NoPress = PressVisuals()
 
 /**
- * Follows [interaction]'s presses with the control's press scale (on [WeaveMotion.bouncy]) and ripple, if its
+ * Follows [interaction]'s presses with the control's press scale (on [WeaveMotion.bouncy]) and wash, if its
  * [WeaveIndication] asks for either. [WeaveIndication.NoRipple] without a [WeaveInteraction.pressScale] draws
  * nothing; [WeaveInteraction.pressScale] scales any indication; a [WeaveIndication.TonalRipple] with a scale
- * does both. Reduce motion: no scale, no spread (the ripple only fades).
+ * does both. Reduce motion: no scale (the wash only fades). A quick tap still shows the wash: lifting before the
+ * peak first reaches it, then fades.
  */
 @Composable
 internal fun rememberPressVisuals(interaction: WeaveInteraction?): PressVisuals {
     if (interaction == null) return NoPress
     val scales = interaction.indication == WeaveIndication.PressScale || interaction.pressScale != null
-    val ripples = interaction.indication != WeaveIndication.NoRipple
-    if (!scales && !ripples) return NoPress
+    val washes = interaction.indication != WeaveIndication.NoRipple
+    if (!scales && !washes) return NoPress
     val visuals = remember { PressVisuals() }
     val motion = Weave.motion
-    val rippleAlpha = Weave.opacity.pressed
+    val washAlpha = Weave.opacity.pressed
     val source = interaction.source
     // Read when a press needs them, never a key of the effect: a tap that changes the theme gets a new `motion` while
-    // its ripple is still fading, and restarting the effect there would leave the ripple on screen for good.
+    // its wash is still fading, and restarting the effect there would leave the wash on screen for good.
     val spec by rememberUpdatedState(motion)
     val scaleNow by rememberUpdatedState(
         if (motion.reduced || !scales) {
@@ -375,24 +375,20 @@ internal fun rememberPressVisuals(interaction: WeaveInteraction?): PressVisuals 
         },
     )
     val scalesNow by rememberUpdatedState(scales)
-    val ripplesNow by rememberUpdatedState(ripples)
+    val washesNow by rememberUpdatedState(washes)
     LaunchedEffect(source) {
         coroutineScope {
             source.interactions.collect { i ->
                 when (i) {
                     is PressInteraction.Press -> {
-                        if (ripplesNow) visuals.origin.value = i.pressPosition
                         if (scalesNow) launch { visuals.scale.animateTo(scaleNow, spec.bouncy()) }
-                        if (ripplesNow) {
-                            launch { if (spec.reduced) visuals.spread.snapTo(1f) else { visuals.spread.snapTo(0f); visuals.spread.animateTo(1f, spec.enter()) } }
-                            launch { visuals.alpha.animateTo(rippleAlpha, spec.color()) }
-                        }
+                        if (washesNow) launch { visuals.alpha.animateTo(washAlpha, spec.color()) }
                     }
                     is PressInteraction.Release, is PressInteraction.Cancel -> {
                         if (scalesNow) launch { visuals.scale.animateTo(1f, spec.bouncy()) }
-                        if (ripplesNow) {
+                        if (washesNow) {
                             launch {
-                                visuals.spread.animateTo(1f, if (spec.reduced) spec.snappy() else spec.enter())
+                                if (visuals.alpha.value < washAlpha) visuals.alpha.animateTo(washAlpha, spec.color())
                                 visuals.alpha.animateTo(0f, spec.color())
                             }
                         }
@@ -402,4 +398,22 @@ internal fun rememberPressVisuals(interaction: WeaveInteraction?): PressVisuals 
         }
     }
     return visuals
+}
+
+/**
+ * Scales this content to [pressScale] while [source] is pressed, for a control whose cell, ground and pill stay
+ * still and only its ink answers a press (a segmented option, a tab, a nav destination). Never moves an edge more
+ * than 3 dp; under reduce motion it stays at 1. Read while drawing, so a press never recomposes.
+ */
+@Composable
+public fun Modifier.weavePressScale(source: InteractionSource, pressScale: Float): Modifier {
+    val visuals = rememberPressVisuals(remember(source, pressScale) { WeaveInteraction(source, WeaveIndication.NoRipple, pressScale) })
+    val travel = Weave.space.space1 + Weave.space.space05
+    return this.graphicsLayer {
+        val longer = maxOf(size.width, size.height)
+        val requested = visuals.scale.value
+        val capped = if (longer > 0f) maxOf(requested, 1f - travel.toPx() / longer) else requested
+        scaleX = capped
+        scaleY = capped
+    }
 }

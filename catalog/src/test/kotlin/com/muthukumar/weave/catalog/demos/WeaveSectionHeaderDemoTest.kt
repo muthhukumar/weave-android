@@ -31,7 +31,7 @@ class WeaveSectionHeaderDemoTest {
     @Test
     fun aClosingHeaderSaysWhenItIsClosed() {
         compose.setWeaveContent { Column(Modifier.verticalScroll(rememberScrollState())) { WeaveSectionHeaderDemo() } }
-        val header = compose.onNodeWithText("THIS WEEK").performScrollTo()
+        val header = compose.onNodeWithText("This week").performScrollTo()
         header.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded"))
         header.performClick()
         compose.waitForIdle()

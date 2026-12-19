@@ -58,7 +58,7 @@ class ThemeRuntimeTest {
             val m = theme.motion
             listOf(
                 Triple("snappy", m.snappy, 100..160), Triple("gentle", m.gentle, 180..260),
-                Triple("bouncy", m.bouncy, 220..280), Triple("drag", m.drag, 70..120),
+                Triple("bouncy", m.bouncy, 100..160), Triple("drag", m.drag, 70..120),
                 Triple("enter", m.enter, 80..150), Triple("color", m.color, 80..150),
             ).mapNotNull { (name, spring, band) -> settleMs(spring).takeIf { it !in band }?.let { "${theme.name} $name settles in $it ms, not $band" } }
         }

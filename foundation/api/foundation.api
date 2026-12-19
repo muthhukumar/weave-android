@@ -756,6 +756,7 @@ public final class com/muthukumar/weave/WeaveInteraction {
 
 public final class com/muthukumar/weave/WeaveInteractiveKt {
 	public static final fun weaveInteractive (Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/WeaveAction;Landroidx/compose/foundation/interaction/MutableInteractionSource;ZLandroidx/compose/ui/graphics/Shape;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
+	public static final fun weavePressScale (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/interaction/InteractionSource;FLandroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
 }
 
 public final class com/muthukumar/weave/WeaveLift : java/lang/Enum {
@@ -1039,6 +1040,10 @@ public final class com/muthukumar/weave/WeaveOverlayMotion {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/muthukumar/weave/WeaveOverlayTierKt {
+	public static final fun WeaveOverlayTier (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+}
+
 public final class com/muthukumar/weave/WeaveOverlayTransition {
 	public static final field $stable I
 	public final fun getProgress ()F
@@ -1194,8 +1199,8 @@ public final class com/muthukumar/weave/WeaveSign : java/lang/Enum {
 
 public final class com/muthukumar/weave/WeaveSize {
 	public static final field $stable I
-	public synthetic fun <init> (FFFFFFZFFFFFFFFFFFFFFFFFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (FFFFFFZFFFFFFFFFFFFFFFFFFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (FFFFFFZFFFFFFFFFFFFFFFFFFFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (FFFFFFZFFFFFFFFFFFFFFFFFFFFLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-D9Ej5fM ()F
 	public final fun component10-D9Ej5fM ()F
 	public final fun component11-D9Ej5fM ()F
@@ -1214,6 +1219,8 @@ public final class com/muthukumar/weave/WeaveSize {
 	public final fun component23-D9Ej5fM ()F
 	public final fun component24-D9Ej5fM ()F
 	public final fun component25-D9Ej5fM ()F
+	public final fun component26-D9Ej5fM ()F
+	public final fun component27-D9Ej5fM ()F
 	public final fun component3-D9Ej5fM ()F
 	public final fun component4-D9Ej5fM ()F
 	public final fun component5-D9Ej5fM ()F
@@ -1221,8 +1228,8 @@ public final class com/muthukumar/weave/WeaveSize {
 	public final fun component7 ()Z
 	public final fun component8-D9Ej5fM ()F
 	public final fun component9-D9Ej5fM ()F
-	public final fun copy-jxPaKj8 (FFFFFFZFFFFFFFFFFFFFFFFFF)Lcom/muthukumar/weave/WeaveSize;
-	public static synthetic fun copy-jxPaKj8$default (Lcom/muthukumar/weave/WeaveSize;FFFFFFZFFFFFFFFFFFFFFFFFFILjava/lang/Object;)Lcom/muthukumar/weave/WeaveSize;
+	public final fun copy-ZOxc9nM (FFFFFFZFFFFFFFFFFFFFFFFFFFF)Lcom/muthukumar/weave/WeaveSize;
+	public static synthetic fun copy-ZOxc9nM$default (Lcom/muthukumar/weave/WeaveSize;FFFFFFZFFFFFFFFFFFFFFFFFFFFILjava/lang/Object;)Lcom/muthukumar/weave/WeaveSize;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAvatarLg-D9Ej5fM ()F
 	public final fun getAvatarMd-D9Ej5fM ()F
@@ -1247,8 +1254,10 @@ public final class com/muthukumar/weave/WeaveSize {
 	public final fun getRowComfortable-D9Ej5fM ()F
 	public final fun getRowCompact-D9Ej5fM ()F
 	public final fun getRowHeight-D9Ej5fM ()F
+	public final fun getRowTwoLine-D9Ej5fM ()F
 	public final fun getSheetMaxWidth-D9Ej5fM ()F
 	public final fun getSnackbarMaxWidth-D9Ej5fM ()F
+	public final fun getStateTextMaxWidth-D9Ej5fM ()F
 	public final fun getTouchMin-D9Ej5fM ()F
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -1334,6 +1343,7 @@ public final class com/muthukumar/weave/WeaveStroke {
 	public final fun getFocus-D9Ej5fM ()F
 	public final fun getHairline-D9Ej5fM ()F
 	public final fun getIcon ()F
+	public final fun getTick-D9Ej5fM ()F
 }
 
 public final class com/muthukumar/weave/WeaveStyle {

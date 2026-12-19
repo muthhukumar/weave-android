@@ -37,10 +37,12 @@ import com.muthukumar.weave.WeaveLift
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.weaveInteractive
+import com.muthukumar.weave.weavePressScale
 
 /**
  * A segmented control: two to four equal options on a track; the selected pill glides between them, with a haptic
- * tick. For more than four use a single-choice [WeaveChipRow] or [WeaveTabs]: the labels no longer fit.
+ * tick. Pressing an option scales only that option's icon and label, never its cell, ground or the pill.
+ * For more than four use a single-choice [WeaveChipRow] or [WeaveTabs]: the labels no longer fit.
  *
  * One progress drives the pill and the labels, so a label under half the pill is half lit: the colour can never lag or
  * lead the pill. An option may carry an icon before its label. Where one of the labels has no room beside its icon
@@ -84,6 +86,8 @@ public fun <T : Any> WeaveSegmented(
         enabled = enabled,
     )
 }
+
+private const val CELL_PRESS_SCALE = 0.94f
 
 /** The one segmented control: it is told which index is chosen (or -1) and answers with an index. */
 @Composable
@@ -139,7 +143,7 @@ private fun <T : Any> SegmentedRow(
                         ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weavePressScale(source, CELL_PRESS_SCALE), verticalAlignment = Alignment.CenterVertically) {
                             if (glyph != null) {
                                 WeaveIcon(glyph, contentDescription = null, modifier = Modifier.onlyWithRoomFor(widest, Weave.space.space1), tint = ink, size = Weave.size.iconSm)
                             }

@@ -206,7 +206,7 @@ class WeaveListRowTest {
         compose.onNodeWithText("Should").assertIsNotSelected().performClick()
         assertEquals("Should", picked)
         compose.onNodeWithText("Plain").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
-        compose.onNodeWithText("HOME").performClick()
+        compose.onNodeWithText("Home").performClick()
         assertEquals("Home", picked)
     }
     @Composable

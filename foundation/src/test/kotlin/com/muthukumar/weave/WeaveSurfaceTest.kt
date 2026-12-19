@@ -2,6 +2,7 @@ package com.muthukumar.weave
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -18,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
@@ -284,9 +286,9 @@ class WeaveSurfaceTest {
         compose.onNodeWithTag("s").performTouchInput { up() }
     }
 
-    /** NoRipple with a press scale still scales, and draws no ripple at all. */
+    /** NoRipple with a press scale still scales, and draws no wash at all. */
     @Test
-    fun noRippleWithPressScaleScalesWithoutARipple() {
+    fun noRippleWithPressScaleScalesWithoutAWash() {
         val source = MutableInteractionSource()
         lateinit var visuals: PressVisuals
         compose.mainClock.autoAdvance = false
@@ -300,16 +302,15 @@ class WeaveSurfaceTest {
         runBlocking { source.emit(press) }
         repeat(20) { compose.mainClock.advanceTimeByFrame() }
         assertTrue("it did not scale: ${visuals.scale.value}", visuals.scale.value < 0.95f)
-        assertEquals("a NoRipple press drew a ripple", 0f, visuals.alpha.value)
-        assertEquals("a NoRipple press spread a ripple", 0f, visuals.spread.value)
+        assertEquals("a NoRipple press drew a wash", 0f, visuals.alpha.value)
         runBlocking { source.emit(PressInteraction.Release(press)) }
         repeat(40) { compose.mainClock.advanceTimeByFrame() }
         assertEquals(1f, visuals.scale.value, 0.01f)
     }
 
-    /** TonalRipple with a press scale both ripples and shrinks the surface. */
+    /** TonalRipple with a press scale both washes and shrinks the surface. */
     @Test
-    fun tonalRippleWithPressScaleScalesAndRipples() {
+    fun tonalRippleWithPressScaleScalesAndWashes() {
         val source = MutableInteractionSource()
         lateinit var visuals: PressVisuals
         compose.mainClock.autoAdvance = false
@@ -323,8 +324,7 @@ class WeaveSurfaceTest {
         runBlocking { source.emit(press) }
         repeat(20) { compose.mainClock.advanceTimeByFrame() }
         assertTrue("it did not scale: ${visuals.scale.value}", visuals.scale.value < 0.98f)
-        assertTrue("no ripple was drawn", visuals.alpha.value > 0f)
-        assertTrue("the ripple did not spread", visuals.spread.value > 0f)
+        assertTrue("no wash was drawn", visuals.alpha.value > 0f)
         runBlocking { source.emit(PressInteraction.Release(press)) }
         repeat(40) { compose.mainClock.advanceTimeByFrame() }
         assertEquals(0f, visuals.alpha.value, 0.001f)
@@ -345,11 +345,10 @@ class WeaveSurfaceTest {
         repeat(10) { compose.mainClock.advanceTimeByFrame() }
         assertEquals(1f, visuals.scale.value)
         assertEquals(0f, visuals.alpha.value)
-        assertEquals(0f, visuals.spread.value)
     }
 
     @Test
-    fun reduceMotionDisablesScaleAndSpread() {
+    fun reduceMotionDisablesScaleAndKeepsTheShortWash() {
         val source = MutableInteractionSource()
         lateinit var visuals: PressVisuals
         compose.mainClock.autoAdvance = false
@@ -360,17 +359,16 @@ class WeaveSurfaceTest {
         runBlocking { source.emit(PressInteraction.Press(Offset.Zero)) }
         compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeByFrame()
-        assertEquals("ripple spread is not instant", 1f, visuals.spread.value)
         repeat(30) {
             compose.mainClock.advanceTimeByFrame()
             assertEquals("scaled under reduce motion", 1f, visuals.scale.value)
         }
-        assertTrue("ripple not shown", visuals.alpha.value > 0f)
+        assertTrue("wash not shown", visuals.alpha.value > 0f)
     }
 
-    /** A tap that changes the theme gives the pressed row a new motion while its ripple fades: the ripple still goes. */
+    /** A tap that changes the theme gives the pressed row a new motion while its wash fades: the wash still goes. */
     @Test
-    fun theRippleFadesWhenTheThemeChangesUnderThePress() {
+    fun theWashFadesWhenTheThemeChangesUnderThePress() {
         val source = MutableInteractionSource()
         lateinit var visuals: PressVisuals
         var reduce by mutableStateOf(false)
@@ -383,11 +381,120 @@ class WeaveSurfaceTest {
         repeat(4) { compose.mainClock.advanceTimeByFrame() }
         runBlocking { source.emit(PressInteraction.Release(press)) }
         compose.mainClock.advanceTimeByFrame()
-        assertTrue("no ripple to begin with", visuals.alpha.value > 0f)
+        assertTrue("no wash to begin with", visuals.alpha.value > 0f)
         reduce = true
         Snapshot.sendApplyNotifications()
         compose.mainClock.advanceTimeBy(2000)
-        assertEquals("the ripple is stuck", 0f, visuals.alpha.value)
+        assertEquals("the wash is stuck", 0f, visuals.alpha.value)
+    }
+
+    /** The wash fills the surface's own rounded outline: a corner pixel of the bounds never changes; a quick tap still shows it. */
+    @Test
+    fun washStaysInsideTheRoundedShapeAndAQuickTapStillShowsIt() {
+        val c = light.colors
+        val shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
+        compose.setContent {
+            Themed {
+                Box(Modifier.size(120.dp).background(c.background).testTag("frame")) {
+                    WeaveSurface(
+                        WeaveAction.Click({}), WeaveIndication.TonalRipple,
+                        Modifier.size(120.dp).testTag("s"),
+                        shape = shape, ground = c.surface, contentColor = c.text,
+                    ) {}
+                }
+            }
+        }
+        compose.waitForIdle()
+        fun frame() = pixels("frame")
+        val before = frame()
+        assertClose("corner at rest is the page", c.background, before[0, 0])
+        val centerBefore = before[60, 60]
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("s").performTouchInput { down(center) }
+        repeat(14) { compose.mainClock.advanceTimeByFrame() }
+        val held = frame()
+        assertClose("the wash paints inside the corner", c.background, held[0, 0])
+        assertTrue("the wash is visible at the center", !close(centerBefore, held[60, 60]))
+        compose.onNodeWithTag("s").performTouchInput { up() }
+        repeat(30) { compose.mainClock.advanceTimeByFrame() }
+        // A tap that lifts before the wash has reached its peak still reaches the peak first, then fades.
+        compose.onNodeWithTag("s").performTouchInput { down(center) }
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithTag("s").performTouchInput { up() }
+        var shown = false
+        repeat(30) {
+            compose.mainClock.advanceTimeByFrame()
+            val now = frame()
+            if (!close(centerBefore, now[60, 60])) shown = true
+        }
+        assertTrue("a quick tap never showed the wash", shown)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertClose("the wash faded out", centerBefore, frame()[60, 60])
+    }
+
+    /** Under reduce motion a press does not scale the surface: its edge stays exactly where it was. */
+    @Test
+    fun reduceMotionLeavesThePressedEdgeStill() {
+        val c = light.colors
+        compose.setContent {
+            Themed(reduce = true) {
+                Box(Modifier.size(120.dp).background(c.background).testTag("frame")) {
+                    WeaveSurface(
+                        WeaveAction.Click({}), WeaveIndication.PressScale,
+                        Modifier.size(200.dp, 120.dp).testTag("s"),
+                        shape = RectangleShape, ground = c.surface, contentColor = c.text,
+                    ) {}
+                }
+            }
+        }
+        compose.waitForIdle()
+        val before = pixels("frame")
+        assertClose("the edge at rest", c.surface, before[0, 60])
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("s").performTouchInput { down(center) }
+        var moved = false
+        repeat(20) {
+            compose.mainClock.advanceTimeByFrame()
+            val now = pixels("frame")
+            if (close(c.background, now[0, 60]) || close(c.background, now[1, 60])) moved = true
+        }
+        compose.onNodeWithTag("s").performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        assertTrue("under reduce motion the pressed surface moved its edge", !moved)
+    }
+
+    /** The travel cap: a wide switch does not shrink an edge further than 3 dp. */
+    @Test
+    fun aPressNeverMovesAnEdgeMoreThanThreeDp() {
+        val c = light.colors
+        compose.setContent {
+            Themed {
+                Box(Modifier.size(360.dp, 120.dp).background(c.background).testTag("frame")) {
+                    WeaveSurface(
+                        WeaveAction.Click({}), WeaveIndication.PressScale,
+                        Modifier.size(360.dp, 120.dp).testTag("s"),
+                        shape = RectangleShape, ground = c.surface, contentColor = c.text,
+                    ) {}
+                }
+            }
+        }
+        compose.waitForIdle()
+        val before = pixels("frame")
+        assertClose("the edge at rest", c.surface, before[0, 60])
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("s").performTouchInput { down(center) }
+        repeat(24) { compose.mainClock.advanceTimeByFrame() }
+        val pressed = pixels("frame")
+        var edge = -1
+        for (x in 0 until pressed.width) if (!close(c.background, pressed[x, 60])) { edge = x; break }
+        assertTrue("the pressed edge vanished", edge >= 0)
+        val density = compose.onNodeWithTag("frame").fetchSemanticsNode().layoutInfo.density.density
+        val movedDp = edge / density
+        assertTrue("the edge moved $movedDp dp, more than 3 dp", movedDp <= 3.05f)
+        assertTrue("the press did not shrink the edge at all ($movedDp dp)", movedDp >= 2.5f)
+        compose.onNodeWithTag("s").performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
     }
 
     private fun PixelMap.count(color: Color): Int = (0 until width).sumOf { x -> (0 until height).count { y -> close(color, this[x, y]) } }

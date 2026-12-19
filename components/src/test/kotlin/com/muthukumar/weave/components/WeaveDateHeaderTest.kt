@@ -18,8 +18,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -73,8 +73,8 @@ class WeaveDateHeaderTest {
                 }
             }
         }
-        assertOneBaseline("TODAY", total(120050))
-        assertOneBaseline("LONG DAY", "12")
+        assertOneBaseline("Today", total(120050))
+        assertOneBaseline("Long day", "12")
     }
 
     /** In a board that scrolls sideways there is no width to fill: the header is as wide as its words. */
@@ -98,7 +98,7 @@ class WeaveDateHeaderTest {
                 }
             }
         }
-        val date = layoutOf("WEDNESDAY THE FOURTEENTH")
+        val date = layoutOf("Wednesday the fourteenth")
         val total = layoutOf(large)
         assertTrue("the date is cut at the end of its line", date.isLineEllipsized(0))
         // The total gets at least the width of its own line: nothing of it is given up for the date.
@@ -117,8 +117,8 @@ class WeaveDateHeaderTest {
                 WeaveDateHeader(TODAY, today = TODAY, trailing = { WeaveText("12", Modifier.testTag("date-total")) })
             }
         }
-        val sectionLeft = compose.onNodeWithText("RECENT", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
-        val dateLeft = compose.onNodeWithText("TODAY", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
+        val sectionLeft = compose.onNodeWithText("Recent", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
+        val dateLeft = compose.onNodeWithText("Today", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
         assertEquals("both headings start where a row's text does", sectionLeft, dateLeft, 0f)
         assertEquals("both totals end where a row's value does", right("section-total"), right("date-total"), 0f)
     }
@@ -139,8 +139,8 @@ class WeaveDateHeaderTest {
             }
         }
         compose.assertWeaveA11y()
-        compose.onNodeWithText("TODAY", useUnmergedTree = true)
-            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        compose.onNode(hasText("Today") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading), useUnmergedTree = true)
+            .assertExists()
     }
 
     /** A trailing slot that is not text — an icon, a shape — is placed beside the date instead of throwing for a baseline. */
@@ -169,7 +169,7 @@ class WeaveDateHeaderTest {
                 }
             }
         }
-        val day = compose.onNodeWithText("TODAY", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val day = compose.onNodeWithText("Today", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val count = compose.onNodeWithText("12", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertTrue("day at ${day.left}, total at ${count.right}", day.left > count.right)
     }

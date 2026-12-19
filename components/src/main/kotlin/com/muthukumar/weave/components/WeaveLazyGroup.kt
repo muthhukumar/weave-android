@@ -23,11 +23,11 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.muthukumar.weave.LocalGroupPosition
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveElevation
 import com.muthukumar.weave.WeaveGroupPosition
@@ -59,11 +59,12 @@ private const val SECTION_HEADER_TYPE = "weave-section-header"
 /**
  * The items of one [WeaveGroup], as rows of a lazy list: one lazy item per element, with the group's outer corners on
  * the first and the last row and a [separator] between them, so a long grouped list looks exactly like the same rows
- * in a [WeaveGroup] and only composes what is on screen.
+ * in a [WeaveGroup] and only composes what is on screen. The theme decides a null [separator]: dividers under
+ * Borders, gaps otherwise; a gap draws each row as its own card with full corners, `space2` apart.
  *
- * Rows draw square inside the group ([com.muthukumar.weave.weaveItemShape]) and the first, middle and last one get
- * their corners from the group, which moves them with motion when the ends change: the row that becomes last rounds
- * while a removed neighbour fades, and the row that stops being last squares off as another arrives below it.
+ * A divider group's corners are carried by the first and last row and move with motion when the ends change: the
+ * row that becomes last rounds while a removed neighbour fades, and the row that stops being last squares off as
+ * another arrives below it.
  *
  * Apply the list's horizontal gutter with `contentPadding`, never per row, so a row's corner is cut by the same edge
  * as its group's. A group adds no room above or below itself, exactly as [WeaveGroup] does not: leave a spacer item
@@ -83,17 +84,18 @@ private const val SECTION_HEADER_TYPE = "weave-section-header"
  *   groups may hold the same item.
  * @param items the rows, in order.
  * @param itemKey a key for one element, unique inside this group and stable across updates (an id, never the index).
- * @param separator a gap between rows, or hairline dividers, exactly as in [WeaveGroup].
- * @param dividerInset start inset of dividers, to line up with text after a leading icon; full width by default.
+ * @param separator a gap between rows, or hairline dividers, exactly as in [WeaveGroup]; null uses the theme's.
+ * @param dividerInset start inset of dividers, `space4` by default so the line starts under the text.
  * @param itemContent one row. The group animates its place already: don't add `Modifier.animateWeaveItem`.
  */
 @WeaveComponent(WeaveCategory.Layout, since = "0.2.0", keywords = ["grouped list", "lazy list", "group", "rows", "sections"])
+@WeaveChanged("0.5.0", "Default separator follows the theme (dividers under Borders), divider inset defaults to space4, and a gap draws separate cards at space2 apart with full corners.")
 public fun <T> LazyListScope.weaveGroup(
     key: Any,
     items: List<T>,
     itemKey: (T) -> Any,
-    separator: WeaveGroupSeparator = WeaveGroupSeparator.Gap,
-    dividerInset: Dp = 0.dp,
+    separator: WeaveGroupSeparator? = null,
+    dividerInset: Dp = Dp.Unspecified,
     itemContent: @Composable LazyItemScope.(T) -> Unit,
 ) {
     items.forEachIndexed { index, item ->
@@ -111,23 +113,25 @@ public fun <T> LazyListScope.weaveGroup(
 private fun LazyItemScope.WeaveGroupRow(
     index: Int,
     count: Int,
-    separator: WeaveGroupSeparator,
+    separator: WeaveGroupSeparator?,
     dividerInset: Dp,
     content: @Composable () -> Unit,
 ) {
     val motion = Weave.motion
-    val position = groupPosition(index, count)
+    val container = Weave.shapes.container
+    val bordered = Weave.style.elevation == WeaveElevation.Borders
+    val sep = separator ?: if (bordered) WeaveGroupSeparator.Divider else WeaveGroupSeparator.Gap
+    val inset = if (dividerInset == Dp.Unspecified) Weave.space.space4 else dividerInset
+    val borderColor = Weave.colors.border
+    val isGap = sep == WeaveGroupSeparator.Gap
+    val position = if (isGap) WeaveGroupPosition.Single else groupPosition(index, count)
     val corners = remember { GroupCorners(position) }
-    val top = if (position == WeaveGroupPosition.Top || position == WeaveGroupPosition.Single) 1f else 0f
-    val bottom = if (position == WeaveGroupPosition.Bottom || position == WeaveGroupPosition.Single) 1f else 0f
+    val top = if (isGap || position == WeaveGroupPosition.Top || position == WeaveGroupPosition.Single) 1f else 0f
+    val bottom = if (isGap || position == WeaveGroupPosition.Bottom || position == WeaveGroupPosition.Single) 1f else 0f
     LaunchedEffect(top, bottom) {
         launch { corners.top.animateTo(top, motion.gentle()) }
         launch { corners.bottom.animateTo(bottom, motion.gentle()) }
     }
-    val container = Weave.shapes.container
-    val bordered = Weave.style.elevation == WeaveElevation.Borders
-    val borderColor = Weave.colors.border
-    val isGap = separator == WeaveGroupSeparator.Gap
     val borderModifier = if (!bordered) {
         Modifier
     } else {
@@ -157,7 +161,7 @@ private fun LazyItemScope.WeaveGroupRow(
     Column(Modifier.animateWeaveItem(this, motion)) {
         // A gap leaves the page between two cards; a divider is a line on the group's own ground, drawn inside it, so
         // the hairline's ends are cut by the group's edge exactly as they are in WeaveGroup.
-        if (index > 0 && isGap) Spacer(Modifier.height(Weave.space.space05))
+        if (index > 0 && isGap) Spacer(Modifier.height(Weave.space.space2))
         WeaveSurface(
             Modifier.fillMaxWidth().graphicsLayer {
                 val roundTop = corners.top.value
@@ -178,7 +182,7 @@ private fun LazyItemScope.WeaveGroupRow(
             ground = Weave.colors.surface,
         ) {
             Column {
-                if (index > 0 && separator == WeaveGroupSeparator.Divider) WeaveDivider(inset = dividerInset)
+                if (index > 0 && !isGap) WeaveDivider(inset = inset)
                 CompositionLocalProvider(LocalGroupPosition provides position) { content() }
             }
         }

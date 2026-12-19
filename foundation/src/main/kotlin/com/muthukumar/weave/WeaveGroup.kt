@@ -73,60 +73,70 @@ private class GroupItems : WeaveGroupScope {
 }
 
 /**
- * Grouped items (settings rows, grouped cards) on the theme's surface. The group clips its outer corners
- * once (`Weave.shapes.container`) and draws its separators itself; each item draws square
- * ([weaveItemShape]), transparent, and knows its [LocalGroupPosition].
+ * Grouped items (settings rows, grouped cards) on the theme's surface. A divider group clips its outer corners
+ * once (`Weave.shapes.container`) and draws one outline and inset hairlines; a gap group draws each item as a
+ * separate card with its own full corners and outline, `space2` apart. Each item draws its wash in
+ * [weaveItemShape] and knows its [LocalGroupPosition].
  *
  * @param modifier applied to the group.
- * @param separator a gap between items, or hairline dividers.
- * @param dividerInset start inset of dividers (e.g. to line up with the text after a leading icon); 0 is full width.
+ * @param separator a gap between items, or hairline dividers; null uses the theme's (dividers under Borders,
+ *   gaps otherwise).
+ * @param dividerInset start inset of dividers, `space4` by default so the line starts under the text.
  * @param content the items: `item { WeaveListRow(…) }`.
  */
+@WeaveChanged("0.5.0", "Default separator follows the theme (dividers under Borders), divider inset defaults to space4, and a gap group draws separate cards at space2 apart with full corners.")
 @Composable
 public fun WeaveGroupLayout(
     modifier: Modifier = Modifier,
-    separator: WeaveGroupSeparator = WeaveGroupSeparator.Gap,
-    dividerInset: Dp = Dp(0f),
+    separator: WeaveGroupSeparator? = null,
+    dividerInset: Dp = Weave.space.space4,
     content: WeaveGroupScope.() -> Unit,
 ) {
     val items = GroupItems().apply(content).items
     val colors = Weave.colors
     val container = Weave.shapes.container
     val bordered = Weave.style.elevation == WeaveElevation.Borders
+    val sep = separator ?: if (bordered) WeaveGroupSeparator.Divider else WeaveGroupSeparator.Gap
+    val inset = if (dividerInset == Dp.Unspecified) Weave.space.space4 else dividerInset
+    val isGap = sep == WeaveGroupSeparator.Gap
     val hairline = Weave.stroke.hairline
-    val gap = Weave.space.space05
+    val gap = Weave.space.space2
     val (enter, exit) = Weave.motion.expandCollapse()
     // Positions count the items that are (or are becoming) visible; one on its way out keeps Middle.
     val shown = items.filter { it.visible != false }
-    val outerBorder = if (bordered && separator == WeaveGroupSeparator.Divider) {
+    val outerBorder = if (bordered && !isGap) {
         Modifier.groupBorder(container, colors.border, drawTop = true, drawBottom = true)
     } else {
         Modifier
     }
-    Column(modifier.fillMaxWidth().clip(container).then(outerBorder)) {
+    val groupModifier = if (isGap) Modifier else Modifier.clip(container).then(outerBorder)
+    Column(modifier.fillMaxWidth().then(groupModifier)) {
         items.forEachIndexed { i, item ->
             key(item.key ?: i) {
                 val at = shown.indexOf(item)
                 val pos = if (at < 0) WeaveGroupPosition.Middle else position(at, shown.size)
+                val itemPos = if (isGap) WeaveGroupPosition.Single else pos
                 // A separator sits above an item only when something visible is above it.
                 val separated = items.subList(0, i).any { it.visible != false }
-                val rowBorder = if (bordered && separator == WeaveGroupSeparator.Gap) {
-                    Modifier.groupBorder(rowShape(pos, container), colors.border, drawTop = true, drawBottom = true)
+                val cardModifier = if (isGap) {
+                    Modifier.clip(container)
+                        .background(colors.surface)
+                        .then(if (bordered) Modifier.groupBorder(container, colors.border, drawTop = true, drawBottom = true) else Modifier)
                 } else {
-                    Modifier
+                    Modifier.fillMaxWidth().background(colors.surface)
                 }
                 val body: @Composable () -> Unit = {
                     Column {
                         if (separated) {
-                            when (separator) {
+                            when (sep) {
                                 WeaveGroupSeparator.Gap -> Spacer(Modifier.height(gap))
                                 WeaveGroupSeparator.Divider -> Box(Modifier.fillMaxWidth().background(colors.surface)) {
-                                    Spacer(Modifier.padding(start = dividerInset).fillMaxWidth().height(hairline).background(colors.divider))
+                                    Spacer(Modifier.padding(start = inset).fillMaxWidth().height(hairline).background(colors.divider))
                                 }
                             }
                         }
-                        Box(Modifier.fillMaxWidth().background(colors.surface).then(rowBorder)) {
-                            CompositionLocalProvider(LocalGroupPosition provides pos) { item.content() }
+                        Box(Modifier.fillMaxWidth().then(cardModifier)) {
+                            CompositionLocalProvider(LocalGroupPosition provides itemPos) { item.content() }
                         }
                     }
                 }
@@ -190,13 +200,6 @@ private fun DrawScope.drawGroupOutline(
     }
 }
 
-private fun rowShape(pos: WeaveGroupPosition, container: CornerBasedShape): CornerBasedShape = when (pos) {
-    WeaveGroupPosition.Single -> container
-    WeaveGroupPosition.Top -> RoundedCornerShape(topStart = container.topStart, topEnd = container.topEnd, bottomStart = CornerSize(0f), bottomEnd = CornerSize(0f))
-    WeaveGroupPosition.Bottom -> RoundedCornerShape(topStart = CornerSize(0f), topEnd = CornerSize(0f), bottomStart = container.bottomStart, bottomEnd = container.bottomEnd)
-    WeaveGroupPosition.Middle -> RoundedCornerShape(CornerSize(0f))
-}
-
 private fun position(index: Int, count: Int): WeaveGroupPosition = when {
     count == 1 -> WeaveGroupPosition.Single
     index == 0 -> WeaveGroupPosition.Top
@@ -205,10 +208,24 @@ private fun position(index: Int, count: Int): WeaveGroupPosition = when {
 }
 
 /**
- * The shape an item draws its ground and ripple in: square inside a [WeaveGroupLayout] (the group rounds the
- * outer corners), [standalone] outside one.
+ * The shape an item draws its wash in: its corners follow the group's outer corners inside a [WeaveGroupLayout]
+ * (`control` radius, clipped by the group's `container` shape), [standalone] outside one.
  */
 @Composable
 @ReadOnlyComposable
-public fun weaveItemShape(standalone: Shape = Weave.shapes.control): Shape =
-    if (LocalGroupPosition.current != null) RectangleShape else standalone
+public fun weaveItemShape(standalone: Shape = Weave.shapes.control): Shape {
+    val pos = LocalGroupPosition.current ?: return standalone
+    val control = Weave.shapes.control
+    return when (pos) {
+        WeaveGroupPosition.Single -> control
+        WeaveGroupPosition.Top -> RoundedCornerShape(
+            topStart = control.topStart, topEnd = control.topEnd,
+            bottomStart = CornerSize(0f), bottomEnd = CornerSize(0f),
+        )
+        WeaveGroupPosition.Bottom -> RoundedCornerShape(
+            topStart = CornerSize(0f), topEnd = CornerSize(0f),
+            bottomStart = control.bottomStart, bottomEnd = control.bottomEnd,
+        )
+        WeaveGroupPosition.Middle -> RectangleShape
+    }
+}

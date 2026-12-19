@@ -68,6 +68,7 @@ import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.description
 import com.muthukumar.weave.rememberWeaveSelection
 import com.muthukumar.weave.weaveInteractive
+import com.muthukumar.weave.weavePressScale
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -111,8 +112,8 @@ internal const val NAV_FLOATING_BAR_TAG = "weave-nav-floating-bar"
  * [WeaveNavItem.selectedIcon] fades the glyph in place without moving the icon or label.
  *
  * In the [Docked] style destinations show icon and label, or icons only when the theme says so
- * (`style.navLabels`: then the bar sits on the background with no divider). Taps do not ripple:
- * moving the pill, with a haptic tick, is the feedback. It collapses away while the keyboard is open. Labels
+ * (`style.navLabels`: then the bar sits on the background with no divider). Taps show no wash:
+ * moving the pill, with a haptic tick, is the feedback; pressing a destination scales only its icon and label. It collapses away while the keyboard is open. Labels
  * grow with the system font size up to `metrics.navLabelMaxScale`; a screen reader always gets them whole.
  *
  * In the [Floating] style the pill is inset by `screenGutter` from the sides and bottom, sits above the
@@ -312,6 +313,8 @@ private fun <T : Any> FloatingNavBar(
     }
 }
 
+private const val NAV_CELL_PRESS_SCALE = 0.94f
+
 /** One destination in the docked or floating bar: the pill's share in its ink, the icon (or selected icon) and label. */
 @Composable
 private fun <T : Any> NavBarCell(
@@ -357,22 +360,27 @@ private fun <T : Any> NavBarCell(
                 badge?.let { stateDescription = it }
             },
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = if (labels) Arrangement.Top else Arrangement.Center,
     ) {
-        // Pinned to match NavBarMark's top + pillHeight so the capsule always hugs the icon at any font scale.
-        Box(
-            if (labels) Modifier.padding(top = Weave.space.space2).height(Weave.space.space8) else Modifier,
-            contentAlignment = Alignment.Center,
+        Column(
+            Modifier.weavePressScale(source, NAV_CELL_PRESS_SCALE).fillMaxHeight(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = if (labels) Arrangement.Top else Arrangement.Center,
         ) {
-            WeaveIcon(if (isSelected) item.selectedIcon else item.icon, contentDescription = null, tint = ink)
-            CompositionLocalProvider(LocalDensity provides labelDensity) {
-                WeaveContentBadge(item.badge, ground = c.accentText, contentColor = c.background, announce = false)
+            // Pinned to match NavBarMark's top + pillHeight so the capsule always hugs the icon at any font scale.
+            Box(
+                if (labels) Modifier.padding(top = Weave.space.space2).height(Weave.space.space8) else Modifier,
+                contentAlignment = Alignment.Center,
+            ) {
+                WeaveIcon(if (isSelected) item.selectedIcon else item.icon, contentDescription = null, tint = ink)
+                CompositionLocalProvider(LocalDensity provides labelDensity) {
+                    WeaveContentBadge(item.badge, ground = c.accentText, contentColor = c.background, announce = false)
+                }
             }
-        }
-        // Inside the cell with compact padding so five destinations stay whole on narrow phones.
-        WeaveVisible(item.label.takeIf { labels }) {
-            CompositionLocalProvider(LocalDensity provides labelDensity) {
-                WeaveText(it, ink, Modifier.padding(top = Weave.space.space05, start = labelPadding, end = labelPadding), style = Weave.type.caption, maxLines = 1)
+            // Inside the cell with compact padding so five destinations stay whole on narrow phones.
+            WeaveVisible(item.label.takeIf { labels }) {
+                CompositionLocalProvider(LocalDensity provides labelDensity) {
+                    WeaveText(it, ink, Modifier.padding(top = Weave.space.space05, start = labelPadding, end = labelPadding), style = Weave.type.caption, maxLines = 1)
+                }
             }
         }
     }

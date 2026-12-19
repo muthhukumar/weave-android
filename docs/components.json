@@ -2946,7 +2946,7 @@
         "category": "Layout",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A grouped stack of rows on the theme's surface: only the outer corners are rounded, and the rows are\nseparated by a hairline gap (each row its own card, iOS-style settings groups) or by dividers. Declare\neach row with `item { }`; conditional items are fine. Rows inside know their position and draw square.\nUnder a Borders elevation theme the group draws one hairline outline: around the whole group for dividers, or\naround each card for gaps.\n\n```\nWeaveGroup {\nitem { WeaveListRow(\"Account\", chevron = true, onClick = openAccount) }\nif (signedIn) item { WeaveListRow(\"Sign out\", onClick = signOut) }\n}\n```\n\nIn a lazy list, use [weaveGroup] instead: it is the same picture, row by row, and composes only what is on screen.",
+        "summary": "A grouped stack of rows on the theme's surface: divided by inset hairlines under a Borders theme and by gaps\notherwise. Declare each row with `item { }`; conditional items are fine. Under Borders a divider group draws\none outline around the whole group; an explicit gap draws each row as its own card with full corners and one\noutline, `space2` apart.\n\n```\nWeaveGroup {\nitem { WeaveListRow(\"Account\", chevron = true, onClick = openAccount) }\nif (signedIn) item { WeaveListRow(\"Sign out\", onClick = signOut) }\n}\n```\n\nIn a lazy list, use [weaveGroup] instead: it is the same picture, row by row, and composes only what is on screen.",
         "keywords": [],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveGroup.kt",
         "parameters": [
@@ -2958,15 +2958,15 @@
             },
             {
                 "name": "separator",
-                "type": "WeaveGroupSeparator",
-                "default": "WeaveGroupSeparator.Gap",
-                "description": "a gap between rows, or hairline dividers."
+                "type": "WeaveGroupSeparator?",
+                "default": "null",
+                "description": "a gap between rows, or hairline dividers; null uses the theme's (dividers under Borders,\ngaps otherwise)."
             },
             {
                 "name": "dividerInset",
                 "type": "Dp",
-                "default": "Dp(0f)",
-                "description": "start inset of dividers (to line up with text after leading icons); full width by default."
+                "default": "Weave.space.space4",
+                "description": "start inset of dividers, `space4` by default so the line starts under the text."
             },
             {
                 "name": "content",
@@ -4627,7 +4627,7 @@
         "category": "Navigation",
         "kind": null,
         "since": "0.1.0",
-        "summary": "The bottom navigation bar: primary destinations, with a pill behind the selected one, or a floating pill\nwith a separate 56dp action beside it. Use it for three to five destinations at the bottom of a compact\nwindow; use [WeaveNavRail] on Medium and Expanded widths.\n\nDestinations are chosen by value: [selected] is one of [WeaveNavItem.key], and a key that is not in [items]\nshows no pill and crashes nothing. Keys should be unique; if two items share a key, the first is the one\nthat can be selected and the later one is never marked selected. Items may change order or number while the\nbar is open: the pill glides to the selected destination on [Weave.motion.snappy]. Changing a selected item's\n[WeaveNavItem.selectedIcon] fades the glyph in place without moving the icon or label.\n\nIn the [Docked] style destinations show icon and label, or icons only when the theme says so\n(`style.navLabels`: then the bar sits on the background with no divider). Taps do not ripple:\nmoving the pill, with a haptic tick, is the feedback. It collapses away while the keyboard is open. Labels\ngrow with the system font size up to `metrics.navLabelMaxScale`; a screen reader always gets them whole.\n\nIn the [Floating] style the pill is inset by `screenGutter` from the sides and bottom, sits above the\nnavigation bar, and is at most `size.contentMaxWidth` wide on a tablet. Its [action] is a separate round\n56dp button at the end of the bar with its own name and its own focus stop; it is ignored in the Docked\nstyle. With five items and the action at 200 % text on a 320 dp screen, labels ellipsize first and then the\ngaps shrink, while every destination and the action keep a touch target of at least 48 dp. The space beside\na floating bar is empty (it has no surface and takes no taps), so touches there reach what lies behind it. In\n[WeaveScaffold]'s `bottomBar` the content ends above the bar; to let a list run behind it, put the bar over the list\nin a `Box` and give the list the bar's height as content padding.\n\nWith a [scrollBehavior] the bar slides out as the content scrolls (`hiddenFraction`, read only while laying out) and\nleaves its room to the content. A bar moved off screen does not exist for TalkBack, so it stays in place while touch\nexploration is on or while keyboard focus is inside the bar.",
+        "summary": "The bottom navigation bar: primary destinations, with a pill behind the selected one, or a floating pill\nwith a separate 56dp action beside it. Use it for three to five destinations at the bottom of a compact\nwindow; use [WeaveNavRail] on Medium and Expanded widths.\n\nDestinations are chosen by value: [selected] is one of [WeaveNavItem.key], and a key that is not in [items]\nshows no pill and crashes nothing. Keys should be unique; if two items share a key, the first is the one\nthat can be selected and the later one is never marked selected. Items may change order or number while the\nbar is open: the pill glides to the selected destination on [Weave.motion.snappy]. Changing a selected item's\n[WeaveNavItem.selectedIcon] fades the glyph in place without moving the icon or label.\n\nIn the [Docked] style destinations show icon and label, or icons only when the theme says so\n(`style.navLabels`: then the bar sits on the background with no divider). Taps show no wash:\nmoving the pill, with a haptic tick, is the feedback; pressing a destination scales only its icon and label. It collapses away while the keyboard is open. Labels\ngrow with the system font size up to `metrics.navLabelMaxScale`; a screen reader always gets them whole.\n\nIn the [Floating] style the pill is inset by `screenGutter` from the sides and bottom, sits above the\nnavigation bar, and is at most `size.contentMaxWidth` wide on a tablet. Its [action] is a separate round\n56dp button at the end of the bar with its own name and its own focus stop; it is ignored in the Docked\nstyle. With five items and the action at 200 % text on a 320 dp screen, labels ellipsize first and then the\ngaps shrink, while every destination and the action keep a touch target of at least 48 dp. The space beside\na floating bar is empty (it has no surface and takes no taps), so touches there reach what lies behind it. In\n[WeaveScaffold]'s `bottomBar` the content ends above the bar; to let a list run behind it, put the bar over the list\nin a `Box` and give the list the bar's height as content padding.\n\nWith a [scrollBehavior] the bar slides out as the content scrolls (`hiddenFraction`, read only while laying out) and\nleaves its room to the content. A bar moved off screen does not exist for TalkBack, so it stays in place while touch\nexploration is on or while keyboard focus is inside the bar.",
         "keywords": [
             "navigation bar",
             "bottom navigation",
@@ -6516,7 +6516,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A segmented control: two to four equal options on a track; the selected pill glides between them, with a haptic\ntick. For more than four use a single-choice [WeaveChipRow] or [WeaveTabs]: the labels no longer fit.\n\nOne progress drives the pill and the labels, so a label under half the pill is half lit: the colour can never lag or\nlead the pill. An option may carry an icon before its label. Where one of the labels has no room beside its icon\n(large text, a narrow control) all icons go, and only then is a label cut.",
+        "summary": "A segmented control: two to four equal options on a track; the selected pill glides between them, with a haptic\ntick. Pressing an option scales only that option's icon and label, never its cell, ground or the pill.\nFor more than four use a single-choice [WeaveChipRow] or [WeaveTabs]: the labels no longer fit.\n\nOne progress drives the pill and the labels, so a label under half the pill is half lit: the colour can never lag or\nlead the pill. An option may carry an icon before its label. Where one of the labels has no room beside its icon\n(large text, a narrow control) all icons go, and only then is a label cut.",
         "keywords": [
             "segmented",
             "toggle",
@@ -7801,7 +7801,7 @@
         "category": "Navigation",
         "kind": null,
         "since": "0.1.0",
-        "summary": "Tabs across the top of a section, with an underline that slides to the selected tab (no ripple: the underline\nmoving, with a haptic tick, is the feedback). Fixed tabs share the width between two to four labels; scrollable\ntabs are as wide as their labels, and the selected one is brought into view.\n\nOne progress draws the underline and lights the labels, so the label under half the underline is half lit, and the\nink can never lag the mark. Swap the content below with a [WeaveTabPager], or with\n`AnimatedContent(selected, transitionSpec = { Weave.motion.sharedAxis(WeaveAxis.X, forward) })`.",
+        "summary": "Tabs across the top of a section, with an underline that slides to the selected tab (no wash: the underline\nmoving, with a haptic tick, is the feedback; pressing a tab scales only its icon and label). Fixed tabs share the width between two to four labels; scrollable\ntabs are as wide as their labels, and the selected one is brought into view.\n\nOne progress draws the underline and lights the labels, so the label under half the underline is half lit, and the\nink can never lag the mark. Swap the content below with a [WeaveTabPager], or with\n`AnimatedContent(selected, transitionSpec = { Weave.motion.sharedAxis(WeaveAxis.X, forward) })`.",
         "keywords": [
             "tabs",
             "tab row",

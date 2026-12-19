@@ -14,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
@@ -31,8 +30,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.util.lerp
-import kotlin.math.hypot
-import kotlin.math.max
 
 /** How a [WeaveSurface] separates from what is under it. The theme's `elevation` style decides the look. */
 public enum class WeaveLift {
@@ -59,9 +56,10 @@ public enum class WeaveLift {
 /**
  * Layer 0's ground: every Weave component that paints a ground, a border, a shadow or a press is built on it.
  *
- * - **One draw pass** paints the shadow, [ground], press ripple and border, in that order, in [shape]. A
+ * - **One draw pass** paints the shadow, [ground], press wash and border, in that order, in [shape]. A
  *   surface that scales on press ([WeaveIndication.PressScale] or a `pressScale` override) puts one scale
- *   layer on the whole control, so ground, border, ripple, shadow and [content] shrink together.
+ *   layer on the whole control, so ground, border, wash, shadow and [content] shrink together. A press never
+ *   moves an edge more than 3 dp.
  * - **One border, ever.** [border] (when specified) replaces the [lift]'s resting border instead of adding a
  *   second line; it is inset by half its width so corners never show a halo of ground. Its colour animates
  *   with `Weave.motion.color()` and its width with `snappy`, so a focus bloom is the same line growing.
@@ -70,9 +68,9 @@ public enum class WeaveLift {
  * - Content inherits [contentColor] (`Weave.contentColor`; text and icons animate to it) and [textStyle].
  *
  * @param modifier applied to the surface; its size is the ground's size.
- * @param shape the ground, border, ripple and clip shape, from `Weave.shapes`.
+ * @param shape the ground, border, wash and clip shape, from `Weave.shapes`.
  * @param ground the fill.
- * @param contentColor the ink of the content and of the ripple.
+ * @param contentColor the ink of the content and of the wash.
  * @param lift how the surface separates from what is under it.
  * @param border an explicit border colour replacing the lift's resting border; unspecified keeps the resting one.
  * @param borderWidth the explicit border's width (hairline = one pixel).
@@ -181,17 +179,13 @@ private fun SurfaceLayout(
         val restPx = 1f
         val restLine = Stroke(restPx)
         val restInner = shape.createOutline(Size(size.width - restPx, size.height - restPx), layoutDirection, this)
-        val reach = max(hypot(size.width, size.height), 1f)
         onDrawBehind {
             val fill = ground()
             if (fill.alpha > 0f) drawOutline(outline, fill)
             val hover = focus.hover.value
             if (hover > 0f) drawOutline(outline, contentColor.copy(alpha = hover * contentColor.alpha))
             val a = press.alpha.value
-            if (a > 0f) {
-                val at = press.origin.value.takeIf { it != Offset.Unspecified } ?: center
-                clipPath(clipPath) { drawCircle(contentColor.copy(alpha = a * contentColor.alpha), reach * press.spread.value, at) }
-            }
+            if (a > 0f) drawOutline(outline, contentColor.copy(alpha = a * contentColor.alpha))
             val edge = border()
             val ring = focus.color.value
             val drawn = when {
@@ -213,14 +207,17 @@ private fun SurfaceLayout(
             }
         }
     }
-    // A press that scales puts one layer on the whole control: ground, border, ripple, shadow and content
+    // A press that scales puts one layer on the whole control: ground, border, wash, shadow and content
     // shrink together, the way a physical control does. Everything else paints behind its own content: one
     // node and one render layer less per surface.
     val scales = interaction?.indication == WeaveIndication.PressScale || interaction?.pressScale != null
     val hasShadow = shadow > Dp(0f)
+    val pressTravel = Weave.space.space1 + Weave.space.space05
     val layer = if (scales) {
         Modifier.graphicsLayer {
-            val s = press.scale.value
+            val requested = press.scale.value
+            val longer = maxOf(size.width, size.height)
+            val s = if (longer > 0f) maxOf(requested, 1f - pressTravel.toPx() / longer) else requested
             scaleX = s
             scaleY = s
             if (hasShadow) {
@@ -300,8 +297,8 @@ public fun WeaveSurface(
  * @param ground the fill, read on every draw.
  * @param modifier applied to the surface.
  * @param enabled false ignores taps.
- * @param shape the ground, border, ripple and clip shape.
- * @param contentColor the ink of the content and of the ripple.
+ * @param shape the ground, border, wash and clip shape.
+ * @param contentColor the ink of the content and of the wash.
  * @param border the border colour, read on every draw; null for none.
  * @param borderWidth the border's width; changes settle on `snappy`.
  * @param contentAlignment where the content sits when the surface is larger than it.

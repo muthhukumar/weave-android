@@ -3,7 +3,6 @@ package com.muthukumar.weave
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.muthukumar.weave.preview.TemplateTheme
@@ -65,7 +64,7 @@ class WeaveGroupLayoutTest {
         }
         compose.waitForIdle()
         assertEquals(WeaveGroupPosition.Single, single)
-        assertEquals(RectangleShape, inside)
+        assertEquals(control, inside)
         assertEquals(control, outside)
     }
 }

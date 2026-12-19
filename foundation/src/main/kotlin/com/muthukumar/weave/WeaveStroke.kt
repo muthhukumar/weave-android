@@ -23,6 +23,9 @@ public class WeaveStroke internal constructor(density: Density) {
     /** A chart's line. */
     public val chartLine: Dp = 2.dp
 
+    /** A confirmation tick's stroke, heavier than a chart line so it reads at a glance. */
+    public val tick: Dp = 2.5.dp
+
     /** An icon's stroke width on the 24-unit grid. */
     public val icon: Float = 1.75f
 }

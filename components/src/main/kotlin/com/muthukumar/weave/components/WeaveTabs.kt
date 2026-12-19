@@ -62,6 +62,7 @@ import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.contentOn
 import com.muthukumar.weave.weaveInteractive
+import com.muthukumar.weave.weavePressScale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -90,8 +91,8 @@ public data class WeaveTab(
 )
 
 /**
- * Tabs across the top of a section, with an underline that slides to the selected tab (no ripple: the underline
- * moving, with a haptic tick, is the feedback). Fixed tabs share the width between two to four labels; scrollable
+ * Tabs across the top of a section, with an underline that slides to the selected tab (no wash: the underline
+ * moving, with a haptic tick, is the feedback; pressing a tab scales only its icon and label). Fixed tabs share the width between two to four labels; scrollable
  * tabs are as wide as their labels, and the selected one is brought into view.
  *
  * One progress draws the underline and lights the labels, so the label under half the underline is half lit, and the
@@ -382,6 +383,8 @@ private fun badgeHeight(): Dp {
     val line = caption.lineHeight.takeOrElse { caption.fontSize }
     return maxOf(Weave.space.space4, with(density) { line.toDp() })
 }
+private const val TAB_PRESS_SCALE = 0.94f
+
 /** One tab: a target the size of a finger, its icon and label lit by the share of the mark that is over it. */
 @Composable
 private fun TabCell(
@@ -423,7 +426,8 @@ private fun TabCell(
         if (above && icon != null) {
             Column(
                 // Clear of the underline below, and as much above, so the pair stays in the middle.
-                Modifier.padding(top = maxOf(badgeRoom, Weave.space.space2), bottom = Weave.space.space2),
+                Modifier.weavePressScale(source, TAB_PRESS_SCALE)
+                    .padding(top = maxOf(badgeRoom, Weave.space.space2), bottom = Weave.space.space2),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Weave.space.space05),
             ) {
@@ -434,7 +438,7 @@ private fun TabCell(
                 label(Modifier)
             }
         } else {
-            Row(Modifier.padding(horizontal = contentPadding), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weavePressScale(source, TAB_PRESS_SCALE).padding(horizontal = contentPadding), verticalAlignment = Alignment.CenterVertically) {
                 if (icon != null) {
                     WeaveIcon(icon, contentDescription = null, modifier = Modifier.padding(end = Weave.space.space1), tint = ink, size = Weave.size.iconSm)
                 }

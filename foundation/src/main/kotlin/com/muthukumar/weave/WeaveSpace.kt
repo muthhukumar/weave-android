@@ -67,6 +67,8 @@ public data class WeaveSize(
     val avatarSm: Dp = 32.dp,
     /** The default avatar: a row with two lines, a card header. */
     val avatarMd: Dp = 40.dp,
+    /** The minimum height of a two-line row. */
+    val rowTwoLine: Dp = 64.dp,
     /** A large avatar: a profile header, a card hero. */
     val avatarLg: Dp = 56.dp,
     /** A hero avatar: a profile screen. */
@@ -87,6 +89,8 @@ public data class WeaveSize(
     val readingMaxWidth: Dp = 720.dp,
     /** The widest dialog. */
     val dialogMaxWidth: Dp = 432.dp,
+    /** The widest a state's supporting text runs; the layout keeps it a readable column. */
+    val stateTextMaxWidth: Dp = 280.dp,
     /** The widest snackbar. */
     val snackbarMaxWidth: Dp = 504.dp,
     /** The widest bottom sheet on a wide window. */

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import com.muthukumar.weave.WeaveTheme
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
@@ -57,17 +58,24 @@ class WeaveMenuSectionTest {
         compose.onNodeWithText("Sort").assertDoesNotExist()
     }
 
-    /** Uppercase headers (Northstar) capitalise the title. */
+    /** A theme that asks for uppercase headers capitalises the title; that is still the token default. */
     @Test
     fun anUppercaseHeaderThemeCapitalisesTheTitle() {
-        compose.setContent { NorthstarTheme(reduceMotion = true) { WeaveMenuSection("Sort") { WeaveMenuItem("Newest first", {}) } } }
+        val upper = TestThemes.default.copy(style = TestThemes.default.style.copy(uppercaseHeaders = true))
+        compose.setContent { WeaveTheme(upper, mode = upper.defaultLight, reduceMotion = true) { WeaveMenuSection("Sort") { WeaveMenuItem("Newest first", {}) } } }
         compose.onNodeWithText("SORT").assertExists()
     }
 
-    /** A sentence-case theme leaves the title as written. */
+    /** Northstar and a sentence-case theme leave the title as written. */
     @Test
     fun aSentenceCaseThemeLeavesTheTitleAsWritten() {
-        compose.setContent { FixtureTheme(reduceMotion = true) { WeaveMenuSection("Sort") { WeaveMenuItem("Newest first", {}) } } }
+        compose.setContent {
+            Column {
+                NorthstarTheme(reduceMotion = true) { WeaveMenuSection("Sort") { WeaveMenuItem("Newest first", {}) } }
+                FixtureTheme(reduceMotion = true) { WeaveMenuSection("View") { WeaveMenuItem("List", {}) } }
+            }
+        }
         compose.onNodeWithText("Sort").assertExists()
+        compose.onNodeWithText("View").assertExists()
     }
 }

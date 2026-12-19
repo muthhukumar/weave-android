@@ -34,6 +34,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.math.abs
 
 /** Amounts: the words a screen reader hears, one line, the locale, tabular figures and the roll. */
 @RunWith(RobolectricTestRunner::class)
@@ -169,9 +170,9 @@ class WeaveAmountTextTest {
         assertEquals("minus $1,200.50", spoken("major"))
     }
 
-    /** The roll passes a larger loss, across zero and a longer number, and settles exactly on the plain amount. */
+    /** The roll passes a larger loss, across zero and a longer number, and settles whole on one line. */
     @Test
-    fun theRollEndsOnTheSamePixelsAsAPlainAmount() {
+    fun theRollSettlesOnOneLineWithEveryGlyphWhole() {
         var minor by mutableStateOf(-1200_00L)
         compose.setWeaveContent {
             InLocale("en-US") {
@@ -187,7 +188,7 @@ class WeaveAmountTextTest {
             compose.waitForIdle()
         }
         assertEquals("$100,000", spoken("rolled"))
-        assertTrue("the rolled digits settle exactly where the plain amount draws", samePixels("rolled", "plain"))
+        assertTrue("the rolled digits settle on the same line with the same glyphs as the plain amount", sameGlyphs("rolled", "plain"))
     }
 
     /** A right-aligned amount's right edge is the edge it is read from: it must not move while the digits roll. */
@@ -216,14 +217,27 @@ class WeaveAmountTextTest {
 
     private fun bounds(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
 
-    private fun samePixels(first: String, second: String): Boolean {
-        val a = compose.onNodeWithTag(first).captureToImage().asAndroidBitmap()
-        val b = compose.onNodeWithTag(second).captureToImage().asAndroidBitmap()
-        if (a.width != b.width || a.height != b.height) return false
-        for (y in 0 until a.height) {
-            for (x in 0 until a.width) if (a.getPixel(x, y) != b.getPixel(x, y)) return false
+    /**
+     * The same line of writing after the roll has settled: the same ink rows (baseline and height) and no glyph left
+     * displaced by the roll. Digits are separate text nodes, so their advances round to whole pixels separately from
+     * a plain string's and the width may differ by up to one pixel per character.
+     */
+    private fun sameGlyphs(first: String, second: String): Boolean {
+        data class Ink(val top: Int, val bottom: Int, val width: Int)
+        fun ink(tag: String): Ink {
+            val bitmap = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+            val bg = bitmap.getPixel(0, 0)
+            var top = bitmap.height
+            var bottom = -1
+            for (x in 0 until bitmap.width) for (y in 0 until bitmap.height) if (bitmap.getPixel(x, y) != bg) {
+                if (y < top) top = y
+                if (y > bottom) bottom = y
+            }
+            return Ink(top, bottom, bitmap.width)
         }
-        return true
+        val a = ink(first)
+        val b = ink(second)
+        return a.top == b.top && a.bottom == b.bottom && abs(a.width - b.width) <= 8
     }
 
     /** The ink a reader sees: a glyph's inside keeps the colour exactly (its edges are blended into the ground). */

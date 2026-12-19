@@ -100,7 +100,9 @@ class WeaveSettingsScreenRecipeTest {
     fun notificationRowsAreWholeRowSwitchesWithDependentRowsDisabledAndNoJump() {
         compose.setWeaveContent(reduceMotion = true) { WeaveSettingsScreenRecipe() }
         compose.waitForIdle()
-        val master = compose.onNodeWithText("Notifications")
+        val master = compose.onNode(
+            hasText("Notifications") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch),
+        )
         val quiet = compose.onNodeWithText("Quiet hours")
         val summary = compose.onNodeWithText("Daily summary")
         master.assertIsOn()
