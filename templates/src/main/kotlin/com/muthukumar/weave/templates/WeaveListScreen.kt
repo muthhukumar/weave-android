@@ -670,19 +670,31 @@ private fun ListTopBar(
     )
 }
 
-/** The bottom selection bar on Compact; it opens and folds away with motion and ignores taps while leaving. */
+/**
+ * The bottom selection bar on Compact; it swaps with the empty slot through a fade-through, so the bar and the
+ * navigation chrome it stands in for never show readable over each other.
+ */
 @Composable
 private fun SelectionBottomBar(
     selection: WeaveSelectionState<Any>,
     actions: List<WeaveIconAction>,
 ) {
-    val active = selection.active
-    WeaveVisible(if (active) true else null) {
-        WeaveSelectionBar(
-            count = selection.count,
-            onClear = { selection.clear() },
-            actions = actions,
-        )
+    val motion = Weave.motion
+    AnimatedContent(
+        targetState = selection.active,
+        transitionSpec = { motion.fadeThrough() },
+        modifier = Modifier.fillMaxWidth(),
+        label = "weave-list-selection-bar-swap",
+    ) { active ->
+        if (active) {
+            WeaveSelectionBar(
+                count = selection.count,
+                onClear = { selection.clear() },
+                actions = actions,
+            )
+        } else {
+            Box(Modifier.fillMaxWidth())
+        }
     }
 }
 

@@ -305,6 +305,15 @@ public final class com/muthukumar/weave/components/WeaveLoadStateKt {
 	public static synthetic fun weaveLoadState$default (Landroidx/compose/foundation/lazy/LazyListScope;Lcom/muthukumar/weave/WeaveLoadState;Lkotlin/jvm/functions/Function0;Ljava/lang/Object;Ljava/lang/String;ILjava/lang/Object;)V
 }
 
+public final class com/muthukumar/weave/components/WeaveMenuAnchor : java/lang/Enum {
+	public static final field Bounds Lcom/muthukumar/weave/components/WeaveMenuAnchor;
+	public static final field Button Lcom/muthukumar/weave/components/WeaveMenuAnchor;
+	public static final field FlatIconButton Lcom/muthukumar/weave/components/WeaveMenuAnchor;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/components/WeaveMenuAnchor;
+	public static fun values ()[Lcom/muthukumar/weave/components/WeaveMenuAnchor;
+}
+
 public final class com/muthukumar/weave/components/WeaveMenuDividerKt {
 	public static final fun WeaveMenuDivider (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
@@ -314,7 +323,7 @@ public final class com/muthukumar/weave/components/WeaveMenuItemKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveMenuKt {
-	public static final fun WeaveMenu (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLcom/muthukumar/weave/WeavePopupPosition;Landroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/ui/Alignment$Horizontal;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveMenu (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLcom/muthukumar/weave/WeavePopupPosition;Lcom/muthukumar/weave/components/WeaveMenuAnchor;Landroidx/compose/ui/Alignment$Horizontal;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveMenuSectionKt {

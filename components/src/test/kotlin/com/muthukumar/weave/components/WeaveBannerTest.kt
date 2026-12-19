@@ -183,15 +183,40 @@ class WeaveBannerTest {
         return (rows.first() + rows.last() + 1) / 2f
     }
 
-    /** An action and a close button both stay beside the words at the default text size, as they always have. */
+    /** With an action and a close button the words would fall below 60% of the banner, so the action goes under. */
     @Test
-    fun withACloseButtonTheActionStaysBesideTheMessage() {
+    fun withACloseButtonTheActionMovesUnderTheMessage() {
         compose.setWeaveContent {
             WeaveBanner(wrapped, Modifier.testTag("banner"), tone = WeaveTone.Warning, actionText = "Try again", onAction = {}, onDismiss = {})
         }
         val message = compose.onNodeWithText(wrapped, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val action = compose.onNodeWithText("Try again", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("the action sits under the message: action top ${action.top}, message bottom ${message.bottom}", action.top >= message.bottom - 1f)
+    }
+
+    /** A short action beside a short message keeps the words at least 60% of the banner, so it stays beside. */
+    @Test
+    fun aShortActionStaysBesideWhenTheWordsKeepSixtyPercent() {
+        compose.setWeaveContent {
+            WeaveBanner("Saved", Modifier.testTag("banner"), tone = WeaveTone.Success, actionText = "Retry", onAction = {})
+        }
+        val message = compose.onNodeWithText("Saved", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val action = compose.onNodeWithText("Retry", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertTrue("the action is beside the message", action.left >= message.right - 1f)
+        assertTrue("and on the same row", action.top < message.bottom - 1f)
+    }
+
+    /** A long message that would need more than three lines puts the action under even with room beside it. */
+    @Test
+    fun actionMovesUnderWhenTheMessageWouldNeedMoreThanThreeLines() {
+        val long = "This removes the project and all of its tasks and notes and files shared with the people working in it. " +
+            "Links open an empty page, and backups run for thirty days after which nothing can be brought back."
+        compose.setWeaveContent {
+            WeaveBanner(long, Modifier.testTag("banner"), tone = WeaveTone.Info, actionText = "Go", onAction = {})
+        }
+        val message = compose.onNodeWithText(long, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val action = compose.onNodeWithText("Go", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("the action sits under the message: action top ${action.top}, message bottom ${message.bottom}", action.top >= message.bottom - 1f)
     }
 
     /** At 200% text the action would leave the message a column of broken lines, so it moves under it. */

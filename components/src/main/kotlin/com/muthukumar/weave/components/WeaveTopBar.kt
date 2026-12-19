@@ -12,7 +12,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -587,11 +586,10 @@ private fun SelectionRow(
             var open by remember { mutableStateOf(false) }
             Box {
                 WeaveIconButton(Weave.icons.more, "More actions", { open = true }, enabled = active, tint = c.accentText)
-                val iconInset = (Weave.size.touchMin - Weave.size.controlMd) / 2
                 WeaveMenu(
                     open,
                     { open = false },
-                    anchorInset = PaddingValues(iconInset),
+                    anchor = WeaveMenuAnchor.FlatIconButton,
                     alignment = Alignment.End,
                 ) {
                     if (all != null && !allInline) {

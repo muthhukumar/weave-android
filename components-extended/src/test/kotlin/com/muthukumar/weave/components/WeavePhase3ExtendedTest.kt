@@ -2,7 +2,9 @@ package com.muthukumar.weave.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,18 +14,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.up
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.width
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveColors
 import com.muthukumar.weave.theme.northstar.NorthstarMode
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -145,18 +151,18 @@ class WeavePhase3ExtendedTest {
     }
 
     @Test
-    fun connectionRowUsesSubtleGroundWithTextInksAndToneStatus() {
-        var ground = Color.Unspecified
+    fun connectionRowHasNoGroundAndTheDotAndStateWordCarryTone() {
+        var page = Color.Unspecified
         var textInk = Color.Unspecified
-        var secondaryInk = Color.Unspecified
+        var statusInk = Color.Unspecified
         var dotInk = Color.Unspecified
         compose.setContent {
             NorthstarTheme(mode = NorthstarMode.GeistLight, reduceMotion = true) {
-                ground = WeaveTone.Warning.colors().ground
+                page = Weave.colors.background
                 textInk = Weave.colors.text
-                secondaryInk = Weave.colors.textSecondary
+                statusInk = WeaveTone.Warning.colors().content
                 dotInk = Weave.colors.warning
-                Box(Modifier.background(Weave.colors.background)) {
+                Box(Modifier.fillMaxSize().background(page).testTag("page")) {
                     WeaveConnectionRow(
                         name = "Storage",
                         state = WeaveConnectionState.NeedsAttention,
@@ -168,13 +174,68 @@ class WeavePhase3ExtendedTest {
             }
         }
         compose.waitForIdle()
-        val map = compose.onNodeWithTag("row").captureToImage().toPixelMap()
-        var groundPixels = 0
-        for (y in 0 until map.height) for (x in 0 until map.width) if (near(map[x, y], ground, 0.03f)) groundPixels++
-        assertTrue("the row takes the subtle warning ground ($groundPixels pixels)", groundPixels > 100)
-        assertTrue("the title takes text ink", leans(map, textInk, ground) > 0.4f)
-        assertTrue("the status takes textSecondary", leans(map, secondaryInk, ground) > 0.3f)
-        assertTrue("the status dot keeps the strong warning tone", leans(map, dotInk, ground) > 0.35f)
+        val row = compose.onNodeWithTag("row").fetchSemanticsNode().boundsInRoot
+        val pageNode = compose.onNodeWithTag("page")
+        val origin = pageNode.fetchSemanticsNode().boundsInRoot
+        val map = pageNode.captureToImage().toPixelMap()
+        val left = (row.left - origin.left).toInt().coerceIn(0, map.width)
+        val top = (row.top - origin.top).toInt().coerceIn(0, map.height)
+        val right = (row.right - origin.left).toInt().coerceIn(0, map.width)
+        val bottom = (row.bottom - origin.top).toInt().coerceIn(0, map.height)
+        // No coloured ground: most of the row is the page behind it.
+        var pagePixels = 0
+        var total = 0
+        for (y in top until bottom) for (x in left until right) {
+            total++
+            if (near(map[x, y], page, 0.03f)) pagePixels++
+        }
+        assertTrue("the row stays quiet on the page ($pagePixels of $total pixels)", pagePixels > total * 0.7f)
+        fun leansIn(ink: Color, minY: Int, maxY: Int): Float {
+            var best = 0f
+            for (y in minY.coerceAtLeast(top) until maxY.coerceAtMost(bottom)) for (x in left until right) {
+                val p = map[x, y]
+                val vr = ink.red - page.red; val vg = ink.green - page.green; val vb = ink.blue - page.blue
+                val len = vr * vr + vg * vg + vb * vb
+                if (len < 1e-4f) return 1f
+                val along = ((p.red - page.red) * vr + (p.green - page.green) * vg + (p.blue - page.blue) * vb) / len
+                if (along > best) best = along
+            }
+            return best
+        }
+        val middle = (top + bottom) / 2
+        assertTrue("the title takes text ink", leansIn(textInk, top, middle) > 0.4f)
+        assertTrue("the state word takes the tone's readable ink", leansIn(statusInk, top, bottom) > 0.35f)
+        assertTrue("the status dot keeps the strong warning tone", leansIn(dotInk, top, bottom) > 0.35f)
+    }
+
+    @Test
+    fun syncIndicatorInlineKeepsTheToneInItsWordsAndIsQuietAtRest() {
+        val expected = mutableMapOf<String, Pair<Color, Color>>()
+        compose.setContent {
+            NorthstarTheme(mode = NorthstarMode.GeistLight, reduceMotion = true) {
+                val page = Weave.colors.background
+                Column(Modifier.background(page)) {
+                    for (state in WeaveSyncState.entries) {
+                        val tag = "inline-${state.name}"
+                        val expectedInk = when (state) {
+                            WeaveSyncState.Synced, WeaveSyncState.Offline -> Weave.colors.textSecondary
+                            WeaveSyncState.Failed -> WeaveTone.Danger.colors().content
+                            WeaveSyncState.Syncing, WeaveSyncState.Pending -> WeaveTone.Info.colors().content
+                        }
+                        expected[state.name] = expectedInk to page
+                        Box(Modifier.background(page).testTag(tag)) {
+                            WeaveSyncIndicator(state, style = WeaveSyncStyle.Inline)
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        for (state in WeaveSyncState.entries) {
+            val (ink, page) = expected.getValue(state.name)
+            val map = compose.onNodeWithTag("inline-${state.name}").captureToImage().toPixelMap()
+            assertTrue("${state.name}: words use $ink", leans(map, ink, page) > 0.35f)
+        }
     }
 
     @Test
@@ -208,5 +269,135 @@ class WeavePhase3ExtendedTest {
         compose.waitForIdle()
         assertTrue("the drawer fades through intermediate opacities: $alphas", alphas.any { it > 0.05f && it < 0.95f })
         assertTrue("and ends opaque", alphas.last() > 0.9f)
+    }
+
+    private fun panelEdge(tag: String, ground: Color, fromRight: Boolean): Int {
+        val map = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+        val y = map.height / 2
+        if (fromRight) {
+            for (x in map.width - 1 downTo 0) if (near(map[x, y], ground, 0.04f)) return x
+        } else {
+            for (x in 0 until map.width) if (near(map[x, y], ground, 0.04f)) return x
+        }
+        return -1
+    }
+
+    @Test
+    fun aQuickFlickClosesFromWhereItWouldEndAndKeepsTheFingerVelocity() {
+        compose.mainClock.autoAdvance = false
+        var open by mutableStateOf(true)
+        var ground = Color.Unspecified
+        val requested = mutableListOf<Boolean>()
+        compose.setContent {
+            NorthstarTheme(mode = NorthstarMode.GeistDark, reduceMotion = false) {
+                ground = Weave.colors.sheetGround
+                Box(Modifier.fillMaxSize().background(Weave.colors.background).testTag("page")) {
+                    WeaveDrawer(
+                        open = open,
+                        onOpenChange = { requested += it; open = it },
+                        drawerContent = { WeaveText("Menu") },
+                    ) { Box(Modifier.fillMaxSize().background(Weave.colors.background)) }
+                }
+            }
+        }
+        repeat(40) { compose.mainClock.advanceTimeByFrame() }
+        val panel = compose.onNodeWithTag(DRAWER_PANEL_TAG)
+        val width = panel.fetchSemanticsNode().boundsInRoot.width
+        assertTrue("drawer has a width", width > 100f)
+        // About 830 px/s to the left: under the old four-widths threshold, but projected far enough to close.
+        val step = width * 0.08f
+        panel.performTouchInput {
+            down(center)
+            moveBy(Offset(-step, 0f), 30)
+            moveBy(Offset(-step, 0f), 30)
+            up()
+        }
+        repeat(60) { compose.mainClock.advanceTimeByFrame() }
+        assertTrue("the flick asks to close: $requested", requested.lastOrNull() == false)
+        assertTrue("and the library closes", !open)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun draggingOnTheScrimMovesTheDrawer() {
+        compose.mainClock.autoAdvance = false
+        var open by mutableStateOf(true)
+        var ground = Color.Unspecified
+        compose.setContent {
+            NorthstarTheme(mode = NorthstarMode.GeistDark, reduceMotion = false) {
+                ground = Weave.colors.sheetGround
+                Box(Modifier.fillMaxSize().background(Weave.colors.background).testTag("page")) {
+                    WeaveDrawer(
+                        open = open,
+                        onOpenChange = { open = it },
+                        drawerContent = { WeaveText("Menu") },
+                    ) { Box(Modifier.fillMaxSize().background(Weave.colors.background)) }
+                }
+            }
+        }
+        repeat(40) { compose.mainClock.advanceTimeByFrame() }
+        val startEdge = panelEdge("page", ground, fromRight = true)
+        assertTrue("the panel is open at the start: $startEdge", startEdge > 200)
+        val page = compose.onNodeWithTag("page")
+        val pageWidth = page.fetchSemanticsNode().boundsInRoot.width
+        // Start on the scrim, clear of the open panel on the start side.
+        page.performTouchInput {
+            down(Offset(pageWidth * 0.94f, pageWidth))
+            moveBy(Offset(-60f, 0f), 300)
+        }
+        compose.mainClock.advanceTimeByFrame()
+        val draggedEdge = panelEdge("page", ground, fromRight = true)
+        assertTrue("dragging the scrim moved the panel with it: $startEdge -> $draggedEdge", draggedEdge < startEdge - 15)
+        page.performTouchInput { up() }
+        repeat(60) { compose.mainClock.advanceTimeByFrame() }
+        assertTrue("a slow partial drag settles open again", open)
+        assertTrue("and returns to its place", abs(panelEdge("page", ground, fromRight = true) - startEdge) <= 2)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun inRtlTheDrawerComesFromTheRightAndMirrorsTheDrag() {
+        compose.mainClock.autoAdvance = false
+        var open by mutableStateOf(true)
+        var ground = Color.Unspecified
+        compose.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                NorthstarTheme(mode = NorthstarMode.GeistDark, reduceMotion = false) {
+                    ground = Weave.colors.sheetGround
+                    Box(Modifier.fillMaxSize().background(Weave.colors.background).testTag("page")) {
+                        WeaveDrawer(
+                            open = open,
+                            onOpenChange = { open = it },
+                            drawerContent = { WeaveText("Menu") },
+                        ) { Box(Modifier.fillMaxSize().background(Weave.colors.background)) }
+                    }
+                }
+            }
+        }
+        repeat(40) { compose.mainClock.advanceTimeByFrame() }
+        val page = compose.onNodeWithTag("page")
+        val panel = compose.onNodeWithTag(DRAWER_PANEL_TAG)
+        val pageBounds = page.getBoundsInRoot()
+        val bounds = panel.getBoundsInRoot()
+        assertEquals("the drawer docks at the right edge", pageBounds.right.value, bounds.right.value, 1.5f)
+        val startEdge = panelEdge("page", ground, fromRight = false)
+        assertTrue("the panel starts at the right: $startEdge", startEdge > 20)
+        val width = bounds.width.value
+        val step = width * 0.08f
+        panel.performTouchInput {
+            down(center)
+            moveBy(Offset(step, 0f), 30)
+            moveBy(Offset(step, 0f), 30)
+        }
+        compose.mainClock.advanceTimeByFrame()
+        val draggedEdge = panelEdge("page", ground, fromRight = false)
+        assertTrue("dragging toward the end moves the panel right in RTL: $startEdge -> $draggedEdge", draggedEdge > startEdge + 15)
+        panel.performTouchInput { up() }
+        repeat(60) { compose.mainClock.advanceTimeByFrame() }
+        assertTrue("a quick flick to the end closes in RTL too", !open)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
     }
 }

@@ -2203,8 +2203,8 @@ room; a slot that arrives or leaves later opens and closes with the theme's moti
 
 With [media], [leading] overlaps the cover's bottom edge by half, with the gap between them cut out of
 the cover — never a painted ring — so it shows whatever the cover is. Without [media], [leading]
-simply stands at the top. The title is a heading in the display style and wraps to at most three
-lines; it never pushes [leading] out. Stats are figures over captions, said as one node each
+simply stands at the top. The title is a heading in the display style when it fits on one line, otherwise
+in the headline style, wrapping to at most three lines; it never pushes [leading] out. Stats are figures over captions, said as one node each
 ("Followers, 1,24,500") and buttons only when they are tappable; at double text size or on a narrow
 window they wrap, whole, to their own rows. Actions wrap under each other rather than shrinking.
 
@@ -2225,7 +2225,7 @@ Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `title` | `String` | — | the heading, in the display style, at most three lines. |
+| `title` | `String` | — | the heading, in the display style when it fits on one line and the headline style otherwise, at most three lines. |
 | `modifier` | `Modifier` | `Modifier` | applied to the header. |
 | `subtitle` | `String?` | `null` | supporting words under the title, in the callout style; null shows nothing. |
 | `meta` | `(@Composable () -> Unit)?` | `null` | a small line under the subtitle (chips, a status dot, an amount); null shows nothing. |
@@ -2522,8 +2522,8 @@ The tone sets the subtle ground and the icon's ink; the title is drawn in `text`
 so the words read easily and the tone is a signal; the message is a polite live region, so a screen reader says it once when the banner appears or its words
 change, and never just because the screen recomposed. The leading icon sits on the message's first line, so a
 wrapped message still starts beside it; an action or a close button opening or closing opens its place sideways
-instead of jumping. When an action and a close button would leave the words too narrow a column, the action moves
-under the message, where it keeps the banner's whole width.
+instead of jumping. When an action would leave the words a column narrower than about 60% of the banner, or make the message need
+more than three lines, the action moves under the message, where it keeps the banner's whole width.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveBanner.kt`
 
@@ -2909,7 +2909,8 @@ grouped in the current locale, or "Pending" when [pendingCount] is zero or less.
 `dangerText` when [onRetry] is given: the whole pill is then a real Retry button with a 48dp target, and a tap
 calls [onRetry] once until [state] changes. Without [onRetry] the pill takes no tap and has no button role.
 
-The words and icon cross-fade with the theme's motion and the pill's width moves with them; a fast Syncing that
+In [WeaveSyncStyle.Inline] the words keep the tone's ink because there is no ground or icon to carry it; Synced
+and Offline stay quiet in `textSecondary`. The words and icon cross-fade with the theme's motion and the pill's width moves with them; a fast Syncing that
 starts and ends again never leaves a gap. Offline and Failed are polite live regions, announced once when they
 begin; the minute tick, Syncing and Synced are silent. In [WeaveSyncStyle.Icon] the description carries the whole
 state ("Sync failed, tap to retry" only when [onRetry] is given). Right-to-left mirrors the order; the turning
@@ -3078,7 +3079,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `modifier` | `Modifier` | `Modifier` | applied to the menu card. |
 | `matchAnchorWidth` | `Boolean` | `false` | true makes the card exactly as wide as its anchor: for the choices of a field (`WeaveDropdownField`), which should read as one control. False: as wide as its widest item. |
 | `position` | `WeavePopupPosition` | `WeavePopupPosition.Auto` | where it sits beside its anchor: below or above it, or at a point inside it for a context menu. |
-| `anchorInset` | `PaddingValues` | `PaddingValues(0.dp)` | space between the anchor's layout bounds and its visible edge (a button's ground, a flat icon button's circle, or zero for a row). |
+| `anchor` | `WeaveMenuAnchor` | `WeaveMenuAnchor.Bounds` | which visible part of the trigger the card lines up with: [WeaveMenuAnchor.Bounds] for a row or field, or [WeaveMenuAnchor.FlatIconButton] for a flat icon button whose visible control circle sits inside its touch target. |
 | `alignment` | `Alignment.Horizontal` | `Alignment.Start` | which of the anchor's horizontal edges the card lines up with (Start by default; End for a trailing edge). |
 | `content` | `@Composable ColumnScope.() -> Unit` | — | the items. |
 

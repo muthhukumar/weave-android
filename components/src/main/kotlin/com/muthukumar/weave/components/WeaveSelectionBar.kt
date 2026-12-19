@@ -136,7 +136,7 @@ public fun WeaveSelectionBar(
     val touchMinPx = with(density) { Weave.size.touchMin.roundToPx() }
     val countPadPx = with(density) { space.space1.roundToPx() }
     val hPadPx = with(density) { space.space1.roundToPx() }
-    val selectAllPadPx = with(density) { (space.space5 * 2).roundToPx() }
+    val selectAllPadPx = with(density) { space.space5.roundToPx() * 2 }
     val reservedCountText = selectionBarLabel(maxOf(shown, WIDEST_USUAL_COUNT))
     val countBlockPx = maxOf(
         measurer.measure(reservedCountText, countStyle).size.width,
@@ -356,11 +356,10 @@ private fun SelectionMore(
             onClick = onOpen,
             tint = colors.text,
         )
-        val iconInset = (Weave.size.touchMin - Weave.size.controlMd) / 2
         WeaveMenu(
             expanded = open,
             onDismiss = onDismiss,
-            anchorInset = androidx.compose.foundation.layout.PaddingValues(iconInset),
+            anchor = WeaveMenuAnchor.FlatIconButton,
             alignment = Alignment.End,
         ) {
             if (showSelectAll) {

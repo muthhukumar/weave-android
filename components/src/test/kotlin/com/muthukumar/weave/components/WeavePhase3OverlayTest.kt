@@ -18,6 +18,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
@@ -185,6 +186,7 @@ class WeavePhase3OverlayTest {
         }
         val before = visibleHeight()
         val heights = mutableListOf<Float>()
+        val scrims = mutableListOf<Float>()
         var frames = 0
         while (dismissals == 0 && frames++ < 120) {
             compose.mainClock.advanceTimeByFrame()
@@ -193,9 +195,13 @@ class WeavePhase3OverlayTest {
                 assertTrue("the closing sheet never bounces back: ${heights.last()} -> $now", now <= heights.last() + 0.5f)
             }
             heights += now
+            if (compose.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty()) {
+                scrims += compose.onNode(isDialog()).captureToImage().toPixelMap()[4, 4].alpha
+            }
         }
         val firstDrop = heights.firstOrNull { it < before - 0.5f }?.let { before - it } ?: 0f
         assertTrue("the sheet carries the finger's speed on release: $before -> $heights", firstDrop > 6f)
+        assertTrue("the scrim only lightens during the fling: $scrims", scrims.zipWithNext().all { (a, b) -> b <= a + 0.004f })
         assertEquals("the fling dismisses once", 1, dismissals)
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
@@ -253,11 +259,18 @@ class WeavePhase3OverlayTest {
 
     @Test
     fun sheetPagesNeverLookEmptyAndTheHeightFollowsOnGentle() {
+        // Real sheet + real pages: the content change starts the one gentle height animation in the same beat.
         var stack by mutableStateOf(listOf("One"))
         compose.mainClock.autoAdvance = false
         compose.setContent {
             NorthstarTheme(reduceMotion = false) {
-                Box(Modifier.background(Weave.colors.background).testTag("page")) {
+                WeaveSheet(
+                    true,
+                    {},
+                    Modifier.testTag("panel"),
+                    title = "Pages",
+                    detents = setOf(WeaveSheetDetent.Content),
+                ) {
                     WeaveSheetPages(stack, Modifier.testTag("pages")) { page ->
                         Box(
                             Modifier
@@ -270,30 +283,162 @@ class WeavePhase3OverlayTest {
                 }
             }
         }
-        compose.mainClock.advanceTimeBy(500)
-        val start = compose.onNodeWithTag("pages").getBoundsInRoot().height
+        repeat(60) { compose.mainClock.advanceTimeByFrame() }
         val background = NorthstarTheme.definition.defaultLight.colors.background
+        fun top() = compose.onNodeWithTag("panel").getBoundsInRoot().top.value
+        fun pagesHeight() = compose.onNodeWithTag("pages").getBoundsInRoot().height.value
         fun inkOnScreen(): Int {
-            val map = compose.onNodeWithTag("page").captureToImage().toPixelMap()
+            val map: PixelMap = compose.onNode(isDialog()).captureToImage().toPixelMap()
             var count = 0
             for (y in 0 until map.height step 4) for (x in 0 until map.width step 4) {
-                if (!near(map[x, y], background, 0.06f)) count++
+                if (!near(map[x, y].copy(alpha = 1f), background, 0.08f) && map[x, y].alpha > 0.1f) count++
             }
             return count
         }
+        fun pageExists(page: String) = compose.onAllNodesWithTag("block-$page").fetchSemanticsNodes().isNotEmpty()
+
+        fun step(newStack: List<String>, arriving: String, shrinking: Boolean) {
+            val beforeTop = top()
+            val beforePages = pagesHeight()
+            stack = newStack
+            Snapshot.sendApplyNotifications()
+            var contentStart = -1
+            var firstMove = -1
+            val tops = mutableListOf<Float>()
+            val pageHeights = mutableListOf<Float>()
+            val inks = mutableListOf<Int>()
+            repeat(50) { frame ->
+                compose.mainClock.advanceTimeByFrame()
+                val nowTop = top()
+                val nowPages = pagesHeight()
+                if (contentStart < 0 && nowPages != beforePages) contentStart = frame
+                if (firstMove < 0 && abs(nowTop - beforeTop) > 0.5f) firstMove = frame
+                tops += nowTop
+                pageHeights += nowPages
+                inks += inkOnScreen()
+            }
+            assertTrue("no frame of the step is empty: $inks", inks.all { it > 20 })
+            assertTrue("the new content started (arriving=" + arriving + ", exists=" + pageExists(arriving) + ")", contentStart >= 0)
+            assertTrue("the top edge moved within 2 frames of the content: content $contentStart, move $firstMove", firstMove in contentStart..(contentStart + 2))
+            val moving = tops.distinct().size
+            assertTrue("the sheet height moves over several frames: $tops", moving > 4)
+            val end = tops.last()
+            if (shrinking) {
+                assertTrue("it only moves towards the shorter page: $tops", tops.all { it >= beforeTop - 0.5f && it <= end + 1f })
+            } else {
+                assertTrue("it only moves towards the taller page: $tops", tops.all { it <= beforeTop + 0.5f && it >= end - 1f })
+            }
+            assertTrue("the page container snaps to one new height: $pageHeights", pageHeights.distinct().size <= 2)
+            assertTrue("settled", abs(tops.last() - tops[tops.lastIndex]) < 0.5f)
+        }
+
+        step(listOf("One", "Two"), arriving = "Two", shrinking = false)
+        val tallTop = top()
+        assertTrue("the taller page raised the sheet top: $tallTop", tallTop < 500f)
+        step(listOf("One"), arriving = "One", shrinking = true)
+        assertTrue("the shorter page lowered it again: ${top()} vs $tallTop", top() > tallTop + 40f)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun sheetScrimNeverFlashesOnPageChangesExpandCollapseOrDragUp() {
+        var stack by mutableStateOf(listOf("One"))
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveSheet(
+                    true,
+                    {},
+                    Modifier.testTag("panel"),
+                    title = "Pages",
+                    detents = setOf(WeaveSheetDetent.Content, WeaveSheetDetent.Full),
+                ) {
+                    WeaveSheetPages(stack, Modifier.testTag("pages")) { page ->
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(if (page == "One") 120.dp else 320.dp)
+                                .background(if (page == "One") Weave.colors.accent else Weave.colors.danger)
+                                .testTag("block-$page"),
+                        )
+                    }
+                }
+            }
+        }
+        repeat(60) { compose.mainClock.advanceTimeByFrame() }
+        fun scrimAlpha(): Float = compose.onNode(isDialog()).captureToImage().toPixelMap()[4, 4].alpha
+        val rest = scrimAlpha()
+        assertTrue("the sheet is over a full scrim", rest > 0.05f)
+        fun sample(frames: Int = 45): List<Float> = List(frames) {
+            compose.mainClock.advanceTimeByFrame()
+            scrimAlpha()
+        }
+        fun assertNoLighten(values: List<Float>, what: String) {
+            assertTrue("$what changed the scrim: $values", values.all { abs(it - rest) <= 0.006f })
+        }
         stack = listOf("One", "Two")
         Snapshot.sendApplyNotifications()
-        val heights = mutableListOf<Float>()
-        val inks = mutableListOf<Int>()
-        repeat(45) {
-            compose.mainClock.advanceTimeByFrame()
-            heights += compose.onNodeWithTag("pages").getBoundsInRoot().height.value
-            inks += inkOnScreen()
+        assertNoLighten(sample(), "opening a taller page")
+        stack = listOf("One")
+        Snapshot.sendApplyNotifications()
+        assertNoLighten(sample(), "opening a shorter page")
+
+        // Dragging up must never lighten it either.
+        val panel = compose.onNodeWithTag("panel")
+        val width = panel.fetchSemanticsNode().boundsInRoot.width
+        panel.performTouchInput {
+            down(Offset(width / 2f, 40f))
+            moveBy(Offset(0f, -70f), 80)
         }
-        assertTrue("no frame of the step is empty: $inks", inks.all { it > 20 })
-        assertTrue("the height changes over several frames: $heights", heights.distinct().size > 4)
-        assertEquals("it settles at the new page's height", 280f, heights.last(), 1.5f)
-        assertTrue("the old page is 120dp tall", start.value <= 121f)
+        assertNoLighten(sample(3), "dragging up")
+        panel.performTouchInput { up() }
+        assertNoLighten(sample(), "springing back from a drag up")
+
+        // Drag down below rest lightens; springing back only darkens back to rest.
+        panel.performTouchInput {
+            down(Offset(width / 2f, 40f))
+            moveBy(Offset(0f, 70f), 80)
+        }
+        val down = sample(3)
+        assertTrue("dragging down lightens the scrim: $down", down.any { it < rest - 0.02f })
+        assertTrue("it lightens monotonically while dragged: $down", down.zipWithNext().all { (a, b) -> b <= a + 0.004f })
+        panel.performTouchInput { up() }
+        val back = sample(50)
+        assertTrue("springing back darkens monotonically to rest: $back", back.zipWithNext().all { (a, b) -> b >= a - 0.004f })
+        assertTrue("and returns to rest", abs(back.last() - rest) <= 0.02f)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun sheetScrimStaysStillThroughHandleExpandAndCollapse() {
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveSheet(
+                    true,
+                    {},
+                    Modifier.testTag("panel"),
+                    detents = setOf(WeaveSheetDetent.Half, WeaveSheetDetent.Full),
+                ) { Box(Modifier.fillMaxWidth().height(600.dp)) }
+            }
+        }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        fun scrimAlpha(): Float = compose.onNode(isDialog()).captureToImage().toPixelMap()[4, 4].alpha
+        val rest = scrimAlpha()
+        compose.onNodeWithTag(SHEET_HANDLE_TAG).performSemanticsAction(SemanticsActions.Expand) { it() }
+        val expanding = List(50) {
+            compose.mainClock.advanceTimeByFrame()
+            scrimAlpha()
+        }
+        assertTrue("expanding leaves the scrim alone: $expanding", expanding.all { abs(it - rest) <= 0.006f })
+        compose.onNodeWithTag(SHEET_HANDLE_TAG).performSemanticsAction(SemanticsActions.Collapse) { it() }
+        val collapsing = List(50) {
+            compose.mainClock.advanceTimeByFrame()
+            scrimAlpha()
+        }
+        assertTrue("collapsing leaves the scrim alone: $collapsing", collapsing.all { abs(it - rest) <= 0.006f })
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
     }

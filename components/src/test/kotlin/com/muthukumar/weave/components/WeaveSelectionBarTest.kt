@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -48,6 +49,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.WindowSize
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -70,6 +73,7 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -1350,6 +1354,40 @@ class WeaveSelectionBarTest {
         }
     }
 
+
+
+    /** Select all is either whole inline or lives whole in More; a fractional density never clips it. */
+    @Test
+    fun selectAllIsWholeInlineOrMovesBehindMore() {
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                CompositionLocalProvider(LocalDensity provides Density(2.625f)) {
+                    DeviceConfigurationOverride(DeviceConfigurationOverride.WindowSize(DpSize(300.dp, 800.dp))) {
+                        Column {
+                            Box(Modifier.requiredWidth(300.dp)) {
+                                WeaveSelectionBar(1, {}, emptyList(), Modifier.testTag("wide"), onSelectAll = {})
+                            }
+                            Box(Modifier.width(120.dp)) {
+                                WeaveSelectionBar(1, {}, emptyList(), Modifier.testTag("narrow"), onSelectAll = {})
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val inline = textLayout("Select all")
+        assertTrue("the inline Select all is whole with no ellipsis", !inline.isLineEllipsized(inline.lineCount - 1) && inline.lineCount == 1)
+        // The narrow bar put it in More, not in a clipped inline button.
+        assertEquals("one Select all in the tree (the inline one)", 1, compose.onAllNodesWithText("Select all", useUnmergedTree = true).fetchSemanticsNodes().size)
+        compose.onNodeWithContentDescription("More actions").performTouchInput { click(center) }
+        compose.waitForIdle()
+        val menuLayouts = mutableListOf<TextLayoutResult>()
+        val nodes = compose.onAllNodesWithText("Select all", useUnmergedTree = true).fetchSemanticsNodes()
+        for (node in nodes) node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(menuLayouts)
+        val menu = menuLayouts.last()
+        assertTrue("the More row has Select all whole", !menu.isLineEllipsized(menu.lineCount - 1) && menu.lineCount == 1)
+    }
 
     @Test
     fun tamilAndHindiLabelsStayWhole() {

@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
@@ -95,13 +96,16 @@ public fun WeaveMenuItem(
     val entry = rememberMenuEntry(enabled = enabled, label = text, selected = selected, activate = choice)
     val action = if (selected) WeaveAction.Select(true, choice, WeaveSelectRole.Option) else WeaveAction.Click(choice)
     // Inset, rounded rows: the selected tint and the ripple sit inside the menu's padding, never on its edge.
+    // The highlight is the card's own surface with a hover-strength wash of its text colour: a clear step in both
+    // modes (about 1.25:1 dark, 1.18:1 light) rather than a dark slab or a grey that vanishes.
+    val highlight = lerp(c.surfaceOverlay, c.text, Weave.opacity.hover)
     WeaveSurface(
         action,
         WeaveIndication.TonalRipple,
         modifier = modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin).menuRow(entry),
         enabled = enabled,
         shape = Weave.shapes.control,
-        ground = { group.color(key, c.accentSubtle, Color.Transparent) },
+        ground = { group.color(key, highlight, Color.Transparent) },
         contentColor = when {
             !enabled -> c.textDisabled
             danger -> c.danger

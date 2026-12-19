@@ -1,6 +1,7 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,7 +57,17 @@ public fun <T : Any> WeaveSheetPages(stack: List<T>, modifier: Modifier = Modifi
     AnimatedContent(
         stack,
         modifier,
-        transitionSpec = { motion.sharedAxis(WeaveAxis.X, forward = targetState.size >= initialState.size) },
+        // The sheet animates its own height once on gentle; the page content must not carry a second size
+        // animation, so the incoming page's full height is known in the same frame the content starts to change.
+        transitionSpec = {
+            val move = motion.sharedAxis(WeaveAxis.X, forward = targetState.size >= initialState.size)
+            ContentTransform(
+                targetContentEnter = move.targetContentEnter,
+                initialContentExit = move.initialContentExit,
+                targetContentZIndex = move.targetContentZIndex,
+                sizeTransform = null,
+            )
+        },
         contentKey = { it.size to it.lastOrNull() },
         label = "weave-sheet-pages",
     ) { s ->

@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.getBoundsInRoot
@@ -36,6 +37,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.LayoutDirection
@@ -50,6 +52,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveFormat
 import com.muthukumar.weave.testing.WeaveTestWidth
+import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.weaveKeyboardFocusSnapshot
 import com.muthukumar.weave.testing.weaveSnapshot
@@ -653,5 +656,45 @@ class WeaveHeroHeaderTest {
         assertNotEquals("the cover touches the side", Color.Blue, at(tile.left.value - 1f, tile.top.value + 4f))
         assertNotEquals("the cover touches the top", Color.Blue, at(tile.left.value + 4f, tile.top.value - 1f))
         assertEquals("the cover goes on past the gap", Color.Blue, at(tile.left.value - 6f, tile.top.value + 4f))
+    }
+
+    /** Display only when the title fits one line; otherwise headline. The choice is made before the first frame. */
+    @Test
+    fun titleStyleFollowsWhetherOneLineFitsWithoutChangingAfterTheFirstFrame() {
+        val longTitle = "A title long enough to wrap onto a second line at display size"
+        var displaySize = 0f
+        var headlineSize = 0f
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                displaySize = Weave.type.display.fontSize.value
+                headlineSize = Weave.type.headline.fontSize.value
+                Column {
+                    WeaveHeroHeader("Priya Raman", Modifier.testTag("short"))
+                    WeaveHeroHeader(longTitle, Modifier.testTag("long"))
+                }
+            }
+        }
+        fun textLayout(text: String): TextLayoutResult {
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+                .config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            return layouts.last()
+        }
+        val boxes = mutableListOf<androidx.compose.ui.unit.DpRect>()
+        val sizes = mutableListOf<Pair<Float, Float>>()
+        repeat(4) {
+            compose.mainClock.advanceTimeByFrame()
+            boxes += compose.onNodeWithText(longTitle, useUnmergedTree = true).getBoundsInRoot()
+            sizes += textLayout(longTitle).layoutInput.style.fontSize.value to
+                textLayout(longTitle).layoutInput.style.fontWeight!!.weight.toFloat()
+        }
+        assertEquals("a one-line title uses display", displaySize, textLayout("Priya Raman").layoutInput.style.fontSize.value, 0.01f)
+        assertEquals("a wrapping title uses headline", headlineSize, textLayout(longTitle).layoutInput.style.fontSize.value, 0.01f)
+        assertTrue("the long title really wraps", textLayout(longTitle).lineCount >= 2)
+        assertTrue("its size never changes after the first frame: $boxes", boxes.all { it.width == boxes.first().width && it.height == boxes.first().height })
+        assertEquals("its style never changes after the first frame: $sizes", 1, sizes.distinct().size)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
     }
 }

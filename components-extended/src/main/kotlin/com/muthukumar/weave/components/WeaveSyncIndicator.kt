@@ -106,7 +106,8 @@ public enum class WeaveSyncStyle {
  * `dangerText` when [onRetry] is given: the whole pill is then a real Retry button with a 48dp target, and a tap
  * calls [onRetry] once until [state] changes. Without [onRetry] the pill takes no tap and has no button role.
  *
- * The words and icon cross-fade with the theme's motion and the pill's width moves with them; a fast Syncing that
+ * In [WeaveSyncStyle.Inline] the words keep the tone's ink because there is no ground or icon to carry it; Synced
+ * and Offline stay quiet in `textSecondary`. The words and icon cross-fade with the theme's motion and the pill's width moves with them; a fast Syncing that
  * starts and ends again never leaves a gap. Offline and Failed are polite live regions, announced once when they
  * begin; the minute tick, Syncing and Synced are silent. In [WeaveSyncStyle.Icon] the description carries the whole
  * state ("Sync failed, tap to retry" only when [onRetry] is given). Right-to-left mirrors the order; the turning
@@ -291,7 +292,8 @@ private fun SyncInline(
                     shown.text,
                     Modifier.saidOnlyWhen(shown == look),
                     style = Weave.type.caption,
-                    color = c.text,
+                    // Inline has no pill ground and no icon: the words alone carry the tone (quiet neutral at rest).
+                    color = shown.tone.colors().content,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

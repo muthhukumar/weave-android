@@ -168,8 +168,10 @@ private data class Delayed<T>(private val base: FiniteAnimationSpec<T>, private 
  * plus [fadeThrough] (loading → content), [expandCollapse], [numberRoll] and [listItemPlacement].
  *
  * Reduce motion (the system "Remove animations" setting or the app's override on its theme) is handled
- * here, so no caller checks it: spatial springs snap (zero travel), effects become a short `instant` fade
- * (never a cut), loops hold still at their start value, and transitions become short fades.
+ * here for every spec: spatial springs snap (zero travel), effects become a short `instant` fade
+ * (never a cut), loops hold still at their start value, and transitions become short fades. A component
+ * reads [reduced] only when it picks between two entirely different behaviours — for example, a fade with no
+ * moving corners or no travel instead of a slide — never to shorten or replace a spec's own motion.
  */
 @Stable
 public class WeaveMotion internal constructor(

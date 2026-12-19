@@ -4,8 +4,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -45,6 +45,7 @@ import com.muthukumar.weave.components.WeaveEmptyState
 import com.muthukumar.weave.components.WeaveErrorState
 import com.muthukumar.weave.components.WeaveIconButton
 import com.muthukumar.weave.components.WeaveMenu
+import com.muthukumar.weave.components.WeaveMenuAnchor
 import com.muthukumar.weave.components.WeaveMenuItem
 import com.muthukumar.weave.components.WeaveScaffold
 import com.muthukumar.weave.components.WeaveText
@@ -160,11 +161,10 @@ public fun WeaveDetailScreen(
                     if (menu != null) {
                         Box {
                             WeaveIconButton(Weave.icons.more, "More actions", { menuOpen = true })
-                            val iconInset = (Weave.size.touchMin - Weave.size.controlMd) / 2
                             WeaveMenu(
                                 expanded = menuOpen,
                                 onDismiss = { menuOpen = false },
-                                anchorInset = PaddingValues(iconInset),
+                                anchor = WeaveMenuAnchor.FlatIconButton,
                                 alignment = Alignment.End,
                             ) { menu { menuOpen = false } }
                         }

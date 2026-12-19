@@ -15,19 +15,26 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getTextLayoutResult
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -45,6 +52,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.animateWeaveColor
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
@@ -74,8 +82,8 @@ public data class WeaveHeroStat(val label: String, val value: String, val onClic
  *
  * With [media], [leading] overlaps the cover's bottom edge by half, with the gap between them cut out of
  * the cover — never a painted ring — so it shows whatever the cover is. Without [media], [leading]
- * simply stands at the top. The title is a heading in the display style and wraps to at most three
- * lines; it never pushes [leading] out. Stats are figures over captions, said as one node each
+ * simply stands at the top. The title is a heading in the display style when it fits on one line, otherwise
+ * in the headline style, wrapping to at most three lines; it never pushes [leading] out. Stats are figures over captions, said as one node each
  * ("Followers, 1,24,500") and buttons only when they are tappable; at double text size or on a narrow
  * window they wrap, whole, to their own rows. Actions wrap under each other rather than shrinking.
  *
@@ -92,7 +100,7 @@ public data class WeaveHeroStat(val label: String, val value: String, val onClic
  * TalkBack reads, in order: the title (a heading), the subtitle, the meta line, each stat as
  * "label, value", then the actions. The cover is not announced unless the app describes its picture.
  *
- * @param title the heading, in the display style, at most three lines.
+ * @param title the heading, in the display style when it fits on one line and the headline style otherwise, at most three lines.
  * @param modifier applied to the header.
  * @param subtitle supporting words under the title, in the callout style; null shows nothing.
  * @param meta a small line under the subtitle (chips, a status dot, an amount); null shows nothing.
@@ -315,14 +323,7 @@ private fun HeroTitleBlock(
         Modifier.fillMaxWidth(),
         horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
     ) {
-        WeaveText(
-            title,
-            Modifier.weaveHeading(),
-            style = Weave.type.display,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = textAlign,
-        )
+        HeroTitleText(title, textAlign)
         WeaveVisible(subtitle) { text ->
             WeaveText(
                 text,
@@ -337,6 +338,79 @@ private fun HeroTitleBlock(
             Box(Modifier.padding(top = Weave.space.space2)) { metaHolder.current?.invoke() }
         }
     }
+}
+
+/**
+ * The title in display when one line fits the measured width, otherwise headline. A [TextMeasurer] lays it out once
+ * per width and style, so the style choice and the first frame agree and intrinsic sizes never subcompose.
+ */
+@Composable
+private fun HeroTitleText(title: String, textAlign: TextAlign?) {
+    val display = Weave.type.display
+    val headline = Weave.type.headline
+    val measurer = rememberTextMeasurer()
+    val color = animateWeaveColor(Weave.contentColor)
+    val last = remember { arrayOfNulls<TextLayoutResult>(1) }
+    val displayFit = remember(title, display, measurer) {
+        val measured = measurer.measure(AnnotatedString(title), style = display, softWrap = false)
+        (measured.lineCount == 1) to measured.size.width
+    }
+    Layout(
+        modifier = Modifier
+            .fillMaxWidth()
+            .weaveHeading()
+            .semantics {
+                this[SemanticsProperties.Text] = listOf(AnnotatedString(title))
+                getTextLayoutResult { out ->
+                    last[0]?.let { out += it }
+                    true
+                }
+            }
+            .drawBehind { last[0]?.let { drawText(it, color = color.value) } },
+        content = {},
+        measurePolicy = object : MeasurePolicy {
+            override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+                val fits = displayFit.first && (!constraints.hasBoundedWidth || displayFit.second <= constraints.maxWidth)
+                val style = (if (fits) display else headline).let { if (textAlign == null) it else it.copy(textAlign = textAlign) }
+                val result = measurer.measure(
+                    text = AnnotatedString(title),
+                    style = style,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 3,
+                    constraints = if (constraints.hasBoundedWidth) Constraints(maxWidth = constraints.maxWidth) else Constraints(),
+                )
+                last[0] = result
+                val width = result.size.width.coerceIn(constraints.minWidth, if (constraints.maxWidth == Constraints.Infinity) result.size.width else constraints.maxWidth)
+                val height = result.size.height.coerceIn(constraints.minHeight, if (constraints.maxHeight == Constraints.Infinity) result.size.height else constraints.maxHeight)
+                return layout(width, height) {}
+            }
+
+            override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int {
+                val measured = measurer.measure(AnnotatedString(title), style = headline)
+                return measured.size.width
+            }
+
+            override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int {
+                val measured = measurer.measure(AnnotatedString(title), style = display, maxLines = 1, softWrap = false)
+                return measured.size.width
+            }
+
+            override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int {
+                val fits = displayFit.first && (width == Constraints.Infinity || displayFit.second <= width)
+                val measured = measurer.measure(
+                    AnnotatedString(title),
+                    style = if (fits) display else headline,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 3,
+                    constraints = if (width == Constraints.Infinity) Constraints() else Constraints(maxWidth = width),
+                )
+                return measured.size.height
+            }
+
+            override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+                minIntrinsicHeight(measurables, width)
+        },
+    )
 }
 
 /**
