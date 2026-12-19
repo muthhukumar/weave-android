@@ -7,14 +7,18 @@ import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -28,6 +32,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -50,6 +55,7 @@ import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveTemplate
 import com.muthukumar.weave.WeaveTemplateKind
 import com.muthukumar.weave.components.WeaveBanner
+import com.muthukumar.weave.components.WeaveDivider
 import com.muthukumar.weave.components.WeaveEmptyState
 import com.muthukumar.weave.components.WeaveErrorState
 import com.muthukumar.weave.components.WeaveGroup
@@ -160,7 +166,7 @@ public fun <T> WeaveProfileScreen(
             ) { shown ->
                 Box(Modifier.fillMaxSize().weaveHidden(shown != bodyStatus)) {
                     when (shown) {
-                        WeaveScreenStatus.Loading -> ProfileLoading()
+                        WeaveScreenStatus.Loading -> ProfileLoading(tabCount = tabs.size)
                         WeaveScreenStatus.Empty -> ProfileMessage {
                             WeaveEmptyState(
                                 "Nothing here yet",
@@ -309,7 +315,7 @@ private fun <T> ProfileTabPager(
 
 /** While loading, built-in skeleton shapes follow the profile layout and share one highlight clock. */
 @Composable
-private fun ProfileLoading() {
+private fun ProfileLoading(tabCount: Int) {
     Box(
         Modifier
             .fillMaxSize()
@@ -326,22 +332,40 @@ private fun ProfileLoading() {
                     avatarSize = Weave.size.avatarXl,
                     meta = true,
                 )
-                Column(
-                    Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4),
-                    verticalArrangement = Arrangement.spacedBy(Weave.space.space4),
-                ) {
-                    WeaveGroup {
-                        item { WeaveSkeletonRow(Modifier.testTag("weave-profile-skeleton-row-0"), index = 0) }
-                        item { WeaveSkeletonRow(Modifier.testTag("weave-profile-skeleton-row-1"), index = 1) }
-                    }
-                    WeaveSkeletonText(lines = 3)
-                    WeaveGroup {
-                        item { WeaveSkeletonRow(Modifier.testTag("weave-profile-skeleton-row-2"), index = 2) }
-                        item { WeaveSkeletonRow(Modifier.testTag("weave-profile-skeleton-row-3"), index = 3) }
+                if (tabCount > 0) {
+                    ProfileTabsSkeleton(tabCount)
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4),
+                        verticalArrangement = Arrangement.spacedBy(Weave.space.space4),
+                    ) {
+                        WeaveGroup {
+                            item { WeaveSkeletonRow(Modifier.testTag("weave-profile-skeleton-row-0"), index = 0) }
+                            item { WeaveSkeletonRow(Modifier.testTag("weave-profile-skeleton-row-1"), index = 1) }
+                        }
+                        WeaveSkeletonText(lines = 3)
+                        WeaveGroup {
+                            item { WeaveSkeletonRow(Modifier.testTag("weave-profile-skeleton-row-2"), index = 2) }
+                            item { WeaveSkeletonRow(Modifier.testTag("weave-profile-skeleton-row-3"), index = 3) }
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+/** The tab row's height and mark, so the page skeleton below starts where the loaded page will. */
+@Composable
+private fun ProfileTabsSkeleton(tabCount: Int) {
+    Box(Modifier.fillMaxWidth().height(Weave.size.touchMin)) {
+        Row(Modifier.fillMaxWidth().fillMaxHeight()) {
+            repeat(tabCount) {
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    WeaveSkeletonText(Modifier.width(Weave.space.space8), lines = 1)
+                }
+            }
+        }
+        WeaveDivider(Modifier.align(Alignment.BottomStart))
     }
 }
 

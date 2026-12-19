@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -51,15 +52,18 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.components.WeaveAvatar
 import com.muthukumar.weave.components.WeaveAvatarSize
 import com.muthukumar.weave.components.WeaveButton
 import com.muthukumar.weave.components.WeaveButtonKind
 import com.muthukumar.weave.components.WeaveCard
+import com.muthukumar.weave.components.WeaveGroup
 import com.muthukumar.weave.components.WeaveHeroHeader
 import com.muthukumar.weave.components.WeaveHeroStat
 import com.muthukumar.weave.components.WeaveIconButton
 import com.muthukumar.weave.components.WeaveListRow
+import com.muthukumar.weave.components.WeaveMetaChip
 import com.muthukumar.weave.components.WeaveTab
 import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.components.WeaveToggleButton
@@ -1003,5 +1007,66 @@ class WeaveProfileScreenTest {
         compose.waitForIdle()
         val loaded = compose.onNodeWithTag("loaded-row").getBoundsInRoot().height.value
         assertEquals("the skeleton row is the loaded row's height", loaded, skeleton, 0.5f)
+    }
+
+    /** The skeleton's page rows start where the loaded page's rows will, after the hero and pinned tabs. */
+    @Test
+    fun loadingSkeletonPageRowsAlignWithLoadedPageRows() {
+        var status by mutableStateOf(WeaveScreenStatus.Loading)
+        compose.setWeaveContent(reduceMotion = true) {
+            WeaveProfileScreen(
+                name = "Ananya Iyer",
+                onBack = {},
+                status = status,
+                header = {
+                    WeaveHeroHeader(
+                        title = "Ananya Iyer",
+                        subtitle = "Food writer · Chennai",
+                        leading = { WeaveAvatar("Ananya Iyer", size = WeaveAvatarSize.Xl) },
+                        media = { WeaveSurface(Modifier.fillMaxSize(), ground = Weave.colors.accentSubtle) {} },
+                        meta = { WeaveMetaChip("Chennai, Tamil Nadu", icon = Weave.icons.mapPin) },
+                        stats = listOf(
+                            WeaveHeroStat("Posts", "128"),
+                            WeaveHeroStat("Followers", "12.4K"),
+                            WeaveHeroStat("Following", "312"),
+                        ),
+                        actions = {
+                            WeaveButton("Follow", {}, kind = WeaveButtonKind.Secondary)
+                            WeaveButton("Message", {}, kind = WeaveButtonKind.Secondary)
+                        },
+                    )
+                },
+                tabs = listOf("Posts", "Likes"),
+                selectedTab = "Posts",
+                onTabSelect = {},
+                tab = { WeaveTab(it) },
+                page = {
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                            .padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4),
+                        verticalArrangement = Arrangement.spacedBy(Weave.space.space4),
+                    ) {
+                        WeaveGroup {
+                            item { WeaveListRow("Loaded row 0", Modifier.testTag("loaded-page-row-0"), subtitle = "Today") }
+                            item { WeaveListRow("Loaded row 1", subtitle = "Today") }
+                        }
+                        WeaveText("First line\nSecond line\nThird line", style = Weave.type.body)
+                        WeaveGroup {
+                            item { WeaveListRow("Loaded row 2", Modifier.testTag("loaded-page-row-2"), subtitle = "Today") }
+                            item { WeaveListRow("Loaded row 3", subtitle = "Today") }
+                        }
+                    }
+                },
+            )
+        }
+        compose.waitForIdle()
+        val skeleton0 = compose.onNodeWithTag("weave-profile-skeleton-row-0", useUnmergedTree = true).getBoundsInRoot().top.value
+        val skeleton2 = compose.onNodeWithTag("weave-profile-skeleton-row-2", useUnmergedTree = true).getBoundsInRoot().top.value
+        status = WeaveScreenStatus.Content
+        compose.waitForIdle()
+        val loaded0 = compose.onNodeWithTag("loaded-page-row-0").getBoundsInRoot().top.value
+        val loaded2 = compose.onNodeWithTag("loaded-page-row-2").getBoundsInRoot().top.value
+        assertEquals("the first skeleton row starts where the loaded row will", loaded0, skeleton0, 1f)
+        assertEquals("the row after the paragraph starts where the loaded row will", loaded2, skeleton2, 1f)
     }
 }

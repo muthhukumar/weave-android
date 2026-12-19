@@ -566,4 +566,41 @@ class WeaveSkeletonTest {
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
     }
+
+    /** A three-line text skeleton is as tall as the three lines of body text it stands in for. */
+    @Test
+    fun skeletonTextBlockMatchesBodyTextHeight() {
+        compose.setWeaveContent(reduceMotion = true) {
+            WeaveSkeletonGroup {
+                Column(Modifier.width(320.dp)) {
+                    WeaveSkeletonText(Modifier.testTag("skeleton-text"), lines = 3)
+                    WeaveText("First line\nSecond line\nThird line", Modifier.testTag("real-text"), style = Weave.type.body)
+                }
+            }
+        }
+        compose.waitForIdle()
+        val skeleton = compose.onNodeWithTag("skeleton-text").getBoundsInRoot().height.value
+        val text = compose.onNodeWithTag("real-text").getBoundsInRoot().height.value
+        assertEquals("the text skeleton keeps the paragraph's height", text, skeleton, 0.5f)
+    }
+
+    /** The paragraph skeleton grows with double text exactly as the body lines do. */
+    @Test
+    fun skeletonTextBlockMatchesBodyTextHeightAtDoubleText() {
+        compose.setWeaveContent(reduceMotion = true) {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                WeaveSkeletonGroup {
+                    Column(Modifier.width(320.dp)) {
+                        WeaveSkeletonText(Modifier.testTag("skeleton-text"), lines = 3)
+                        WeaveText("First line\nSecond line\nThird line", Modifier.testTag("real-text"), style = Weave.type.body)
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val skeleton = compose.onNodeWithTag("skeleton-text").getBoundsInRoot().height.value
+        val text = compose.onNodeWithTag("real-text").getBoundsInRoot().height.value
+        assertEquals("the text skeleton grows with double text", text, skeleton, 0.5f)
+    }
 }

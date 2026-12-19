@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.catalog.recipes.RecipeTask
 import com.muthukumar.weave.catalog.recipes.sampleTasks
 import com.muthukumar.weave.components.WeaveAvatar
 import com.muthukumar.weave.components.WeaveAvatarSize
@@ -40,6 +41,12 @@ import com.muthukumar.weave.templates.WeaveListScreen
 import com.muthukumar.weave.templates.WeaveProfileScreen
 import com.muthukumar.weave.templates.WeaveScreenStatus
 import kotlinx.coroutines.delay
+
+/** The eight rows the list skeleton shows, so the loaded card keeps the same height. */
+private val loadingDemoTasks = sampleTasks + listOf(
+    RecipeTask(7, "Send rent receipt", "Next week"),
+    RecipeTask(8, "Book eye check-up", "Next month"),
+)
 
 /**
  * Interaction demo for the template loading states: each screen starts on its skeleton and settles into the same
@@ -93,7 +100,7 @@ internal fun TemplateLoadingDemo(onBack: () -> Unit) {
         )
         "List" -> WeaveListScreen(
             title = "Tasks",
-            items = sampleTasks.take(8),
+            items = loadingDemoTasks,
             key = { it.id },
             status = status,
             onRetry = {},
@@ -114,11 +121,11 @@ internal fun TemplateLoadingDemo(onBack: () -> Unit) {
             content = {
                 item(key = "details") {
                     Column(Modifier.fillMaxWidth()) {
-                        WeaveSectionHeader("Details", Modifier.padding(horizontal = Weave.space.screenGutter))
+                        WeaveSectionHeader("Details")
                         WeaveDetailGroup(Modifier.padding(horizontal = Weave.space.screenGutter)) {
                             row("Paid to", "Kumar Traders")
                             row("Category", "Diwali preparation")
-                            row("Amount", "₹18,500", emphasis = true)
+                            row("Amount", "₹18,500")
                         }
                     }
                 }
@@ -131,12 +138,8 @@ internal fun TemplateLoadingDemo(onBack: () -> Unit) {
                     }
                 }
                 item(key = "extra") {
-                    WeaveGroup(Modifier.padding(horizontal = Weave.space.screenGutter)) {
-                        item {
-                            WeaveDetailGroup {
-                                row("Method", "UPI · HDFC ••9012", mono = true)
-                            }
-                        }
+                    WeaveDetailGroup(Modifier.padding(horizontal = Weave.space.screenGutter)) {
+                        row("Method", "UPI · HDFC ••9012", mono = true)
                     }
                 }
             },

@@ -405,8 +405,22 @@ public fun WeaveSkeletonRow(
 @Composable
 public fun WeaveSkeletonText(modifier: Modifier = Modifier, lines: Int = 3) {
     val space = Weave.space
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val measurer = rememberTextMeasurer()
+    val body = Weave.type.body
     val count = lines.coerceAtLeast(1)
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(space.space2)) {
+    val sample = remember(count) { AnnotatedString(List(count) { "Ag" }.joinToString("\n")) }
+    val totalHeight = with(density) {
+        measurer.measure(
+            sample,
+            style = body,
+            maxLines = count,
+            softWrap = false,
+            layoutDirection = direction,
+        ).size.height.toDp()
+    }
+    Column(modifier.fillMaxWidth().height(totalHeight)) {
         repeat(count) { line ->
             val fraction = when {
                 count == 1 -> 0.86f
@@ -414,8 +428,11 @@ public fun WeaveSkeletonText(modifier: Modifier = Modifier, lines: Int = 3) {
                 else -> SKELETON_PARAGRAPH_WIDTHS[line.coerceAtMost(SKELETON_PARAGRAPH_WIDTHS.lastIndex)]
             }
             Box(
-                Modifier.fillMaxWidth(fraction).height(space.space3).weaveSkeletonFill(Weave.shapes.pill),
-            )
+                Modifier.fillMaxWidth().weight(1f),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Box(Modifier.fillMaxWidth(fraction).height(space.space3).weaveSkeletonFill(Weave.shapes.pill))
+            }
         }
     }
 }

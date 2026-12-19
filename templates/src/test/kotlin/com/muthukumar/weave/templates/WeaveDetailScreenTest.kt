@@ -985,4 +985,51 @@ class WeaveDetailScreenTest {
         val loaded = compose.onNodeWithTag("loaded-detail-row").getBoundsInRoot().height.value
         assertEquals("the skeleton row is the loaded detail row's height at 200%", loaded, skeleton, 0.5f)
     }
+
+    /** Every skeleton part starts where the loaded hero, headings, rows and paragraph start. */
+    @Test
+    fun loadingSkeletonFollowsTheLoadedLayout() {
+        var status by mutableStateOf(WeaveScreenStatus.Loading)
+        compose.setWeaveContent(reduceMotion = true) {
+            WeaveDetailScreen(
+                title = "Expense",
+                status = status,
+                hero = { WeaveHeroHeader("Diwali home renovation", subtitle = "Kumar Traders · ₹18,500") },
+                content = {
+                    item(key = "details") {
+                        Column(Modifier.fillMaxWidth()) {
+                            WeaveSectionHeader("Details")
+                            WeaveDetailGroup(Modifier.padding(horizontal = Weave.space.screenGutter)) {
+                                row("Paid to", "Kumar Traders", modifier = Modifier.testTag("loaded-detail-row-0"))
+                                row("Category", "Diwali preparation")
+                                row("Amount", "₹18,500")
+                            }
+                        }
+                    }
+                    item(key = "notes") {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter)) {
+                            WeaveText("First line\nSecond line\nThird line", style = Weave.type.body)
+                        }
+                    }
+                    item(key = "extra") {
+                        WeaveDetailGroup(Modifier.padding(horizontal = Weave.space.screenGutter)) {
+                            row("Method", "UPI · HDFC ••9012", modifier = Modifier.testTag("loaded-detail-row-3"), mono = true)
+                        }
+                    }
+                },
+            )
+        }
+        compose.waitForIdle()
+        val skeletonTitle = compose.onNodeWithTag("weave-skeleton-header-title", useUnmergedTree = true).getBoundsInRoot().top.value
+        val skeleton0 = compose.onNodeWithTag("weave-detail-skeleton-row-0", useUnmergedTree = true).getBoundsInRoot().top.value
+        val skeleton3 = compose.onNodeWithTag("weave-detail-skeleton-row-3", useUnmergedTree = true).getBoundsInRoot().top.value
+        status = WeaveScreenStatus.Content
+        compose.waitForIdle()
+        val loadedTitle = compose.onNodeWithText("Diwali home renovation", useUnmergedTree = true).getBoundsInRoot().top.value
+        val loaded0 = compose.onNodeWithTag("loaded-detail-row-0").getBoundsInRoot().top.value
+        val loaded3 = compose.onNodeWithTag("loaded-detail-row-3").getBoundsInRoot().top.value
+        assertEquals("the header skeleton starts where the loaded hero title starts", loadedTitle, skeletonTitle, 2f)
+        assertEquals("the first row starts where the loaded row will", loaded0, skeleton0, 2f)
+        assertEquals("the row after the paragraph starts where the loaded row will", loaded3, skeleton3, 2f)
+    }
 }

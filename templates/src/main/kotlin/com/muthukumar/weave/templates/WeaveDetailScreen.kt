@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -31,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
@@ -274,7 +276,7 @@ private fun DetailLoading(skeleton: (@Composable () -> Unit)?) {
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(vertical = Weave.space.space4),
+            .padding(bottom = Weave.space.sectionGap),
     ) {
         if (skeleton != null) {
             skeleton()
@@ -285,24 +287,42 @@ private fun DetailLoading(skeleton: (@Composable () -> Unit)?) {
                     verticalArrangement = Arrangement.spacedBy(Weave.space.sectionGap),
                 ) {
                     WeaveSkeletonHeader(cover = false, leading = false, stats = 0, actions = 0)
-                    Column(
-                        Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter),
-                        verticalArrangement = Arrangement.spacedBy(Weave.space.space4),
-                    ) {
-                        WeaveSkeletonText(Modifier.fillMaxWidth(0.32f), lines = 1)
-                        WeaveGroup {
+                    Column(Modifier.fillMaxWidth()) {
+                        DetailSectionHeaderSkeleton()
+                        WeaveGroup(Modifier.padding(horizontal = Weave.space.screenGutter)) {
                             item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-0"), index = 0, leading = false, detail = true) }
                             item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-1"), index = 1, leading = false, detail = true) }
                             item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-2"), index = 2, leading = false, detail = true) }
                         }
-                        WeaveSkeletonText(lines = 3)
-                        WeaveGroup {
-                            item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-3"), index = 3, leading = false, detail = true) }
-                        }
+                    }
+                    WeaveSkeletonText(
+                        Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter),
+                        lines = 3,
+                    )
+                    WeaveGroup(Modifier.padding(horizontal = Weave.space.screenGutter)) {
+                        item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-3"), index = 3, leading = false, detail = true) }
                     }
                 }
             }
         }
+    }
+}
+
+/** The height and insets of a [WeaveSectionHeader], so the group under it starts where the loaded one will. */
+@Composable
+private fun DetailSectionHeaderSkeleton() {
+    val label = Weave.type.label
+    val labelHeight = with(LocalDensity.current) {
+        if (label.lineHeight.isSp) label.lineHeight.toDp() else Weave.space.space4
+    }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = Weave.space.space4, end = Weave.space.space2, top = Weave.space.space5, bottom = Weave.space.space2)
+            .height(labelHeight),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        WeaveSkeletonText(Modifier.fillMaxWidth(0.22f), lines = 1)
     }
 }
 
