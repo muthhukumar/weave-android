@@ -33,9 +33,9 @@ import java.time.LocalDate
  * status, search, filters, paging, selection, the floating action, insets and empty states applies here too; the
  * rows are grouped into contiguous days in the order they arrive, and equal days that are not adjacent become
  * separate sections. Days are labelled with the date header's own clock, captured when the screen is shown, so
- * "Today" changes at midnight only when the screen appears again. The top bar is compact so the summary scrolls
- * away under it. [date] should depend only on the item and stay stable; the grouping work runs once per change of
- * [items].
+ * "Today" changes at midnight only when the screen appears again. The top bar uses the same root title as
+ * [WeaveListScreen], and the summary scrolls away under it. [date] should depend only on the item and stay stable;
+ * the grouping work runs once per change of [items].
  *
  * **Selection.** As in [WeaveListScreen], the template owns the selection bar, the top bar's selection mode, Back,
  * the hidden FAB and dropping keys that leave [items]; [item] receives whether the row is selected and the app wires
@@ -132,7 +132,7 @@ public fun <T : Any> WeaveDatedListScreen(
         onRefresh = onRefresh,
         fab = fab,
         onBack = onBack,
-        largeTitle = false,
+        largeTitle = true,
         actions = actions,
         summary = summary,
         dayTrailing = dayTrailing,

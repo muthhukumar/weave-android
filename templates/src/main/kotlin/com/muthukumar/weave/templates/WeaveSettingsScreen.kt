@@ -153,13 +153,14 @@ internal fun settingsListPadding(horizontal: Dp): PaddingValues {
 @Composable
 private fun WeaveSettingsScreenPreview() {
     WeavePreview {
+        val firstTop = Weave.space.space0
         WeaveSettingsScreen(
             title = "Settings",
             onBack = {},
             query = "",
             onQueryChange = {},
         ) {
-            weaveSection(key = "account", title = "Account") {
+            weaveSection(key = "account", title = "Account", topSpace = firstTop) {
                 weaveGroup(key = "account-rows", items = listOf("Ananya Iyer"), itemKey = { it }) { name ->
                     WeaveListRow(name, subtitle = "98765 43210", chevron = true, onClick = {})
                 }

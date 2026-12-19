@@ -21,7 +21,7 @@ internal fun WeaveFullScreenSheetDemo() {
                 WeaveFullScreenSheet(
                     open, close, "New task", "Create", close, actionEnabled = title.isNotBlank(),
                     bottomBar = {
-                        WeaveButton("Save & new", { title = "" }, kind = WeaveButtonKind.Secondary, enabled = title.isNotBlank(), fullWidth = true)
+                        WeaveButton("Save & new", { title = "" }, kind = WeaveButtonKind.Secondary, enabled = title.isNotBlank(), fullWidth = true, size = WeaveButtonSize.Large)
                     },
                 ) {
                     WeaveInlineTextField(title, { title = it }, placeholder = "What needs doing?", style = Weave.type.title, singleLine = false)
@@ -34,7 +34,7 @@ internal fun WeaveFullScreenSheetDemo() {
             OverlayDemo("Saving task") { open, close ->
                 WeaveFullScreenSheet(
                     open, close, "Saving task", "Save", {}, actionLoading = true,
-                    bottomBar = { WeaveButton("Save & new", {}, kind = WeaveButtonKind.Secondary, enabled = false, fullWidth = true) },
+                    bottomBar = { WeaveButton("Save & new", {}, kind = WeaveButtonKind.Secondary, enabled = false, fullWidth = true, size = WeaveButtonSize.Large) },
                 ) {
                     WeaveTextField("Water the plants", {}, label = "Title")
                     WeaveText("Changes are saved when you finish.")

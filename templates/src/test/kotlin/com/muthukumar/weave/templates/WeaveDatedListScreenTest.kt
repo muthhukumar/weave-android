@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -489,19 +490,21 @@ class WeaveDatedListScreenTest {
         }
         compose.waitForIdle()
         compose.onNodeWithTag("summary").assertExists()
-        val titleBounds = compose.onNodeWithText("Transactions", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val titleNodeId = compose.onNodeWithText("Transactions", useUnmergedTree = true).fetchSemanticsNode().id
-        val listTop = compose.onNode(hasScrollToIndexAction()).fetchSemanticsNode().boundsInRoot.top
+        fun titleNodes() = compose.onAllNodesWithText("Transactions", useUnmergedTree = true).fetchSemanticsNodes()
+            .filterNot { it.hiddenFromA11y() }
+        val titleNodeIds = titleNodes().map { it.id }.toSet()
         val day3 = today.minusDays(2)
 
         // Summary (index 0), then 11 items per day (header + 10 rows). Index 27 is the fourth row of day 3.
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(27)
         compose.waitForIdle()
         compose.onAllNodes(hasTestTag("summary")).assertCountEquals(0)
-        assertEquals("the top bar stays the same node", titleNodeId, compose.onNodeWithText("Transactions", useUnmergedTree = true).fetchSemanticsNode().id)
+        assertTrue("the top bar title keeps its node", titleNodes().any { it.id in titleNodeIds })
+        val titleNow = titleNodes().maxByOrNull { it.boundsInRoot.height }!!.boundsInRoot
+        val listTopAfter = compose.onNode(hasScrollToIndexAction()).fetchSemanticsNode().boundsInRoot.top
         val pinned = headingNodes(WeaveFormat.relativeDate(day3, today)).single().boundsInRoot
-        assertTrue("the sticky day header sits at the list top: ${pinned.top} vs $listTop", pinned.top >= listTop - 1f && pinned.top <= listTop + 40f)
-        assertTrue("the sticky day header stays under the top bar: ${pinned.top} vs ${titleBounds.bottom}", pinned.top >= titleBounds.bottom)
+        assertTrue("the sticky day header sits at the list top: ${pinned.top} vs $listTopAfter", pinned.top >= listTopAfter - 1f && pinned.top <= listTopAfter + 40f)
+        assertTrue("the sticky day header stays under the top bar: ${pinned.top} vs ${titleNow.bottom}", pinned.top >= titleNow.bottom)
 
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(31)
         compose.waitForIdle()
@@ -511,8 +514,9 @@ class WeaveDatedListScreenTest {
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(35)
         compose.waitForIdle()
         val day4 = today.minusDays(3)
+        val listTopEnd = compose.onNode(hasScrollToIndexAction()).fetchSemanticsNode().boundsInRoot.top
         val nextPinned = headingNodes(WeaveFormat.relativeDate(day4, today)).single().boundsInRoot
-        assertTrue("the next day header pins in place: ${nextPinned.top} vs $listTop", nextPinned.top >= listTop - 1f && nextPinned.top <= listTop + 40f)
+        assertTrue("the next day header pins in place: ${nextPinned.top} vs $listTopEnd", nextPinned.top >= listTopEnd - 1f && nextPinned.top <= listTopEnd + 40f)
         compose.assertWeaveA11y()
     }
 
@@ -966,4 +970,17 @@ class WeaveDatedListScreenTest {
         val loaded = compose.onNodeWithTag("entry-1").getBoundsInRoot().height.value
         assertEquals("the skeleton row is the loaded row's height", loaded, skeleton, 0.5f)
     }
+}
+
+private fun SemanticsNode.hiddenFromA11y(): Boolean {
+    var node: SemanticsNode? = this
+    while (node != null) {
+        if (!node.layoutInfo.isPlaced || node.boundsInRoot.isEmpty) return true
+        val config = node.config
+        if (config.getOrNull(SemanticsProperties.HideFromAccessibility) != null ||
+            config.getOrNull(SemanticsProperties.InvisibleToUser) != null
+        ) return true
+        node = node.parent
+    }
+    return false
 }

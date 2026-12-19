@@ -242,6 +242,20 @@ internal fun rememberWeaveMark(index: Int): WeaveMarkState {
     return state
 }
 
+/** The room a tab strip takes, shared with skeletons that stand in for one. */
+@Immutable
+public data class WeaveTabRowMetrics(
+    /** Minimum height of the tab row, the touch-target floor. */
+    val minHeight: Dp,
+)
+
+/** The metrics of a [WeaveTabs] or [WeaveTabPager] row; read them to draw a skeleton tab row at the same height. */
+@Composable
+public fun rememberWeaveTabRowMetrics(): WeaveTabRowMetrics {
+    val minHeight = Weave.size.touchMin
+    return remember(minHeight) { WeaveTabRowMetrics(minHeight) }
+}
+
 /**
  * The row itself, shared by [WeaveTabs] and [WeaveTabPager]: one measurement places every tab and the mark, and
  * records where they are, so the ink can be lit by the mark without recomposing anything.
@@ -271,12 +285,12 @@ internal fun <T : Any> TabStrip(
     onSelectIndex: (Int) -> Unit,
     modifier: Modifier,
 ) {
-    val touchMin = Weave.size.touchMin
+    val rowMetrics = rememberWeaveTabRowMetrics()
     val edge = Weave.space.space4
     val geometry = remember { TabGeometry() }
     val scroll = if (scrollable) rememberScrollState() else null
     if (scroll != null) BringTabIntoView(scroll, focusIndex, geometry, tabs.size)
-    Box(modifier.fillMaxWidth().heightIn(min = touchMin)) {
+    Box(modifier.fillMaxWidth().heightIn(min = rowMetrics.minHeight)) {
         // Under everything: the mark covers the one pixel it lies on, so the line reads as one line.
         WeaveDivider(Modifier.align(Alignment.BottomStart))
         val strip: @Composable () -> Unit = {
@@ -330,7 +344,7 @@ private fun <T : Any> TabLayout(
     val markGround = c.accent
     val infos = tabs.map(tab)
     val density = LocalDensity.current
-    val touchMin = Weave.size.touchMin
+    val touchMin = rememberWeaveTabRowMetrics().minHeight
     val touchMinPx = with(density) { touchMin.roundToPx() }
     // A badge hangs over its tab's top-end corner, so the row takes its height above the content — only when the row
     // has a badge at all, and no more than it needs, so a row without one looks exactly as it always has.

@@ -45,6 +45,7 @@ import com.muthukumar.weave.WeaveTemplateKind
 import com.muthukumar.weave.components.WeaveBullet
 import com.muthukumar.weave.components.WeaveButton
 import com.muthukumar.weave.components.WeaveButtonKind
+import com.muthukumar.weave.components.WeaveButtonSize
 import com.muthukumar.weave.components.WeaveIconTile
 import com.muthukumar.weave.components.WeavePageDots
 import com.muthukumar.weave.components.WeaveScaffold
@@ -298,6 +299,7 @@ public fun WeaveOnboardingFlow(
                             .fillMaxWidth()
                             .testTag(ONBOARDING_PRIMARY_TAG),
                         fullWidth = true,
+                        size = WeaveButtonSize.Large,
                     )
                 }
             }

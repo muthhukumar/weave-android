@@ -164,6 +164,8 @@ private fun SettingsHome(
     val anythingShown = showAccount || showAppearance || showSecurity || showAbout
 
     var themeOpen by rememberSaveable { mutableStateOf(false) }
+    val firstTop = Weave.space.space0
+    val laterTop = Weave.space.space5
 
     WeaveSettingsScreen(
         title = "Settings",
@@ -172,7 +174,7 @@ private fun SettingsHome(
         onQueryChange = state::onQueryChange,
     ) {
         if (showAccount) {
-            weaveSection(key = "account", title = "Account") {
+            weaveSection(key = "account", title = "Account", topSpace = firstTop) {
                 if (rowMatches("Account", settingsProfileName)) {
                     weaveGroup(key = "account-rows", items = listOf("account"), itemKey = { it }) {
                         WeaveListRow(
@@ -185,7 +187,7 @@ private fun SettingsHome(
             }
         }
         if (showAppearance) {
-            weaveSection(key = "appearance", title = "Appearance") {
+            weaveSection(key = "appearance", title = "Appearance", topSpace = if (showAccount) laterTop else firstTop) {
                 if (rowMatches("Appearance", "Theme")) {
                     weaveGroup(key = "appearance-rows", items = listOf("theme"), itemKey = { it }) {
                         Box(
@@ -204,7 +206,7 @@ private fun SettingsHome(
             }
         }
         if (showSecurity) {
-            weaveSection(key = "security", title = "Security") {
+            weaveSection(key = "security", title = "Security", topSpace = if (showAccount || showAppearance) laterTop else firstTop) {
                 val rows = buildList {
                     if (rowMatches("Security", "App lock")) add("appLock")
                     if (state.appLockOn && rowMatches("Security", "Lock now")) add("lockNow")
@@ -229,7 +231,7 @@ private fun SettingsHome(
             }
         }
         if (showAbout) {
-            weaveSection(key = "about", title = "About") {
+            weaveSection(key = "about", title = "About", topSpace = if (showAccount || showAppearance || showSecurity) laterTop else firstTop) {
                 val rows = buildList {
                     if (rowMatches("About", "About Saanvi")) add("about")
                     if (rowMatches("About", "What's new")) add("changelog")

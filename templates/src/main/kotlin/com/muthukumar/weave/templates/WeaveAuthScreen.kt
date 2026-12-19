@@ -55,6 +55,7 @@ import com.muthukumar.weave.WeaveTemplateKind
 import com.muthukumar.weave.components.WeaveBanner
 import com.muthukumar.weave.components.WeaveButton
 import com.muthukumar.weave.components.WeaveButtonKind
+import com.muthukumar.weave.components.WeaveButtonSize
 import com.muthukumar.weave.components.WeaveForm
 import com.muthukumar.weave.components.WeaveFormState
 import com.muthukumar.weave.components.WeavePasswordField
@@ -346,6 +347,7 @@ private fun AuthModeContent(
             kind = WeaveButtonKind.Primary,
             loading = submitting,
             fullWidth = true,
+            size = WeaveButtonSize.Large,
         )
         if (mode == WeaveAuthMode.SignIn || mode == WeaveAuthMode.SignUp) {
             WeaveVisible(
@@ -433,7 +435,7 @@ private fun ProviderButton(
         indication = WeaveIndication.PressScale,
         modifier = modifier
             .fillMaxWidth()
-            .sizeIn(minWidth = Weave.size.touchMin, minHeight = Weave.size.touchMin),
+            .sizeIn(minWidth = Weave.size.touchMin, minHeight = Weave.size.controlLg),
         enabled = enabled,
         shape = Weave.shapes.button,
         ground = Color.Transparent,
@@ -442,7 +444,7 @@ private fun ProviderButton(
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = space.space5, vertical = space.space2),
+            modifier = Modifier.padding(horizontal = space.space6, vertical = space.space2),
             horizontalArrangement = Arrangement.spacedBy(space.space2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -450,12 +452,12 @@ private fun ProviderButton(
                 Image(
                     painter = painter,
                     contentDescription = null,
-                    modifier = Modifier.size(Weave.size.iconSm),
+                    modifier = Modifier.size(Weave.size.iconMd),
                 )
             }
             WeaveText(
                 text = provider.label,
-                style = Weave.type.label,
+                style = Weave.type.bodyStrong,
                 textAlign = TextAlign.Center,
             )
         }

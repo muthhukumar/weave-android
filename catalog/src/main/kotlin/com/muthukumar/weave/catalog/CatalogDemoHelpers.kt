@@ -1,9 +1,6 @@
 package com.muthukumar.weave.catalog
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -19,9 +16,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.components.WeaveButton
 import com.muthukumar.weave.components.WeaveButtonKind
 import com.muthukumar.weave.components.WeaveText
@@ -70,29 +67,28 @@ internal fun OverlayDemo(label: String, overlay: @Composable (open: Boolean, clo
  */
 @Composable
 internal fun ScreenFrame(height: Dp, content: @Composable () -> Unit) {
-    Box(
+    WeaveSurface(
         Modifier
             .fillMaxWidth()
             .height(height)
-            .consumeWindowInsets(WindowInsets.systemBars)
-            .clip(Weave.shapes.container)
-            .background(Weave.colors.background)
-            .border(Dp.Hairline, Weave.colors.border, Weave.shapes.container),
+            .consumeWindowInsets(WindowInsets.systemBars),
+        shape = Weave.shapes.container,
+        ground = Weave.colors.background,
+        border = Weave.colors.border,
     ) { content() }
 }
 
 /** A menu-like card to show menu items on, as they sit inside a [com.muthukumar.weave.components.WeaveMenu]. */
 @Composable
 internal fun MenuCard(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        Modifier
-            .width(Weave.space.space18 * 3)
-            .clip(Weave.shapes.container)
-            .background(Weave.colors.surfaceOverlay)
-            .border(Dp.Hairline, Weave.colors.border, Weave.shapes.container)
-            .padding(Weave.space.space1),
-        content = content,
-    )
+    WeaveSurface(
+        Modifier.width(Weave.space.space18 * 3),
+        shape = Weave.shapes.container,
+        ground = Weave.colors.surfaceOverlay,
+        border = Weave.colors.border,
+    ) {
+        Column(Modifier.padding(Weave.space.space1), content = content)
+    }
 }
 
 /** How long the pull-to-refresh demo pretends to load. */

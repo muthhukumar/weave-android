@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -127,6 +128,36 @@ public fun WeaveSectionHeader(
     }
 }
 
+/** The room a [WeaveSectionHeader] takes around its row, shared with skeletons that stand in for one. */
+@Immutable
+public data class WeaveSectionHeaderMetrics(
+    /** Start inset from the header's leading edge to its content. */
+    val start: Dp,
+    /** End inset from the header's trailing edge to its content. */
+    val end: Dp,
+    /** Space above the header row. */
+    val top: Dp,
+    /** Space below the header row. */
+    val bottom: Dp,
+)
+
+/**
+ * The metrics of a [WeaveSectionHeader] with [topSpace]: read them to draw a skeleton that starts where the real
+ * header will, instead of copying its paddings by hand.
+ */
+@Composable
+public fun rememberWeaveSectionHeaderMetrics(topSpace: Dp = Weave.space.space5): WeaveSectionHeaderMetrics {
+    val space = Weave.space
+    return remember(topSpace, space) {
+        WeaveSectionHeaderMetrics(
+            start = space.space4,
+            end = space.space2,
+            top = topSpace,
+            bottom = space.space2,
+        )
+    }
+}
+
 @Composable
 private fun SectionHeaderRow(
     modifier: Modifier,
@@ -142,8 +173,9 @@ private fun SectionHeaderRow(
     topSpace: Dp,
 ) {
     val collapsible = collapsed != null
+    val metrics = rememberWeaveSectionHeaderMetrics(topSpace)
     Row(
-        modifier.fillMaxWidth().padding(start = Weave.space.space4, end = Weave.space.space2, top = topSpace, bottom = Weave.space.space2),
+        modifier.fillMaxWidth().padding(start = metrics.start, end = metrics.end, top = metrics.top, bottom = metrics.bottom),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         WeaveVisible(leading, Modifier.padding(end = Weave.space.space2)) { it() }

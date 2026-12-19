@@ -62,8 +62,9 @@ import kotlin.math.max
  * (with one nested level), `**bold**`, `*italic*`, ```code```, `[links](url)` and fenced code blocks rendered
  * with [WeaveCodeBlock] and the fence's language. Inline code uses the inline code roles on a rounded ground with a
  * little side space, also where it wraps. Lists use a measured marker column with a hanging indent and end-aligned
- * numbers. Headings are headings for screen readers; links show a focused or pressed ground. Not a full CommonMark
- * renderer: for chat answers, notes and help text.
+ * numbers. Headings are headings for screen readers; links are underlined in the accent colour and show the
+ * highlight ground while hovered, focused or pressed. Not a full CommonMark renderer: for chat answers, notes and
+ * help text.
  *
  * @param markdown the text.
  * @param modifier applied to the column.

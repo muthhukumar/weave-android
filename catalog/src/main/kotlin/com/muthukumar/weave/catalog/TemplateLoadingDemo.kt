@@ -23,6 +23,7 @@ import com.muthukumar.weave.components.WeaveAvatar
 import com.muthukumar.weave.components.WeaveAvatarSize
 import com.muthukumar.weave.components.WeaveButton
 import com.muthukumar.weave.components.WeaveButtonKind
+import com.muthukumar.weave.components.WeaveButtonSize
 import com.muthukumar.weave.components.WeaveDetailGroup
 import com.muthukumar.weave.components.WeaveEmptyState
 import com.muthukumar.weave.components.WeaveGroup
@@ -63,10 +64,10 @@ internal fun TemplateLoadingDemo(onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(Weave.space.space3),
             ) {
                 WeaveText("Each template shows its skeleton, then the same layout with data.", color = Weave.colors.textSecondary)
-                WeaveButton("List", { open = "List" }, Modifier.fillMaxWidth(), fullWidth = true)
-                WeaveButton("Detail", { open = "Detail" }, Modifier.fillMaxWidth(), kind = WeaveButtonKind.Secondary, fullWidth = true)
-                WeaveButton("Profile", { open = "Profile" }, Modifier.fillMaxWidth(), kind = WeaveButtonKind.Secondary, fullWidth = true)
-                WeaveButton("Empty list", { open = "Empty" }, Modifier.fillMaxWidth(), kind = WeaveButtonKind.Secondary, fullWidth = true)
+                WeaveButton("List", { open = "List" }, Modifier.fillMaxWidth(), fullWidth = true, size = WeaveButtonSize.Large)
+                WeaveButton("Detail", { open = "Detail" }, Modifier.fillMaxWidth(), kind = WeaveButtonKind.Secondary, fullWidth = true, size = WeaveButtonSize.Large)
+                WeaveButton("Profile", { open = "Profile" }, Modifier.fillMaxWidth(), kind = WeaveButtonKind.Secondary, fullWidth = true, size = WeaveButtonSize.Large)
+                WeaveButton("Empty list", { open = "Empty" }, Modifier.fillMaxWidth(), kind = WeaveButtonKind.Secondary, fullWidth = true, size = WeaveButtonSize.Large)
             }
         }
         return
@@ -122,7 +123,7 @@ internal fun TemplateLoadingDemo(onBack: () -> Unit) {
                 item(key = "details") {
                     Column(Modifier.fillMaxWidth()) {
                         WeaveSectionHeader("Details")
-                        WeaveDetailGroup(Modifier.padding(horizontal = Weave.space.screenGutter)) {
+                        WeaveDetailGroup {
                             row("Paid to", "Kumar Traders")
                             row("Category", "Diwali preparation")
                             row("Amount", "₹18,500")
@@ -138,7 +139,7 @@ internal fun TemplateLoadingDemo(onBack: () -> Unit) {
                     }
                 }
                 item(key = "extra") {
-                    WeaveDetailGroup(Modifier.padding(horizontal = Weave.space.screenGutter)) {
+                    WeaveDetailGroup {
                         row("Method", "UPI · HDFC ••9012", mono = true)
                     }
                 }

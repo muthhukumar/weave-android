@@ -43,9 +43,10 @@ public enum class WeaveHighlightLook {
 }
 
 /**
- * Text with the words that match a search underlined by the theme's highlight ground, so a result shows why it was
- * found. Every word of [query] is matched, ignoring case and accents ("cafe" finds "Café"); regular-expression
- * characters in the query are plain text, so a search for "a.c" never matches "abc".
+ * Text with the words that match a search marked on the theme's highlight ground (or with heavier ink, by [look]),
+ * so a result shows why it was found. Matches are never underlined. Every word of [query] is matched, ignoring
+ * case and accents ("cafe" finds "Café"); regular-expression characters in the query are plain text, so a search
+ * for "a.c" never matches "abc".
  *
  * When [maxLines] would cut the first match out of sight, the text starts a few words before it, with a leading "…", so
  * the match is always on screen. A screen reader still reads the whole text, without the "…".

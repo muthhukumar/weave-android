@@ -12,6 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -322,7 +325,11 @@ class CatalogSmokeTest {
     @Test
     fun aSearchWithNoMatchShowsTheEmptyState() {
         compose.setContent { WeaveTheme(catalogThemes.first(), reduceMotion = true) { ComponentsScreen(onOpen = {}, onSettings = {}) } }
-        compose.onNode(hasSetTextAction()).performTextInput("zzzz")
+        // The field's placeholder is its screen-reader label (HintText), not its drawn text.
+        val finder = hasSetTextAction() and SemanticsMatcher("hint is the search placeholder") { node ->
+            node.config.getOrNull(SemanticsProperties.HintText)?.contains("Find by name or what it does") == true
+        }
+        compose.onNode(finder).performTextInput("zzzz")
         compose.waitForIdle()
         compose.onNodeWithText("No component matches “zzzz”").assertExists()
     }

@@ -59,8 +59,10 @@ internal fun TemplateEntry.matchesSearch(query: String, keywords: Map<String, Li
 internal fun TemplatesScreen(onOpen: (String) -> Unit, onSettings: () -> Unit, entries: List<TemplateEntry> = templateEntries) {
     var query by rememberSaveable { mutableStateOf("") }
     val motion = Weave.motion
-    val inset = Weave.space.space4
     val found = entries.filter { it.matchesSearch(query) }
+    val firstTop = Weave.space.space0
+    val laterTop = Weave.space.space5
+    val firstVisibleKind = WeaveTemplateKind.entries.firstOrNull { kind -> found.any { it.kind == kind } }
     val listState = rememberLazyListState()
     val scroll = rememberWeaveScrollBehavior(atTop = { !listState.canScrollBackward })
     WeaveScaffold(
@@ -84,9 +86,13 @@ internal fun TemplatesScreen(onOpen: (String) -> Unit, onSettings: () -> Unit, e
                 val names = found.filter { it.kind == kind }.map { it.name }
                 if (names.isNotEmpty()) {
                     item(key = "header:${kind.name}", contentType = "header") {
-                        WeaveSectionHeader(kind.name, Modifier.animateWeaveItem(this, motion))
+                        WeaveSectionHeader(
+                            kind.name,
+                            Modifier.animateWeaveItem(this, motion),
+                            topSpace = if (kind == firstVisibleKind) firstTop else laterTop,
+                        )
                     }
-                    weaveGroup(key = kind.name, items = names, itemKey = { it }, separator = WeaveGroupSeparator.Divider, dividerInset = inset) { name ->
+                    weaveGroup(key = kind.name, items = names, itemKey = { it }, separator = WeaveGroupSeparator.Divider) { name ->
                         WeaveListRow(name, chevron = true, onClick = { onOpen(name) })
                     }
                 }

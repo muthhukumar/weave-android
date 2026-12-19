@@ -36,7 +36,7 @@ import kotlin.math.roundToInt
 
 /**
  * An on/off switch. The thumb slides with a spring and the track takes its colour as the thumb crosses it; turning it gives a
- * toggle haptic. No ripple. The thumb is always `onAccent`; only the track changes, from `borderStrong` off to
+ * toggle haptic. No press wash. The thumb is always `onAccent`; only the track changes, from `borderStrong` off to
  * `accent` on, so both stay clear in light and dark. A disabled switch keeps showing its state, muted and still
  * distinguishable. In a right-to-left layout the thumb starts at the right and slides left when turned on.
  *

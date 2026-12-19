@@ -1,6 +1,5 @@
 package com.muthukumar.weave.catalog.demos
 
-import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf

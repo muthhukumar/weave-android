@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
@@ -31,16 +30,18 @@ import com.muthukumar.weave.WeavePreview
  * @param modifier applied to the group.
  * @param separator a gap between rows, or hairline dividers; null uses the theme's (dividers under Borders,
  *   gaps otherwise).
- * @param dividerInset start inset of dividers, `space4` by default so the line starts under the text.
+ * @param dividerInset start inset of dividers; `Dp.Unspecified` (the default) lines every divider up with the
+ *   rows' text automatically (past a leading icon or avatar, `space4` when no row has one, one start for a mixed
+ *   group). Pass a value to force one.
  * @param content the rows, each in `item { }`.
  */
 @WeaveComponent(WeaveCategory.Layout, since = "0.1.0")
-@WeaveChanged("0.5.0", "Default separator follows the theme (dividers under Borders), divider inset defaults to space4, and a gap draws separate cards at space2 apart with full corners.")
+@WeaveChanged("0.5.0", "Default separator follows the theme (dividers under Borders, gaps otherwise), dividers align with the rows' text start automatically unless dividerInset is set, and a gap draws separate cards at space2 apart with full corners.")
 @Composable
 public fun WeaveGroup(
     modifier: Modifier = Modifier,
     separator: WeaveGroupSeparator? = null,
-    dividerInset: Dp = Weave.space.space4,
+    dividerInset: Dp = Dp.Unspecified,
     content: WeaveGroupScope.() -> Unit,
 ) {
     WeaveGroupLayout(modifier, separator, dividerInset, content)

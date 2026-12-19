@@ -85,10 +85,11 @@ public enum class WeaveButtonSize {
 
 /**
  * A button with a label and optional leading and trailing icons, in the theme's button shape. Pressing shrinks the
- * whole button, label included, to the theme's press scale on the bouncy spring and fades a tonal wash in the label colour; all kinds
- * answer the same way. Sizes are 32dp/44dp/52dp tall (controlSm/controlMd/controlLg); Small and Medium sit centred
- * in the 48dp touch target. A disabled solid button takes a muted `controlGround` and `textDisabled` ink; an
- * outlined one keeps its clear ground with a muted border, and a text one keeps no ground and only muted ink.
+ * whole button, label included, to the theme's press scale on the bouncy spring (a press never moves an edge more
+ * than 3dp) and fades a tonal wash in the label colour inside the button's shape; every kind answers the same way.
+ * Sizes are 32dp/44dp/52dp tall (controlSm/controlMd/controlLg); Small and Medium sit centred in the 48dp touch
+ * target. A disabled solid button takes a muted `controlGround` and `textDisabled` ink; an outlined one keeps its
+ * clear ground with a muted border, and a text one keeps no ground and only muted ink.
  * While [loading] a spinner fades and scales in from 0.8 in place of the leading icon (or, without one, over the
  * label, which fades but keeps its width) and taps are ignored, so the button never changes width.
  *

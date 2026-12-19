@@ -2,7 +2,6 @@ package com.muthukumar.weave.catalog
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -38,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -50,7 +48,6 @@ import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAxis
 import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.WeaveLift
-import com.muthukumar.weave.WeaveMotion
 import com.muthukumar.weave.WeaveRealTimeMotion
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.components.WeaveBadge
@@ -59,17 +56,21 @@ import com.muthukumar.weave.components.WeaveButtonKind
 import com.muthukumar.weave.components.WeaveCard
 import com.muthukumar.weave.components.WeaveDialog
 import com.muthukumar.weave.components.WeaveGroup
-import com.muthukumar.weave.components.WeaveListRow
 import com.muthukumar.weave.components.WeaveIconButton
+import com.muthukumar.weave.components.WeaveIconTile
+import com.muthukumar.weave.components.WeaveListRow
+import com.muthukumar.weave.components.WeaveMenu
+import com.muthukumar.weave.components.WeaveMenuItem
 import com.muthukumar.weave.components.WeaveRollingNumber
 import com.muthukumar.weave.components.WeaveScaffold
 import com.muthukumar.weave.components.WeaveSheet
 import com.muthukumar.weave.components.WeaveSkeleton
+import com.muthukumar.weave.components.WeaveSkeletonGroup
 import com.muthukumar.weave.components.WeaveSpinner
 import com.muthukumar.weave.components.WeaveSwitch
 import com.muthukumar.weave.components.WeaveTabScreens
 import com.muthukumar.weave.components.WeaveText
-import com.muthukumar.weave.components.WeaveThinking
+import com.muthukumar.weave.components.WeaveTextField
 import com.muthukumar.weave.components.WeaveTopBar
 import com.muthukumar.weave.rememberWeaveScrollBehavior
 import com.muthukumar.weave.weaveTrackColor
@@ -164,7 +165,7 @@ private fun MotionCard(entry: MotionEntry, modifier: Modifier = Modifier) {
             }
             WeaveText(entry.purpose, style = Weave.type.caption, color = Weave.colors.textSecondary)
             WeaveSurface(
-                Modifier.fillMaxWidth().height(Weave.space.space18 + Weave.space.space8).testTag(entry.name),
+                Modifier.fillMaxWidth().height(Weave.space.space18 * 2).testTag(entry.name),
                 shape = Weave.shapes.control,
                 ground = Weave.colors.background,
                 contentAlignment = Alignment.Center,
@@ -182,14 +183,14 @@ private val motionDemos: Map<String, @Composable (played: Boolean) -> Unit> = ma
     "drag" to { SpecDemo("drag", it) },
     "enter" to { EnterDemo(it) },
     "color" to { ColorDemo(it) },
-    "screenPush" to { ScreenDemo(it) { motion, forward -> motion.screenPush(forward) } },
+    "screenPush" to { ScreenPushDemo(it) },
     "sharedBounds" to { SharedBoundsDemo(it) },
     "tabSwitch" to { TabDemo(it) },
     "modalSheet" to { SheetDemo(it) },
     "dialog" to { DialogDemo(it) },
-    "crossDissolve" to { ScreenDemo(it, "Signed out", "Signed in") { motion, _ -> motion.crossDissolve() } },
+    "crossDissolve" to { CrossDissolveDemo(it) },
     "popover" to { PopoverDemo(it) },
-    "fadeThrough" to { SwapDemo(it, shared = false) },
+    "fadeThrough" to { LoadingSuccessDemo(it) },
     "expandCollapse" to { ExpandDemo(it) },
     "flip" to { FlipDemo(it) },
     "numberRoll" to { NumberDemo(it) },
@@ -200,7 +201,7 @@ private val motionDemos: Map<String, @Composable (played: Boolean) -> Unit> = ma
     "spin" to {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Weave.space.space5)) {
             WeaveSpinner(size = Weave.size.iconLg)
-            WeaveThinking(verbs = listOf("Thinking", "Reading", "Writing"))
+            WeaveButton("Saving", {}, kind = WeaveButtonKind.Secondary, size = com.muthukumar.weave.components.WeaveButtonSize.Small, loading = true)
         }
     },
     "shimmer" to { WeaveSkeleton(loading = true, Modifier.fillMaxWidth()) { WeaveText("Placeholder line one\nline two") } },
@@ -217,7 +218,10 @@ private fun MotionDemo(name: String, played: Boolean) {
 @Composable
 private fun NumberDemo(played: Boolean) {
     val value = if (played) "1,392" else "1,248"
-    WeaveRollingNumber(value, style = Weave.type.numeral)
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
+        WeaveText("Steps this week", style = Weave.type.caption, color = Weave.colors.textSecondary)
+        WeaveRollingNumber(value, style = Weave.type.numeral)
+    }
 }
 
 @Composable
@@ -284,54 +288,103 @@ private fun ColorDemo(played: Boolean) {
     WeaveSurface(Modifier.size(Weave.space.space18), shape = Weave.shapes.control, ground = color) {}
 }
 
+/** Sequential steps inside one container: delivery, then payment. */
 @Composable
 private fun SwapDemo(played: Boolean, shared: Boolean) {
     val motion = Weave.motion
     AnimatedContent(
         played,
+        Modifier.fillMaxSize(),
         transitionSpec = { if (shared) motion.sharedAxis(WeaveAxis.X, forward = targetState) else motion.fadeThrough() },
         label = "demo-swap",
     ) { second ->
-        val title = if (second) "Second screen" else "First screen"
-        WeaveCard { WeaveText(title, style = Weave.type.title) }
+        WeaveCard(Modifier.fillMaxSize()) {
+            Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
+                WeaveText(if (second) "Payment" else "Delivery", style = Weave.type.title)
+                WeaveListRow(if (second) "Pay on delivery" else "Home · Chennai 600041", chevron = true, onClick = {})
+                WeaveText(if (second) "Step 2 of 2" else "Step 1 of 2", style = Weave.type.caption, color = Weave.colors.textSecondary)
+            }
+        }
     }
 }
 
-/**
- * Two mini screens: Play opens the second, Play again goes back to the first. They have different grounds, so
- * what the [transition] does to each can be told apart.
- */
+/** A real list going to a detail screen, both sliding the full width together. */
 @Composable
-private fun ScreenDemo(
-    played: Boolean,
-    first: String = "List",
-    second: String = "Detail",
-    transition: (WeaveMotion, forward: Boolean) -> ContentTransform,
-) {
+private fun ScreenPushDemo(played: Boolean) {
     val motion = Weave.motion
     AnimatedContent(
         played,
         Modifier.fillMaxSize(),
-        transitionSpec = { transition(motion, targetState) },
-        label = "demo-screens",
-    ) { opened -> MiniScreen(if (opened) second else first, if (opened) "Play goes back" else "Play opens the next", opened) }
+        transitionSpec = { motion.screenPush(targetState) },
+        label = "demo-screen-push",
+    ) { detail ->
+        if (detail) {
+            WeaveSurface(Modifier.fillMaxSize(), shape = Weave.shapes.control, ground = Weave.colors.surfaceRaised) {
+                Column(Modifier.padding(Weave.space.space3), verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
+                    WeaveText("Pay electricity bill", style = Weave.type.title, maxLines = 1)
+                    WeaveText("Today · ₹1,240", style = Weave.type.callout, color = Weave.colors.textSecondary)
+                    WeaveButton("Mark paid", {}, size = com.muthukumar.weave.components.WeaveButtonSize.Small)
+                }
+            }
+        } else {
+            WeaveSurface(Modifier.fillMaxSize(), shape = Weave.shapes.control, ground = Weave.colors.background) {
+                Column(Modifier.padding(vertical = Weave.space.space2)) {
+                    WeaveListRow("Pay electricity bill", subtitle = "Today · ₹1,240", chevron = true, onClick = {})
+                    WeaveListRow("Book dentist", subtitle = "Today · 4:30 PM", chevron = true, onClick = {})
+                }
+            }
+        }
+    }
 }
 
+/** Loading to success: a skeleton row settles into the real row with fadeThrough. */
 @Composable
-private fun MiniScreen(title: String, hint: String, raised: Boolean) {
-    WeaveSurface(
+private fun LoadingSuccessDemo(played: Boolean) {
+    val motion = Weave.motion
+    AnimatedContent(
+        played,
         Modifier.fillMaxSize(),
-        shape = Weave.shapes.control,
-        ground = if (raised) Weave.colors.surfaceRaised else Weave.colors.background,
-    ) {
-        Column(Modifier.padding(Weave.space.space4), verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
-            WeaveText(title, style = Weave.type.title)
-            WeaveText(hint, color = Weave.colors.textSecondary)
-            WeaveSurface(
-                Modifier.fillMaxWidth().height(Weave.space.space3),
-                shape = Weave.shapes.pill,
-                ground = if (raised) Weave.colors.accent else Weave.colors.accentSubtle,
-            ) {}
+        transitionSpec = { motion.fadeThrough() },
+        label = "demo-loading-success",
+    ) { loaded ->
+        WeaveSurface(Modifier.fillMaxSize(), shape = Weave.shapes.control, ground = Weave.colors.background, contentAlignment = Alignment.Center) {
+            if (loaded) {
+                WeaveListRow(
+                    "Payment sent",
+                    subtitle = "Receipt emailed to you",
+                    leading = { WeaveIconTile(Weave.icons.check) },
+                    onClick = {},
+                )
+            } else {
+                WeaveSkeletonGroup {
+                    WeaveSkeleton(loading = true) {
+                        WeaveListRow(
+                            "Payment sent",
+                            subtitle = "Receipt emailed to you",
+                            leading = { WeaveIconTile(Weave.icons.check) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Signing in: root reset, a pure dissolve, nothing moves. */
+@Composable
+private fun CrossDissolveDemo(played: Boolean) {
+    val motion = Weave.motion
+    AnimatedContent(
+        played,
+        Modifier.fillMaxSize(),
+        transitionSpec = { motion.crossDissolve() },
+        label = "demo-cross-dissolve",
+    ) { signedIn ->
+        WeaveSurface(Modifier.fillMaxSize(), shape = Weave.shapes.control, ground = if (signedIn) Weave.colors.surfaceRaised else Weave.colors.background, contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
+                WeaveText(if (signedIn) "Signed in" else "Signed out", style = Weave.type.title)
+                WeaveText(if (signedIn) "Welcome back, Ananya" else "Your session ended", style = Weave.type.caption, color = Weave.colors.textSecondary)
+            }
         }
     }
 }
@@ -339,13 +392,25 @@ private fun MiniScreen(title: String, hint: String, raised: Boolean) {
 /** Play switches between two peer tabs, as the bottom nav does. */
 @Composable
 private fun TabDemo(played: Boolean) {
-    WeaveTabScreens(played) { second -> MiniScreen(if (second) "Upcoming" else "Today", "Play switches the tab", second) }
+    WeaveTabScreens(played) { second ->
+        WeaveSurface(Modifier.fillMaxSize(), shape = Weave.shapes.control, ground = if (second) Weave.colors.surfaceRaised else Weave.colors.background) {
+            Column(Modifier.padding(vertical = Weave.space.space2)) {
+                if (second) {
+                    WeaveListRow("Plan weekend trip", subtitle = "Sat", chevron = true, onClick = {})
+                    WeaveListRow("Call grandma", subtitle = "Sun", chevron = true, onClick = {})
+                } else {
+                    WeaveListRow("Pay electricity bill", subtitle = "Today · ₹1,240", chevron = true, onClick = {})
+                    WeaveListRow("Book dentist", subtitle = "Today · 4:30 PM", chevron = true, onClick = {})
+                }
+            }
+        }
+    }
 }
 
 @Composable
 private fun DialogDemo(played: Boolean) {
     var open by remember(played) { mutableStateOf(played) }
-    WeaveText("Play opens a dialog", color = Weave.colors.textSecondary)
+    WeaveText("Play opens a discard confirmation", color = Weave.colors.textSecondary)
     WeaveDialog(open, { open = false }, "Discard changes?", text = "Your edits are lost.", confirmText = "Discard", onConfirm = { open = false }, danger = true)
 }
 
@@ -355,14 +420,23 @@ private fun PulseDemo() {
     Dot(Modifier.graphicsLayer { alpha = glow.value })
 }
 
+/** Form validation: the error line under a field expands and closes on expandCollapse, as does the extra field. */
 @Composable
 private fun ExpandDemo(played: Boolean) {
-    val motion = Weave.motion
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        WeaveText("Always here")
-        val reveal = motion.expandCollapse()
-        AnimatedVisibility(!played, enter = reveal.enter, exit = reveal.exit, label = "demo-expand") {
-            WeaveText("Revealed section", color = Weave.colors.accentText)
+    var email by remember { mutableStateOf("ananya@") }
+    val reveal = Weave.motion.expandCollapse()
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
+        WeaveTextField(
+            value = email,
+            onValueChange = { email = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = "Email",
+            placeholder = "you@example.com",
+            error = if (played) null else "Enter a valid email address",
+            singleLine = true,
+        )
+        AnimatedVisibility(played, enter = reveal.enter, exit = reveal.exit, label = "demo-expand") {
+            WeaveListRow("Billing address", subtitle = "Optional", chevron = true, onClick = {})
         }
     }
 }
@@ -383,22 +457,26 @@ private fun ListDemo(played: Boolean) {
 @Composable
 private fun SheetDemo(played: Boolean) {
     var open by remember(played) { mutableStateOf(played) }
-    WeaveText("Play opens a sheet", color = Weave.colors.textSecondary)
-    WeaveSheet(open, { open = false }, title = "A sheet") { WeaveText("Drag down or tap outside to close.") }
+    WeaveText("Play opens a sort sheet", color = Weave.colors.textSecondary)
+    WeaveSheet(open, { open = false }, title = "Sort tasks") {
+        WeaveGroup {
+            item { WeaveListRow("Due date", selected = true, onClick = { open = false }) }
+            item { WeaveListRow("Priority", onClick = { open = false }) }
+            item { WeaveListRow("Title", onClick = { open = false }) }
+        }
+    }
 }
 
-/** Play opens a menu growing out of the top-end corner of its trigger; Play again closes it into the corner. */
+/** Play opens a real menu growing out of its trigger's corner. */
 @Composable
 private fun PopoverDemo(played: Boolean) {
-    val (enter, exit) = Weave.motion.popover(TransformOrigin(1f, 0f))
+    var open by remember(played) { mutableStateOf(played) }
     Box(Modifier.fillMaxSize().padding(Weave.space.space2), contentAlignment = Alignment.TopEnd) {
-        AnimatedVisibility(played, enter = enter, exit = exit, label = "demo-popover") {
-            WeaveSurface(shape = Weave.shapes.container, ground = Weave.colors.surfaceOverlay, lift = WeaveLift.Overlay) {
-                Column {
-                    WeaveListRow("Rename")
-                    WeaveListRow("Delete")
-                }
-            }
+        WeaveIconButton(Weave.icons.more, "More", { open = true })
+        WeaveMenu(open, { open = false }) {
+            WeaveMenuItem("Rename", { open = false }, icon = Weave.icons.edit)
+            WeaveMenuItem("Duplicate", { open = false }, icon = Weave.icons.copy)
+            WeaveMenuItem("Delete", { open = false }, icon = Weave.icons.delete, danger = true)
         }
     }
 }

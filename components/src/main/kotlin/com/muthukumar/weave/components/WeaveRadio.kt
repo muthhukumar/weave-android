@@ -26,7 +26,7 @@ import com.muthukumar.weave.animateWeaveColor
 /**
  * A single-choice radio button: a 20dp circle in a 48dp touch target. The outline is 2dp; when selected the
  * ring turns the accent colour and an 8dp dot grows from 40% with a fade, with a tick haptic only when the choice
- * changes. No ripple.
+ * changes. No press wash.
  *
  * Use it inside a row of your own, or use [WeaveRadioList] for a plain list. Don't use it for an on/off
  * setting — use [WeaveCheckbox] instead.

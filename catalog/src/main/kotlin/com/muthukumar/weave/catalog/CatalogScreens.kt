@@ -18,7 +18,6 @@ import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.WeaveGroupSeparator
 import com.muthukumar.weave.WeaveMode
-import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.WeaveTheme
 import com.muthukumar.weave.components.WeaveChip
 import com.muthukumar.weave.components.WeaveFootnote
@@ -77,7 +76,7 @@ internal fun SettingsSheet(visible: Boolean, onDismiss: () -> Unit, settings: Ca
                 )
             }
             SettingsSection("Feel") {
-                WeaveGroup(separator = WeaveGroupSeparator.Divider, dividerInset = Weave.space.space4) {
+                WeaveGroup(separator = WeaveGroupSeparator.Divider) {
                     item {
                         WeaveListRow(
                             "Reduce motion",
@@ -139,17 +138,10 @@ internal fun ComponentPage(name: String, settings: CatalogSettings, onBack: () -
 }
 
 /**
- * Where a sample is shown: the mode's page ground inside a hairline frame, so grouped cards (`WeaveGroup`,
- * `WeaveRadioList`) sit on `background` exactly as they would on a screen.
+ * Where a sample is shown: directly on the page's normal gutter, with no card around it, so a demo shows the
+ * component itself and never a card inside a card.
  */
 @Composable
 internal fun SampleFrame(content: @Composable () -> Unit) {
-    WeaveSurface(
-        Modifier.fillMaxWidth(),
-        shape = Weave.shapes.container,
-        ground = Weave.colors.background,
-        border = Weave.colors.border,
-    ) {
-        Box(Modifier.padding(Weave.space.space4)) { content() }
-    }
+    Box(Modifier.fillMaxWidth()) { content() }
 }

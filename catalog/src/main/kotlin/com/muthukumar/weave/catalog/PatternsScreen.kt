@@ -43,6 +43,7 @@ import com.muthukumar.weave.catalog.recipes.sampleTasks
 import com.muthukumar.weave.components.WeaveAccordion
 import com.muthukumar.weave.components.WeaveButton
 import com.muthukumar.weave.components.WeaveButtonKind
+import com.muthukumar.weave.components.WeaveButtonSize
 import com.muthukumar.weave.components.WeaveCheckbox
 import com.muthukumar.weave.components.WeaveChip
 import com.muthukumar.weave.components.WeaveChipRow
@@ -112,19 +113,22 @@ internal fun PatternsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) {
         },
     ) {
         val motion = Weave.motion
-        val inset = Weave.space.space4
         LazyColumn(
             Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection),
             state = listState,
             contentPadding = PaddingValues(start = Weave.space.screenGutter, end = Weave.space.screenGutter, top = Weave.space.space2, bottom = Weave.space.space6),
         ) {
-            listOf(false, true).forEach { recipe ->
+            listOf(false, true).forEachIndexed { index, recipe ->
                 val title = if (recipe) "Recipes" else "Interaction"
                 val group = demos.filter { it.recipe == recipe }
                 item(key = title, contentType = "header") {
-                    WeaveSectionHeader(title, Modifier.animateWeaveItem(this, motion))
+                    WeaveSectionHeader(
+                        title,
+                        Modifier.animateWeaveItem(this, motion),
+                        topSpace = if (index == 0) Weave.space.space0 else Weave.space.space5,
+                    )
                 }
-                weaveGroup(key = title, items = group, itemKey = { it.name }, separator = WeaveGroupSeparator.Divider, dividerInset = inset) { demo ->
+                weaveGroup(key = title, items = group, itemKey = { it.name }, separator = WeaveGroupSeparator.Divider) { demo ->
                     WeaveListRow(demo.name, subtitle = demo.about, chevron = true, onClick = { onOpen(demo.name) })
                 }
             }
@@ -153,7 +157,7 @@ private fun AppShellDemo(onBack: () -> Unit) {
         { drawer = it },
         drawerContent = {
             Column(Modifier.padding(Weave.space.space4)) {
-                WeaveSectionHeader("Projects")
+                WeaveSectionHeader("Projects", topSpace = Weave.space.space0)
                 WeaveForEach(listOf("Home", "Work", "Errands"), key = { it }) { WeaveListRow(it, onClick = { drawer = false }) }
                 WeaveListRow("Back to the catalog", onClick = onBack)
             }
@@ -259,8 +263,8 @@ private fun OverlaysDemo(onBack: () -> Unit) {
     var name by remember { mutableStateOf("") }
     WeaveScaffold(topBar = { WeaveTopBar("Overlays", onBack = onBack) }) {
         Column(Modifier.fillMaxSize().padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4), verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
-            WeaveButton("Sheet with a sub-page", { pages = listOf("Share"); sheet = true }, fullWidth = true)
-            WeaveButton("Full-screen sheet", { full = true }, kind = WeaveButtonKind.Tonal, fullWidth = true)
+            WeaveButton("Sheet with a sub-page", { pages = listOf("Share"); sheet = true }, fullWidth = true, size = WeaveButtonSize.Large)
+            WeaveButton("Full-screen sheet", { full = true }, kind = WeaveButtonKind.Tonal, fullWidth = true, size = WeaveButtonSize.Large)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
                 Box {
                     WeaveButton("Menu", { menu = true }, kind = WeaveButtonKind.Secondary)
@@ -307,7 +311,7 @@ private fun MicroDemo(onBack: () -> Unit) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4),
             verticalArrangement = Arrangement.spacedBy(Weave.space.space3),
         ) {
-            WeaveButton("Press and hold", {}, fullWidth = true)
+            WeaveButton("Press and hold", {}, fullWidth = true, size = WeaveButtonSize.Large)
             WeaveSearchField(query, { query = it }, placeholder = "Search tasks", collapsible = true)
             WeaveGroup {
                 item { WeaveListRow("Switch thumb", trailing = { WeaveSwitch(on, { on = it }) }) }

@@ -60,6 +60,7 @@ import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.components.WeaveTone
 import com.muthukumar.weave.components.WeaveTopBar
 import com.muthukumar.weave.components.WeaveVisible
+import com.muthukumar.weave.components.rememberWeaveSectionHeaderMetrics
 import com.muthukumar.weave.rememberWeaveScrollBehavior
 import com.muthukumar.weave.weaveContentWidth
 import com.muthukumar.weave.weaveHidden
@@ -289,7 +290,7 @@ private fun DetailLoading(skeleton: (@Composable () -> Unit)?) {
                     WeaveSkeletonHeader(cover = false, leading = false, stats = 0, actions = 0)
                     Column(Modifier.fillMaxWidth()) {
                         DetailSectionHeaderSkeleton()
-                        WeaveGroup(Modifier.padding(horizontal = Weave.space.screenGutter)) {
+                        WeaveGroup {
                             item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-0"), index = 0, leading = false, detail = true) }
                             item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-1"), index = 1, leading = false, detail = true) }
                             item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-2"), index = 2, leading = false, detail = true) }
@@ -299,7 +300,7 @@ private fun DetailLoading(skeleton: (@Composable () -> Unit)?) {
                         Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter),
                         lines = 3,
                     )
-                    WeaveGroup(Modifier.padding(horizontal = Weave.space.screenGutter)) {
+                    WeaveGroup {
                         item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-3"), index = 3, leading = false, detail = true) }
                     }
                 }
@@ -308,21 +309,23 @@ private fun DetailLoading(skeleton: (@Composable () -> Unit)?) {
     }
 }
 
-/** The height and insets of a [WeaveSectionHeader], so the group under it starts where the loaded one will. */
+/** The height and insets of a [WeaveSectionHeader], taken from its shared metrics so the two cannot drift. */
 @Composable
 private fun DetailSectionHeaderSkeleton() {
-    val label = Weave.type.label
+    val metrics = rememberWeaveSectionHeaderMetrics()
+    val label = if (Weave.style.uppercaseHeaders) Weave.type.overline else Weave.type.label
     val labelHeight = with(LocalDensity.current) {
         if (label.lineHeight.isSp) label.lineHeight.toDp() else Weave.space.space4
     }
     Box(
         Modifier
             .fillMaxWidth()
-            .padding(start = Weave.space.space4, end = Weave.space.space2, top = Weave.space.space5, bottom = Weave.space.space2)
+            .testTag("weave-detail-section-skeleton")
+            .padding(start = metrics.start, end = metrics.end, top = metrics.top, bottom = metrics.bottom)
             .height(labelHeight),
         contentAlignment = Alignment.CenterStart,
     ) {
-        WeaveSkeletonText(Modifier.fillMaxWidth(0.22f), lines = 1)
+        WeaveSkeletonText(Modifier.fillMaxWidth(0.22f).testTag("weave-detail-section-title-skeleton"), lines = 1)
     }
 }
 

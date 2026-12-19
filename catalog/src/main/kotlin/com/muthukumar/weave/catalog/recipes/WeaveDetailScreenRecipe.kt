@@ -100,7 +100,7 @@ internal fun WeaveDetailScreenRecipe(onBack: () -> Unit = {}) {
                         row("Paid to", "कुमार ट्रेडर्स · Kumar Traders")
                         row("Amount", "₹18,500", emphasis = true)
                     }
-                    WeaveMarkdown("Waiting on the **countertop quote**.")
+                    WeaveMarkdown("Waiting on the **countertop quote**.", Modifier.padding(horizontal = Weave.space.screenGutter))
                 }
             }
         },
@@ -108,7 +108,7 @@ internal fun WeaveDetailScreenRecipe(onBack: () -> Unit = {}) {
             item(key = "details", contentType = "details") {
                 Column(Modifier.fillMaxWidth()) {
                     WeaveSectionHeader("Details")
-                    WeaveDetailGroup(Modifier.padding(horizontal = Weave.space.space4)) {
+                    WeaveDetailGroup {
                         row("Paid to", "कुमार ट्रेडर्स · Kumar Traders")
                         row("Category", "Diwali preparation")
                         row("Method", "UPI · HDFC ••9012", mono = true)

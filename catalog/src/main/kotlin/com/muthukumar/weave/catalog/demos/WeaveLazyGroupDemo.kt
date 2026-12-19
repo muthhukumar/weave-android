@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveGroupSeparator
 import com.muthukumar.weave.components.WeaveFootnote
+import com.muthukumar.weave.components.WeaveIconTile
 import com.muthukumar.weave.components.WeaveListRow
 import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.components.weaveGroup
@@ -76,18 +77,29 @@ internal fun WeaveLazyGroupDemo() {
             WeaveListRow("Clear the added rows", value = "${rows.size} rows", onClick = { rows = rows.take(3) })
         }
         DemoSection("Divider group") {
-            val inset = Weave.space.space4
-            LazyColumn(Modifier.fillMaxWidth().height(Weave.space.space18)) {
+            LazyColumn(Modifier.fillMaxWidth().height(Weave.space.space18 * 2)) {
                 weaveGroup(
                     key = "divider",
                     items = listOf("Account", "Appearance", "Notifications"),
                     itemKey = { it },
                     separator = WeaveGroupSeparator.Divider,
-                    dividerInset = inset,
                 ) { title ->
-                    WeaveListRow(title, chevron = true, onClick = {})
+                    WeaveListRow(
+                        title,
+                        leading = {
+                            WeaveIconTile(
+                                when (title) {
+                                    "Account" -> Weave.icons.user
+                                    "Appearance" -> Weave.icons.palette
+                                    else -> Weave.icons.bell
+                                },
+                            )
+                        },
+                        chevron = true,
+                        onClick = {},
+                    )
                 }
-                item { WeaveFootnote("Dividers start where a row's title does, past its leading icon.") }
+                item { WeaveFootnote("Dividers start where each row's title does, past its leading icon.") }
             }
         }
         DemoLazySelection()

@@ -942,7 +942,7 @@ class WeaveDetailScreenTest {
                 status = status,
                 content = {
                     item(key = "loaded") {
-                        WeaveDetailGroup(Modifier.padding(horizontal = Weave.space.screenGutter)) {
+                        WeaveDetailGroup {
                             row("Paid to", "Kumar Traders", modifier = Modifier.testTag("loaded-detail-row"))
                         }
                     }
@@ -969,7 +969,7 @@ class WeaveDetailScreenTest {
                     status = status,
                     content = {
                         item(key = "loaded") {
-                            WeaveDetailGroup(Modifier.padding(horizontal = Weave.space.screenGutter)) {
+                            WeaveDetailGroup {
                                 row("Paid to", "Kumar Traders", modifier = Modifier.testTag("loaded-detail-row"))
                             }
                         }
@@ -998,7 +998,7 @@ class WeaveDetailScreenTest {
                     item(key = "details") {
                         Column(Modifier.fillMaxWidth()) {
                             WeaveSectionHeader("Details")
-                            WeaveDetailGroup(Modifier.padding(horizontal = Weave.space.screenGutter)) {
+                            WeaveDetailGroup {
                                 row("Paid to", "Kumar Traders", modifier = Modifier.testTag("loaded-detail-row-0"))
                                 row("Category", "Diwali preparation")
                                 row("Amount", "₹18,500")
@@ -1011,7 +1011,7 @@ class WeaveDetailScreenTest {
                         }
                     }
                     item(key = "extra") {
-                        WeaveDetailGroup(Modifier.padding(horizontal = Weave.space.screenGutter)) {
+                        WeaveDetailGroup {
                             row("Method", "UPI · HDFC ••9012", modifier = Modifier.testTag("loaded-detail-row-3"), mono = true)
                         }
                     }
@@ -1030,5 +1030,39 @@ class WeaveDetailScreenTest {
         assertEquals("the header skeleton starts where the loaded hero title starts", loadedTitle, skeletonTitle, 2f)
         assertEquals("the first row starts where the loaded row will", loaded0, skeleton0, 2f)
         assertEquals("the row after the paragraph starts where the loaded row will", loaded3, skeleton3, 2f)
+    }
+
+    /** The section-header skeleton takes its room and text start from the real header's shared metrics. */
+    @Test
+    fun loadingSectionSkeletonMatchesRealSectionHeaderWithinFourDp() {
+        var status by mutableStateOf(WeaveScreenStatus.Loading)
+        compose.setWeaveContent(reduceMotion = true) {
+            WeaveDetailScreen(
+                title = "Expense",
+                status = status,
+                hero = { WeaveHeroHeader("Expense", subtitle = "Kumar Traders · ₹18,500") },
+                content = {
+                    item(key = "details") {
+                        Column(Modifier.fillMaxWidth()) {
+                            WeaveSectionHeader("Details", Modifier.testTag("real-section-header"))
+                            WeaveDetailGroup {
+                                row("Paid to", "Kumar Traders")
+                            }
+                        }
+                    }
+                },
+            )
+        }
+        compose.waitForIdle()
+        val skeleton = compose.onNodeWithTag("weave-detail-section-skeleton", useUnmergedTree = true).getBoundsInRoot()
+        val skeletonTitle = compose.onNodeWithTag("weave-detail-section-title-skeleton", useUnmergedTree = true).getBoundsInRoot()
+        status = WeaveScreenStatus.Content
+        compose.waitForIdle()
+        val real = compose.onNodeWithTag("real-section-header").getBoundsInRoot()
+        val realTitle = compose.onNodeWithText("Details", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals("skeleton top", real.top.value, skeleton.top.value, 4f)
+        assertEquals("skeleton bottom", real.bottom.value, skeleton.bottom.value, 4f)
+        assertEquals("skeleton height", real.height.value, skeleton.height.value, 4f)
+        assertEquals("skeleton text start", realTitle.left.value, skeletonTitle.left.value, 4f)
     }
 }

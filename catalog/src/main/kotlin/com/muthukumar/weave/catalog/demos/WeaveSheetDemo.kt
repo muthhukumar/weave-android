@@ -29,7 +29,7 @@ internal fun WeaveSheetDemo() {
             OverlayDemo("Content sheet") { open, close ->
                 WeaveSheet(open, close, title = "Sort by") {
                     WeaveRadioList(listOf("Due date", "Priority", "Title"), sort, { sort = it }, { it })
-                    WeaveButton("Apply", close, fullWidth = true)
+                    WeaveButton("Apply", close, fullWidth = true, size = WeaveButtonSize.Large)
                 }
             }
             OverlayDemo("Half and Full sheet") { open, close ->
@@ -39,7 +39,7 @@ internal fun WeaveSheetDemo() {
                     detents = setOf(WeaveSheetDetent.Half, WeaveSheetDetent.Full),
                 ) {
                     WeaveRadioList(listOf("All tasks", "Tasks", "Projects"), filter, { filter = it }, { it })
-                    WeaveButton("Show results", close, fullWidth = true)
+                    WeaveButton("Show results", close, fullWidth = true, size = WeaveButtonSize.Large)
                 }
             }
         }
@@ -72,7 +72,7 @@ internal fun WeaveSheetDemo() {
                     detents = setOf(WeaveSheetDetent.Half, WeaveSheetDetent.Full),
                 ) {
                     WeaveRadioList(listOf("All tasks", "Tasks", "Projects"), filter, { filter = it }, { it })
-                    WeaveButton("Show results", close, fullWidth = true)
+                    WeaveButton("Show results", close, fullWidth = true, size = WeaveButtonSize.Large)
                 }
             }
         }

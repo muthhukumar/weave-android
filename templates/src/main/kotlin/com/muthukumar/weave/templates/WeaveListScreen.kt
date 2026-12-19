@@ -851,6 +851,8 @@ private fun <T : Any> ListPageContent(
         top = Weave.space.space2,
         bottom = bottomPadding,
     )
+    val firstHeaderTop = Weave.space.space0
+    val laterHeaderTop = Weave.space.space5
     val list: @Composable () -> Unit = {
         LazyColumn(
             state = listState,
@@ -894,11 +896,12 @@ private fun <T : Any> ListPageContent(
                     }
                 }
             } else if (groups.groups.any { it.title != null }) {
-                groups.groups.forEach { group ->
+                groups.groups.forEachIndexed { index, group ->
                     weaveSection(
                         key = "weave-section-${group.key}",
                         title = group.title.orEmpty(),
                         sticky = true,
+                        topSpace = if (index == 0) firstHeaderTop else laterHeaderTop,
                     ) {
                         if (grouped) {
                             weaveGroup(

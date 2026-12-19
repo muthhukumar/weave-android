@@ -14,17 +14,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -33,6 +40,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import com.muthukumar.weave.LocalWeaveGroupDivider
 import com.muthukumar.weave.LocalWeaveTextStyle
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveA11yAction
@@ -49,9 +57,9 @@ import kotlin.math.roundToInt
 
 /**
  * One row of a list or settings screen: optional leading icon or avatar, a title and subtitle, and a
- * trailing value, chevron or control. A tap ripples across the row (no scale) in its own shape: square inside
- * a [WeaveGroup], whose outer corners clip it; rounded on its own. Inside a group rows sit on the group's
- * surface.
+ * trailing value, chevron or control. A tap fades a tonal wash across the row (no scale) in its own shape:
+ * square inside a [WeaveGroup], whose outer corners clip it; rounded on its own. Inside a group rows sit on the
+ * group's surface.
  *
  * The row is one of three kinds, and has one gesture of its own. A plain row clicks ([onClick], [onLongClick]); a
  * choice row takes it from [selected] ("Must"/"Should") and reads as a radio button; a selection-mode row takes it
@@ -135,6 +143,51 @@ public fun WeaveListRow(
     a11yActions: List<WeaveA11yAction> = emptyList(),
 ) {
     val colors = Weave.colors
+    // Report where this row's text starts so its group can align dividers with it without measuring anything twice.
+    val groupDivider = LocalWeaveGroupDivider.current
+    val reportKey = LocalGroupRowReportKey.current ?: remember { Any() }
+    val density = LocalDensity.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val reportCoords = remember(reportKey) { RowReportCoords() }
+    val reportTextStart: () -> Unit = {
+        val state = groupDivider
+        if (state != null) {
+            val rowStart = reportCoords.rowStart
+            val rowEnd = reportCoords.rowEnd
+            val textStart = reportCoords.textStart
+            val textEnd = reportCoords.textEnd
+            if (rowStart != null && rowEnd != null && textStart != null && textEnd != null) {
+                val startPx = if (reportCoords.rtl) rowEnd - textEnd else textStart - rowStart
+                state.reportTextStart(reportKey, with(density) { startPx.toDp() })
+            }
+        }
+    }
+    if (groupDivider != null) {
+        DisposableEffect(groupDivider, reportKey) {
+            onDispose { groupDivider.forgetTextStart(reportKey) }
+        }
+    }
+    val reportRow = if (groupDivider == null) {
+        Modifier
+    } else {
+        Modifier.onGloballyPositioned { coords ->
+            reportCoords.rowStart = coords.positionInRoot().x
+            reportCoords.rowEnd = coords.positionInRoot().x + coords.size.width
+            reportCoords.rtl = rtl
+            reportTextStart()
+        }
+    }
+    val reportText = if (groupDivider == null) {
+        Modifier
+    } else {
+        Modifier.onGloballyPositioned { coords ->
+            reportCoords.textStart = coords.positionInRoot().x
+            reportCoords.textEnd = coords.positionInRoot().x + coords.size.width
+            reportTextStart()
+        }
+    }
+    // A parent recomposition can hand the group a fresh divider state; the row re-reports its cached position to it.
+    SideEffect { reportTextStart() }
     val titleColor = when {
         !enabled -> colors.textDisabled
         quiet -> colors.textSecondary
@@ -151,7 +204,7 @@ public fun WeaveListRow(
     val shape = weaveItemShape()
     val twoLine = subtitle != null && Weave.size.rowTwoLine > Weave.size.rowHeight
     val minRowHeight = if (twoLine) Weave.size.rowTwoLine else Weave.size.rowHeight
-    val rowModifier = modifier.fillMaxWidth().heightIn(min = minRowHeight).weaveA11yActions(a11yActions)
+    val rowModifier = modifier.fillMaxWidth().heightIn(min = minRowHeight).weaveA11yActions(a11yActions).then(reportRow)
     val row: @Composable BoxScope.() -> Unit = {
         val inset = Weave.space.space2
         Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.space4)) {
@@ -172,7 +225,7 @@ public fun WeaveListRow(
                 ) {
                     val text = Modifier.padding(top = inset, bottom = if (control == null) inset else Dp(0f))
                     WeaveVisible(leading, text) { it() }
-                    TextAndValue(Modifier.weight(1f)) {
+                    TextAndValue(Modifier.weight(1f).then(reportText)) {
                         Column(text) {
                             val titleStyle = if (emphasis) Weave.type.bodyStrong else Weave.type.body
                             // A row that has never been unread draws no dot and keeps nothing to animate.
@@ -257,6 +310,18 @@ private fun SelectionSlot(checked: Boolean?, enabled: Boolean) {
         val open = box.width + gap.roundToPx()
         layout((open * slot.width.value).roundToInt(), box.height) { box.placeRelative(0, 0) }
     }
+}
+
+/** The stable key a lazy group gives one row's divider report; null lets a row make its own. */
+internal val LocalGroupRowReportKey = staticCompositionLocalOf<String?> { null }
+
+/** The row's last edges and text edges, in root pixels; plain fields, read by the report callback. */
+private class RowReportCoords {
+    var rowStart: Float? = null
+    var rowEnd: Float? = null
+    var textStart: Float? = null
+    var textEnd: Float? = null
+    var rtl: Boolean = false
 }
 
 /** What a [SelectionSlot] keeps between compositions: the width and fade it animates, and the tick it last showed. */
