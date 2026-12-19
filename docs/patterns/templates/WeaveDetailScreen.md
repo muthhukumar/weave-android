@@ -36,7 +36,8 @@ if it is mostly a form, use a form template.
   scrolls away with the sections.
 - **Sections** — `content` is a `LazyListScope`; each item you add is one section, separated by
   `Weave.space.sectionGap`. Components such as `WeaveDetailGroup` and `WeaveSectionHeader` bring their own
-  horizontal gutter; plain prose and rows add `Modifier.padding(horizontal = Weave.space.screenGutter)`.
+  horizontal gutter; plain prose and rows add `Modifier.padding(horizontal = Weave.space.screenGutter)`. A
+  `WeaveSectionHeader` that is the first item on the page passes `topSpace = Weave.space.space0`.
 - **Bottom bar** — the optional `bottomBar`, usually `WeaveBottomActionBar`. It sits above the navigation bar and
   keyboard, is shown only for Content and Offline, and the last section scrolls clear of it.
 - **Skeleton** — while Loading, `skeleton` fills the body; the bar, title and Back stay there.

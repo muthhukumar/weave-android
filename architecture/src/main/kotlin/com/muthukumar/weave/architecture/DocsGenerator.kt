@@ -262,7 +262,8 @@ object DocsGenerator {
     private fun StringBuilder.appendIndexTable(items: List<Component>) {
         appendLine("| I need… | Use |")
         appendLine("|---|---|")
-        for (c in items) appendLine("| ${c.findAs.replace("|", "\\|")} | [`${c.name}`](${c.link}) |")
+        // Overloads of one component share its name and docs anchor: list the component once.
+        for (c in items.distinctBy { it.name }) appendLine("| ${c.findAs.replace("|", "\\|")} | [`${c.name}`](${c.link}) |")
         appendLine()
     }
 

@@ -57,6 +57,10 @@ Any of them can be set in the theme to override the derivation (a theme may pin 
 and icons on a solid status fill use `Weave.colors.contentOn(fill)`: black or white, whichever contrasts
 more, with the fill measured as if it were opaque.
 
+Material 3 parts Weave uses internally (the time picker, text selection) are bridged to the same roles:
+`WeaveTheme` maps the Material color scheme and typography onto `color` and `type`, so they use the theme's font
+and colours. Apps never read `MaterialTheme`.
+
 ## Values every theme shares
 
 Five token groups are not in the JSON: they are the same in every theme, so they are constants on their classes

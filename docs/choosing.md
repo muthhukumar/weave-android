@@ -40,7 +40,9 @@ Four whole journeys are written out end to end: [records](patterns/flows/Records
 Use the transitions through the pieces that already own them (`WeaveScreens`,
 `WeaveTabScreens`, `WeaveVisible`, `WeaveSheet`) before reaching for
 `AnimatedContent` yourself. `WeaveTabs` draws the tab row only; pair it with
-`WeaveTabPager`, or with `AnimatedContent` and `sharedAxis`.
+`WeaveTabPager`, or with `AnimatedContent` and `sharedAxis`. A dragged control that settles on `gentle`
+passes its release speed through `WeaveMotion.settleVelocity(distance, velocity)` so it never crosses its
+target.
 
 ## A list type
 
@@ -144,7 +146,7 @@ The [settings and safety](patterns/flows/SettingsSafetyFlow.md) and
 | `WeaveRollingNumber` | A number whose characters roll when it changes. |
 | `WeaveMenuSection` / `WeaveMenuDivider` | A titled group and a line inside a menu. |
 | `WeaveMenuItem` / `WeaveSubmenuItem` | One menu row; one that opens a submenu. |
-| `WeavePageDots` | Page dots, the current one a pill. |
+| `WeavePageDots` | Page dots, the current one a pill; the `PagerState` overload follows the finger. |
 | `WeaveReorderableList` | A lazy list whose rows drag into a new order. |
 | `WeaveCalendarMonth` | A month calendar; tap a day to select it. |
 | `WeaveDayPicker` | Seven round toggles for days of the week. |

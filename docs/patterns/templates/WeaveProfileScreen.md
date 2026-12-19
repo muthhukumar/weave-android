@@ -64,7 +64,7 @@ actions) and whose tabs hold lists such as posts and likes. For a single record 
 |---|---|
 | `Content` | `header`, the tab row and the selected page. |
 | `Offline` | The same header/tabs/pages with a warning banner above them; the page scroll position is kept across Content, Offline, Content. |
-| `Loading` | A `WeaveSkeleton` over `header`'s shape, announced as "Loading" once; the header controls are covered, out of reach and hidden from TalkBack; tabs and pages are not composed. The bar, name and Back are there. |
+| `Loading` | A `WeaveSkeleton` over `header`'s shape, announced as "Loading" once; the header controls are covered, out of reach and hidden from TalkBack; tabs and pages are not composed. The bar, name and Back are there. With `tabs` empty only the header skeleton shows, matching the loaded empty-tab page; with tabs, a tab-row and row skeletons follow. |
 | `Empty` | Built-in "Nothing here yet" / "This profile has nothing to show yet." with the person icon. |
 | `Error` | Built-in "Couldn't load this profile" / "Check your connection and try again." with `onRetry`. |
 

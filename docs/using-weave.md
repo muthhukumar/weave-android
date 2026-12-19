@@ -101,7 +101,8 @@ setContent {
 `NorthstarTheme` is the built-in theme. For another look, run
 `./gradlew newTheme --name=<app> --app=<the app's Gradle root>` in Weave: it makes a theme module in your app
 ([Themes and tokens](tokens.md)). Every `Weave.*` read outside a theme fails at
-runtime with a message that says how to fix it.
+runtime with a message that says how to fix it. Material 3 parts Weave uses internally (time picker, text
+selection) take the theme's colours and font too.
 
 ## The rules
 
@@ -137,6 +138,11 @@ The templates are whole screens: `WeaveListScreen`, `WeaveDatedListScreen`, `Wea
 `WeaveOnboardingFlow`, `WeaveLaunchScreen`, `WeaveChangelogScreen` and `WeaveAboutScreen`. Each has a page in
 `docs/patterns/templates/` and a recipe in `catalog/src/main/kotlin/com/muthukumar/weave/catalog/recipes/`. Copy
 the recipe closest to your screen, keep its structure, replace its sample data.
+
+Layout rules the templates share: one `Weave.space.screenGutter` on the page or lazy list; the first
+`WeaveSectionHeader` or `weaveSection` on a page or sheet uses `topSpace = Weave.space.space0`; a full-width
+main action is `WeaveButtonSize.Large` (52dp), and stacked full-width actions share that height; group
+dividers align with the rows' text start automatically (`dividerInset` only to force a start).
 
 ## A first complete screen
 

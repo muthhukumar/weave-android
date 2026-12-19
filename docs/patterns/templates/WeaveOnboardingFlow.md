@@ -40,7 +40,7 @@ Kind: Entry · Since 0.2.0.
 - **Skip** — `WeaveButton(kind = Text)` at the top end. It isn't shown on the last page but keeps its `touchMin` room,
   so the page and bottom button don't jump. `onSkip = null` removes Skip and its room entirely. The default
   `onSkip = onFinish` makes Skip leave the flow the same way as Finish.
-- **One fixed button** — a full-width `WeaveButton` at the bottom, outside the pager. It reads `nextText` until the
+- **One fixed button** — a full-width Large (52dp) `WeaveButton` at the bottom, outside the pager. It reads `nextText` until the
   page the pager is heading for is the last one, and `finishText` on the last page (and on a one-step flow). Because
   it fills the reading width, its width does not change when the word changes.
 

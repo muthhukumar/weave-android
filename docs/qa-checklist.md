@@ -22,8 +22,8 @@ in both **Light and Dark modes**, and at **Font Scale 1.0 and 2.0**.
 - [ ] Inputs (`WeaveTextField`, `WeaveSearchField`, `WeaveDropdownField`, `WeaveComposer`) show **one** clean border
       that smoothly transitions to `focusRing` on focus—never two overlapping borders.
 - [ ] Dialogs, cards, and grouped rows have clean, uniform borders with no corner clipping artifacts; on a
-      Borders theme the default divider group draws one outline with `space4`-inset hairline dividers, and an
-      explicit gap draws separate full-corner cards `space2` apart with one outline each.
+      Borders theme the default divider group draws one outline with hairline dividers aligned to the rows' text
+      start, and an explicit gap draws separate full-corner cards `space2` apart with one outline each.
 
 ## 2. Light & Dark Mode Harmony
 - [ ] Adjacent surfaces (`background` vs `surface` vs `surfaceRaised` vs `controlGround`) are
@@ -68,8 +68,8 @@ in both **Light and Dark modes**, and at **Font Scale 1.0 and 2.0**.
 - [ ] Horizontal screen gutters and vertical section/item spacing are uniform across all screens.
 - [ ] Rows of a group share their insets and height, with or without a switch or slider.
 - [ ] Screens and templates use one `screenGutter`; a first section header has no top space, later headers keep
-      `space5` above; a full-width main action uses `WeaveButtonSize.Large`; rows with a leading icon pass a matching
-      `dividerInset` so the divider starts under the text.
+      `space5` above; a full-width main action uses `WeaveButtonSize.Large`; group dividers align automatically with
+      the rows' text start (past leading icons/avatars, `space4` without one, one start in a mixed group).
 - [ ] Long text truncates or wraps gracefully at Font Scale 2.0 without overlapping icons or badges.
 - [ ] FAB clears snackbars; snackbars and bottom sheets clear system gesture navigation bars.
 

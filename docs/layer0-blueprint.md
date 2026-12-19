@@ -1,7 +1,7 @@
 # Layer 0 API Blueprint
 
-Status: **approved by the Architect (2026-12-11) and built in Phase C part 1**. All components are on it and the
-Layer 0 Konsist rule is live.
+Status: **approved by the Architect (2026-12-11) and built**. All components are on it and the Layer 0
+Konsist rule is live.
 
 Everything below is public in `:foundation`, package `com.muthukumar.weave` (the same package as `Weave`), except
 where marked `:components`. Components consume it; `:components*` never calls raw `clickable`/`border`/
@@ -46,14 +46,15 @@ public enum class WeaveLift { None, Raised, Overlay, Floating, Dragging }
 | Floating (FAB) | — | — | shadow `space2` |
 | Dragging (picked-up item; plain grounds rise to `surfaceOverlay` on Tonal) | hairline `borderStrong` | hairline `border` | shadow `space3` |
 
-- **Structure.** One root `Box` whose `graphicsLayer` scales the whole control (ground, border, ripple,
-  shadow and content) on press, plus one `drawWithCache` pass for shadow, ground, ripple and border.
-- **Shadow + PressScale (refinement 2, updated in 0.3).** A scaling surface (`PressScale` or a
-  `pressScale` override) scales the root `Box`'s `graphicsLayer`, so the shadow, ground and content shrink
-  together and the shadow never detaches; `Modifier.shadow` is not used. `pressScale` overrides the theme
-  scale on any indication (`TonalRipple` scales with its ripple, `NoRipple` scales without one). Per-control
-  scales live in the components: buttons 0.96, icon buttons 0.88, FABs 0.90, chips 0.94, cards 0.98; list rows
-  stay ripple-only. Icon buttons are flat by default (`ground = false`; pass `ground = true` for the round
+- **Structure.** One root `Box` whose `graphicsLayer` scales the whole control (ground, border, wash,
+  shadow and content) on press, plus one `drawWithCache` pass for shadow, ground, wash and border.
+- **Shadow + PressScale.** A scaling surface (`PressScale` or a `pressScale` override) scales the root
+  `Box`'s `graphicsLayer`, so the shadow, ground and content shrink together and the shadow never detaches;
+  `Modifier.shadow` is not used. `pressScale` overrides the theme scale on any indication (`TonalRipple`
+  scales with its wash, `NoRipple` scales without one). Per-control scales live in the components: buttons
+  use the theme `pressScale` (0.97 in Northstar), icon buttons and toggles 0.88, FABs and the composer action
+  0.90, chips and saved views 0.94, cards and thumbnails 0.98; list rows stay wash-only. Every scale obeys the
+  3dp edge cap. Icon buttons are flat by default (`ground = false`; pass `ground = true` for the round
   control ground).
 - **One border.** An explicit `border` replaces the lift's resting border (never a second line), inset by half
   its width. Colour animates on `motion.color()`, width on `snappy`.
@@ -75,11 +76,12 @@ public class WeaveInteraction(source: InteractionSource, indication: WeaveIndica
 @Composable public fun animateWeaveColor(target: Color): State<Color>
 ```
 
-- `PressScale`: scales the whole control to the theme's `pressScale` (0.96, on `bouncy`) and ripples.
-  `TonalRipple`: ripple only by default; a `pressScale` override scales with the ripple. `NoRipple`: **no ripple
-  and no scale** by default (decision 2); a `pressScale` override scales without a ripple (chips). Ripple: content
-  colour at 14 %, spread on `enter`, clipped to the shape. Reduce motion: no scale, no spread (the ripple only
-  fades). Press feedback settles on `bouncy()`, including the release back to full size.
+- `PressScale`: scales the whole control to the theme's `pressScale` (0.97 in Northstar, on `bouncy`)
+  and fades a tonal wash. `TonalRipple`: the wash only by default; a `pressScale` override scales with the
+  wash. `NoRipple`: **no wash and no scale** by default (decision 2); a `pressScale` override scales without
+  a wash (chips). Wash: content colour at `opacity.pressed` (0.10), fading in and out on `color`, clipped to
+  the shape; there is no travelling ripple. Reduce motion: no scale, the wash only fades. Press feedback
+  settles on `bouncy()`, including the release back to full size.
 - `weaveInteractive` is the only place `clickable`/`combinedClickable`/`toggleable`/`selectable` are called,
   always with `indication = null`.
 - `animateWeaveColor`: to/from transparent changes alpha only (never through black).
@@ -102,10 +104,11 @@ dimmer one (< 0.13) clears. A → B → C ends with only C.
 public enum class WeaveGroupPosition { Single, Top, Middle, Bottom }
 public enum class WeaveGroupSeparator { Gap, Divider }
 public val LocalGroupPosition: ProvidableCompositionLocal<WeaveGroupPosition?>
+public val LocalWeaveGroupDivider: ProvidableCompositionLocal<WeaveGroupDividerState?>
 public interface WeaveGroupScope { fun item(key: Any? = null, content: @Composable () -> Unit) }
 @Composable public fun WeaveGroupLayout(
-    modifier: Modifier = Modifier, separator: WeaveGroupSeparator = WeaveGroupSeparator.Gap,
-    dividerInset: Dp = Dp(0f), content: WeaveGroupScope.() -> Unit,
+    modifier: Modifier = Modifier, separator: WeaveGroupSeparator? = null,
+    dividerInset: Dp = Dp.Unspecified, content: WeaveGroupScope.() -> Unit,
 )
 @Composable public fun weaveItemShape(standalone: Shape = Weave.shapes.control): Shape
 ```
@@ -115,8 +118,11 @@ public interface WeaveGroupScope { fun item(key: Any? = null, content: @Composab
 - Under `elevation = borders`, the group draws one hairline `border` outline in shared geometry: around the whole
   group for `Divider` (sides full height, top and bottom following the outer corners), and around each card for
   `Gap`. Lazy `weaveGroup` rows use the same geometry. Rows do not get individual borders on a divider group.
-- **Dividers are full width by default (refinement 3);** `dividerInset` lines them up with text when every row
-  has a leading icon.
+- **Dividers follow the row text start automatically:** rows report their text start once in layout and
+  the group draws every divider at the deepest reported start, so leading icons and avatars move all dividers
+  of the group under the text (one start for mixed groups) while rows without one keep `space4`. Pass
+  `dividerInset` to force a start. The default separator follows the theme (dividers under `borders`, gaps
+  otherwise); a gap group draws separate cards `space2` apart.
 - `WeaveGroup` (Core) uses the `item { }` DSL.
 
 ## 5. Other shared pieces

@@ -365,6 +365,32 @@ class DocsIndexTest {
         assertEquals(emptyList<DocsGenerator.Flow>(), DocsGenerator.flows("package com.muthukumar.weave.catalog\n// weave:flow-entries\n"))
     }
 
+    @Test fun `overloads of one component appear once in the index`() {
+        fun overload(name: String, since: String) = DocsGenerator.Component(
+            name = name,
+            category = "Display",
+            since = since,
+            summary = "A component with overloads.",
+            params = emptyList(),
+            example = "",
+            file = "components/src/main/kotlin/com/muthukumar/weave/components/" + name + ".kt",
+            keywords = listOf("dot", "pager"),
+        )
+        val comps = listOf(
+            overload("WeavePageDots", "0.5.0"),
+            overload("WeavePageDots", "0.5.0"),
+            overload("WeaveSwipeActions", "0.5.0"),
+            overload("WeaveSwipeActions", "0.5.0"),
+        )
+        val index = DocsGenerator.index(comps, listOf("Display"), emptyList(), emptyList())
+        assertEquals(1, Regex("""\[`WeavePageDots`]""").findAll(index).count())
+        assertEquals(1, Regex("""\[`WeaveSwipeActions`]""").findAll(index).count())
+        val real = DocsGenerator.generate(File(System.getProperty("weave.root") ?: "..")).index
+        for (name in listOf("WeavePageDots", "WeaveSwipeActions", "WeaveText", "WeaveAmountText")) {
+            assertEquals("$name has one index line", 1, Regex("""\[`$name`]""").findAll(real).count())
+        }
+    }
+
     @Test fun `the fallback text keeps e-g-a sentence together and shows KDoc links as plain names`() {
         val pair = DocsGenerator.Component(
             name = "WeavePair",

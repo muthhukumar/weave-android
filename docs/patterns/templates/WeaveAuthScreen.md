@@ -35,10 +35,11 @@ Kind: Auth · Since 0.2.0.
 - **Fields** — the app builds each field with `form.field(key) { … }` and `Modifier.weaveFormField(field)`.
   The recipe shows autofill: `ContentType.Username` for the e-mail, `WeavePasswordField(newPassword = false)` for
   the current password in SignIn, `newPassword = true` and `WeavePasswordStrength` in SignUp.
-- **Submit** — a full-width primary `WeaveButton` that validates with `form.validateAll()` before calling
-  `onSubmit`. A failed validation opens the error summary and focuses the first wrong field.
-- **Providers** — plain full-width Secondary buttons with the app's `Painter`, drawn untinted, in SignIn and
-  SignUp only. No trademarks or logos belong in the template or the catalog.
+- **Submit** — a full-width Large (52dp) primary `WeaveButton` that validates with `form.validateAll()` before
+  calling `onSubmit`. A failed validation opens the error summary and focuses the first wrong field.
+- **Providers** — plain full-width Secondary buttons at the Large control height (`controlLg`) with `bodyStrong`
+  labels and `iconMd` marks, drawn untinted, in SignIn and SignUp only. No trademarks or logos belong in the
+  template or the catalog.
 - **Links** — a wrapping row of text buttons: SignIn has "Forgot password?" and "Create an account", SignUp has
   "Sign in instead", ForgotPassword has "Back to sign in".
 - **ResetSent** — `WeaveSuccessState(celebrate = false)` with "Back to sign in" and no fields, providers or legal.

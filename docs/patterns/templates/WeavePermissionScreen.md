@@ -35,10 +35,12 @@ public enum class WeavePermissionState { NotAsked, Denied, DeniedForever, Grante
 - **Denied** — the same plus a short neutral sentence under the message: "Allow it now, or continue without it."
 - **DeniedForever** — the same with "Permission is off. Turn it on in Settings."; the primary button reads
   "Open settings" and calls only `onOpenSettings`.
-- **Granted** — a check mark and "Permission granted. You're all set." as a heading and live region, with no buttons
-  at all. The app observes `state` and moves on by itself.
-- **Buttons** — a full-width primary `WeaveButton` above an optional `WeaveButton(kind = Text)` for `skipText`.
-  With `onSkip = null` there is no second button and no gap.
+- **Granted** — the shared state page (`WeaveStatePage` + `WeaveSuccessState(celebrate = false)`): a raised
+  56dp tile with a check mark and "Permission granted. You're all set." as a heading and live region, centred at
+  40% of the free height, with no buttons at all. The app observes `state` and moves on by itself.
+- **Buttons** — a full-width Large (52dp) primary `WeaveButton` above an optional full-width Large
+  `WeaveButton(kind = Text)` for `skipText`. With `onSkip = null` there is no second button and no gap; two stacked
+  buttons share the Large height.
 
 ## Asking for the permission
 
