@@ -865,4 +865,43 @@ class WeaveNavBarTest {
         compose.runOnUiThread { ViewCompat.dispatchApplyWindowInsets(root, insets) }
         compose.waitForIdle()
     }
+
+    private fun barColorBox(image: androidx.compose.ui.graphics.PixelMap, color: Color): IntArray {
+        var l = Int.MAX_VALUE
+        var t = Int.MAX_VALUE
+        var r = -1
+        var b = -1
+        for (x in 0 until image.width) for (y in 0 until image.height) {
+            val c = image[x, y]
+            if (abs(c.red - color.red) < 0.004f && abs(c.green - color.green) < 0.004f && abs(c.blue - color.blue) < 0.004f) {
+                if (x < l) l = x
+                if (y < t) t = y
+                if (x > r) r = x
+                if (y > b) b = y
+            }
+        }
+        return intArrayOf(l, t, r, b)
+    }
+
+    @Test
+    fun pressingADestinationLeavesThePillStill() {
+        var pillColor = Color.Unspecified
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                pillColor = Weave.colors.navSelected
+                WeaveNavBar(navItems, "today", {}, Modifier.testTag(NAV_BAR_TAG))
+            }
+        }
+        compose.waitForIdle()
+        val pill = compose.onNodeWithTag(SELECTION_MARK_TAG, useUnmergedTree = true)
+        val rest = barColorBox(pill.captureToImage().toPixelMap(), pillColor)
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag(NAV_ITEM_TAG_PREFIX + "Upcoming").performTouchInput { down(center) }
+        repeat(24) { compose.mainClock.advanceTimeByFrame() }
+        val pressed = barColorBox(pill.captureToImage().toPixelMap(), pillColor)
+        compose.onNodeWithTag(NAV_ITEM_TAG_PREFIX + "Upcoming").performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        assertTrue("the pill was not found", rest[0] >= 0 && rest[2] > rest[0])
+        assertEquals("pressing a destination scaled the pill", rest.toList(), pressed.toList())
+    }
 }

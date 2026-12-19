@@ -329,7 +329,6 @@ public class WeaveMotion internal constructor(
     private fun resize(): FiniteAnimationSpec<IntSize> =
         if (reduced) snap() else spring(t.gentle.damping, t.gentle.stiffness, IntSize.VisibilityThreshold)
     private fun <T> quick(): FiniteAnimationSpec<T> = spring(1f, t.enter.stiffness * QUICK_FADE_STIFFNESS)
-    private fun sheetFade(): FiniteAnimationSpec<Float> = spring(1f, t.gentle.stiffness)
     private fun sheetExitFade(): FiniteAnimationSpec<Float> = spring(1f, t.gentle.stiffness * EXIT_STIFFNESS)
     private fun <T> after(ms: Int, spec: FiniteAnimationSpec<T>): FiniteAnimationSpec<T> = if (ms == 0) spec else Delayed(spec, ms)
 
@@ -499,7 +498,7 @@ public class WeaveMotion internal constructor(
             WeaveOverlayMotion(
                 enter = slideInVertically(surface()) { it },
                 exit = slideOutVertically(surfaceExit()) { it },
-                scrimEnter = fadeIn(sheetFade()),
+                scrimEnter = fadeIn(grow()),
                 scrimExit = fadeOut(sheetExitFade()),
             )
         }
@@ -541,7 +540,7 @@ public class WeaveMotion internal constructor(
             slideOutVertically(leaveSlide) { -travel(it) } +
                 fadeOut(after(delay, quick())),
             0f,
-            SizeTransform(clip = true) { _, _ -> snap() },
+            SizeTransform(clip = false) { _, _ -> snap() },
         )
     }
 

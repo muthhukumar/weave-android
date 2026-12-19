@@ -118,13 +118,11 @@ public fun WeaveGroupLayout(
                 val itemPos = if (isGap) WeaveGroupPosition.Single else pos
                 // A separator sits above an item only when something visible is above it.
                 val separated = items.subList(0, i).any { it.visible != false }
-                val cardModifier = if (isGap) {
-                    Modifier.clip(container)
-                        .background(colors.surface)
-                        .then(if (bordered) Modifier.groupBorder(container, colors.border, drawTop = true, drawBottom = true) else Modifier)
-                } else {
-                    Modifier.fillMaxWidth().background(colors.surface)
-                }
+                val cardModifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (isGap) Modifier.clip(container) else Modifier)
+                    .background(colors.surface)
+                    .then(if (isGap && bordered) Modifier.groupBorder(container, colors.border, drawTop = true, drawBottom = true) else Modifier)
                 val body: @Composable () -> Unit = {
                     Column {
                         if (separated) {
@@ -135,7 +133,7 @@ public fun WeaveGroupLayout(
                                 }
                             }
                         }
-                        Box(Modifier.fillMaxWidth().then(cardModifier)) {
+                        Box(cardModifier) {
                             CompositionLocalProvider(LocalGroupPosition provides itemPos) { item.content() }
                         }
                     }

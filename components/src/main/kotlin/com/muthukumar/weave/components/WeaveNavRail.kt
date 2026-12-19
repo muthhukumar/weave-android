@@ -191,46 +191,41 @@ private fun <T : Any> RailCell(
             .padding(vertical = space.space1),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            Modifier.weavePressScale(source, RAIL_CELL_PRESS_SCALE),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(space.space1),
+        Box(
+            Modifier
+                .size(width = space.space14, height = space.space8)
+                .testTag(NAV_RAIL_PILL_TAG_PREFIX + item.label),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
+            WeaveSurface(
                 Modifier
-                    .size(width = space.space14, height = space.space8)
-                    .testTag(NAV_RAIL_PILL_TAG_PREFIX + item.label),
-                contentAlignment = Alignment.Center,
-            ) {
-                WeaveSurface(
-                    Modifier
-                        .matchParentSize()
-                        .graphicsLayer { alpha = selection.fraction(i).coerceIn(0f, 1f) },
-                    shape = Weave.shapes.pill,
-                    ground = c.navSelected,
-                ) {}
-                Box(Modifier.size(Weave.size.iconLg)) {
-                    WeaveIcon(
-                        if (isSelected) item.selectedIcon else item.icon,
-                        contentDescription = null,
-                        tint = ink,
-                        size = Weave.size.iconLg,
-                    )
-                    CompositionLocalProvider(LocalDensity provides labelDensity) {
-                        WeaveContentBadge(item.badge, ground = c.accentText, contentColor = c.background, announce = false)
-                    }
+                    .matchParentSize()
+                    .graphicsLayer { alpha = selection.fraction(i).coerceIn(0f, 1f) },
+                shape = Weave.shapes.pill,
+                ground = c.navSelected,
+            ) {}
+            Box(Modifier.weavePressScale(source, RAIL_CELL_PRESS_SCALE).size(Weave.size.iconLg)) {
+                WeaveIcon(
+                    if (isSelected) item.selectedIcon else item.icon,
+                    contentDescription = null,
+                    tint = ink,
+                    size = Weave.size.iconLg,
+                )
+                CompositionLocalProvider(LocalDensity provides labelDensity) {
+                    WeaveContentBadge(item.badge, ground = c.accentText, contentColor = c.background, announce = false)
                 }
             }
-            // The rail is as narrow at every font size: past the bar's own limit even a short word would break in two.
-            CompositionLocalProvider(LocalDensity provides labelDensity) {
-                WeaveText(
-                    item.label,
-                    ink,
-                    style = Weave.type.caption.copy(textAlign = TextAlign.Center),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+        }
+        // The rail is as narrow at every font size: past the bar's own limit even a short word would break in two.
+        CompositionLocalProvider(LocalDensity provides labelDensity) {
+            WeaveText(
+                item.label,
+                ink,
+                Modifier.weavePressScale(source, RAIL_CELL_PRESS_SCALE),
+                style = Weave.type.caption.copy(textAlign = TextAlign.Center),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

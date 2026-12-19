@@ -28,14 +28,18 @@ public fun WeaveOverlayTier(content: @Composable () -> Unit) {
     }
     val colors = Weave.colors
     val fraction = animateOverlayDarkFraction(Weave.mode.isDark, LocalWeaveColorEpoch.current)
-    val raised = colors.copy(
-        background = colors.sheetGround,
-        surface = colors.surfaceRaised,
-        surfaceRaised = colors.surfaceOverlay,
-        controlGround = colors.surfaceOverlay,
-        divider = colors.border,
-    )
-    val tier = if (fraction <= 0f) colors else if (fraction >= 1f) raised else lerp(colors, raised, fraction)
+    val raised = remember(colors) {
+        colors.copy(
+            background = colors.sheetGround,
+            surface = colors.surfaceRaised,
+            surfaceRaised = colors.surfaceOverlay,
+            controlGround = colors.surfaceOverlay,
+            divider = colors.border,
+        )
+    }
+    val tier = remember(colors, raised, fraction) {
+        if (fraction <= 0f) colors else if (fraction >= 1f) raised else lerp(colors, raised, fraction)
+    }
     CompositionLocalProvider(LocalWeaveColors provides tier, LocalWeaveOverlayRaised provides true, content = content)
 }
 

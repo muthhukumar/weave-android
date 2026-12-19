@@ -46,6 +46,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -396,5 +397,44 @@ class WeaveNavRailTest {
         compose.waitForIdle()
         val plain = compose.onNodeWithTag("plain").fetchSemanticsNode().size.height
         assertTrue(plain > 0)
+    }
+
+    private fun colorBox(image: androidx.compose.ui.graphics.PixelMap, color: Color): IntArray {
+        var l = Int.MAX_VALUE
+        var t = Int.MAX_VALUE
+        var r = -1
+        var b = -1
+        for (x in 0 until image.width) for (y in 0 until image.height) {
+            val c = image[x, y]
+            if (abs(c.red - color.red) < 0.004f && abs(c.green - color.green) < 0.004f && abs(c.blue - color.blue) < 0.004f) {
+                if (x < l) l = x
+                if (y < t) t = y
+                if (x > r) r = x
+                if (y > b) b = y
+            }
+        }
+        return intArrayOf(l, t, r, b)
+    }
+
+    @Test
+    fun pressingARailCellLeavesThePillStill() {
+        var pillColor = Color.Unspecified
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                pillColor = Weave.colors.navSelected
+                WeaveNavRail(railItems, "today", {}, Modifier.testTag("rail"))
+            }
+        }
+        compose.waitForIdle()
+        val pill = compose.onNodeWithTag(NAV_RAIL_PILL_TAG_PREFIX + "Today", useUnmergedTree = true)
+        val rest = colorBox(pill.captureToImage().toPixelMap(), pillColor)
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag(NAV_RAIL_ITEM_TAG_PREFIX + "Today").performTouchInput { down(center) }
+        repeat(24) { compose.mainClock.advanceTimeByFrame() }
+        val pressed = colorBox(pill.captureToImage().toPixelMap(), pillColor)
+        compose.onNodeWithTag(NAV_RAIL_ITEM_TAG_PREFIX + "Today").performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        assertTrue("the pill was not found", rest[0] >= 0 && rest[2] > rest[0])
+        assertEquals("pressing a rail cell scaled its pill", rest.toList(), pressed.toList())
     }
 }

@@ -368,6 +368,31 @@ class WeaveSurfaceTest {
 
     /** A tap that changes the theme gives the pressed row a new motion while its wash fades: the wash still goes. */
     @Test
+    fun aCancelledPressNeverRisesToThePeak() {
+        val source = MutableInteractionSource()
+        lateinit var visuals: PressVisuals
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            Themed { visuals = rememberPressVisuals(remember { WeaveInteraction(source, WeaveIndication.TonalRipple) }) }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        val press = PressInteraction.Press(Offset.Zero)
+        runBlocking { source.emit(press) }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        val before = visuals.alpha.value
+        assertTrue("the wash should have started rising", before > 0f)
+        runBlocking { source.emit(PressInteraction.Cancel(press)) }
+        var previous = before
+        repeat(12) {
+            compose.mainClock.advanceTimeByFrame()
+            val now = visuals.alpha.value
+            assertTrue("a cancelled press rose after cancel: $previous -> $now", now <= previous + 0.0005f)
+            assertTrue("a cancelled press reached the peak: $now", now < Weave.opacity.pressed - 0.002f)
+            previous = now
+        }
+    }
+
+    @Test
     fun theWashFadesWhenTheThemeChangesUnderThePress() {
         val source = MutableInteractionSource()
         lateinit var visuals: PressVisuals

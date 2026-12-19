@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.state.ToggleableState
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.math.min
@@ -378,19 +379,41 @@ internal fun rememberPressVisuals(interaction: WeaveInteraction?): PressVisuals 
     val washesNow by rememberUpdatedState(washes)
     LaunchedEffect(source) {
         coroutineScope {
+            var scaleJob: Job? = null
+            var washJob: Job? = null
             source.interactions.collect { i ->
                 when (i) {
                     is PressInteraction.Press -> {
-                        if (scalesNow) launch { visuals.scale.animateTo(scaleNow, spec.bouncy()) }
-                        if (washesNow) launch { visuals.alpha.animateTo(washAlpha, spec.color()) }
-                    }
-                    is PressInteraction.Release, is PressInteraction.Cancel -> {
-                        if (scalesNow) launch { visuals.scale.animateTo(1f, spec.bouncy()) }
+                        if (scalesNow) {
+                            scaleJob?.cancel()
+                            scaleJob = launch { visuals.scale.animateTo(scaleNow, spec.bouncy()) }
+                        }
                         if (washesNow) {
-                            launch {
+                            washJob?.cancel()
+                            washJob = launch { visuals.alpha.animateTo(washAlpha, spec.color()) }
+                        }
+                    }
+                    is PressInteraction.Release -> {
+                        if (scalesNow) {
+                            scaleJob?.cancel()
+                            scaleJob = launch { visuals.scale.animateTo(1f, spec.bouncy()) }
+                        }
+                        if (washesNow) {
+                            washJob?.cancel()
+                            washJob = launch {
                                 if (visuals.alpha.value < washAlpha) visuals.alpha.animateTo(washAlpha, spec.color())
                                 visuals.alpha.animateTo(0f, spec.color())
                             }
+                        }
+                    }
+                    is PressInteraction.Cancel -> {
+                        if (scalesNow) {
+                            scaleJob?.cancel()
+                            scaleJob = launch { visuals.scale.animateTo(1f, spec.bouncy()) }
+                        }
+                        if (washesNow) {
+                            washJob?.cancel()
+                            washJob = launch { visuals.alpha.animateTo(0f, spec.color()) }
                         }
                     }
                 }
