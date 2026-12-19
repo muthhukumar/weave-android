@@ -131,10 +131,12 @@ or emulator when a picture is worth more than a page.
 
 ## Start from a template
 
-The templates are whole screens: a list, a detail, a form, settings, auth, a code,
-a lock, a status. Each has a page in `docs/patterns/templates/` and a recipe in
-`catalog/src/main/kotlin/com/muthukumar/weave/catalog/recipes/`. Copy the recipe
-closest to your screen, keep its structure, replace its sample data.
+The templates are whole screens: `WeaveListScreen`, `WeaveDatedListScreen`, `WeaveSearchScreen`,
+`WeaveDetailScreen`, `WeaveProfileScreen`, `WeaveFormScreen`, `WeaveSettingsScreen`, `WeaveAuthScreen`,
+`WeaveCodeVerifyScreen`, `WeaveLockScreen`, `WeaveStatusScreen`, `WeavePermissionScreen`,
+`WeaveOnboardingFlow`, `WeaveLaunchScreen`, `WeaveChangelogScreen` and `WeaveAboutScreen`. Each has a page in
+`docs/patterns/templates/` and a recipe in `catalog/src/main/kotlin/com/muthukumar/weave/catalog/recipes/`. Copy
+the recipe closest to your screen, keep its structure, replace its sample data.
 
 ## A first complete screen
 
@@ -187,4 +189,4 @@ searched. It can then be added to Weave once, for every app.
 
 Change the Weave version in `settings.gradle.kts`: that one line moves Weave and
 the whole toolchain together. Then build, run lint, and fix what the new rules name.
-Check `docs/migration-0.2.md` for renamed APIs.
+Check `docs/migration-0.5.md` for what changed in 0.5 and `docs/migration-0.2.md` for renamed APIs.

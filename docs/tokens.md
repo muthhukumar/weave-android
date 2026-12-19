@@ -23,8 +23,8 @@ The app then calls the generated wrapper: `<App>Theme { … }` (e.g. `AtlasTheme
 | `fonts` | font families: `{"resource": "<res/font name>", "variable": true}` or `{"system": "sans|serif|mono"}` |
 | `color` | every colour role → `{"<mode>": "#RRGGBB"}`, or `{"hex": "#RRGGBB", "alpha": 0.7}` for translucent |
 | `palette` | exactly 8 categorical colours (tags, projects, chart series) |
-| `type` | 14 text roles: `font`, `size`, `lineHeight` (sp), `weight`, optional `tracking` (sp), `italic`, `tabular` (`figure`, `numeral`, `mono` and `code` must set it) |
-| `shape` | corner radius (dp, or `"full"`) for control, container, sheet, dialog, pill, indicator; optional `button` (default: control) |
+| `type` | 15 text roles: 14 required plus derived `prose` (copies `body` unless set); each has `font`, `size`, `lineHeight` (sp), `weight`, optional `tracking` (sp), `italic`, `tabular` (`figure`, `numeral`, `mono` and `code` must set it) |
+| `shape` | corner radius (dp, or `"full"`) for control, container, sheet, dialog, pill, indicator; optional `button` (default: control). `round` is always a circle and is not set in the JSON |
 | `space` | screenGutter, sectionGap, rowGap, sheetInset, cardInset (dp); the 4dp scale is shared |
 | `size` | touchMin (≥ 48), row heights (≥ touchMin), icon sizes; the avatar, control and layout-width steps are the same in every theme (defaults on `WeaveSize`) |
 | `motion` | durations (ms, growing), easings (cubic-bezier), springs (damping, stiffness), pressScale |
@@ -44,8 +44,8 @@ Each status role has three colours: the strong `danger` (a fill, a dot, a 3:1 ic
 
 | Role | Derived from |
 |---|---|
-| `dangerText`, `successText`, `warningText`, `infoText` | the first 5% step from the status colour toward `text` that reaches 4.5:1 on `*Subtle`, `background`, `surface` and `surfaceOverlay` |
-| `highlight` (the ground behind search matches) | 24% `warning` over `background` |
+| `dangerText`, `successText`, `warningText`, `infoText` | the first 5% step from the status colour toward `text` that reaches 4.5:1 on `*Subtle`, `background`, `surface`, `surfaceRaised` and `surfaceOverlay` |
+| `highlight` (the ground for marked text, markdown/linkified matches and focused, hovered or pressed links) | 24% `warning` over `background` |
 | `chartGrid`, `chartAxis` | `divider`, `textTertiary` |
 | `codeInline`, `codeInlineGround` | `accentText`, `accentSubtle` |
 | `diffAddedGround`, `diffRemovedGround` | `successSubtle`, `dangerSubtle` |
@@ -55,7 +55,7 @@ Each status role has three colours: the strong `danger` (a fill, a dot, a 3:1 ic
 Any of them can be set in the theme to override the derivation (a theme may pin `successText`,
 `warningText` and `infoText` so that its code colours also reach 4.5:1 on the raised code block). For text
 and icons on a solid status fill use `Weave.colors.contentOn(fill)`: black or white, whichever contrasts
-more, with the fill measured as if it were opaque. `accentPressed` no longer exists; it was never used.
+more, with the fill measured as if it were opaque.
 
 ## Values every theme shares
 
@@ -64,9 +64,9 @@ and read through `Weave`:
 
 | Accessor | What it holds |
 |---|---|
-| `Weave.metrics` | gesture constants and fractions: sheet max height and dismiss distance, drawer width (capped by `size.drawerMaxWidth`), swipe threshold and icon growth, pull resistance and overshoot, carousel scale, reorder lift scale, thumbnail and media ratios, chart bar width and corner, heatmap gap, slider thumb, nav label cap, badge max count |
-| `Weave.opacity` | alphas: `hover`, `focus`, `pressed`, `dragged`, `dimmed`, `track`, `tileGround`, `skeletonHighlightLight/Dark`, `thinkingMin` |
-| `Weave.stroke` | line widths: `hairline` (one **pixel** at any density, so it is `1/density` dp), `emphasis`, `focus`, `chartLine` (2dp) and `icon` (1.75 on the 24-unit grid) |
+| `Weave.metrics` | gesture constants and fractions: sheet max height and dismiss distance, drawer width (capped by `size.drawerMaxWidth`), swipe threshold, second stage and icon growth, pull resistance and overshoot, carousel scale, PIN/code start scale, reorder lift scale, thumbnail and media ratios, chart bar width and corner, heatmap gap, slider thumb, nav label cap, badge max count |
+| `Weave.opacity` | alphas: `hover`, `focus`, `pressed`, `dragged`, `dimmed`, `track`, `tileGround`, `skeletonHighlightLight/Dark`, `thinkingMin`, `spinnerMin` |
+| `Weave.stroke` | line widths: `hairline` (one **pixel** at any density, so it is `1/density` dp), `emphasis`, `focus`, `chartLine` (2dp), `tick` (2.5dp) and `icon` (1.75 on the 24-unit grid) |
 | `Weave.timing` | reading pauses in ms: `snackbarShort`, `snackbarLong`, `confirmHold`, `tooltipHold`, `undoWindow`, `searchDebounce`, `secretAutoHide`, `resendCooldown` |
 | `WeaveZ` | local drawing order for `Modifier.zIndex`: `content`, `raised`, `sticky`, `inlineOverlay`, `dragging` |
 
@@ -86,9 +86,11 @@ component-local drawing geometry stays private. The architecture tests flag a li
   surfaceOverlay; `text` ≥ 4.5:1 on `highlight`; each `syntax*` colour ≥ 4.5:1 on `surfaceRaised`.
 - Control edges: `borderStrong` ≥ 3:1 on background, surface and surfaceRaised; `focusRing` ≥ 3:1 on
   background and surface.
-- Adjacent grounds differ by ≥ 1.06:1 in every mode: each surface tier from the one below, controlGround from
-  background, surface and sheetGround, sheetGround (the ground of sheets) from surface, and skeleton
-  (≥ 1.10:1) from background and surface. Under elevation `borders` a strong enough border may do the separating.
+- Adjacent grounds differ by ≥ 1.06:1 in every mode: each surface tier from the one below (under tonal and
+  shadows; dark tiers never darken upward), controlGround from background, surface and sheetGround, sheetGround
+  (the ground of sheets) from surface, and skeleton (composited over surface, ≥ 1.10:1) from background and
+  surface. Under elevation `borders` a border of ≥ 1.30:1 may separate surface from background or sheetGround
+  from surface.
 - touchMin ≥ 48dp and rows ≥ touchMin; durations grow instant → deliberate.
 - Tabular figures (`"tabular": true`) on `figure`, `numeral`, `mono` and `code`, so a number never jumps
   sideways as it changes.

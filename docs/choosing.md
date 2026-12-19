@@ -95,7 +95,7 @@ Always give lazy items a `key`; use `contentType` when the rows have different s
 | a search that opens a search screen (the pill only navigates) | `WeaveSearchEntry` | A search field is for typing right there; a search entry is one button matching the open pill's look. |
 | a search that opens over the page | `WeaveSearchBar` | A search field stays where it is; the bar opens a layer for recents and results. |
 | a phone number | `WeaveTextField` with `KeyboardType.Phone` and a "98765 43210" placeholder | The keyboard and the hint are what make it a phone field. |
-| code | `WeaveCodeBlock` (a block) or `WeaveInlineCode` (in a sentence) | Mono type and horizontal scroll are the point. |
+| code | `WeaveCodeBlock` (a block) or `WeaveInlineCode` (in a sentence) | Mono type and, in a block, horizontal scroll for long lines are the point. |
 | a colour | `WeaveSwatchPicker` | A text field cannot show the colour. |
 
 ## Feedback for a message
