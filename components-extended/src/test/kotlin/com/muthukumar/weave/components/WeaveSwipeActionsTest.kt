@@ -24,8 +24,6 @@ import com.muthukumar.weave.WeaveTheme
 import com.muthukumar.weave.testing.WeaveRoborazziOptions
 import com.muthukumar.weave.testing.setWeaveContent
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.getBoundsInRoot
-import androidx.compose.ui.test.onRoot
 import kotlin.math.abs
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
