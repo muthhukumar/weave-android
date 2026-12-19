@@ -40,6 +40,7 @@ import com.muthukumar.weave.testing.WeaveRoborazziOptions
 import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -299,6 +300,64 @@ class WeaveReorderableListTest {
         assertEquals("the last frame before the key is released has settled", restWidth.toFloat(), settling.last().toFloat(), 1f)
         assertEquals("and its ground is gone", 0f, settlingGrounds.last(), 0.03f)
         assertEquals("the next frame stays at rest", restWidth.toFloat(), widths[framesUntilRelease].toFloat(), 1f)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun onlyTheLiftedRowGetsTheLiftedGroundAndEdges() {
+        var items by mutableStateOf(listOf("Alpha", "Beta", "Gamma", "Delta"))
+        var draggedItem: String? = null
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                com.muthukumar.weave.theme.northstar.NorthstarTheme(reduceMotion = false) {
+                    Box(Modifier.fillMaxSize()) {
+                        WeaveReorderableList(
+                            items = items,
+                            key = { it },
+                            onMove = { from, to ->
+                                items = items.toMutableList().also { it.add(to, it.removeAt(from)) }
+                            },
+                            modifier = Modifier.fillMaxWidth().height(320.dp).testTag("list"),
+                        ) { item, dragging ->
+                            if (dragging) draggedItem = item else if (draggedItem == item) draggedItem = null
+                            Box(Modifier.padding(vertical = Weave.space.space1)) {
+                                WeaveListRow(item, Modifier.testTag("row-" + item))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        repeat(20) { compose.mainClock.advanceTimeByFrame() }
+        fun neighbour(): PixelMap = compose.onNodeWithTag("row-Beta", useUnmergedTree = true).captureToImage().toPixelMap()
+        fun differing(a: PixelMap, b: PixelMap): Int {
+            assertEquals(a.width, b.width)
+            assertEquals(a.height, b.height)
+            var count = 0
+            // The lifted row's own shadow can cross the neighbour's top edge; its ground and edges below that are its own.
+            for (y in a.height / 2 until a.height) for (x in 0 until a.width) {
+                val p = a[x, y]
+                val q = b[x, y]
+                if (maxOf(abs(p.red - q.red), abs(p.green - q.green), abs(p.blue - q.blue), abs(p.alpha - q.alpha)) > 0.002f) count++
+            }
+            return count
+        }
+        val before = neighbour()
+        val listBounds = compose.onNodeWithTag("list").fetchSemanticsNode().boundsInRoot
+        val alpha = compose.onNodeWithTag("row-Alpha", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithTag("list").performTouchInput { down(Offset(listBounds.center.x, alpha.center.y)) }
+        compose.mainClock.advanceTimeBy(650)
+        repeat(20) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals("Alpha is lifted", "Alpha", draggedItem)
+        val during = neighbour()
+        compose.onNodeWithTag("list").performTouchInput { up() }
+        repeat(120) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals("the lifted row is released", null, draggedItem)
+        val after = neighbour()
+        assertEquals("the neighbour keeps its resting ground and edges while another row is lifted", 0, differing(before, during))
+        assertEquals("the neighbour keeps its resting ground and edges after the lift settles", 0, differing(before, after))
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
     }

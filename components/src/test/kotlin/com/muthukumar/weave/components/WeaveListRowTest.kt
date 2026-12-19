@@ -559,6 +559,31 @@ class WeaveListRowTest {
         assertEquals("the next tap toggles", false, checked)
     }
 
+    @Test
+    fun theUnreadDotEndsAtTheContentEdgeAndTheTitleKeepsItsWidth() {
+        var space2 = 0f
+        var space4 = 0f
+        var diameter = 0f
+        val longTitle = "Reconcile the quarterly supplier invoices for the north and west regions"
+        show {
+            accent = Weave.colors.accent
+            space2 = Weave.space.space2.value
+            space4 = Weave.space.space4.value
+            diameter = (Weave.space.space1 + Weave.space.space05).value
+            WeaveListRow(longTitle, Modifier.testTag("row"), emphasis = true, onClick = {})
+        }
+        compose.waitForIdle()
+        val row = bounds("row")
+        val density = compose.onNodeWithTag("row").fetchSemanticsNode().layoutInfo.density.density
+        val local = accentBounds("row", (row.width / 2f).toInt(), row.width.toInt()) ?: error("no unread dot drawn")
+        val contentEnd = row.width - space4 * density
+        assertEquals("the unread dot ends at the content's end edge", contentEnd, local.right, 1f)
+        val title = layout(longTitle)
+        val contentWidth = row.width - 2 * space4 * density
+        val expectedTitleWidth = contentWidth - (space2 + diameter) * density
+        assertEquals("the title gets the room left by only space2 and the dot", expectedTitleWidth, title.size.width.toFloat(), 1f)
+    }
+
     /** A row with nothing to tap still says "Unread" as part of itself, not from a node of no size that nothing can reach. */
     @Test
     fun anUnreadRowWithoutATapIsOneNode() {

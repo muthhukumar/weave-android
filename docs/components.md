@@ -2347,7 +2347,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `selected` | `Boolean?` | `null` | makes the row one choice of several: true shows a check at the end, false is a choice not taken, null (the default) is an ordinary row. |
 | `onLongClick` | `(() -> Unit)?` | `null` | adds a long press (and a secondary, right click on a pointer) that opens something for this row: a menu, a dragged copy. It plays the long-press haptic once and never also clicks. A row with only this and no [onClick] still works by long press, and a screen reader offers the gesture from its actions menu. |
 | `checked` | `Boolean?` | `null` | selection mode: null (the default) is a row outside it. True or false slides the checkbox in at the start and makes the whole row one checkbox — tapping anywhere toggles through [onClick], the checkbox itself takes no tap and is not a second thing for a screen reader to stop on — and a long press does nothing more. |
-| `emphasis` | `Boolean` | `false` | true marks the row unread: a dot in the accent colour at the end of the title line before the value/trailing slot and the title in `bodyStrong`, announced as "Unread". Reading it fades the dot out while the title keeps its room, so the title does not jump or reflow and the row keeps its height. |
+| `emphasis` | `Boolean` | `false` | true marks the row unread: a dot in the accent colour at the end of the title line, ending at the content's end edge with `space2` before it, before the value/trailing slot, and the title in `bodyStrong`, announced as "Unread". Reading it fades the dot out while the title keeps its room, so the title does not jump or reflow and the row keeps its height. |
 | `subtitleMaxLines` | `Int` | `2` | how many lines the subtitle may take, 1 or 2 (the default: two lines, as rows have today). |
 | `meta` | `(@Composable () -> Unit)?` | `null` | an optional third line under the subtitle in the caption style: emit meta chips directly and they wrap onto as many lines as they need. It arrives and leaves with the theme's motion. |
 | `a11yActions` | `List<WeaveA11yAction>` | `emptyList()` | extra actions for the screen reader's menu, for something only a gesture can do here (a swipe, a drag); they are added to the row's own node. |
@@ -4049,8 +4049,9 @@ One notification: an optional leading avatar or icon tile, an unread dot and str
 optional two-line body, the relative time and caller actions such as "Accept" and "Decline". Use it in a
 notification centre; wrap it in the caller's `WeaveSwipeActions` when swiping should dismiss it.
 
-Unread is said first ("Unread, <title>, …"); a small accent dot sits at the end of the title line and fades as the
-row is read while the title keeps its room, so it neither jumps nor reflows and the row keeps its height. A leading avatar or icon shares the centreline of the title's first line, with the row's `space3` inset
+Unread is said first ("Unread, <title>, …"); a small accent dot sits at the end of the title line, ending at the
+content's end edge with `space2` before it, and fades as the row is read while the title keeps its room, so it
+neither jumps nor reflows and the row keeps its height. A leading avatar or icon shares the centreline of the title's first line, with the row's `space3` inset
 above the taller of the two. A two-line row is at least 64dp tall and its body uses `callout`. The time follows [WeaveFormat] ("5m ago", "Yesterday", "12 Dec 2025") and moves once a minute only while
 the row is on screen; a time ahead of the clock reads "Just now" rather than in the future. A null or blank
 [body] takes no room. [actions] wrap onto a second line at large text or narrow widths instead of squeezing their

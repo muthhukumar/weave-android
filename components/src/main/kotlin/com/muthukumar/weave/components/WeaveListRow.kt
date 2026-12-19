@@ -93,9 +93,10 @@ import kotlin.math.roundToInt
  * @param checked selection mode: null (the default) is a row outside it. True or false slides the checkbox in at the
  *   start and makes the whole row one checkbox — tapping anywhere toggles through [onClick], the checkbox itself
  *   takes no tap and is not a second thing for a screen reader to stop on — and a long press does nothing more.
- * @param emphasis true marks the row unread: a dot in the accent colour at the end of the title line before the
- *   value/trailing slot and the title in `bodyStrong`, announced as "Unread". Reading it fades the dot out while the
- *   title keeps its room, so the title does not jump or reflow and the row keeps its height.
+ * @param emphasis true marks the row unread: a dot in the accent colour at the end of the title line, ending at the
+ *   content's end edge with `space2` before it, before the value/trailing slot, and the title in `bodyStrong`,
+ *   announced as "Unread". Reading it fades the dot out while the title keeps its room, so the title does not jump or
+ *   reflow and the row keeps its height.
  * @param subtitleMaxLines how many lines the subtitle may take, 1 or 2 (the default: two lines, as rows have today).
  * @param meta an optional third line under the subtitle in the caption style: emit meta chips directly and they wrap
  *   onto as many lines as they need. It arrives and leaves with the theme's motion.
@@ -319,16 +320,16 @@ private class UnreadDotMotion(fraction: Float) {
 
 /**
  * Places the title at the row's start with its natural width (wrapping inside the room left for the dot), and the
- * unread dot at the row's end. The title starts where it always did, so opening or closing the dot never moves it.
+ * unread dot at the content's end edge. The title starts where it always did, so opening or closing the dot never moves it.
  */
 @Composable
 private fun TitleWithUnreadDot(dot: UnreadDotMotion?, style: TextStyle, title: @Composable () -> Unit) {
     val density = LocalDensity.current
-    // Reserve the dot's full place for the title's whole life, so fading it out never rewraps the title or
-    // changes the row's height; only the dot's own layout narrows toward the row's end as it fades.
+    // Reserve the dot plus only the space2 before it for the title's whole life, so fading the dot out never rewraps
+    // the title or changes the row's height.
     val reserved = if (dot != null) {
         with(density) {
-            (Weave.space.space1 + Weave.space.space05).roundToPx() + 2 * Weave.space.space2.roundToPx()
+            (Weave.space.space1 + Weave.space.space05).roundToPx() + Weave.space.space2.roundToPx()
         }
     } else 0
     Layout(
@@ -352,9 +353,9 @@ private fun TitleWithUnreadDot(dot: UnreadDotMotion?, style: TextStyle, title: @
 }
 
 /**
- * The unread dot at the end of the title's first line: it fades out with the theme's motion while its place narrows
- * toward the row's end. It takes only the height of the title's first line, so the row's height never changes, and
- * its [Weave.space.space2] margin keeps it clear of the title and what follows.
+ * The unread dot at the end of the title's first line, its right edge on the content's end edge. It fades out with
+ * the theme's motion and takes only the height of the title's first line, so the row's height never changes; its
+ * [Weave.space.space2] before the dot keeps it clear of the title.
  */
 @Composable
 private fun UnreadDotSlot(dot: UnreadDotMotion, style: TextStyle) {
@@ -376,11 +377,11 @@ private fun UnreadDotSlot(dot: UnreadDotMotion, style: TextStyle) {
         val dotPx = diameter.roundToPx()
         val aroundPx = around.roundToPx()
         val placeable = measurables.single().measure(Constraints.fixed(dotPx, dotPx))
-        val full = dotPx + 2 * aroundPx
+        val full = dotPx + aroundPx
         val width = (full * dot.width.value.coerceIn(0f, 1f)).roundToInt().coerceIn(constraints.minWidth, constraints.maxWidth)
         val height = lineHeight.roundToPx().coerceIn(constraints.minHeight, constraints.maxHeight)
         layout(width, height) {
-            placeable.placeRelative((width - placeable.width) / 2, (height - placeable.height) / 2)
+            placeable.placeRelative(width - placeable.width, (height - placeable.height) / 2)
         }
     }
 }

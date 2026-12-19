@@ -58,8 +58,9 @@ import kotlinx.coroutines.delay
  * optional two-line body, the relative time and caller actions such as "Accept" and "Decline". Use it in a
  * notification centre; wrap it in the caller's `WeaveSwipeActions` when swiping should dismiss it.
  *
- * Unread is said first ("Unread, <title>, …"); a small accent dot sits at the end of the title line and fades as the
- * row is read while the title keeps its room, so it neither jumps nor reflows and the row keeps its height. A leading avatar or icon shares the centreline of the title's first line, with the row's `space3` inset
+ * Unread is said first ("Unread, <title>, …"); a small accent dot sits at the end of the title line, ending at the
+ * content's end edge with `space2` before it, and fades as the row is read while the title keeps its room, so it
+ * neither jumps nor reflows and the row keeps its height. A leading avatar or icon shares the centreline of the title's first line, with the row's `space3` inset
  * above the taller of the two. A two-line row is at least 64dp tall and its body uses `callout`. The time follows [WeaveFormat] ("5m ago", "Yesterday", "12 Dec 2025") and moves once a minute only while
  * the row is on screen; a time ahead of the clock reads "Just now" rather than in the future. A null or blank
  * [body] takes no room. [actions] wrap onto a second line at large text or narrow widths instead of squeezing their
@@ -268,16 +269,17 @@ private fun UnreadWord() {
 
 /**
  * Places the title at the column's start with its natural width (wrapping inside the room left for the dot), and the
- * unread dot at the column's end. The title starts where it always did, so opening or closing the dot never moves it.
+ * unread dot at the content's end edge. The title starts where it always did, so opening or closing the dot never
+ * moves it.
  */
 @Composable
 private fun NotificationTitleLine(dot: NotificationDotMotion?, style: TextStyle, title: @Composable () -> Unit) {
     val density = LocalDensity.current
-    // Reserve the dot's full place for the title's whole life, so fading it out never rewraps the title or
-    // changes the row's height; only the dot's own layout narrows toward the row's end as it fades.
+    // Reserve the dot plus only the space2 before it for the title's whole life, so fading the dot out never rewraps
+    // the title or changes the row's height.
     val reserved = if (dot != null) {
         with(density) {
-            (Weave.space.space1 + Weave.space.space05).roundToPx() + 2 * Weave.space.space2.roundToPx()
+            (Weave.space.space1 + Weave.space.space05).roundToPx() + Weave.space.space2.roundToPx()
         }
     } else 0
     Layout(
@@ -319,7 +321,7 @@ private class NotificationDotMotion(fraction: Float) {
     var everUnread: Boolean = fraction > 0f
 }
 
-/** The unread dot at the end of the title's first line: it fades while its place narrows toward the row's end. */
+/** The unread dot at the end of the title's first line: it fades at the content's end edge with space2 before it. */
 @Composable
 private fun NotificationUnreadDotSlot(dot: NotificationDotMotion, style: TextStyle) {
     val dotColor = Weave.colors.accent
@@ -340,11 +342,11 @@ private fun NotificationUnreadDotSlot(dot: NotificationDotMotion, style: TextSty
         val dotPx = diameter.roundToPx()
         val aroundPx = around.roundToPx()
         val placeable = measurables.single().measure(Constraints.fixed(dotPx, dotPx))
-        val full = dotPx + 2 * aroundPx
+        val full = dotPx + aroundPx
         val width = (full * dot.width.value.coerceIn(0f, 1f)).roundToInt().coerceIn(constraints.minWidth, constraints.maxWidth)
         val height = lineHeight.roundToPx().coerceIn(constraints.minHeight, constraints.maxHeight)
         layout(width, height) {
-            placeable.placeRelative((width - placeable.width) / 2, (height - placeable.height) / 2)
+            placeable.placeRelative(width - placeable.width, (height - placeable.height) / 2)
         }
     }
 }

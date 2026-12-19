@@ -891,6 +891,39 @@ class WeaveNotificationRowTest {
     }
 
     @Test
+    fun theUnreadDotEndsAtTheContentEdgeAndTheTitleKeepsItsWidth() {
+        var accent = Color.Unspecified
+        var space2 = 0f
+        var space4 = 0f
+        var diameter = 0f
+        val longTitle = "Priya shared the October budget with the revised supplier totals"
+        compose.setWeaveContent(reduceMotion = true) {
+            accent = Weave.colors.accent
+            space2 = Weave.space.space2.value
+            space4 = Weave.space.space4.value
+            diameter = (Weave.space.space1 + Weave.space.space05).value
+            Fixed {
+                WeaveNotificationRow(
+                    longTitle,
+                    base.minus(Duration.ofMinutes(5)),
+                    Modifier.testTag("row"),
+                    unread = true,
+                )
+            }
+        }
+        compose.waitForIdle()
+        val row = compose.onNodeWithTag("row").fetchSemanticsNode().boundsInRoot
+        val density = compose.onNodeWithTag("row").fetchSemanticsNode().layoutInfo.density.density
+        val local = accentBounds("row", accent, (row.width / 2f).toInt(), row.width.toInt()) ?: error("no unread dot drawn")
+        val contentEnd = row.width - space4 * density
+        assertEquals("the unread dot ends at the content's end edge", contentEnd, local.right, 1f)
+        val title = textLayout(longTitle)
+        val contentWidth = row.width - 2 * space4 * density
+        val expectedTitleWidth = contentWidth - (space2 + diameter) * density
+        assertEquals("the title gets the room left by only space2 and the dot", expectedTitleWidth, title.size.width.toFloat(), 1f)
+    }
+
+    @Test
     fun unreadDotsSitAtTheEndOfTheTitleLineInBothRows() {
         var accent = Color.Unspecified
         var gapDp = 0f

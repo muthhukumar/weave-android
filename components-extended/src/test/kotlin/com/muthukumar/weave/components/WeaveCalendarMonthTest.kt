@@ -295,6 +295,44 @@ class WeaveCalendarMonthTest {
     }
 
     @Test
+    fun markedAndUnmarkedDayNumbersStandOnOneLineAtNormalAndLargeText() {
+        val marked = LocalDate.of(2026, 12, 14)
+        val unmarked = LocalDate.of(2026, 12, 15)
+        var fontScale by mutableStateOf(1f)
+        compose.setWeaveContent(reduceMotion = true) {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale), LocalWeaveToday provides today) {
+                Box(Modifier.width(320.dp).background(Weave.colors.background)) {
+                    WeaveCalendarMonth(
+                        YearMonth.of(2026, 12),
+                        Modifier.testTag("calendar"),
+                        selected = null,
+                        marked = setOf(marked),
+                    )
+                }
+            }
+        }
+        fun numberTop(day: LocalDate): Int {
+            val map = mapOf(calendarDayTag(day))
+            val background = map[0, 0]
+            for (y in 0 until map.height) {
+                for (x in 0 until map.width) {
+                    if (!map[x, y].close(background, 0.06f)) return y
+                }
+            }
+            return -1
+        }
+        for (scale in listOf(1f, 2f)) {
+            fontScale = scale
+            compose.waitForIdle()
+            val markedTop = numberTop(marked)
+            val unmarkedTop = numberTop(unmarked)
+            assertTrue("day numbers are drawn at font " + scale + ": " + markedTop + ", " + unmarkedTop, markedTop >= 0 && unmarkedTop >= 0)
+            assertEquals("marked and unmarked day numbers stand on one line at font " + scale, markedTop.toFloat(), unmarkedTop.toFloat(), 0.5f)
+        }
+    }
+
+    @Test
     fun narrowCellsAndLargeTextKeepDaysCircularAndTheNumberOffTheEventDot() {
         val marked = LocalDate.of(2026, 12, 14)
         var accent = Color.Unspecified

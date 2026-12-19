@@ -179,7 +179,7 @@ public fun <T : Any> WeaveReorderableList(
                             val outline = shape.createOutline(size, layoutDirection, this)
                             val edge = Stroke(1f)
                             onDrawBehind {
-                                val l = lift.value.coerceIn(0f, 1f)
+                                val l = if (dragging) lift.value.coerceIn(0f, 1f) else 0f
                                 if (l > 0f) {
                                     drawOutline(outline, liftedGround.copy(alpha = liftedGround.alpha * l))
                                     if (liftedBorder.alpha > 0f) {
