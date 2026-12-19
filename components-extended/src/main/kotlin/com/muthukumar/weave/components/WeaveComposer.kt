@@ -1,5 +1,6 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -10,21 +11,28 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
+import com.muthukumar.weave.WeaveBasicField
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeaveInteraction
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.weaveHidden
 import com.muthukumar.weave.weaveInteractive
 
 /**
@@ -74,29 +82,42 @@ public fun WeaveComposer(
     }
     val canAct = busy || voice || text.isNotBlank()
     val circleInk = if (canAct) c.onPrimary else c.textDisabled
+    var focused by remember { mutableStateOf(false) }
+    var cursor by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
+    val fieldValue = if (cursor.text == text) cursor else cursor.copy(text = text, selection = TextRange(text.length.coerceAtMost(cursor.selection.end)))
     WeaveSurface(
         modifier.fillMaxWidth().animateContentSize(motion.gentle()),
         shape = Weave.shapes.container,
         ground = c.surface,
+        border = if (focused) c.focusRing else c.border,
+        borderWidth = if (focused) Weave.stroke.focus else Dp.Hairline,
         propagateMinConstraints = true,
     ) {
     Column(Modifier.padding(Weave.space.space2), verticalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
         WeaveVisible(contextLabel) { label ->
-            WeaveSurface(shape = Weave.shapes.pill, ground = c.controlGround) {
-                Row(Modifier.padding(start = Weave.space.space2), verticalAlignment = Alignment.CenterVertically) {
-                    WeaveIcon(Weave.icons.file, null, tint = c.textSecondary, size = Weave.size.iconSm)
-                    WeaveText(label, Modifier.padding(start = Weave.space.space1), style = Weave.type.caption, maxLines = 1)
-                    WeaveIconButton(Weave.icons.close, "Remove $label", onRemoveContext, ground = false, tint = c.textSecondary)
-                }
-            }
+            WeaveChip(
+                text = label,
+                selected = false,
+                onClick = onRemoveContext,
+                icon = Weave.icons.file,
+                onRemove = onRemoveContext,
+            )
         }
         Row(verticalAlignment = Alignment.Bottom) {
             WeaveVisible(onAdd) { WeaveIconButton(Weave.icons.add, "Add", it, ground = false, tint = c.textSecondary) }
             Box(Modifier.weight(1f).heightIn(min = Weave.size.touchMin).padding(horizontal = Weave.space.space2, vertical = Weave.space.space3)) {
-                if (text.isEmpty()) WeaveText(placeholder, color = c.textTertiary, maxLines = 1)
-                BasicTextField(
-                    text, onTextChange, Modifier.fillMaxWidth(),
-                    textStyle = Weave.type.body.copy(color = c.text), maxLines = 6, cursorBrush = SolidColor(c.focusRing),
+                if (text.isEmpty()) WeaveText(placeholder, Modifier.weaveHidden(), color = c.textTertiary, maxLines = 1)
+                WeaveBasicField(
+                    value = fieldValue,
+                    onValueChange = { next ->
+                        cursor = next
+                        if (next.text != text) onTextChange(next.text)
+                    },
+                    modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+                    style = Weave.type.body,
+                    color = c.text,
+                    maxLines = 6,
+                    semanticLabel = placeholder,
                 )
             }
             // The whole touch target takes the tap; the press and ripple stay inside the circle.
@@ -108,7 +129,7 @@ public fun WeaveComposer(
                         WeaveAction.Click({
                             when {
                                 busy -> onStop()
-                                voice -> onVoice?.invoke()
+                                voice -> onVoice()
                                 else -> onSend()
                             }
                         }, label = primaryLabel),
@@ -123,9 +144,15 @@ public fun WeaveComposer(
                     ground = if (canAct) c.primary else c.controlGround,
                     contentColor = circleInk,
                     contentAlignment = Alignment.Center,
-                    interaction = remember(source) { WeaveInteraction(source, WeaveIndication.PressScale) },
+                    interaction = remember(source) { WeaveInteraction(source, WeaveIndication.PressScale, pressScale = 0.90f) },
                 ) {
-                    WeaveIcon(primaryIcon, contentDescription = primaryLabel, size = Weave.size.iconSm)
+                    AnimatedContent(
+                        targetState = primaryIcon to primaryLabel,
+                        transitionSpec = { motion.fadeThrough() },
+                        label = "weave-composer-action",
+                    ) { (icon, label) ->
+                        WeaveIcon(icon, contentDescription = label, size = Weave.size.iconSm)
+                    }
                 }
             }
         }

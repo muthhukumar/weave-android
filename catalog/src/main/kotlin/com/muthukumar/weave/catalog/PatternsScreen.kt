@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -23,12 +24,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveForEach
+import com.muthukumar.weave.WeaveGroupSeparator
 import com.muthukumar.weave.WeaveTheme
 import com.muthukumar.weave.animateWeaveItem
+import com.muthukumar.weave.rememberWeaveScrollBehavior
 import com.muthukumar.weave.catalog.recipes.DetailRecipe
 import com.muthukumar.weave.catalog.recipes.FormRecipe
 import com.muthukumar.weave.catalog.recipes.ListRecipe
@@ -79,7 +83,7 @@ internal data class Demo(val name: String, val about: String, val recipe: Boolea
 
 internal val demos: List<Demo> = listOf(
     Demo("App shell", "Bottom nav with a sliding pill, side drawer, nav hiding with the keyboard", false) { AppShellDemo(it) },
-    Demo("Screen transitions", "Push and pop on a subtle X axis, Back pops first; light/dark as a circular reveal", false) { TransitionsDemo(it) },
+    Demo("Screen transitions", "Full-width opaque slide push and pop, Back pops first, circular light/dark reveal", false) { TransitionsDemo(it) },
     Demo("Scroll behaviours", "Pinned search, chips scrolling under, a long keyed list", false) { ScrollDemo(it) },
     Demo("Overlays", "Which overlay for what: sheet, menu, dialog, tooltip, full-screen sheet", false) { OverlaysDemo(it) },
     Demo("Micro-interactions", "Press scale, switch thumb, search pill, segmented glide, accordion, Copied ✓", false) { MicroDemo(it) },
@@ -93,6 +97,8 @@ internal val demos: List<Demo> = listOf(
 
 @Composable
 internal fun PatternsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) {
+    val listState = rememberLazyListState()
+    val scroll = rememberWeaveScrollBehavior(atTop = { !listState.canScrollBackward })
     WeaveScaffold(
         topBar = {
             WeaveTopBar(
@@ -100,19 +106,25 @@ internal fun PatternsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) {
                 largeTitle = true,
                 subtitle = "Interaction demos and copyable recipes",
                 actions = { WeaveIconButton(Weave.icons.settings, "Display and settings", onSettings) },
+                scrollBehavior = scroll,
             )
         },
     ) {
         // One flat lazy list (a lazy row per demo): nothing inside a row is composed or animated while scrolling.
         val motion = Weave.motion
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4)) {
+        val inset = Weave.space.space4
+        LazyColumn(
+            Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection),
+            state = listState,
+            contentPadding = PaddingValues(start = Weave.space.screenGutter, end = Weave.space.screenGutter, top = Weave.space.space2, bottom = Weave.space.space6),
+        ) {
             listOf(false, true).forEach { recipe ->
-                val title = if (recipe) "Recipes · catalog/…/recipes" else "Interaction"
+                val title = if (recipe) "Recipes" else "Interaction"
                 val group = demos.filter { it.recipe == recipe }
                 item(key = title, contentType = "header") {
                     WeaveSectionHeader(title, Modifier.animateWeaveItem(this, motion))
                 }
-                weaveGroup(key = title, items = group, itemKey = { it.name }) { demo ->
+                weaveGroup(key = title, items = group, itemKey = { it.name }, separator = WeaveGroupSeparator.Divider, dividerInset = inset) { demo ->
                     WeaveListRow(demo.name, subtitle = demo.about, chevron = true, onClick = { onOpen(demo.name) })
                 }
             }
@@ -188,7 +200,11 @@ private fun TransitionsDemo(onBack: () -> Unit) {
                         onBack = { if (!screens.pop()) onBack() },
                         actions = {
                             Box(Modifier.onGloballyPositioned { origin = it.boundsInRoot().center }) {
-                                WeaveIconButton(Weave.icons.globe, "Switch light and dark", { scope.launch { reveal.reveal(origin) { switched = !switched } } })
+                                WeaveIconButton(
+                                    if (mode.isDark) Weave.icons.sun else Weave.icons.moon,
+                                    if (mode.isDark) "Switch to light mode" else "Switch to dark mode",
+                                    { scope.launch { reveal.reveal(origin) { switched = !switched } } },
+                                )
                             }
                         },
                     )
@@ -228,7 +244,7 @@ private fun ScrollDemo(onBack: () -> Unit) {
     ) {
         LazyColumn(Modifier.fillMaxSize()) {
             item(key = "chips", contentType = "chips") {
-                WeaveChipRow(Modifier.animateWeaveItem(this, Weave.motion).padding(Weave.space.space4)) {
+                WeaveChipRow(Modifier.animateWeaveItem(this, Weave.motion).padding(vertical = Weave.space.space3)) {
                     WeaveForEach(chips.indices.toList(), key = { it }) { i -> WeaveChip(chips[i], chip == i, { chip = i }) }
                 }
             }

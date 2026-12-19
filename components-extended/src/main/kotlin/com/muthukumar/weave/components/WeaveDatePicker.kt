@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveAxis
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
@@ -60,7 +61,7 @@ public fun WeaveDatePicker(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // The chevron turned around, so previous and next mirror each other.
                 WeaveIconButton(Weave.icons.chevron, "Previous month", onClick = { month = month.minusMonths(1) }, Modifier.graphicsLayer { rotationZ = 180f }, ground = false)
-                AnimatedContent(month, Modifier.weight(1f), transitionSpec = { motion.fadeThrough() }, label = "weave-date-month") { m ->
+                AnimatedContent(month, Modifier.weight(1f), transitionSpec = { motion.sharedAxis(WeaveAxis.X, forward = targetState > initialState) }, label = "weave-date-month") { m ->
                     WeaveText(
                         "${m.month.getDisplayName(JavaTextStyle.FULL, locale)} ${m.year}",
                         Modifier.fillMaxWidth(),

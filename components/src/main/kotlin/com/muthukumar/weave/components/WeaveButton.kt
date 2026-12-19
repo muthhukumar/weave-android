@@ -68,7 +68,7 @@ public enum class WeaveButtonKind {
 /** How big a [WeaveButton] looks. Every size takes taps on the full touch target. */
 public enum class WeaveButtonSize {
     /**
-     * For use inside rows, bars, banners and cards: a compact 28dp button in the caption style, centred in its touch
+     * For use inside rows, bars, banners and cards: a compact 32dp button in the caption style, centred in its touch
      * target, which the layout keeps free.
      */
     Small,
@@ -173,8 +173,8 @@ internal fun WeaveButtonChrome(
     val space = Weave.space
     val small = size == WeaveButtonSize.Small
     val touch = Weave.size.touchMin
-    // The drawn height of a small button: as tall as its caption plus one space1 above and below.
-    val compact = space.space6 + space.space1
+    // The drawn height of a small button: enough room above and below the caption at every font scale.
+    val compact = space.space8
     val iconSize = if (size == WeaveButtonSize.Large) Weave.size.iconMd else Weave.size.iconSm
     val gap = if (small) space.space1 else space.space2
     // A long label ends in an ellipsis rather than squeezing the trailing icon out of the button: the label may not
@@ -211,7 +211,10 @@ internal fun WeaveButtonChrome(
     ) {
         Box(contentAlignment = Alignment.Center) {
             Row(
-                modifier = Modifier.padding(horizontal = horizontal, vertical = if (small) space.space1 else space.space0),
+                modifier = Modifier.padding(
+                    horizontal = horizontal,
+                    vertical = if (small) space.space1 + space.space05 else space.space2,
+                ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconSlot(icon, iconSize, gapEnd = gap) { leading ->
@@ -266,11 +269,11 @@ internal fun WeaveButtonKind.look(): WeaveButtonLook {
     val c = Weave.colors
     return when (this) {
         WeaveButtonKind.Primary -> WeaveButtonLook(c.primary, c.onPrimary, Color.Transparent, WeaveIndication.PressScale, solid = true)
-        WeaveButtonKind.Secondary -> WeaveButtonLook(Color.Transparent, c.text, c.border, WeaveIndication.PressScale, solid = false)
+        WeaveButtonKind.Secondary -> WeaveButtonLook(c.surface, c.text, c.border, WeaveIndication.PressScale, solid = false)
         WeaveButtonKind.Tonal -> WeaveButtonLook(c.accentSubtle, c.accentText, Color.Transparent, WeaveIndication.PressScale, solid = true)
         WeaveButtonKind.Text -> WeaveButtonLook(Color.Transparent, c.accentText, Color.Transparent, WeaveIndication.TonalRipple, solid = false)
         WeaveButtonKind.Danger -> WeaveButtonLook(c.danger, c.onDanger, Color.Transparent, WeaveIndication.PressScale, solid = true)
-        WeaveButtonKind.DangerText -> WeaveButtonLook(Color.Transparent, c.danger, Color.Transparent, WeaveIndication.TonalRipple, solid = false)
+        WeaveButtonKind.DangerText -> WeaveButtonLook(Color.Transparent, c.dangerText, Color.Transparent, WeaveIndication.TonalRipple, solid = false)
     }
 }
 

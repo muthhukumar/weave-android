@@ -14,7 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -194,8 +193,13 @@ private fun ChipPill(
         Box(contentAlignment = Alignment.CenterStart) {
             Row(
                 Modifier
-                    .padding(start = Weave.space.space3, end = Weave.space.space3 + if (removable) cross else Weave.space.space0)
-                    .heightIn(min = Weave.space.space8),
+                    .padding(
+                        start = Weave.space.space3,
+                        end = Weave.space.space3 + if (removable) cross else Weave.space.space0,
+                        top = Weave.space.space1 + Weave.space.space05,
+                        bottom = Weave.space.space1 + Weave.space.space05,
+                    )
+                    .heightIn(min = Weave.space.space8 - (Weave.space.space1 + Weave.space.space05) * 2),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
             ) {
@@ -208,9 +212,9 @@ private fun ChipPill(
             }
         }
     }
-    val ground = if (selected) c.accentSubtle else Color.Transparent
-    val border = if (selected) c.accentSubtle else c.border
-    val content = if (!enabled) c.textDisabled else if (selected) c.accentText else c.textSecondary
+    val ground = if (selected) (if (enabled) c.accent else c.accentSubtle) else c.surface
+    val border = if (selected) (if (enabled) c.accent else c.border) else c.border
+    val content = if (!enabled) c.textDisabled else if (selected) c.onAccent else c.textSecondary
     if (action != null) {
         WeaveSurface(
             action,
@@ -298,7 +302,7 @@ private class PillSize {
 private fun inkOf(group: SelectionGroup?, key: Any?, enabled: Boolean): ColorProducer? {
     val c = Weave.colors
     if (group == null || key == null) return null
-    val on = if (enabled) c.accentText else c.textDisabled
+    val on = if (enabled) c.onAccent else c.textDisabled
     val off = if (enabled) c.textSecondary else c.textDisabled
     return ColorProducer { group.color(key, on, off) }
 }

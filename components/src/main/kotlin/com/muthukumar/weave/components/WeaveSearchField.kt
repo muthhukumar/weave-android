@@ -62,6 +62,7 @@ import com.muthukumar.weave.WeaveInteraction
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.WeaveWidthClass
+import com.muthukumar.weave.animateWeaveColor
 import com.muthukumar.weave.components.internal.rememberFieldCursor
 import com.muthukumar.weave.weaveHidden
 import com.muthukumar.weave.weaveInteractive
@@ -237,12 +238,13 @@ public fun WeaveSearchField(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Weave.space.space2),
         ) {
+            val iconTint = animateWeaveColor(if (!open || focused) c.text else c.textSecondary)
             // In the round button the icon is an icon button's, centred in the circle; it never moves from there.
             WeaveIcon(
                 Weave.icons.search,
                 contentDescription = null,
-                Modifier.testTag(SEARCH_ICON_TAG),
-                tint = if (open) c.textSecondary else c.text,
+                tint = { iconTint.value },
+                modifier = Modifier.testTag(SEARCH_ICON_TAG),
                 size = if (collapsible) Weave.size.iconMd else Weave.size.iconSm,
             )
             if (shownField) {

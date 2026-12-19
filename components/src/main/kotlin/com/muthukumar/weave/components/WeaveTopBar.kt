@@ -28,6 +28,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -51,6 +52,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.MultiContentMeasurePolicy
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.node.SemanticsModifierNode
@@ -188,6 +190,7 @@ private fun StillTopBar(
 ) {
     val c = Weave.colors
     val selecting = selection != null
+    val headerInline = largeTitle && onBack == null && leading == null
     val latestClear by rememberUpdatedState(selection?.onClear)
     SelectionBackHandler(selecting) { latestClear?.invoke() }
     WeaveSurface(
@@ -197,18 +200,34 @@ private fun StillTopBar(
         propagateMinConstraints = true,
     ) {
         Column(Modifier.statusBarsPadding().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
-            ModeSwap(selecting, keptSelection ?: WeaveTopBarSelection(0, {}), active = selecting, onClear = { latestClear?.invoke() }) {
-                CompactRow(
-                    title, subtitle, onBack, actions,
-                    leading = leading.takeIf { !largeTitle },
-                    titleLeading = titleLeading,
-                    compactTitle = !largeTitle,
-                    showSubtitle = !largeTitle,
-                    titleAlpha = titleAlpha,
-                )
-            }
-            WeaveVisible(title.takeIf { largeTitle && !selecting }) { text ->
-                LargeTitleRow(text, subtitle, leading, titleLeading)
+            if (headerInline && !selecting) {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = Weave.space.space4, end = Weave.space.space2, top = Weave.space.space4, bottom = Weave.space.space4),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            WeaveVisible(titleLeading, Modifier.padding(end = Weave.space.space2)) { it() }
+                            WeaveText(title, Modifier.semantics { heading() }, style = Weave.type.headline, maxLines = 2)
+                        }
+                        WeaveVisible(subtitle, Modifier.padding(top = Weave.space.space05)) { sub -> WeaveText(sub, style = Weave.type.callout, color = Weave.colors.textSecondary, maxLines = 1) }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, content = actions)
+                }
+            } else {
+                ModeSwap(selecting, keptSelection ?: WeaveTopBarSelection(0, {}), active = selecting, onClear = { latestClear?.invoke() }) {
+                    CompactRow(
+                        title, subtitle, onBack, actions,
+                        leading = leading.takeIf { !largeTitle },
+                        titleLeading = titleLeading,
+                        compactTitle = !largeTitle,
+                        showSubtitle = !largeTitle,
+                        titleAlpha = titleAlpha,
+                    )
+                }
+                WeaveVisible(title.takeIf { largeTitle && !selecting }) { text ->
+                    LargeTitleRow(text, subtitle, leading, titleLeading)
+                }
             }
             WeaveVisible(search.takeIf { !selecting }, Modifier.padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space2)) { it() }
         }
@@ -238,6 +257,10 @@ private fun CollapsingTopBar(
     val c = Weave.colors
     val motion = Weave.motion
     val selecting = selection != null
+    val headerInline = largeTitle && onBack == null && leading == null
+    var actionsWidthPx by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    val actionsEnd = if (actionsWidthPx > 0) with(density) { actionsWidthPx.toDp() } + Weave.space.space3 else Weave.space.space4
     val latestClear by rememberUpdatedState(selection?.onClear)
     SelectionBackHandler(selecting) { latestClear?.invoke() }
 
@@ -288,29 +311,35 @@ private fun CollapsingTopBar(
         propagateMinConstraints = true,
     ) {
         Column(Modifier.statusBarsPadding().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
-            ModeSwap(selecting, keptSelection ?: WeaveTopBarSelection(0, {}), active = selecting, onClear = { latestClear?.invoke() }) {
-                CompactRow(
-                    title, subtitle, onBack, actions,
-                    leading = leading,
-                    titleLeading = titleLeading,
-                    compactTitle = true,
-                    showSubtitle = !largeTitle,
-                    titleAlpha = if (largeTitle) ({ compactTitleAlpha(scrollBehavior.collapsedFraction) }) else titleAlpha,
-                )
+            val compactRow: @Composable () -> Unit = {
+                ModeSwap(selecting, keptSelection ?: WeaveTopBarSelection(0, {}), active = selecting, onClear = { latestClear?.invoke() }) {
+                    CompactRow(
+                        title, subtitle, onBack, actions,
+                        leading = leading,
+                        titleLeading = titleLeading,
+                        compactTitle = true,
+                        showSubtitle = !largeTitle,
+                        titleAlpha = if (largeTitle) ({ compactTitleAlpha(scrollBehavior.collapsedFraction) }) else titleAlpha,
+                        onActionsWidth = if (headerInline) ({ actionsWidthPx = it }) else null,
+                    )
+                }
             }
-            if (largeTitle) {
-                CollapsingSection(
+            if (headerInline) {
+                InlineCollapsingHeader(
                     fraction = { maxOf(scrollBehavior.collapsedFraction, close.value) },
                     pin = { pin.value },
-                    // What the selection has closed can't take a part of the scroll any more.
                     onDistance = { scrollBehavior.collapseDistance = it * (1f - close.value.coerceIn(0f, 1f)) },
                     searchInUse = searchInUse.takeIf { search != null },
+                    compact = compactRow,
                     title = {
                         LargeTitleRow(
                             title, subtitle,
-                            leading = leading,
+                            leading = null,
                             titleLeading = titleLeading,
-                            alpha = { 1f - maxOf(scrollBehavior.collapsedFraction, close.value) },
+                            alpha = { inlineTitleAlpha(maxOf(scrollBehavior.collapsedFraction, close.value)) },
+                            endPadding = actionsEnd,
+                            topPadding = Weave.space.space4,
+                            bottomPadding = Weave.space.space4,
                         )
                     },
                     search = search?.let { slot ->
@@ -328,7 +357,39 @@ private fun CollapsingTopBar(
                     },
                 )
             } else {
-                WeaveVisible(search, Modifier.padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space2)) { it() }
+                compactRow()
+                if (largeTitle) {
+                    CollapsingSection(
+                        fraction = { maxOf(scrollBehavior.collapsedFraction, close.value) },
+                        pin = { pin.value },
+                        // What the selection has closed can't take a part of the scroll any more.
+                        onDistance = { scrollBehavior.collapseDistance = it * (1f - close.value.coerceIn(0f, 1f)) },
+                        searchInUse = searchInUse.takeIf { search != null },
+                        title = {
+                            LargeTitleRow(
+                                title, subtitle,
+                                leading = leading,
+                                titleLeading = titleLeading,
+                                alpha = { 1f - maxOf(scrollBehavior.collapsedFraction, close.value) },
+                            )
+                        },
+                        search = search?.let { slot ->
+                            {
+                                Box(
+                                    Modifier
+                                        .padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space2)
+                                        .onFocusChanged {
+                                            if (searchInUse.focused && !it.hasFocus) searchInUse.refresh()
+                                            searchInUse.focused = it.hasFocus
+                                        }
+                                        .testTag(SEARCH_TAG),
+                                ) { slot() }
+                            }
+                        },
+                    )
+                } else {
+                    WeaveVisible(search, Modifier.padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space2)) { it() }
+                }
             }
         }
     }
@@ -349,6 +410,7 @@ private fun CompactRow(
     compactTitle: Boolean,
     showSubtitle: Boolean,
     titleAlpha: (() -> Float)? = null,
+    onActionsWidth: ((Int) -> Unit)? = null,
 ) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin + Weave.space.space2).padding(horizontal = Weave.space.space2),
@@ -370,7 +432,8 @@ private fun CompactRow(
                 WeaveText(it, style = Weave.type.caption, color = Weave.colors.textSecondary, maxLines = 1)
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, content = actions)
+        val actionsModifier = if (onActionsWidth == null) Modifier else Modifier.onSizeChanged { onActionsWidth(it.width) }
+        Row(actionsModifier, verticalAlignment = Alignment.CenterVertically, content = actions)
     }
 }
 
@@ -394,11 +457,14 @@ private fun LargeTitleRow(
     leading: (@Composable () -> Unit)?,
     titleLeading: (@Composable () -> Unit)?,
     alpha: (() -> Float)? = null,
+    endPadding: androidx.compose.ui.unit.Dp = Weave.space.space4,
+    topPadding: androidx.compose.ui.unit.Dp = Weave.space.space0,
+    bottomPadding: androidx.compose.ui.unit.Dp = Weave.space.space2,
 ) {
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(start = Weave.space.space4, end = Weave.space.space4, bottom = Weave.space.space2)
+            .padding(start = Weave.space.space4, end = endPadding, top = topPadding, bottom = bottomPadding)
             .then(if (alpha == null) Modifier else Modifier.graphicsLayer { this.alpha = alpha().coerceIn(0f, 1f) }),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -408,7 +474,7 @@ private fun LargeTitleRow(
                 WeaveVisible(titleLeading, Modifier.padding(end = Weave.space.space2)) { it() }
                 WeaveText(title, Modifier.semantics { heading() }, style = Weave.type.headline, maxLines = 2)
             }
-            WeaveVisible(subtitle) { sub -> WeaveText(sub, style = Weave.type.callout, color = Weave.colors.textSecondary, maxLines = 1) }
+            WeaveVisible(subtitle, Modifier.padding(top = Weave.space.space05)) { sub -> WeaveText(sub, style = Weave.type.callout, color = Weave.colors.textSecondary, maxLines = 1) }
         }
     }
 }
@@ -594,8 +660,60 @@ private fun Modifier.escapeClearsSelection(selecting: Boolean, onClear: () -> Un
 /** What a collapsed title shows: the compact title fades in only after 60% of the travel. */
 private fun compactTitleAlpha(fraction: Float): Float = ((fraction - COMPACT_TITLE_FROM) / (1f - COMPACT_TITLE_FROM)).coerceIn(0f, 1f)
 
+/** Inline large title fades out smoothly right as the compact title begins to appear. */
+private fun inlineTitleAlpha(fraction: Float): Float = (1f - fraction / COMPACT_TITLE_FROM).coerceIn(0f, 1f)
+
 /** The sentence a selection is announced as: one live region, never one per digit. */
 private fun selectionLabel(count: Int): String = "$count selected"
+
+/**
+ * Collapsing header for top-level screens with no back arrow or leading avatar: the large title shares the top band
+ * with trailing actions instead of sitting beneath an empty row, then cross-fades into the compact row on scroll.
+ */
+@Composable
+private fun InlineCollapsingHeader(
+    fraction: () -> Float,
+    pin: () -> Float,
+    onDistance: (Float) -> Unit,
+    searchInUse: SearchInUse?,
+    compact: @Composable () -> Unit,
+    title: @Composable () -> Unit,
+    search: (@Composable () -> Unit)?,
+) {
+    val titleGate = remember { CollapseGate() }
+    val searchGate = remember { CollapseGate() }
+    Layout(
+        contents = listOf(
+            compact,
+            { Box(Modifier.collapseGate(titleGate)) { title() } },
+            { Box(Modifier.collapseGate(searchGate)) { search?.invoke() } },
+        ),
+        modifier = Modifier.fillMaxWidth().clipToBounds(),
+        measurePolicy = MultiContentMeasurePolicy { measurables, constraints ->
+            val compactPlaceable = measurables[0].first().measure(constraints.copy(minHeight = 0))
+            val titlePlaceable = measurables[1].first().measure(constraints.copy(minHeight = 0))
+            val searchPlaceable = measurables[2].firstOrNull()?.measure(constraints.copy(minHeight = 0))
+            val f = fraction().coerceIn(0f, 1f)
+            searchInUse?.collapsing(f > 0f)
+            val p = pin().coerceIn(0f, 1f)
+            val compactH = compactPlaceable.height
+            val titleFull = maxOf(titlePlaceable.height, compactH)
+            val titleTravel = (titleFull - compactH).toFloat()
+            val searchFull = searchPlaceable?.height ?: 0
+            val distance = titleTravel + searchFull * (1f - p)
+            onDistance(distance)
+            val headerShown = (titleFull - titleTravel * f).roundToInt().coerceAtLeast(compactH)
+            val searchShown = (searchFull * (1f - f * (1f - p))).roundToInt().coerceIn(0, searchFull)
+            titleGate.set(f > COMPACT_TITLE_FROM)
+            searchGate.set(searchShown == 0)
+            layout(compactPlaceable.width, headerShown + searchShown) {
+                if (f <= COMPACT_TITLE_FROM) titlePlaceable.placeRelative(0, -(titleTravel * f * 0.5f).roundToInt())
+                compactPlaceable.placeRelative(0, 0)
+                if (searchShown > 0) searchPlaceable?.placeRelative(0, headerShown)
+            }
+        },
+    )
+}
 
 /**
  * The part of the bar that goes away as the title collapses, laid out so that what it takes from the screen is

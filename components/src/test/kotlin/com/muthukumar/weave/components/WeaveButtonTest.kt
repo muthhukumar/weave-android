@@ -176,7 +176,7 @@ class WeaveButtonTest {
         assertEquals(1, taps)
     }
 
-    /** Compact and the same in every kind: 28dp drawn, whatever the touch target around it. */
+    /** Compact and the same in every kind: 32dp drawn, whatever the touch target around it. */
     @Test
     fun aSmallButtonDrawsCompact() {
         compose.setContent {
@@ -186,7 +186,7 @@ class WeaveButtonTest {
         }
         val map = compose.onNodeWithTag("small").captureToImage().toPixelMap()
         val drawn = (0 until map.height).count { y -> map[INSIDE_THE_PADDING, y].luminance() < 0.2f }
-        assertEquals(28, drawn)
+        assertEquals(32, drawn)
     }
 
     @Test

@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.components.WeaveButton
 import com.muthukumar.weave.components.WeaveButtonKind
-import com.muthukumar.weave.components.WeaveSectionHeader
+import com.muthukumar.weave.components.WeaveText
 
 /**
  * The content of one component's demo: its sections, one under the other. The catalog page brings the gutter and
@@ -46,7 +46,12 @@ internal fun DemoColumn(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 internal fun DemoSection(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
-        WeaveSectionHeader(title)
+        WeaveText(
+            title.uppercase(),
+            Modifier.padding(top = Weave.space.space2),
+            style = Weave.type.overline,
+            color = Weave.colors.textSecondary,
+        )
         content()
     }
 }

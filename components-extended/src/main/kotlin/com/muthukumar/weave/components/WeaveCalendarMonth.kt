@@ -86,6 +86,7 @@ public fun WeaveCalendarMonth(
                                     WeaveAction.Select(isSelected, { onSelect(day) }, Role.RadioButton),
                                     WeaveIndication.NoRipple,
                                     ground = { selection.color(day, on = c.accent, off = Color.Transparent) },
+                                    border = { if (day == today && !isSelected) c.borderStrong else Color.Transparent },
                                     modifier = Modifier.size(Weave.space.space10),
                                     shape = Weave.shapes.pill,
                                     contentAlignment = Alignment.Center,

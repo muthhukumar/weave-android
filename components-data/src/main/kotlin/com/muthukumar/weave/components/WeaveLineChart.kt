@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -32,7 +33,9 @@ import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.components.internal.areaPath
 import com.muthukumar.weave.components.internal.drawIn
+import com.muthukumar.weave.components.internal.endY
 import com.muthukumar.weave.components.internal.linePath
 import com.muthukumar.weave.components.internal.paletteColor
 
@@ -65,7 +68,11 @@ private fun Legend(entries: List<Pair<String, Color>>) {
 public fun WeaveLineChart(series: List<WeaveSeries>, modifier: Modifier = Modifier, height: Dp = Weave.space.space18 * 2, legend: Boolean = true) {
     val motion = Weave.motion
     val colors = series.mapIndexed { i, s -> paletteColor(i, s.color) }
-    val grid = Weave.colors.divider
+    val grid = Weave.colors.chartGrid
+    val axis = Weave.colors.chartAxis
+    val washAlpha = Weave.opacity.tileGround
+    val axisAlpha = Weave.opacity.dimmed
+    val haloColor = Weave.colors.surface
     AnimatedContent(series, modifier, transitionSpec = { motion.fadeThrough() }, label = "weave-linechart") { data ->
         val reveal = drawIn(data)
         Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
@@ -79,17 +86,40 @@ public fun WeaveLineChart(series: List<WeaveSeries>, modifier: Modifier = Modifi
                         val all = data.flatMap { it.values }
                         val max = all.maxOrNull() ?: 1f
                         val min = (all.minOrNull() ?: 0f).coerceAtMost(0f)
-                        val dash = PathEffect.dashPathEffect(floatArrayOf(size.height / 40f, size.height / 40f))
-                        val stroke = size.height / 70f
+                        val dash = PathEffect.dashPathEffect(floatArrayOf(size.height / 36f, size.height / 36f))
+                        val stroke = (size.height / 64f).coerceAtLeast(2f)
                         val line = Stroke(stroke * 1.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                        val paths = data.map { linePath(it.values, min, max, stroke) }
+                        val dotR = stroke * 2.1f
+                        val haloR = dotR + stroke * 0.7f
+                        val paths = data.map { linePath(it.values, min, max, haloR, endInset = haloR) }
+                        val areas = paths.map { areaPath(it, endInset = haloR) }
+                        val washes = data.indices.map { i ->
+                            val c = colors.getOrElse(i) { Color.Unspecified }
+                            Brush.verticalGradient(listOf(c.copy(alpha = c.alpha * washAlpha), c.copy(alpha = 0f)))
+                        }
+                        val dotsY = data.map { endY(it.values, min, max, haloR) }
+                        val dotX = (size.width - haloR).coerceAtLeast(0f)
                         onDrawBehind {
-                            for (k in 0..3) {
+                            for (k in 0..2) {
                                 val y = size.height * k / 3f
                                 drawLine(grid, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f, pathEffect = dash)
                             }
-                            clipRect(right = size.width * reveal.value) {
-                                for (i in paths.indices) drawPath(paths[i], colors.getOrElse(i) { Color.Unspecified }, style = line)
+                            drawLine(axis.copy(alpha = axis.alpha * axisAlpha), Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = 1f)
+                            val right = size.width * reveal.value
+                            clipRect(right = right) {
+                                for (i in paths.indices) {
+                                    drawPath(areas[i], brush = washes[i])
+                                    drawPath(paths[i], colors.getOrElse(i) { Color.Unspecified }, style = line)
+                                }
+                            }
+                            if (reveal.value >= 0.99f) {
+                                for (i in data.indices) {
+                                    if (data[i].values.isNotEmpty()) {
+                                        val c = colors.getOrElse(i) { Color.Unspecified }
+                                        drawCircle(haloColor, haloR, Offset(dotX, dotsY[i]))
+                                        drawCircle(c, dotR, Offset(dotX, dotsY[i]))
+                                    }
+                                }
                             }
                         }
                     },

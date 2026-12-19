@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
@@ -16,10 +19,16 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 
 /** Where an item sits in a [WeaveGroupLayout]. */
 public enum class WeaveGroupPosition { Single, Top, Middle, Bottom }
@@ -82,18 +91,30 @@ public fun WeaveGroupLayout(
 ) {
     val items = GroupItems().apply(content).items
     val colors = Weave.colors
-    val hairline = with(LocalDensity.current) { 1f.toDp() }
+    val container = Weave.shapes.container
+    val bordered = Weave.style.elevation == WeaveElevation.Borders
+    val hairline = Weave.stroke.hairline
     val gap = Weave.space.space05
     val (enter, exit) = Weave.motion.expandCollapse()
     // Positions count the items that are (or are becoming) visible; one on its way out keeps Middle.
     val shown = items.filter { it.visible != false }
-    Column(modifier.fillMaxWidth().clip(Weave.shapes.container)) {
+    val outerBorder = if (bordered && separator == WeaveGroupSeparator.Divider) {
+        Modifier.groupBorder(container, colors.border, drawTop = true, drawBottom = true)
+    } else {
+        Modifier
+    }
+    Column(modifier.fillMaxWidth().clip(container).then(outerBorder)) {
         items.forEachIndexed { i, item ->
             key(item.key ?: i) {
                 val at = shown.indexOf(item)
                 val pos = if (at < 0) WeaveGroupPosition.Middle else position(at, shown.size)
                 // A separator sits above an item only when something visible is above it.
                 val separated = items.subList(0, i).any { it.visible != false }
+                val rowBorder = if (bordered && separator == WeaveGroupSeparator.Gap) {
+                    Modifier.groupBorder(rowShape(pos, container), colors.border, drawTop = true, drawBottom = true)
+                } else {
+                    Modifier
+                }
                 val body: @Composable () -> Unit = {
                     Column {
                         if (separated) {
@@ -104,7 +125,7 @@ public fun WeaveGroupLayout(
                                 }
                             }
                         }
-                        Box(Modifier.fillMaxWidth().background(colors.surface)) {
+                        Box(Modifier.fillMaxWidth().background(colors.surface).then(rowBorder)) {
                             CompositionLocalProvider(LocalGroupPosition provides pos) { item.content() }
                         }
                     }
@@ -114,6 +135,66 @@ public fun WeaveGroupLayout(
             }
         }
     }
+}
+
+/** Draws a single-pixel inset border over content using the exact same arc/line geometry as `WeaveLazyGroup`. */
+private fun Modifier.groupBorder(shape: CornerBasedShape, color: Color, drawTop: Boolean, drawBottom: Boolean): Modifier = drawWithContent {
+    drawContent()
+    val stroke = 1f
+    val half = stroke / 2f
+    val w = size.width
+    val h = size.height
+    val maxR = minOf(w, h) / 2f
+    val box = Size(w, h)
+    val rtl = layoutDirection == LayoutDirection.Rtl
+    val rTS = shape.topStart.toPx(box, this).coerceAtMost(maxR)
+    val rTE = shape.topEnd.toPx(box, this).coerceAtMost(maxR)
+    val rBS = shape.bottomStart.toPx(box, this).coerceAtMost(maxR)
+    val rBE = shape.bottomEnd.toPx(box, this).coerceAtMost(maxR)
+    val rTL = if (rtl) rTE else rTS
+    val rTR = if (rtl) rTS else rTE
+    val rBL = if (rtl) rBE else rBS
+    val rBR = if (rtl) rBS else rBE
+    drawGroupOutline(color, w, h, half, rTL, rTR, rBL, rBR, drawTop, drawBottom, Stroke(stroke))
+}
+
+private fun DrawScope.drawGroupOutline(
+    color: Color,
+    w: Float,
+    h: Float,
+    half: Float,
+    rTL: Float,
+    rTR: Float,
+    rBL: Float,
+    rBR: Float,
+    drawTop: Boolean,
+    drawBottom: Boolean,
+    line: Stroke,
+) {
+    val sw = line.width
+    val leftTop = if (drawTop) rTL else 0f
+    val rightTop = if (drawTop) rTR else 0f
+    val leftBottom = if (drawBottom) rBL else 0f
+    val rightBottom = if (drawBottom) rBR else 0f
+    drawLine(color, Offset(half, leftTop), Offset(half, h - leftBottom), strokeWidth = sw)
+    drawLine(color, Offset(w - half, rightTop), Offset(w - half, h - rightBottom), strokeWidth = sw)
+    if (drawTop) {
+        if (rTL > half) drawArc(color, 180f, 90f, false, Offset(half, half), Size((rTL - half) * 2f, (rTL - half) * 2f), style = line)
+        if (rTR > half) drawArc(color, 270f, 90f, false, Offset(w - rTR * 2f + half, half), Size((rTR - half) * 2f, (rTR - half) * 2f), style = line)
+        drawLine(color, Offset(rTL, half), Offset(w - rTR, half), strokeWidth = sw)
+    }
+    if (drawBottom) {
+        if (rBL > half) drawArc(color, 90f, 90f, false, Offset(half, h - rBL * 2f + half), Size((rBL - half) * 2f, (rBL - half) * 2f), style = line)
+        if (rBR > half) drawArc(color, 0f, 90f, false, Offset(w - rBR * 2f + half, h - rBR * 2f + half), Size((rBR - half) * 2f, (rBR - half) * 2f), style = line)
+        drawLine(color, Offset(rBL, h - half), Offset(w - rBR, h - half), strokeWidth = sw)
+    }
+}
+
+private fun rowShape(pos: WeaveGroupPosition, container: CornerBasedShape): CornerBasedShape = when (pos) {
+    WeaveGroupPosition.Single -> container
+    WeaveGroupPosition.Top -> RoundedCornerShape(topStart = container.topStart, topEnd = container.topEnd, bottomStart = CornerSize(0f), bottomEnd = CornerSize(0f))
+    WeaveGroupPosition.Bottom -> RoundedCornerShape(topStart = CornerSize(0f), topEnd = CornerSize(0f), bottomStart = container.bottomStart, bottomEnd = container.bottomEnd)
+    WeaveGroupPosition.Middle -> RoundedCornerShape(CornerSize(0f))
 }
 
 private fun position(index: Int, count: Int): WeaveGroupPosition = when {

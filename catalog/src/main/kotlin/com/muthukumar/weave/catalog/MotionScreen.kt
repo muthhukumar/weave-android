@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,31 +36,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAxis
+import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.WeaveLift
 import com.muthukumar.weave.WeaveMotion
 import com.muthukumar.weave.WeaveRealTimeMotion
 import com.muthukumar.weave.WeaveSurface
-import com.muthukumar.weave.animateWeaveItem
 import com.muthukumar.weave.components.WeaveBadge
 import com.muthukumar.weave.components.WeaveButton
 import com.muthukumar.weave.components.WeaveButtonKind
 import com.muthukumar.weave.components.WeaveCard
 import com.muthukumar.weave.components.WeaveDialog
 import com.muthukumar.weave.components.WeaveGroup
-import com.muthukumar.weave.components.WeaveIconButton
 import com.muthukumar.weave.components.WeaveListRow
-import com.muthukumar.weave.components.WeaveProgressRing
+import com.muthukumar.weave.components.WeaveIconButton
+import com.muthukumar.weave.components.WeaveRollingNumber
 import com.muthukumar.weave.components.WeaveScaffold
 import com.muthukumar.weave.components.WeaveSheet
 import com.muthukumar.weave.components.WeaveSkeleton
@@ -68,6 +72,7 @@ import com.muthukumar.weave.components.WeaveTabScreens
 import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.components.WeaveThinking
 import com.muthukumar.weave.components.WeaveTopBar
+import com.muthukumar.weave.rememberWeaveScrollBehavior
 import com.muthukumar.weave.weaveTrackColor
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
@@ -111,6 +116,8 @@ internal val motionVocabulary: List<MotionEntry> = listOf(
  */
 @Composable
 internal fun MotionScreen(settings: CatalogSettings, onSettings: () -> Unit) {
+    val listState = rememberLazyListState()
+    val scroll = rememberWeaveScrollBehavior(atTop = { !listState.canScrollBackward })
     WeaveScaffold(
         topBar = {
             WeaveTopBar(
@@ -118,12 +125,14 @@ internal fun MotionScreen(settings: CatalogSettings, onSettings: () -> Unit) {
                 largeTitle = true,
                 subtitle = "${motionVocabulary.size} motions · ${settings.theme.displayName}",
                 actions = { WeaveIconButton(Weave.icons.settings, "Display and settings", onSettings) },
+                scrollBehavior = scroll,
             )
         },
     ) {
         LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4),
+            Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection),
+            state = listState,
+            contentPadding = PaddingValues(start = Weave.space.screenGutter, end = Weave.space.screenGutter, top = Weave.space.space2, bottom = Weave.space.space6),
             verticalArrangement = Arrangement.spacedBy(Weave.space.space3),
         ) {
             item(key = "reduce", contentType = "reduce") {
@@ -165,7 +174,7 @@ private fun MotionCard(entry: MotionEntry, modifier: Modifier = Modifier) {
                 ground = Weave.colors.background,
                 contentAlignment = Alignment.Center,
             ) { MotionDemo(entry.name, played) }
-            WeaveButton("Play", { played = !played }, kind = WeaveButtonKind.Tonal, icon = Weave.icons.refresh)
+            WeaveButton("Play", { played = !played }, kind = WeaveButtonKind.Tonal, icon = Weave.icons.play)
         }
     }
 }
@@ -213,8 +222,8 @@ private fun MotionDemo(name: String, played: Boolean) {
 
 @Composable
 private fun NumberDemo(played: Boolean) {
-    val progress = if (played) 0.86f else 0.27f
-    WeaveProgressRing(progress)
+    val value = if (played) "1,392" else "1,248"
+    WeaveRollingNumber(value, style = Weave.type.numeral)
 }
 
 @Composable
@@ -232,16 +241,46 @@ private fun EnterDemo(played: Boolean) {
 @Composable
 private fun SpecDemo(name: String, played: Boolean) {
     val motion = Weave.motion
-    val spec = when (name) {
-        "snappy" -> motion.snappy<androidx.compose.ui.unit.Dp>()
-        "bouncy" -> motion.bouncy<androidx.compose.ui.unit.Dp>()
-        "drag" -> motion.drag<androidx.compose.ui.unit.Dp>()
-        else -> motion.gentle()
+    val tokens = Weave.theme.motion
+    val (spec, spring) = when (name) {
+        "snappy" -> motion.snappy<androidx.compose.ui.unit.Dp>() to tokens.snappy
+        "bouncy" -> motion.bouncy<androidx.compose.ui.unit.Dp>() to tokens.bouncy
+        "drag" -> motion.drag<androidx.compose.ui.unit.Dp>() to tokens.drag
+        else -> motion.gentle<androidx.compose.ui.unit.Dp>() to tokens.gentle
     }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val far = maxWidth - Weave.space.space8 - Weave.space.space4
-        val x by animateDpAsState(if (played) far else Weave.space.space4, spec, label = "demo-$name")
-        Dot(Modifier.align(Alignment.CenterStart).offset { IntOffset(x.roundToPx(), 0) })
+    val track = Weave.colors.border
+    val accent = Weave.colors.accent
+    val tick = Weave.colors.textTertiary
+    Box(Modifier.fillMaxSize().padding(horizontal = Weave.space.space4)) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val dotSize = Weave.space.space8
+            val far = maxWidth - dotSize
+            val x by animateDpAsState(if (played) far else Weave.space.space0, spec, label = "demo-$name")
+            Canvas(Modifier.fillMaxSize()) {
+                val r = dotSize.toPx() / 2f
+                val startX = r
+                val endX = size.width - r
+                val midY = size.height / 2f
+                val midX = (startX + endX) / 2f
+                // Precision rail with start, midpoint, and destination markers.
+                drawLine(track, Offset(startX, midY), Offset(endX, midY), strokeWidth = 2f, cap = StrokeCap.Round)
+                drawLine(tick, Offset(midX, midY - r * 0.35f), Offset(midX, midY + r * 0.35f), strokeWidth = 1.5f)
+                drawCircle(tick, r * 0.32f, Offset(startX, midY), style = Stroke(width = 1.5f))
+                drawCircle(tick, r * 0.32f, Offset(endX, midY), style = Stroke(width = 1.5f))
+                drawLine(accent.copy(alpha = Weave.opacity.track), Offset(startX, midY), Offset(startX + x.toPx(), midY), strokeWidth = 3f, cap = StrokeCap.Round)
+            }
+            WeaveSurface(
+                Modifier.align(Alignment.CenterStart).offset { IntOffset(x.roundToPx(), 0) }.size(dotSize),
+                shape = Weave.shapes.pill,
+                ground = Weave.colors.accent,
+            ) {}
+        }
+        WeaveText(
+            "ζ ${"%.2f".format(spring.damping)} · k ${spring.stiffness.toInt()}",
+            Modifier.align(Alignment.BottomEnd).padding(bottom = Weave.space.space2),
+            style = Weave.type.caption,
+            color = Weave.colors.textTertiary,
+        )
     }
 }
 
@@ -338,8 +377,13 @@ private fun ExpandDemo(played: Boolean) {
 @Composable
 private fun ListDemo(played: Boolean) {
     val items = if (played) listOf("Milk", "Bread", "Eggs") else listOf("Eggs", "Milk", "Tea", "Bread")
-    LazyColumn(Modifier.fillMaxSize()) {
-        items(items, key = { it }, contentType = { "line" }) { WeaveText(it, Modifier.animateWeaveItem(this, Weave.motion)) }
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = Weave.space.space4, vertical = Weave.space.space2).animateContentSize(Weave.motion.gentle()),
+        verticalArrangement = Arrangement.spacedBy(Weave.space.space1),
+    ) {
+        WeaveForEach(items, key = { it }) { item ->
+            WeaveText(item, style = Weave.type.callout)
+        }
     }
 }
 

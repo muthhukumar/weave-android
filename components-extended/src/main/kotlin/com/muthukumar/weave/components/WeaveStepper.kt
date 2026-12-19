@@ -2,7 +2,8 @@ package com.muthukumar.weave.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -11,6 +12,7 @@ import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.WeaveSurface
 
 /**
  * A number with minus and plus buttons; as it changes each digit rolls on its own (up when it grows,
@@ -32,19 +34,28 @@ public fun WeaveStepper(
     range: IntRange = 0..99,
     step: Int = 1,
 ) {
+    val c = Weave.colors
     val haptics = Weave.haptics
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        WeaveIconButton(Weave.icons.minus, "Decrease", onClick = {
-            haptics.tick()
-            onValueChange((value - step).coerceIn(range))
-        }, enabled = value > range.first)
-        Box(Modifier.width(Weave.space.space14), contentAlignment = Alignment.Center) {
-            WeaveRollingNumber("$value")
+    WeaveSurface(
+        modifier.heightIn(min = Weave.size.touchMin),
+        shape = Weave.shapes.pill,
+        ground = c.controlGround,
+        border = c.border,
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            WeaveIconButton(Weave.icons.minus, "Decrease", onClick = {
+                haptics.tick()
+                onValueChange((value - step).coerceIn(range))
+            }, enabled = value > range.first, ground = false)
+            Box(Modifier.widthIn(min = Weave.space.space8), contentAlignment = Alignment.Center) {
+                WeaveRollingNumber("$value", style = Weave.type.titleSmall)
+            }
+            WeaveIconButton(Weave.icons.add, "Increase", onClick = {
+                haptics.tick()
+                onValueChange((value + step).coerceIn(range))
+            }, enabled = value < range.last, ground = false)
         }
-        WeaveIconButton(Weave.icons.add, "Increase", onClick = {
-            haptics.tick()
-            onValueChange((value + step).coerceIn(range))
-        }, enabled = value < range.last)
     }
 }
 

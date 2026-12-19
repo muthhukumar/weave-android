@@ -182,7 +182,7 @@ public fun WeaveListRow(
                                 color = titleColor,
                                 maxLines = 2,
                             )
-                            WeaveVisible(subtitle) {
+                            WeaveVisible(subtitle, Modifier.padding(top = Weave.space.space05)) {
                                 WeaveText(
                                     it,
                                     style = Weave.type.caption,

@@ -24,6 +24,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
+import com.muthukumar.weave.WeaveLift
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 
@@ -55,23 +56,28 @@ public fun WeaveDrawer(
         val drawerWidth = (maxWidth * Weave.metrics.drawerWidth).coerceAtMost(Weave.size.drawerMaxWidth)
         Box(Modifier.fillMaxSize().graphicsLayer { translationX = drawerWidth.toPx() * progress }) {
             content()
+            if (open || progress > 0f) {
+                WeaveSurface(
+                    Modifier
+                        .matchParentSize()
+                        .graphicsLayer { alpha = progress }
+                        .pointerInput(open) { if (open) detectTapGestures { onOpenChange(false) } },
+                    ground = scrim,
+                ) {}
+            }
+        }
+        if (open || progress > 0f) {
             WeaveSurface(
                 Modifier
-                    .matchParentSize()
-                    .graphicsLayer { alpha = progress }
-                    .pointerInput(open) { if (open) detectTapGestures { onOpenChange(false) } },
-                ground = scrim,
-            ) {}
-        }
-        WeaveSurface(
-            Modifier
-                .width(drawerWidth)
-                .fillMaxHeight()
-                .graphicsLayer { translationX = -drawerWidth.toPx() * (1f - progress) },
-            ground = Weave.colors.surfaceRaised,
-            propagateMinConstraints = true,
-        ) {
-            Column(Modifier.statusBarsPadding().navigationBarsPadding().padding(Weave.space.space4), content = drawerContent)
+                    .width(drawerWidth)
+                    .fillMaxHeight()
+                    .graphicsLayer { translationX = -drawerWidth.toPx() * (1f - progress) },
+                ground = Weave.colors.surfaceRaised,
+                lift = WeaveLift.Overlay,
+                propagateMinConstraints = true,
+            ) {
+                Column(Modifier.statusBarsPadding().navigationBarsPadding().padding(Weave.space.space4), content = drawerContent)
+            }
         }
     }
 }

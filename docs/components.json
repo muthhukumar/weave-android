@@ -632,7 +632,7 @@
         "category": "Display",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A bar chart: one bar per value with a label under it. Bars grow from the baseline; a new data set\nfades through.",
+        "summary": "A bar chart: one bar per value with a label under it. Bars grow smoothly from the baseline and morph\ndirectly to new values when the count stays the same.",
         "keywords": [],
         "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveBarChart.kt",
         "parameters": [
@@ -7046,7 +7046,7 @@
         "category": "Display",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A tiny trend line with no axes, for rows and stat tiles. Draws in from the left.",
+        "summary": "A tiny trend line with no axes, for rows and stat tiles. Draws in from the left with a smooth curve and soft wash.",
         "keywords": [],
         "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveSparkline.kt",
         "parameters": [

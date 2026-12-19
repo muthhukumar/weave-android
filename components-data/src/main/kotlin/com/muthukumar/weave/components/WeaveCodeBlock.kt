@@ -22,6 +22,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
+import com.muthukumar.weave.WeaveLift
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import kotlinx.coroutines.delay
@@ -38,15 +39,16 @@ import kotlinx.coroutines.launch
 @WeaveComponent(WeaveCategory.Text, since = "0.1.0")
 @Composable
 public fun WeaveCodeBlock(code: String, modifier: Modifier = Modifier, language: String? = null) {
-    WeaveSurface(modifier.fillMaxWidth(), shape = Weave.shapes.container, ground = Weave.colors.surfaceRaised, propagateMinConstraints = true) {
+    WeaveSurface(modifier.fillMaxWidth(), shape = Weave.shapes.container, ground = Weave.colors.surfaceRaised, lift = WeaveLift.Raised, propagateMinConstraints = true) {
     Column {
         Row(Modifier.fillMaxWidth().padding(start = Weave.space.space3), verticalAlignment = Alignment.CenterVertically) {
             WeaveText(language.orEmpty(), Modifier.weight(1f), style = Weave.type.caption, color = Weave.colors.textSecondary)
             CopyAction(code)
         }
+        WeaveDivider()
         WeaveText(
             code,
-            Modifier.horizontalScroll(rememberScrollState()).padding(start = Weave.space.space3, end = Weave.space.space3, bottom = Weave.space.space3),
+            Modifier.horizontalScroll(rememberScrollState()).padding(Weave.space.space3),
             style = Weave.type.mono,
         )
     }

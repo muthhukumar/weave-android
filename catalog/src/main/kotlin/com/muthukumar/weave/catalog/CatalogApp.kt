@@ -1,6 +1,7 @@
 package com.muthukumar.weave.catalog
 
 import android.app.Activity
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -214,14 +215,17 @@ private fun CatalogShell(settings: CatalogSettings, changer: CatalogChanger) {
 @Composable
 private fun CatalogTabs(nav: CatalogNavigation, settings: CatalogSettings, onSettings: () -> Unit) {
     val items = listOf(
-        WeaveNavItem(CatalogTab.Components, "Parts", Weave.icons.menu),
-        WeaveNavItem(CatalogTab.Templates, "Screens", Weave.icons.folder),
+        WeaveNavItem(CatalogTab.Components, "Parts", Weave.icons.grid),
+        WeaveNavItem(CatalogTab.Templates, "Screens", Weave.icons.board),
         WeaveNavItem(CatalogTab.Flows, "Flows", Weave.icons.forward),
-        WeaveNavItem(CatalogTab.Patterns, "Patterns", Weave.icons.file),
-        WeaveNavItem(CatalogTab.Motion, "Motion", Weave.icons.refresh),
+        WeaveNavItem(CatalogTab.Patterns, "Patterns", Weave.icons.sliders),
+        WeaveNavItem(CatalogTab.Motion, "Motion", Weave.icons.sparkles),
     )
     WeaveScaffold(
         bottomBar = { WeaveNavBar(items, nav.tab, { nav.tab = it }) },
+        // Let each tab's inner scaffold/top bar receive status bar and cutout insets so the header surface
+        // paints seamlessly behind the status bar when scrolled instead of leaving an outer background band.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) {
         // Every tab keeps its own state (scroll position, search) while the user is on another tab.
         WeaveTabScreens(nav.tab) { tab ->

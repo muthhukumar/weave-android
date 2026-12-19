@@ -34,13 +34,20 @@ public fun WeaveHeatmap(values: List<Float>, columns: Int, modifier: Modifier = 
     val empty = weaveTrackColor()
     val rows = ceil(values.size / columns.coerceAtLeast(1).toFloat()).toInt().coerceAtLeast(1)
     Canvas(modifier.fillMaxWidth().aspectRatio(columns.coerceAtLeast(1) / rows.toFloat())) {
-        val cell = size.width / columns
+        val cols = columns.coerceAtLeast(1)
+        val cell = size.width / cols
         val gap = cell * Weave.metrics.heatmapGap
+        val radius = CornerRadius(gap, gap)
+        val maxDiag = (rows + cols - 2).coerceAtLeast(1).toFloat()
         values.forEachIndexed { i, v ->
-            val x = (i % columns) * cell
-            val y = (i / columns) * cell
-            drawRoundRect(empty, Offset(x + gap / 2, y + gap / 2), Size(cell - gap, cell - gap), CornerRadius(gap, gap))
-            drawRoundRect(color.copy(alpha = v.coerceIn(0f, 1f) * reveal.value), Offset(x + gap / 2, y + gap / 2), Size(cell - gap, cell - gap), CornerRadius(gap, gap))
+            val col = i % cols
+            val row = i / cols
+            val x = col * cell
+            val y = row * cell
+            val offset = (col + row) / maxDiag * 0.45f
+            val cellReveal = ((reveal.value - offset) / (1f - offset)).coerceIn(0f, 1f)
+            drawRoundRect(empty, Offset(x + gap / 2, y + gap / 2), Size(cell - gap, cell - gap), radius)
+            drawRoundRect(color.copy(alpha = v.coerceIn(0f, 1f) * cellReveal), Offset(x + gap / 2, y + gap / 2), Size(cell - gap, cell - gap), radius)
         }
     }
 }

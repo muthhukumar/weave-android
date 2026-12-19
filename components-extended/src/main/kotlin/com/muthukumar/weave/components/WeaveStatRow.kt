@@ -30,9 +30,9 @@ public data class WeaveStat(val label: String, val value: String, val caption: S
 public fun WeaveStatRow(stats: List<WeaveStat>, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Weave.space.space4)) {
         WeaveForEach(stats, key = { it.label }) { stat ->
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Weave.space.space05)) {
                 WeaveText(stat.label, style = Weave.type.caption, color = Weave.colors.textSecondary, maxLines = 1)
-                WeaveRollingNumber(stat.value)
+                WeaveRollingNumber(stat.value, style = Weave.type.figure)
                 WeaveVisible(stat.caption) { WeaveText(it, style = Weave.type.caption, color = Weave.colors.textTertiary, maxLines = 1) }
             }
         }

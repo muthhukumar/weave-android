@@ -1,6 +1,7 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -63,6 +64,8 @@ public fun WeaveSlider(
     var dragging by remember { mutableStateOf(false) }
     val thumb = remember { Animatable(fraction) }
     LaunchedEffect(fraction, dragging) { if (dragging) thumb.snapTo(fraction) else thumb.animateTo(fraction, motion.snappy()) }
+    val thumbScale = animateFloatAsState(if (dragging) 1.24f else 1f, motion.bouncy(), label = "weave-slider-scale")
+    val haloAlpha = animateFloatAsState(if (dragging) 1f else 0f, motion.enter(), label = "weave-slider-halo")
     val onChange by rememberUpdatedState(onValueChange)
     val haptics by rememberUpdatedState(Weave.haptics)
     // The stop the thumb is at: a finger dragging across moves calls in before the new value comes back.
@@ -80,10 +83,11 @@ public fun WeaveSlider(
     }
     val fill by animateWeaveColor(if (enabled) c.accent else c.textDisabled)
     val track = weaveTrackColor()
-    val thumbColor = c.background
-    val edge = c.border
-    // The ring around the thumb: one pixel, from the stroke token.
-    val hairline = with(LocalDensity.current) { Weave.stroke.hairline.toPx() }
+    // Crisp high-contrast knob with a background cutout ring so dark and light modes stay unmistakable.
+    val ringColor = c.background
+    val haloColor = fill.copy(alpha = fill.alpha * Weave.opacity.focus)
+    val tickColor = c.textTertiary
+    val cutout = with(LocalDensity.current) { Weave.stroke.emphasis.toPx() }
     Canvas(
         modifier
             .fillMaxWidth()
@@ -105,15 +109,28 @@ public fun WeaveSlider(
                 }
             },
     ) {
-        val r = size.height * Weave.metrics.sliderThumbRatio
+        val baseR = size.height * Weave.metrics.sliderThumbRatio
+        val r = baseR * thumbScale.value
         val y = size.height / 2
-        val x = r + (size.width - 2 * r) * thumb.value
-        val line = r / 2.5f
+        val x = baseR + (size.width - 2 * baseR) * thumb.value
+        val line = baseR / 2.5f
         // The track's round ends touch the slider's edges, so it lines up with the content around it.
         drawLine(track, Offset(line, y), Offset(size.width - line, y), line * 2, StrokeCap.Round)
         drawLine(fill, Offset(line, y), Offset(x, y), line * 2, StrokeCap.Round)
-        drawCircle(edge, r + hairline, Offset(x, y))
-        drawCircle(thumbColor, r, Offset(x, y))
+        if (steps > 0) {
+            val tickR = line * 0.55f
+            for (i in 0..steps + 1) {
+                val tx = baseR + (size.width - 2 * baseR) * (i / (steps + 1).toFloat())
+                val passed = tx <= x
+                drawCircle(if (passed) ringColor.copy(alpha = Weave.opacity.dimmed) else tickColor, tickR, Offset(tx, y))
+            }
+        }
+        val halo = haloAlpha.value
+        if (halo > 0f) {
+            drawCircle(haloColor.copy(alpha = haloColor.alpha * halo), r * 1.6f, Offset(x, y))
+        }
+        drawCircle(ringColor, r + cutout * 0.75f, Offset(x, y))
+        drawCircle(fill, r, Offset(x, y))
     }
 }
 

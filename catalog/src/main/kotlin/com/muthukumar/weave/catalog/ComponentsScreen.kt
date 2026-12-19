@@ -3,14 +3,17 @@ package com.muthukumar.weave.catalog
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.WeaveGroupSeparator
 import com.muthukumar.weave.animateWeaveItem
 import com.muthukumar.weave.components.WeaveEmptyState
 import com.muthukumar.weave.components.WeaveIconButton
@@ -21,6 +24,7 @@ import com.muthukumar.weave.components.WeaveSectionHeader
 import com.muthukumar.weave.components.WeaveTopBar
 import com.muthukumar.weave.components.WeaveVisible
 import com.muthukumar.weave.components.weaveGroup
+import com.muthukumar.weave.rememberWeaveScrollBehavior
 
 /** Whether [entry] answers the search box: its name, or any word from its `@WeaveComponent` keywords. */
 internal fun CatalogEntry.matchesSearch(query: String, keywords: Map<String, List<String>> = weaveComponentKeywords): Boolean {
@@ -37,7 +41,10 @@ internal fun CatalogEntry.matchesSearch(query: String, keywords: Map<String, Lis
 internal fun ComponentsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val motion = Weave.motion
+    val inset = Weave.space.space4
     val found = catalogEntries.filter { it.matchesSearch(query) }
+    val listState = rememberLazyListState()
+    val scroll = rememberWeaveScrollBehavior(atTop = { !listState.canScrollBackward })
     WeaveScaffold(
         topBar = {
             WeaveTopBar(
@@ -46,17 +53,22 @@ internal fun ComponentsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) 
                 subtitle = "${catalogEntries.size} in Weave",
                 actions = { WeaveIconButton(Weave.icons.settings, "Display and settings", onSettings) },
                 search = { WeaveSearchField(query, { query = it }, placeholder = "Find by name or what it does") },
+                scrollBehavior = scroll,
             )
         },
     ) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4)) {
+        LazyColumn(
+            Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection),
+            state = listState,
+            contentPadding = PaddingValues(start = Weave.space.screenGutter, end = Weave.space.screenGutter, top = Weave.space.space2, bottom = Weave.space.space6),
+        ) {
             WeaveCategory.entries.forEach { category ->
                 val names = found.filter { it.category == category }.map { it.name }
                 if (names.isNotEmpty()) {
                     item(key = "header:${category.name}", contentType = "header") {
                         WeaveSectionHeader(category.name, Modifier.animateWeaveItem(this, motion))
                     }
-                    weaveGroup(key = category.name, items = names, itemKey = { it }) { name ->
+                    weaveGroup(key = category.name, items = names, itemKey = { it }, separator = WeaveGroupSeparator.Divider, dividerInset = inset) { name ->
                         WeaveListRow(name, chevron = true, onClick = { onOpen(name) })
                     }
                 }

@@ -64,7 +64,13 @@ public fun WeaveBanner(
     val (ground, ink) = tone.colors()
     val space = Weave.space
     val action = if (actionText != null && onAction != null) actionText to onAction else null
-    WeaveSurface(modifier.fillMaxWidth(), shape = Weave.shapes.container, ground = ground, contentColor = ink) {
+    WeaveSurface(
+        modifier.fillMaxWidth(),
+        shape = Weave.shapes.container,
+        ground = ground,
+        border = ink.copy(alpha = Weave.opacity.track),
+        contentColor = ink,
+    ) {
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
         // An action and a close button that need most of the row would leave the words a column of broken lines (at 200%

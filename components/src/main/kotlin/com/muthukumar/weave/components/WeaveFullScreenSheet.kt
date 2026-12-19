@@ -173,7 +173,7 @@ public fun WeaveFullScreenSheet(
                 transition = transition,
                 onScrimClick = null,
                 alignment = alignment,
-                spec = motion.modalSheet(),
+                spec = if (expanded) motion.dialog() else motion.modalSheet(),
                 // The wide panel floats clear of the bars; the phone's runs under them and keeps its content clear.
                 modifier = if (expanded) Modifier.windowInsetsPadding(bars) else Modifier,
             ) {

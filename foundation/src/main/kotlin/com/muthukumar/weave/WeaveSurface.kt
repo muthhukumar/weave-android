@@ -174,15 +174,13 @@ private fun SurfaceLayout(
     val focusRing = Weave.colors.focusRing
     val focusWidth = Weave.stroke.focus
     val paint = Modifier.drawWithCache {
-        // The ring grows out of the resting border on `snappy`, so the one line widens rather than a second appearing.
-        val lit = focus.width.value
-        val resting = borderWidth.value.toPx().coerceAtLeast(1f)
-        val focusPx = focusWidth.toPx()
-        val stroke = if (lit > 0f) lerp(resting, focusPx, lit) else resting
         val outline = shape.createOutline(size, layoutDirection, this)
         val clipPath = Path().apply { addOutline(outline) }
-        val line = Stroke(stroke)
-        val inner = shape.createOutline(Size(size.width - stroke, size.height - stroke), layoutDirection, this)
+        val focusPx = focusWidth.toPx()
+        // Snapshot-free cache for the common resting case; animated border width and focus reads stay in onDrawBehind.
+        val restPx = 1f
+        val restLine = Stroke(restPx)
+        val restInner = shape.createOutline(Size(size.width - restPx, size.height - restPx), layoutDirection, this)
         val reach = max(hypot(size.width, size.height), 1f)
         onDrawBehind {
             val fill = ground()
@@ -204,7 +202,17 @@ private fun SurfaceLayout(
                 edge.alpha <= 0f -> focusRing.copy(alpha = focusRing.alpha * ring)
                 else -> lerpColor(edge, focusRing, ring)
             }
-            if (drawn.alpha > 0f) translate(stroke / 2, stroke / 2) { drawOutline(inner, drawn, style = line) }
+            if (drawn.alpha > 0f) {
+                val lit = focus.width.value
+                val resting = borderWidth.value.toPx().coerceAtLeast(1f)
+                val stroke = if (lit > 0f) lerp(resting, focusPx, lit) else resting
+                if (stroke == restPx) {
+                    translate(restPx / 2, restPx / 2) { drawOutline(restInner, drawn, style = restLine) }
+                } else {
+                    // Clipping the outer outline and stroking twice the width paints an exact inner border with zero allocations.
+                    clipPath(clipPath) { drawOutline(outline, drawn, style = Stroke(stroke * 2f)) }
+                }
+            }
         }
     }
     // A press that scales puts one layer on the whole control: ground, border, ripple, shadow and content

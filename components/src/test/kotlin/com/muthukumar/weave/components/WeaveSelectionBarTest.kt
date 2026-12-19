@@ -378,7 +378,7 @@ class WeaveSelectionBarTest {
         compose.setWeaveContent(reduceMotion = true) {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
-                Box(Modifier.width(360.dp)) {
+                Box(Modifier.width(320.dp)) {
                     WeaveSelectionBar(
                         count = 3,
                         onClear = {},
@@ -548,7 +548,7 @@ class WeaveSelectionBarTest {
     fun disabledActionStaysVisibleAndDisabledBehindMore() {
         var acted = 0
         compose.setWeaveContent(reduceMotion = true) {
-            Box(Modifier.width(360.dp)) {
+            Box(Modifier.width(332.dp)) {
                 WeaveSelectionBar(
                     count = 3,
                     onClear = {},

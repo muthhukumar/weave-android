@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -19,6 +20,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.util.lerp
+import kotlin.math.PI
+import kotlin.math.sin
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
@@ -55,17 +58,21 @@ public fun WeaveSwitch(
     label: String? = null,
 ) {
     val c = Weave.colors
+    val dark = Weave.mode.isDark
     val motion = Weave.motion
     val haptics = Weave.haptics
-    val trackH = Weave.space.space5
-    val trackW = Weave.space.space10 - Weave.space.space1
+    val trackH = Weave.space.space6
+    val trackW = Weave.space.space10 + Weave.space.space1
     val thumb = trackH - Weave.space.space1
     val inset = Weave.space.space05
     val shape = Weave.shapes.pill
-    // One progress drives the thumb and the track: the colour is as far across as the thumb is, never behind it.
+    // One progress drives the thumb, stretch and track so colour never lags travel.
     val position = animateFloatAsState(if (checked) 1f else 0f, motion.snappy(), label = "weave-switch")
     val on = animateWeaveColor(if (enabled) c.accent else c.accentSubtle)
-    val off = c.borderStrong
+    val off = if (dark) c.controlGround else c.borderStrong
+    val offThumb = if (!enabled) c.textDisabled else if (dark) c.text else c.onAccent
+    val onThumb = if (enabled) c.onAccent else c.background
+    val border = if (dark && !checked) c.borderStrong else Color.Transparent
     val source = remember { MutableInteractionSource() }
     Box(
         modifier
@@ -90,15 +97,27 @@ public fun WeaveSwitch(
             },
             shape = shape,
             ground = Color.Transparent,
+            border = border,
             interaction = remember(source) { WeaveInteraction(source, WeaveIndication.NoRipple) },
         ) {
             WeaveSurface(
                 Modifier
                     .offset { IntOffset(lerp(inset.toPx(), (trackW - thumb - inset).toPx(), position.value).roundToInt(), 0) }
+                    .graphicsLayer {
+                        val p = position.value.coerceIn(0f, 1f)
+                        scaleX = 1f + sin(p * PI.toFloat()) * 0.14f
+                    }
                     .align(Alignment.CenterStart)
-                    .size(thumb),
+                    .size(thumb)
+                    .drawWithCache {
+                        val dot = shape.createOutline(size, layoutDirection, this)
+                        onDrawBehind {
+                            val p = position.value.coerceIn(0f, 1f)
+                            drawOutline(dot, lerp(offThumb, onThumb, p))
+                        }
+                    },
                 shape = shape,
-                ground = if (enabled) c.onAccent else c.background,
+                ground = Color.Transparent,
             ) {}
         }
     }

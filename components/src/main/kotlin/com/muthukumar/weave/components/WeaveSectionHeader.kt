@@ -140,7 +140,7 @@ private fun SectionHeaderRow(
 ) {
     val collapsible = collapsed != null
     Row(
-        modifier.fillMaxWidth().padding(start = Weave.space.space4, end = Weave.space.space2, top = Weave.space.space4, bottom = Weave.space.space1),
+        modifier.fillMaxWidth().padding(start = Weave.space.space4, end = Weave.space.space2, top = Weave.space.space5, bottom = Weave.space.space2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         WeaveVisible(leading, Modifier.padding(end = Weave.space.space2)) { it() }

@@ -33,11 +33,12 @@ import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.animateWeaveColor
 import com.muthukumar.weave.weaveTrackColor
 
-/** The indeterminate arc's span in degrees: three quarters of the ring, turning. */
+/** Chasing head/tail indeterminate sweep, matching [WeaveSpinner] so circular loading speaks one motion language. */
 private const val INDETERMINATE_ARC = 270f
+private const val INDETERMINATE_MIN_ARC = 14f
 
-/** That span as a share of a full turn. */
-private const val INDETERMINATE_FRACTION = 0.75f
+/** Smooth in-out over 0..1, matching [WeaveSpinner]. */
+private fun easeSweep(t: Float): Float = t * t * (3f - 2f * t)
 
 /**
  * A progress ring with the percentage, or a [center] of your own, inside. The ring fills from empty when it first appears; the number
@@ -81,17 +82,17 @@ public fun WeaveProgressRing(
     } else {
         null
     }
-    // Where a handing-over arc starts: the end of the filled arc that was on screen.
-    val handoverStart = if (target != null && sweep.wasIndeterminate) endTurn(sweep.turn) else null
+    // Where a handing-over arc starts: the exact head of the chasing arc that was on screen.
+    val handoverStart = if (target != null && sweep.wasIndeterminate) sweep.headTurn else null
 
     LaunchedEffect(target) {
         if (target == null) {
             sweep.offset = turnForEnd(shown.value)
-            sweep.turn = sweep.offset
+            sweep.headTurn = shown.value % 1f
             sweep.wasIndeterminate = true
         } else {
             if (sweep.wasIndeterminate) {
-                shown.snapTo(handoverStart ?: endTurn(sweep.turn))
+                shown.snapTo(handoverStart ?: sweep.headTurn)
                 sweep.wasIndeterminate = false
             }
             shown.animateTo(target, motion.gentle())
@@ -116,9 +117,13 @@ public fun WeaveProgressRing(
                 val end = if (sweep.wasIndeterminate) (handoverStart ?: shown.value) else shown.value
                 drawArc(fill.value, -90f, 360f * end, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
             } else {
-                val turn = (sweep.offset + (loop?.value ?: 0f)) % 1f
-                sweep.turn = turn
-                drawArc(fill.value, -90f + turn * 360f, INDETERMINATE_ARC, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+                val loopTurn = loop?.value ?: 0f
+                val head = INDETERMINATE_ARC * easeSweep((loopTurn * 2f).coerceAtMost(1f))
+                val tail = INDETERMINATE_ARC * easeSweep((loopTurn * 2f - 1f).coerceAtLeast(0f))
+                val startDeg = -90f + sweep.offset * 360f + loopTurn * 450f + tail
+                val spanDeg = (head - tail).coerceAtLeast(0f) + INDETERMINATE_MIN_ARC
+                sweep.headTurn = (((startDeg + spanDeg + 90f) / 360f) % 1f + 1f) % 1f
+                drawArc(fill.value, startDeg, spanDeg, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
             }
         }
         WeaveVisible(center) { it() }
@@ -141,19 +146,16 @@ private fun Float?.sanitised(): Float? = this?.takeUnless { it.isNaN() }?.coerce
  */
 private fun percentOf(fraction: Float): Int = if (fraction >= 1f) 100 else (fraction * 100f + 0.001f).toInt().coerceAtMost(99)
 
-/** The turn at which the indeterminate arc's end sits at [end] of a full turn. */
-private fun turnForEnd(end: Float): Float = ((end - INDETERMINATE_FRACTION) % 1f + 1f) % 1f
-
-/** Where the indeterminate arc at [turn] ends, as a share of a full turn from the top. */
-private fun endTurn(turn: Float): Float = (turn + INDETERMINATE_FRACTION) % 1f
+/** The turn offset so the indeterminate arc starts at [end] of a full turn. */
+private fun turnForEnd(end: Float): Float = ((end % 1f) + 1f) % 1f
 
 /** The hand-over's plain fields. Written by effects and by the draw, read by the next draw: no recomposition. */
 private class RingSweep {
-    /** The turn whose arc end matched the filled arc when the ring turned unknown. */
+    /** The turn offset that matched the filled arc's end when the ring turned unknown. */
     var offset = 0f
 
-    /** The last turn drawn, whose end a filled arc starts from when the ring turns known. */
-    var turn = 0f
+    /** The last head position drawn (0..1 from top), where a filled arc resumes when the ring turns known. */
+    var headTurn = 0f
 
     /** True between turning unknown and the filled arc taking over. */
     var wasIndeterminate = false

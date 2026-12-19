@@ -30,10 +30,17 @@ public fun WeaveBadge(
     val (tint, content) = tone.colors()
     val c = Weave.colors
     val ground = if (solid) tone.fill() else tint
+    val border = when {
+        solid -> androidx.compose.ui.graphics.Color.Transparent
+        tone == WeaveTone.Neutral -> c.border
+        tone == WeaveTone.Accent -> c.borderStrong.copy(alpha = Weave.opacity.dimmed)
+        else -> content.copy(alpha = Weave.opacity.track)
+    }
     WeaveSurface(
         modifier,
         shape = Weave.shapes.pill,
         ground = ground,
+        border = border,
         contentColor = if (solid) c.contentOn(ground) else content,
     ) {
         WeaveText(text, Modifier.padding(horizontal = Weave.space.space2, vertical = Weave.space.space05), style = Weave.type.caption, maxLines = 1)

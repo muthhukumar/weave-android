@@ -87,7 +87,7 @@ private const val SWAP_GAP_MS = 40
 private const val HERO_STIFFNESS = 0.4f
 
 /** Size a popover grows from and shrinks back to. */
-private const val POPOVER_START_SCALE = 0.8f
+private const val POPOVER_START_SCALE = 0.88f
 
 /**
  * A matching enter and exit, for `AnimatedVisibility(visible, enter = m.enter, exit = m.exit)` or

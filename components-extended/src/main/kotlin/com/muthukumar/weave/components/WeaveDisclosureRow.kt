@@ -41,7 +41,7 @@ public fun WeaveDisclosureRow(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val motion = Weave.motion
-    val turn = animateFloatAsState(if (expanded) 90f else 0f, motion.snappy(), label = "weave-disclosure-chevron")
+    val turn = animateFloatAsState(if (expanded) 90f else 0f, motion.gentle(), label = "weave-disclosure-chevron")
     Column(modifier) {
         WeaveSurface(
             WeaveAction.Click({ onExpandedChange(!expanded) }),

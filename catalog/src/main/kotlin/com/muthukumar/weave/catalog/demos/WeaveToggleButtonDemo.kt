@@ -1,7 +1,8 @@
 package com.muthukumar.weave.catalog.demos
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,21 +16,24 @@ import com.muthukumar.weave.components.WeaveButtonSize
 import com.muthukumar.weave.components.WeaveToggleButton
 
 /** The catalog demo of [WeaveToggleButton]: a label that says the state, with and without an icon, every size. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun WeaveToggleButtonDemo() {
     var following by remember { mutableStateOf(false) }
     var subscribed by remember { mutableStateOf(true) }
     var saved by remember { mutableStateOf(false) }
+    val gap = Weave.space.space3
+    val rowGap = Weave.space.space2
     DemoColumn {
         DemoSection("Labels") {
-            Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space4), verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(rowGap), itemVerticalAlignment = Alignment.CenterVertically) {
                 WeaveToggleButton("Follow", following, { following = it }, checkedText = "Following")
                 WeaveToggleButton("Subscribe", subscribed, { subscribed = it }, checkedText = "Subscribed")
                 WeaveToggleButton("Save", saved, { saved = it }, checkedText = "Saved")
             }
         }
         DemoSection("With an icon") {
-            Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space4), verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(rowGap), itemVerticalAlignment = Alignment.CenterVertically) {
                 WeaveToggleButton(
                     "Save",
                     saved,
@@ -48,14 +52,14 @@ internal fun WeaveToggleButtonDemo() {
             }
         }
         DemoSection("Sizes") {
-            Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space4), verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(rowGap), itemVerticalAlignment = Alignment.CenterVertically) {
                 WeaveToggleButton("Follow", following, { following = it }, checkedText = "Following", size = WeaveButtonSize.Small)
                 WeaveToggleButton("Follow", following, { following = it }, checkedText = "Following")
                 WeaveToggleButton("Follow", following, { following = it }, checkedText = "Following", size = WeaveButtonSize.Large)
             }
         }
         DemoSection("States") {
-            Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space4), verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(rowGap), itemVerticalAlignment = Alignment.CenterVertically) {
                 WeaveToggleButton("Follow", checked = false, onCheckedChange = {})
                 WeaveToggleButton("Following", checked = true, onCheckedChange = {})
                 WeaveToggleButton("Follow", checked = false, onCheckedChange = {}, enabled = false)

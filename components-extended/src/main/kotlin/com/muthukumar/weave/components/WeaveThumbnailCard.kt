@@ -46,6 +46,7 @@ public fun WeaveThumbnailCard(
                 ground = Weave.colors.surfaceRaised,
                 contentAlignment = Alignment.Center,
             ) { preview() }
+            WeaveDivider()
             Column(Modifier.padding(Weave.space.space3)) {
                 WeaveText(title, style = Weave.type.bodyStrong, maxLines = 1)
                 WeaveVisible(meta) { WeaveText(it, style = Weave.type.caption, color = Weave.colors.textSecondary, maxLines = 1) }
@@ -56,12 +57,15 @@ public fun WeaveThumbnailCard(
     if (onClick != null) {
         WeaveSurface(
             WeaveAction.Click(onClick), WeaveIndication.TonalRipple, modifier,
-            shape = shape, ground = Weave.colors.surface, lift = WeaveLift.Raised, propagateMinConstraints = true, content = body,
+            shape = shape, ground = Weave.colors.surface, lift = WeaveLift.Raised, propagateMinConstraints = true,
+            pressScale = THUMBNAIL_PRESS_SCALE, content = body,
         )
     } else {
         WeaveSurface(modifier, shape = shape, ground = Weave.colors.surface, lift = WeaveLift.Raised, propagateMinConstraints = true, content = body)
     }
 }
+
+private const val THUMBNAIL_PRESS_SCALE = 0.98f
 
 @Preview
 @Composable

@@ -191,12 +191,13 @@ private fun <T : Any> DockedNavBar(
     val mark = rememberWeaveMark(selectedIndex)
     val selection = rememberWeaveSelection(selectedIndex)
     val slots = navSlots(items)
-    // The pill: the whole cell (inset) with labels; a fixed rounded square around the icon without.
-    val pillInset = Weave.space.space4
-    val iconPillWidth = Weave.space.space14 + Weave.space.space2
-    val pillHeight = if (labels) Weave.space.space14 else Weave.space.space10 + Weave.space.space1
+    // Sleek icon capsule when labels are shown; a wider rounded square when icons stand alone.
+    val iconPillWidth = if (labels) Weave.space.space14 else Weave.space.space14 + Weave.space.space2
+    val pillHeight = if (labels) Weave.space.space8 else Weave.space.space10 + Weave.space.space1
     val pillShape = if (labels) Weave.shapes.pill else Weave.shapes.container
     val barHeight = if (labels) Weave.space.space14 + Weave.space.space2 else Weave.space.space14
+    val markTop = if (labels) Weave.space.space2 else Weave.space.space0
+    val markAlign = if (labels) Alignment.TopStart else Alignment.CenterStart
     // The bar has a fixed height and shares its width: its labels stop growing where the content goes on.
     val labelDensity = navLabelDensity()
     val imeMotion = motion.expandCollapse()
@@ -204,12 +205,13 @@ private fun <T : Any> DockedNavBar(
         WeaveSurface(Modifier.fillMaxWidth(), ground = if (labels) c.surface else c.background, propagateMinConstraints = true) {
             Column(Modifier.navigationBarsPadding()) {
                 WeaveVisible(Unit.takeIf { labels }) { WeaveDivider() }
-                Box(Modifier.fillMaxWidth().height(barHeight), contentAlignment = Alignment.CenterStart) {
+                Box(Modifier.fillMaxWidth().height(barHeight), contentAlignment = markAlign) {
                     NavBarMark(
                         count = items.size,
                         position = { mark.position.value },
-                        cellWidth = { cell -> if (labels) cell - pillInset.roundToPx() else iconPillWidth.roundToPx() },
+                        cellWidth = { iconPillWidth.roundToPx() },
                         pillHeight = pillHeight,
+                        modifier = Modifier.padding(top = markTop),
                     ) {
                         WeaveSurface(
                             Modifier
@@ -221,7 +223,7 @@ private fun <T : Any> DockedNavBar(
                     }
                     NavBarRow(Modifier.fillMaxSize()) {
                         WeaveForEach(slots, key = { it.token }) { slot ->
-                            NavBarCell(slot, selectedIndex, items.getOrNull(selectedIndex)?.key, selection, labels, pillShape, labelDensity, labelPadding = Weave.space.space3, onSelect)
+                            NavBarCell(slot, selectedIndex, items.getOrNull(selectedIndex)?.key, selection, labels, pillShape, labelDensity, labelPadding = Weave.space.space1, onSelect)
                         }
                     }
                 }
@@ -246,11 +248,12 @@ private fun <T : Any> FloatingNavBar(
     val mark = rememberWeaveMark(selectedIndex)
     val selection = rememberWeaveSelection(selectedIndex)
     val slots = navSlots(items)
-    val pillInset = space.space4
-    val iconPillWidth = space.space14 + space.space2
-    val pillHeight = if (labels) space.space14 else space.space10 + space.space1
+    val iconPillWidth = if (labels) space.space14 else space.space14 + space.space2
+    val pillHeight = if (labels) space.space8 else space.space10 + space.space1
     val pillShape = if (labels) Weave.shapes.pill else Weave.shapes.container
     val barHeight = if (labels) space.space14 + space.space2 else space.space14
+    val markTop = if (labels) space.space2 else space.space0
+    val markAlign = if (labels) Alignment.TopStart else Alignment.CenterStart
     val labelDensity = navLabelDensity()
     val imeMotion = Weave.motion.expandCollapse()
     val density = LocalDensity.current
@@ -278,12 +281,13 @@ private fun <T : Any> FloatingNavBar(
                         lift = WeaveLift.Raised,
                         propagateMinConstraints = true,
                     ) {
-                        Box(Modifier.fillMaxWidth().height(barHeight), contentAlignment = Alignment.CenterStart) {
+                        Box(Modifier.fillMaxWidth().height(barHeight), contentAlignment = markAlign) {
                             NavBarMark(
                                 count = items.size,
                                 position = { mark.position.value },
-                                cellWidth = { cell -> if (labels) cell - pillInset.roundToPx() else iconPillWidth.roundToPx() },
+                                cellWidth = { iconPillWidth.roundToPx() },
                                 pillHeight = pillHeight,
+                                modifier = Modifier.padding(top = markTop),
                             ) {
                                 WeaveSurface(
                                     Modifier
@@ -295,7 +299,7 @@ private fun <T : Any> FloatingNavBar(
                             }
                             NavBarRow(Modifier.fillMaxSize()) {
                                 WeaveForEach(slots, key = { it.token }) { slot ->
-                                    NavBarCell(slot, selectedIndex, items.getOrNull(selectedIndex)?.key, selection, labels, pillShape, labelDensity, labelPadding = Weave.space.space2, onSelect)
+                                    NavBarCell(slot, selectedIndex, items.getOrNull(selectedIndex)?.key, selection, labels, pillShape, labelDensity, labelPadding = Weave.space.space1, onSelect)
                                 }
                             }
                         }
@@ -355,19 +359,23 @@ private fun <T : Any> NavBarCell(
                 badge?.let { stateDescription = it }
             },
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = if (labels) Arrangement.Top else Arrangement.Center,
     ) {
-        Box {
+        // Pinned to match NavBarMark's top + pillHeight so the capsule always hugs the icon at any font scale.
+        Box(
+            if (labels) Modifier.padding(top = Weave.space.space2).height(Weave.space.space8) else Modifier,
+            contentAlignment = Alignment.Center,
+        ) {
             WeaveIcon(if (isSelected) item.selectedIcon else item.icon, contentDescription = null, tint = ink)
             CompositionLocalProvider(LocalDensity provides labelDensity) {
                 // The bar's own badge: accent on background, announced by the state description above.
                 WeaveContentBadge(item.badge, ground = c.accentText, contentColor = c.background, announce = false)
             }
         }
-        // Inside the pill's inset with room to spare: a very long label ellipsizes in the pill, never past it.
+        // Inside the cell with compact padding so five destinations stay whole on narrow phones.
         WeaveVisible(item.label.takeIf { labels }) {
             CompositionLocalProvider(LocalDensity provides labelDensity) {
-                WeaveText(it, ink, Modifier.padding(horizontal = labelPadding), style = Weave.type.caption, maxLines = 1)
+                WeaveText(it, ink, Modifier.padding(top = Weave.space.space05, start = labelPadding, end = labelPadding), style = Weave.type.caption, maxLines = 1)
             }
         }
     }
@@ -489,11 +497,12 @@ private fun NavBarMark(
     position: () -> Float,
     cellWidth: Density.(Int) -> Int,
     pillHeight: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     Layout(
         content,
-        modifier = Modifier.height(pillHeight),
+        modifier = modifier.height(pillHeight),
         measurePolicy = NavBarMarkPolicy(count, position, cellWidth),
     )
 }

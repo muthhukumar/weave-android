@@ -1597,8 +1597,8 @@ WeavePreview {
 
 ### WeaveBarChart
 
-A bar chart: one bar per value with a label under it. Bars grow from the baseline; a new data set
-fades through.
+A bar chart: one bar per value with a label under it. Bars grow smoothly from the baseline and morph
+directly to new values when the count stays the same.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveBarChart.kt`
 
@@ -1805,7 +1805,7 @@ WeavePreview { WeavePageDots(count = 4, current = 1) }
 
 ### WeaveSparkline
 
-A tiny trend line with no axes, for rows and stat tiles. Draws in from the left.
+A tiny trend line with no axes, for rows and stat tiles. Draws in from the left with a smooth curve and soft wash.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveSparkline.kt`
 

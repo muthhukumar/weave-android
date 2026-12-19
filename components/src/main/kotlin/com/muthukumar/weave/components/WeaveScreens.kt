@@ -181,7 +181,7 @@ private fun <T : Any> ScreenStack(
                         val now = withFrameNanos { it }
                         elapsed = (now - startNanos).coerceIn(0L, animation.durationNanos)
                         if (previewAnimation.version != version) return false
-                        seekable.seekTo(animation.getValueFromNanos(elapsed), target)
+                        seekable.seekTo(animation.getValueFromNanos(elapsed).coerceIn(0f, 1f), target)
                         if (elapsed >= animation.durationNanos) break
                     }
                     return previewAnimation.version == version

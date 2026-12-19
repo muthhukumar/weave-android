@@ -66,7 +66,7 @@ public fun WeaveAccordion(
             contentAlignment = Alignment.CenterStart,
         ) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = Weave.space.space4, vertical = Weave.space.space2),
+                Modifier.fillMaxWidth().padding(horizontal = Weave.space.space4, vertical = Weave.space.space3),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
@@ -79,7 +79,14 @@ public fun WeaveAccordion(
         WeaveVisible(progress) { WeaveProgressBar(it, Modifier.padding(horizontal = Weave.space.space4)) }
         val reveal = motion.expandCollapse()
         AnimatedVisibility(expanded, enter = reveal.enter, exit = reveal.exit, label = "weave-accordion-body") {
-            Column(Modifier.padding(Weave.space.space4), verticalArrangement = Arrangement.spacedBy(Weave.space.space2), content = content)
+            Column {
+                if (progress == null) WeaveDivider()
+                Column(
+                    Modifier.padding(start = Weave.space.space4, end = Weave.space.space4, top = Weave.space.space3, bottom = Weave.space.space4),
+                    verticalArrangement = Arrangement.spacedBy(Weave.space.space2),
+                    content = content,
+                )
+            }
         }
     }
     }

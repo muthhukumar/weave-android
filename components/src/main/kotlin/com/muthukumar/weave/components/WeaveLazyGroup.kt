@@ -15,8 +15,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -25,6 +29,7 @@ import com.muthukumar.weave.LocalGroupPosition
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
+import com.muthukumar.weave.WeaveElevation
 import com.muthukumar.weave.WeaveGroupPosition
 import com.muthukumar.weave.WeaveGroupSeparator
 import com.muthukumar.weave.WeaveSurface
@@ -121,10 +126,39 @@ private fun LazyItemScope.WeaveGroupRow(
         launch { corners.bottom.animateTo(bottom, motion.gentle()) }
     }
     val container = Weave.shapes.container
+    val bordered = Weave.style.elevation == WeaveElevation.Borders
+    val borderColor = Weave.colors.border
+    val isGap = separator == WeaveGroupSeparator.Gap
+    val borderModifier = if (!bordered) {
+        Modifier
+    } else {
+        Modifier.drawWithContent {
+            drawContent()
+            val stroke = 1f
+            val half = stroke / 2f
+            val w = size.width
+            val h = size.height
+            val drawTop = isGap || corners.top.value > 0f
+            val drawBottom = isGap || corners.bottom.value > 0f
+            val maxR = minOf(w, h) / 2f
+            val box = Size(w, h)
+            val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+            val rTS = (container.topStart.toPx(box, this) * corners.top.value).coerceAtMost(maxR)
+            val rTE = (container.topEnd.toPx(box, this) * corners.top.value).coerceAtMost(maxR)
+            val rBS = (container.bottomStart.toPx(box, this) * corners.bottom.value).coerceAtMost(maxR)
+            val rBE = (container.bottomEnd.toPx(box, this) * corners.bottom.value).coerceAtMost(maxR)
+            val rTL = if (rtl) rTE else rTS
+            val rTR = if (rtl) rTS else rTE
+            val rBL = if (rtl) rBE else rBS
+            val rBR = if (rtl) rBS else rBE
+            val line = Stroke(stroke)
+            drawLazyGroupBorder(borderColor, w, h, half, rTL, rTR, rBL, rBR, drawTop, drawBottom, line)
+        }
+    }
     Column(Modifier.animateWeaveItem(this, motion)) {
         // A gap leaves the page between two cards; a divider is a line on the group's own ground, drawn inside it, so
         // the hairline's ends are cut by the group's edge exactly as they are in WeaveGroup.
-        if (index > 0 && separator == WeaveGroupSeparator.Gap) Spacer(Modifier.height(Weave.space.space05))
+        if (index > 0 && isGap) Spacer(Modifier.height(Weave.space.space05))
         WeaveSurface(
             Modifier.fillMaxWidth().graphicsLayer {
                 val roundTop = corners.top.value
@@ -141,7 +175,7 @@ private fun LazyItemScope.WeaveGroupRow(
                 } else {
                     shape = RectangleShape
                 }
-            },
+            }.then(borderModifier),
             // The group's ground: a row of a group is transparent and sits on the group's surface, as in WeaveGroup.
             ground = Weave.colors.surface,
         ) {
@@ -150,6 +184,39 @@ private fun LazyItemScope.WeaveGroupRow(
                 CompositionLocalProvider(LocalGroupPosition provides position) { content() }
             }
         }
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLazyGroupBorder(
+    color: Color,
+    w: Float,
+    h: Float,
+    half: Float,
+    rTL: Float,
+    rTR: Float,
+    rBL: Float,
+    rBR: Float,
+    drawTop: Boolean,
+    drawBottom: Boolean,
+    line: Stroke,
+) {
+    val sw = line.width
+    val leftTop = if (drawTop) rTL else 0f
+    val rightTop = if (drawTop) rTR else 0f
+    val leftBottom = if (drawBottom) rBL else 0f
+    val rightBottom = if (drawBottom) rBR else 0f
+    // Side hairlines run cleanly between the corner arcs.
+    drawLine(color, Offset(half, leftTop), Offset(half, h - leftBottom), strokeWidth = sw)
+    drawLine(color, Offset(w - half, rightTop), Offset(w - half, h - rightBottom), strokeWidth = sw)
+    if (drawTop) {
+        if (rTL > half) drawArc(color, 180f, 90f, false, Offset(half, half), Size((rTL - half) * 2f, (rTL - half) * 2f), style = line)
+        if (rTR > half) drawArc(color, 270f, 90f, false, Offset(w - rTR * 2f + half, half), Size((rTR - half) * 2f, (rTR - half) * 2f), style = line)
+        drawLine(color, Offset(rTL, half), Offset(w - rTR, half), strokeWidth = sw)
+    }
+    if (drawBottom) {
+        if (rBL > half) drawArc(color, 90f, 90f, false, Offset(half, h - rBL * 2f + half), Size((rBL - half) * 2f, (rBL - half) * 2f), style = line)
+        if (rBR > half) drawArc(color, 0f, 90f, false, Offset(w - rBR * 2f + half, h - rBR * 2f + half), Size((rBR - half) * 2f, (rBR - half) * 2f), style = line)
+        drawLine(color, Offset(rBL, h - half), Offset(w - rBR, h - half), strokeWidth = sw)
     }
 }
 

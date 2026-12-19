@@ -589,7 +589,7 @@ class WeaveListRowTest {
     @Test
     fun aLongValueNeverTakesMoreThanHalfTheRow() {
         val tightTitle = "Reconcile the quarterly supplier invoices"
-        val roomyTitle = "Reconcile the quarterly supplier credits for the north region"
+        val roomyTitle = "Reconcile the quarterly supplier credits for the north and west regions"
         val tooLong = "₹1,24,560.00 due on the thirtieth of November"
         val amount = "₹1,24,560.00"
         show {

@@ -29,6 +29,7 @@ import com.muthukumar.weave.WeaveA11yAction
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveForEach
+import com.muthukumar.weave.WeaveLift
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.weaveA11yActions
@@ -93,7 +94,7 @@ private fun MarkdownBlockView(block: MarkdownBlocks.Block, inline: InlineStyles,
         if (links.isEmpty()) body() else Box(Modifier.semantics { this.text = AnnotatedString(text.text) }.weaveA11yActions(links)) { body() }
     }
     if (code) {
-        WeaveSurface(Modifier.fillMaxWidth(), shape = Weave.shapes.container, ground = Weave.colors.surfaceRaised, propagateMinConstraints = true) { spoken() }
+        WeaveSurface(Modifier.fillMaxWidth(), shape = Weave.shapes.container, ground = Weave.colors.surfaceRaised, lift = WeaveLift.Raised, propagateMinConstraints = true) { spoken() }
     } else {
         spoken()
     }

@@ -43,7 +43,7 @@ public fun WeaveDropdownField(
     val motion = Weave.motion
     val shape = Weave.shapes.control
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
-        WeaveVisible(label) { WeaveText(it, style = Weave.type.label, color = c.textSecondary) }
+        WeaveVisible(label) { WeaveText(it, style = Weave.type.caption, color = c.textSecondary) }
         WeaveSurface(
             WeaveAction.Click(onClick),
             WeaveIndication.TonalRipple,
