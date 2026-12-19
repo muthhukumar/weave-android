@@ -632,7 +632,7 @@
         "category": "Display",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A bar chart: one bar per value with a label under it. Bars grow smoothly from the baseline and morph\ndirectly to new values when the count stays the same.",
+        "summary": "A bar chart: one bar per value with a label under it. Bars grow together from the zero baseline on a solid\nhairline grid and baseline, with rounded top corners and a cap on their width, and morph to new values when the\nbar count stays the same. Labels that do not fit are skipped (every second or third) instead of being cut off;\na different bar count fades through without a draw-in, and a restored chart never draws in again.",
         "keywords": [],
         "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveBarChart.kt",
         "parameters": [
@@ -665,6 +665,12 @@
                 "type": "Color",
                 "default": "Weave.colors.accent",
                 "description": "the bar colour."
+            },
+            {
+                "name": "contentDescription",
+                "type": "String?",
+                "default": "null",
+                "description": "what a screen reader says instead of the generated summary; null uses the summary."
             }
         ],
         "example": "WeavePreview { WeaveBarChart(listOf(3f, 5f, 2f, 6f, 4f), listOf(\"M\", \"T\", \"W\", \"T\", \"F\")) }"
@@ -1210,7 +1216,7 @@
         "category": "Text",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A block of code: mono type on a raised ground, scrolling sideways for long lines, with the language\nand a copy button in a header.",
+        "summary": "A block of code: mono type on a raised ground, scrolling sideways for long lines with a soft edge fade only on\nthe side where more content lies, and a copy button that swaps its icon through. With a language, a header\nshows the language and the copy button above a divider; without one, a compact form places the button at the\ntop end without a header or divider and never over readable code.",
         "keywords": [],
         "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveCodeBlock.kt",
         "parameters": [
@@ -2982,7 +2988,7 @@
         "category": "Display",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A grid of cells shaded by value (activity per day, habit streaks). Cells fade up to their shade.",
+        "summary": "A grid of cells shaded by value (activity per day, habit streaks). Cells fade up to their shade in a short\ndiagonal wave the first time the chart appears, kept in saveable state. A value above zero is always at least\nthe first of five even steps, so it never looks empty in either mode. New values with the same cell count morph\ntheir shade from the values on screen; a different grid fades through without a draw-in.",
         "keywords": [],
         "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveHeatmap.kt",
         "parameters": [
@@ -3009,6 +3015,12 @@
                 "type": "Color",
                 "default": "Weave.colors.accent",
                 "description": "the colour of a full cell."
+            },
+            {
+                "name": "contentDescription",
+                "type": "String?",
+                "default": "null",
+                "description": "what a screen reader says instead of the generated summary; null uses the summary."
             }
         ],
         "example": "WeavePreview { WeaveHeatmap(List(28) { (it % 5) / 4f }, columns = 7) }"
@@ -3517,7 +3529,7 @@
         "category": "Text",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A short piece of code inside running text: mono type on a quiet ground.",
+        "summary": "A short piece of code inside running text: mono type in the inline code ink on the inline code ground, on a\nrounded indicator shape.",
         "keywords": [],
         "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveInlineCode.kt",
         "parameters": [
@@ -3816,7 +3828,7 @@
         "category": "Display",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A line chart for one or more series over the same steps, on a dashed grid and baseline, with a legend. Smooth\nlines with a soft wash and an end dot draw in from the left; a new data set fades through.",
+        "summary": "A line chart for one or more series over the same steps, on a solid hairline grid and baseline, with a legend.\nSmooth monotone lines with round caps draw in once from the left, a soft wash appears only for a single series,\nand the end dot fades and scales in as the line arrives. New data with the same series labels and point count\nmorphs from the values on screen; any other new data fades through without a draw-in. Empty and flat data never\ndivide by zero, and the zero baseline is drawn wherever zero falls, also with negative values.",
         "keywords": [],
         "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveLineChart.kt",
         "parameters": [
@@ -3843,6 +3855,12 @@
                 "type": "Boolean",
                 "default": "true",
                 "description": "false hides the legend (one obvious series)."
+            },
+            {
+                "name": "contentDescription",
+                "type": "String?",
+                "default": "null",
+                "description": "what a screen reader says instead of the generated summary; null uses the summary."
             }
         ],
         "example": "WeavePreview { WeaveLineChart(listOf(WeaveSeries(\"Done\", listOf(2f, 4f, 3f, 6f)), WeaveSeries(\"Added\", listOf(3f, 3f, 5f, 4f)))) }"
@@ -3852,7 +3870,7 @@
         "category": "Text",
         "kind": null,
         "since": "0.1.0",
-        "summary": "Tappable text in the accent text colour, underlined: \"Learn more\", a web address, an external link. Only for text\nthat opens something to read. An action (\"Add\", \"Save\", \"See all\") is a `WeaveButton(kind = WeaveButtonKind.Text)`.",
+        "summary": "Tappable text in the accent text colour, underlined: \"Learn more\", a web address, an external link. Only for text\nthat opens something to read. An action (\"Add\", \"Save\", \"See all\") is a `WeaveButton(kind = WeaveButtonKind.Text)`.\nThe visible text starts at the column edge like the text around it, while the press wash keeps a little room\naround it and the touch target stays 48 dp high.",
         "keywords": [],
         "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveLink.kt",
         "parameters": [
@@ -4373,7 +4391,7 @@
         "category": "Text",
         "kind": null,
         "since": "0.1.0",
-        "summary": "Light Markdown rendered in the theme's prose style: `#`/`##` headings, paragraphs, `-` and `1.` lists,\n`**bold**`, `*italic*`, `` `code` ``, `[links](url)` and fenced code blocks. Not a full CommonMark\nrenderer: for chat answers, notes and help text.",
+        "summary": "Light Markdown rendered in the theme's prose style: `#`/`##` headings, paragraphs, `-` and `1.` lists\n(with one nested level), `**bold**`, `*italic*`, ```code```, `[links](url)` and fenced code blocks rendered\nwith [WeaveCodeBlock] and the fence's language. Inline code uses the inline code roles on a rounded ground with a\nlittle side space, also where it wraps. Lists use a measured marker column with a hanging indent and end-aligned\nnumbers. Headings are headings for screen readers; links show a focused or pressed ground. Not a full CommonMark\nrenderer: for chat answers, notes and help text.",
         "keywords": [],
         "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveMarkdown.kt",
         "parameters": [
@@ -7058,7 +7076,7 @@
         "category": "Display",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A tiny trend line with no axes, for rows and stat tiles. Draws in from the left with a smooth curve and soft wash.",
+        "summary": "A tiny trend line with no axes, for rows and stat tiles. Draws in once from the left with a smooth monotone curve\nand soft wash, in the chart line's dp width. Equal values sit in the middle of the box rather than on its bottom\nedge. New data with the same point count morphs from the values on screen; a different count fades through without\na draw-in. By default it is decorative and hidden from screen readers; pass [contentDescription] when it stands\nalone.",
         "keywords": [],
         "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveSparkline.kt",
         "parameters": [
@@ -7079,6 +7097,12 @@
                 "type": "Color",
                 "default": "Weave.colors.accent",
                 "description": "the line colour."
+            },
+            {
+                "name": "contentDescription",
+                "type": "String?",
+                "default": "null",
+                "description": "what a screen reader says for the sparkline; null hides it as decoration."
             }
         ],
         "example": "WeavePreview { WeaveSparkline(listOf(1f, 3f, 2f, 5f, 4f, 6f)) }"
@@ -7124,7 +7148,7 @@
         "category": "Display",
         "kind": null,
         "since": "0.1.0",
-        "summary": "One horizontal bar split into parts (where the time or money went), with a legend row per part\nshowing its value. Parts grow in from the start.",
+        "summary": "One horizontal bar split into parts (where the time or money went), with a legend row per part showing its value.\nA small gap of the ground separates neighbouring parts and any positive part stays visible even when tiny. Parts\ndraw in once from the start and morph to new values when the labels and count stay the same; otherwise a new\nshape fades through without a draw-in. Legend values use tabular figures, end-aligned.",
         "keywords": [],
         "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveStackedBar.kt",
         "parameters": [
@@ -7145,6 +7169,12 @@
                 "type": "(Float) -> String",
                 "default": "{ \"%.0f\".format(it) }",
                 "description": "turns a value into its legend text."
+            },
+            {
+                "name": "contentDescription",
+                "type": "String?",
+                "default": "null",
+                "description": "what a screen reader says instead of the generated summary; null uses the summary."
             }
         ],
         "example": "WeavePreview { WeaveStackedBar(listOf(WeaveSegment(\"Rent\", 1200f), WeaveSegment(\"Food\", 400f), WeaveSegment(\"Other\", 250f))) }"

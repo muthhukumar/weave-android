@@ -8,8 +8,10 @@ this file is stale. To find something by what it does, read [index.md](index.md)
 
 ### WeaveCodeBlock
 
-A block of code: mono type on a raised ground, scrolling sideways for long lines, with the language
-and a copy button in a header.
+A block of code: mono type on a raised ground, scrolling sideways for long lines with a soft edge fade only on
+the side where more content lies, and a copy button that swaps its icon through. With a language, a header
+shows the language and the copy button above a divider; without one, a compact form places the button at the
+top end without a header or divider and never over readable code.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveCodeBlock.kt`
 
@@ -84,7 +86,8 @@ WeavePreview {
 
 ### WeaveInlineCode
 
-A short piece of code inside running text: mono type on a quiet ground.
+A short piece of code inside running text: mono type in the inline code ink on the inline code ground, on a
+rounded indicator shape.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveInlineCode.kt`
 
@@ -101,6 +104,8 @@ WeavePreview { WeaveInlineCode("./gradlew weaveCheck") }
 
 Tappable text in the accent text colour, underlined: "Learn more", a web address, an external link. Only for text
 that opens something to read. An action ("Add", "Save", "See all") is a `WeaveButton(kind = WeaveButtonKind.Text)`.
+The visible text starts at the column edge like the text around it, while the press wash keeps a little room
+around it and the touch target stays 48 dp high.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveLink.kt`
 
@@ -141,8 +146,11 @@ WeavePreview {
 
 ### WeaveMarkdown
 
-Light Markdown rendered in the theme's prose style: `#`/`##` headings, paragraphs, `-` and `1.` lists,
-`**bold**`, `*italic*`, `` `code` ``, `[links](url)` and fenced code blocks. Not a full CommonMark
+Light Markdown rendered in the theme's prose style: `#`/`##` headings, paragraphs, `-` and `1.` lists
+(with one nested level), `**bold**`, `*italic*`, ```code```, `[links](url)` and fenced code blocks rendered
+with [WeaveCodeBlock] and the fence's language. Inline code uses the inline code roles on a rounded ground with a
+little side space, also where it wraps. Lists use a measured marker column with a hanging indent and end-aligned
+numbers. Headings are headings for screen readers; links show a focused or pressed ground. Not a full CommonMark
 renderer: for chat answers, notes and help text.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveMarkdown.kt`
@@ -1605,8 +1613,10 @@ WeavePreview {
 
 ### WeaveBarChart
 
-A bar chart: one bar per value with a label under it. Bars grow smoothly from the baseline and morph
-directly to new values when the count stays the same.
+A bar chart: one bar per value with a label under it. Bars grow together from the zero baseline on a solid
+hairline grid and baseline, with rounded top corners and a cap on their width, and morph to new values when the
+bar count stays the same. Labels that do not fit are skipped (every second or third) instead of being cut off;
+a different bar count fades through without a draw-in, and a restored chart never draws in again.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveBarChart.kt`
 
@@ -1617,6 +1627,7 @@ Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/
 | `modifier` | `Modifier` | `Modifier` | applied to the chart. |
 | `height` | `Dp` | `Weave.space.space18 * 2` | the plot height. |
 | `color` | `Color` | `Weave.colors.accent` | the bar colour. |
+| `contentDescription` | `String?` | `null` | what a screen reader says instead of the generated summary; null uses the summary. |
 
 ```kotlin
 WeavePreview { WeaveBarChart(listOf(3f, 5f, 2f, 6f, 4f), listOf("M", "T", "W", "T", "F")) }
@@ -1661,7 +1672,10 @@ WeavePreview { WeaveCarousel(rememberPagerState { 3 }) { WeaveCard { WeaveText("
 
 ### WeaveHeatmap
 
-A grid of cells shaded by value (activity per day, habit streaks). Cells fade up to their shade.
+A grid of cells shaded by value (activity per day, habit streaks). Cells fade up to their shade in a short
+diagonal wave the first time the chart appears, kept in saveable state. A value above zero is always at least
+the first of five even steps, so it never looks empty in either mode. New values with the same cell count morph
+their shade from the values on screen; a different grid fades through without a draw-in.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveHeatmap.kt`
 
@@ -1671,6 +1685,7 @@ Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/
 | `columns` | `Int` | — | cells per row (7 for weeks). |
 | `modifier` | `Modifier` | `Modifier` | applied to the grid; it fills the width. |
 | `color` | `Color` | `Weave.colors.accent` | the colour of a full cell. |
+| `contentDescription` | `String?` | `null` | what a screen reader says instead of the generated summary; null uses the summary. |
 
 ```kotlin
 WeavePreview { WeaveHeatmap(List(28) { (it % 5) / 4f }, columns = 7) }
@@ -1759,8 +1774,11 @@ WeavePreview {
 
 ### WeaveLineChart
 
-A line chart for one or more series over the same steps, on a dashed grid and baseline, with a legend. Smooth
-lines with a soft wash and an end dot draw in from the left; a new data set fades through.
+A line chart for one or more series over the same steps, on a solid hairline grid and baseline, with a legend.
+Smooth monotone lines with round caps draw in once from the left, a soft wash appears only for a single series,
+and the end dot fades and scales in as the line arrives. New data with the same series labels and point count
+morphs from the values on screen; any other new data fades through without a draw-in. Empty and flat data never
+divide by zero, and the zero baseline is drawn wherever zero falls, also with negative values.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveLineChart.kt`
 
@@ -1770,6 +1788,7 @@ Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/
 | `modifier` | `Modifier` | `Modifier` | applied to the chart; it fills the width. |
 | `height` | `Dp` | `Weave.space.space18 * 2` | the plot height. |
 | `legend` | `Boolean` | `true` | false hides the legend (one obvious series). |
+| `contentDescription` | `String?` | `null` | what a screen reader says instead of the generated summary; null uses the summary. |
 
 ```kotlin
 WeavePreview { WeaveLineChart(listOf(WeaveSeries("Done", listOf(2f, 4f, 3f, 6f)), WeaveSeries("Added", listOf(3f, 3f, 5f, 4f)))) }
@@ -1814,7 +1833,11 @@ WeavePreview { WeavePageDots(count = 4, current = 1) }
 
 ### WeaveSparkline
 
-A tiny trend line with no axes, for rows and stat tiles. Draws in from the left with a smooth curve and soft wash.
+A tiny trend line with no axes, for rows and stat tiles. Draws in once from the left with a smooth monotone curve
+and soft wash, in the chart line's dp width. Equal values sit in the middle of the box rather than on its bottom
+edge. New data with the same point count morphs from the values on screen; a different count fades through without
+a draw-in. By default it is decorative and hidden from screen readers; pass [contentDescription] when it stands
+alone.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveSparkline.kt`
 
@@ -1823,6 +1846,7 @@ Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/
 | `values` | `List<Float>` | — | the points. |
 | `modifier` | `Modifier` | `Modifier` | applied to the line; give it a size (defaults to a small inline size). |
 | `color` | `Color` | `Weave.colors.accent` | the line colour. |
+| `contentDescription` | `String?` | `null` | what a screen reader says for the sparkline; null hides it as decoration. |
 
 ```kotlin
 WeavePreview { WeaveSparkline(listOf(1f, 3f, 2f, 5f, 4f, 6f)) }
@@ -1830,8 +1854,10 @@ WeavePreview { WeaveSparkline(listOf(1f, 3f, 2f, 5f, 4f, 6f)) }
 
 ### WeaveStackedBar
 
-One horizontal bar split into parts (where the time or money went), with a legend row per part
-showing its value. Parts grow in from the start.
+One horizontal bar split into parts (where the time or money went), with a legend row per part showing its value.
+A small gap of the ground separates neighbouring parts and any positive part stays visible even when tiny. Parts
+draw in once from the start and morph to new values when the labels and count stay the same; otherwise a new
+shape fades through without a draw-in. Legend values use tabular figures, end-aligned.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveStackedBar.kt`
 
@@ -1840,6 +1866,7 @@ Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/
 | `segments` | `List<WeaveSegment>` | — | the parts. |
 | `modifier` | `Modifier` | `Modifier` | applied to the column. |
 | `format` | `(Float) -> String` | `{ "%.0f".format(it) }` | turns a value into its legend text. |
+| `contentDescription` | `String?` | `null` | what a screen reader says instead of the generated summary; null uses the summary. |
 
 ```kotlin
 WeavePreview { WeaveStackedBar(listOf(WeaveSegment("Rent", 1200f), WeaveSegment("Food", 400f), WeaveSegment("Other", 250f))) }

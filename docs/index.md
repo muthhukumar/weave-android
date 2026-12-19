@@ -11,13 +11,13 @@ Nothing fits: compose the screen from smaller components, and report the missing
 
 | I need… | Use |
 |---|---|
-| A block of code: mono type on a raised ground, scrolling sideways for long lines, with the language and a copy button in a header | [`WeaveCodeBlock`](components.md#weavecodeblock) |
+| A block of code: mono type on a raised ground, scrolling sideways for long lines with a soft edge fade only on the side where more content lies, and a copy… | [`WeaveCodeBlock`](components.md#weavecodeblock) |
 | countdown, timer, resend code, otp, cooldown, time left | [`WeaveCountdownText`](components.md#weavecountdowntext) |
 | search, match, highlight, results, query, find | [`WeaveHighlightedText`](components.md#weavehighlightedtext) |
-| A short piece of code inside running text: mono type on a quiet ground | [`WeaveInlineCode`](components.md#weaveinlinecode) |
+| A short piece of code inside running text: mono type in the inline code ink on the inline code ground, on a rounded indicator shape | [`WeaveInlineCode`](components.md#weaveinlinecode) |
 | Tappable text in the accent text colour, underlined: "Learn more", a web address, an external link | [`WeaveLink`](components.md#weavelink) |
 | link, url, email, phone, mention, hashtag, post, message | [`WeaveLinkifiedText`](components.md#weavelinkifiedtext) |
-| Light Markdown rendered in the theme's prose style: `#`/`##` headings, paragraphs, `-` and `1.` lists, `**bold**`, `*italic*`, `` `code` ``, `[links](url)` and… | [`WeaveMarkdown`](components.md#weavemarkdown) |
+| Light Markdown rendered in the theme's prose style: `#`/`##` headings, paragraphs, `-` and `1.` lists (with one nested level), `**bold**`, `*italic*`,… | [`WeaveMarkdown`](components.md#weavemarkdown) |
 | A number (or any short text) whose characters roll one by one when it changes: each digit that changed rolls on its own (up when the number grew, down when it… | [`WeaveRollingNumber`](components.md#weaverollingnumber) |
 | Text in one of the theme's type roles | [`WeaveText`](components.md#weavetext) |
 | WeaveText in a colour that is already animated frame by frame (a WeaveSelection's share): color is read while drawing, so the text repaints without recomposing | [`WeaveText`](components.md#weavetext) |
@@ -90,7 +90,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | WeaveIcon in a colour that is already animated frame by frame (a WeaveSelection's share): tint is read while drawing, so the icon repaints without recomposing | [`WeaveIcon`](components.md#weaveicon) |
 | An icon on a soft rounded tile, for leading slots of rows and feature lists | [`WeaveIconTile`](components.md#weaveicontile) |
 | A picture that fades in over a quiet placeholder once it has loaded, instead of popping in | [`WeaveImage`](components.md#weaveimage) |
-| A line chart for one or more series over the same steps, on a dashed grid and baseline, with a legend | [`WeaveLineChart`](components.md#weavelinechart) |
+| A line chart for one or more series over the same steps, on a solid hairline grid and baseline, with a legend | [`WeaveLineChart`](components.md#weavelinechart) |
 | meta, caption, date, author, location, footer | [`WeaveMetaChip`](components.md#weavemetachip) |
 | Page indicator dots; the current page's dot widens into a pill | [`WeavePageDots`](components.md#weavepagedots) |
 | A tiny trend line with no axes, for rows and stat tiles | [`WeaveSparkline`](components.md#weavesparkline) |
