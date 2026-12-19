@@ -37,7 +37,7 @@ public data class WeaveSwatch(val label: String, val colors: List<Color>)
 /**
  * Cards that preview colour choices (themes, modes, accents): each shows its colours and name. An unselected
  * card has a hairline border; the chosen one sits inside a [Weave.stroke.emphasis] accent ring with a small gap
- * between ring and card, and nothing moves when the choice changes.
+ * between ring and card (concentric corners), and nothing moves when the choice changes.
  *
  * @param swatches the options.
  * @param selected the chosen index.
@@ -66,9 +66,10 @@ public fun WeaveSwatchPicker(swatches: List<WeaveSwatch>, selected: Int, onSelec
                     contentAlignment = Alignment.Center,
                     propagateMinConstraints = true,
                 ) {
+                    // Concentric with the outer ring: the inner radius is the outer radius less the gap.
                     WeaveSurface(
                         Modifier.fillMaxWidth().padding(Weave.space.space1),
-                        shape = shape,
+                        shape = Weave.shapes.control,
                         ground = c.surface,
                         border = if (isSelected) Color.Transparent else c.border,
                         borderWidth = Dp.Hairline,

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -169,7 +170,8 @@ class WeaveExtendedSemanticsTest {
         compose.onNodeWithText("Pick a date").assertIsDisplayed()
         compose.onNodeWithContentDescription("Previous month").assertIsDisplayed()
         compose.onNodeWithContentDescription("Next month").assertIsDisplayed()
-        compose.onNodeWithText("11").assertIsSelected()
+        val day = compose.onNodeWithTag(calendarDayTag(picked), useUnmergedTree = true).assertIsSelected()
+        assertTrue("the selected day speaks its full date", day.fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString().contains("December 11, 2026"))
         assertEquals(Role.Button, compose.onNode(hasClickAction() and hasText("Cancel")).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Role))
         assertEquals(Role.Button, compose.onNode(hasClickAction() and hasText("Done")).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Role))
     }

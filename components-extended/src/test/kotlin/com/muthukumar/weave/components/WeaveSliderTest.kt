@@ -1,13 +1,17 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -17,7 +21,9 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.captureToImage
@@ -25,6 +31,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.testing.weaveSnapshot
@@ -32,8 +39,11 @@ import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import java.time.DayOfWeek
 import kotlin.math.abs
+import kotlin.math.max
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -77,6 +87,23 @@ class WeaveSliderTest {
         return if (first < 0) 0 else last - first + 1
     }
 
+    /** The horizontal centre of the round thumb and its vertical chord at that centre. */
+    private fun thumbMetrics(map: PixelMap, target: Color, heightPx: Float): Pair<Float, Int>? {
+        val counts = IntArray(map.width) { x ->
+            (0 until map.height).count { y -> map[x, y].close(target, 0.12f) }
+        }
+        val lineThickness = heightPx * Weave.metrics.sliderThumbRatio / 2.5f * 2f
+        val threshold = max(2, (lineThickness * 1.12f).toInt())
+        val columns = (0 until map.width).filter { counts[it] > threshold }
+        if (columns.isEmpty()) return null
+        val centre = (columns.first() + columns.last()) / 2f
+        val chord = columns.maxOf { counts[it] }
+        return centre to chord
+    }
+
+    private fun thumbCenterX(map: PixelMap, accent: Color, heightPx: Float): Float =
+        thumbMetrics(map, accent, heightPx)?.first ?: error("no thumb found")
+
     @Test
     fun theThumbFollowsTheFingerWithoutDelayAndGrowsOnHold() {
         var value by mutableFloatStateOf(0.5f)
@@ -84,39 +111,188 @@ class WeaveSliderTest {
         compose.setContent {
             NorthstarTheme(reduceMotion = false) {
                 accent = Weave.colors.accent
-                WeaveSlider(value, { value = it }, Modifier.testTag("slider"))
+                Box(Modifier.fillMaxSize().background(Weave.colors.background)) {
+                    WeaveSlider(value, { value = it }, Modifier.fillMaxWidth().testTag("slider"))
+                }
+            }
+        }
+        compose.mainClock.autoAdvance = false
+        repeat(5) { compose.mainClock.advanceTimeByFrame() }
+        val slider = compose.onNodeWithTag("slider")
+        val heightPx = slider.fetchSemanticsNode().size.height.toFloat()
+        val rest = slider.captureToImage().toPixelMap()
+        val restMetrics = thumbMetrics(rest, accent, heightPx)!!
+        assertTrue("the resting thumb is drawn in the active colour (chord " + restMetrics.second + ")", restMetrics.second > 5)
+
+        slider.performTouchInput { down(Offset(width * 0.5f, height / 2f)) }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(300)
+        compose.mainClock.advanceTimeByFrame()
+        val early = thumbMetrics(slider.captureToImage().toPixelMap(), accent, heightPx)!!
+        assertTrue("touching down does not grow the thumb before a hold or horizontal drag: " + restMetrics.second + " -> " + early.second, early.second <= restMetrics.second + 1)
+
+        compose.mainClock.advanceTimeBy(800)
+        compose.mainClock.advanceTimeByFrame()
+        val held = thumbMetrics(slider.captureToImage().toPixelMap(), accent, heightPx)!!
+        assertTrue("holding past the tap delay grows it (" + restMetrics.second + " -> " + held.second + ")", held.second > restMetrics.second + 1)
+
+        slider.performTouchInput {
+            moveTo(Offset(width * 0.75f, height / 2f), delayMillis = 16)
+        }
+        val caughtAt = value
+        assertTrue("the value follows the finger at once: " + caughtAt, abs(caughtAt - 0.75f) < 0.03f)
+        compose.mainClock.advanceTimeBy(100)
+        compose.mainClock.advanceTimeByFrame()
+        val moved = slider.captureToImage().toPixelMap()
+        val widthPx = slider.fetchSemanticsNode().size.width.toFloat()
+        val baseR = heightPx * Weave.metrics.sliderThumbRatio
+        val expected = baseR * 1.24f + (widthPx - 2f * baseR * 1.24f) * caughtAt
+        val centre = thumbMetrics(moved, accent, heightPx)!!.first
+        assertTrue("the thumb is drawn under the finger (centre " + centre + ", expected " + expected + ")", abs(centre - expected) <= 1.5f)
+        slider.performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun theThumbMeetsTheFingerAtFiveFiftyAndNinetyFivePercent() {
+        var value by mutableFloatStateOf(0.5f)
+        var accent = Color.Unspecified
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                accent = Weave.colors.accent
+                Box(Modifier.fillMaxSize().background(Weave.colors.background)) {
+                    WeaveSlider(value, { value = it }, Modifier.fillMaxWidth().testTag("slider"))
+                }
             }
         }
         compose.waitForIdle()
-        val rest = compose.onNodeWithTag("slider").captureToImage().toPixelMap()
-        val density = compose.onNodeWithTag("slider").fetchSemanticsNode().layoutInfo.density.density
-        val restX = compose.onNodeWithTag("slider").fetchSemanticsNode().size.width / 2
-        val restSpan = spanAt(rest, restX, accent)
-        assertTrue("the resting thumb is drawn in the active colour (span " + restSpan + ")", restSpan > 5)
+        val node = compose.onNodeWithTag("slider")
+        val widthPx = node.fetchSemanticsNode().size.width.toFloat()
+        val heightPx = node.fetchSemanticsNode().size.height.toFloat()
+        val baseR = heightPx * Weave.metrics.sliderThumbRatio
+        val edge = baseR * 1.24f
+        val travel = widthPx - 2f * edge
+        for (fraction in listOf(0.05f, 0.5f, 0.95f)) {
+            value = 0.5f
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(1_000)
+            val targetX = edge + travel * fraction
+            node.performTouchInput {
+                down(Offset(width * 0.5f, height / 2f))
+                moveTo(Offset(targetX, height / 2f), delayMillis = 16)
+                up()
+            }
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(1_000)
+            compose.waitForIdle()
+            assertEquals("the value maps through the same inset formula at " + fraction, fraction, value, 0.003f)
+            val centre = thumbCenterX(node.captureToImage().toPixelMap(), accent, heightPx)
+            assertEquals("the thumb centre meets the finger at " + fraction, targetX, centre, 1f)
+        }
+    }
 
-        compose.onNodeWithTag("slider").performTouchInput {
+    @Test
+    fun sliderMirrorsDrawingAndTouchInRightToLeftLayout() {
+        var value by mutableFloatStateOf(0f)
+        var accent = Color.Unspecified
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                accent = Weave.colors.accent
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Box(Modifier.fillMaxSize().background(Weave.colors.background)) {
+                        WeaveSlider(value, { value = it }, Modifier.fillMaxWidth().testTag("slider"))
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val node = compose.onNodeWithTag("slider")
+        val widthPx = node.fetchSemanticsNode().size.width.toFloat()
+        val heightPx = node.fetchSemanticsNode().size.height.toFloat()
+        val baseR = heightPx * Weave.metrics.sliderThumbRatio
+        val edge = baseR * 1.24f
+        val travel = widthPx - 2f * edge
+        val zeroCentre = thumbCenterX(node.captureToImage().toPixelMap(), accent, heightPx)
+        assertEquals("the minimum sits on the right in RTL", widthPx - edge, zeroCentre, 1.5f)
+
+        val targetX = edge + travel * 0.90f // value 0.1: position 0.9 from the left
+        node.performTouchInput {
             down(Offset(width * 0.5f, height / 2f))
+            moveTo(Offset(targetX, height / 2f), delayMillis = 16)
+            up()
         }
         compose.waitForIdle()
-        val held = compose.onNodeWithTag("slider").captureToImage().toPixelMap()
-        val heldSpan = spanAt(held, restX, accent)
-        assertTrue("holding the thumb grows it (" + restSpan + " -> " + heldSpan + ")", heldSpan > restSpan + 1)
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        assertEquals("touch mapping is mirrored in RTL", 0.1f, value, 0.003f)
+        val centre = thumbCenterX(node.captureToImage().toPixelMap(), accent, heightPx)
+        assertEquals("the thumb follows the finger in RTL", targetX, centre, 1f)
+    }
 
-        compose.onNodeWithTag("slider").performTouchInput {
-            moveTo(Offset(width * 0.75f, height / 2f), delayMillis = 16)
+    @Test
+    fun disablingWhileDraggingReleasesTheGrow() {
+        var enabled by mutableStateOf(true)
+        var value by mutableFloatStateOf(0.5f)
+        var accent = Color.Unspecified
+        var disabledInk = Color.Unspecified
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                accent = Weave.colors.accent
+                disabledInk = Weave.colors.textDisabled
+                Box(Modifier.fillMaxSize().background(Weave.colors.background)) {
+                    WeaveSlider(value, { value = it }, Modifier.fillMaxWidth().testTag("slider"), enabled = enabled)
+                }
+            }
         }
-        // The callback has already heard the finger's place, before any snap animation could run.
-        val caughtAt = value
-        assertTrue("the value follows the finger at once: " + caughtAt, abs(caughtAt - 0.75f) < 0.03f)
         compose.waitForIdle()
-        val moved = compose.onNodeWithTag("slider").captureToImage().toPixelMap()
-        val rightMost = (0 until moved.width).lastOrNull { x ->
-            (0 until moved.height).any { y -> moved[x, y].close(accent) }
-        } ?: 0
-        val expected = (moved.width - 2 * 9.6f * density) * 0.75f + 9.6f * density
-        assertTrue("the thumb is drawn under the finger (right edge " + rightMost + ", expected centre " + expected + ")", rightMost > expected - 3f && rightMost < expected + 16f * density)
-        compose.onNodeWithTag("slider").performTouchInput { up() }
+        val node = compose.onNodeWithTag("slider")
+        val heightPx = node.fetchSemanticsNode().size.height.toFloat()
+        val restChord = thumbMetrics(node.captureToImage().toPixelMap(), accent, heightPx)!!.second
+        node.performTouchInput { down(Offset(width * 0.5f, height / 2f)) }
         compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(50)
+        node.performTouchInput { moveTo(Offset(width * 0.65f, height / 2f), delayMillis = 16) }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+        assertTrue("the horizontal drag moved the value: " + value, value > 0.55f)
+        val grown = thumbMetrics(node.captureToImage().toPixelMap(), accent, heightPx)!!.second
+        assertTrue("horizontal dragging grows the thumb: $restChord -> $grown", grown > restChord + 1)
+
+        enabled = false
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        val after = thumbMetrics(node.captureToImage().toPixelMap(), disabledInk, heightPx)
+        assertTrue("cancelling the gesture by disabling resets dragging and the thumb's size: $grown -> ${after?.second}", after != null && after.second <= restChord + 1)
+        node.performTouchInput { up() }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun disabledSliderHidesSetProgressAndEnabledSetProgressSnapsToSteps() {
+        var value by mutableFloatStateOf(0f)
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                WeaveSlider(value, { value = it }, Modifier.testTag("slider"), valueRange = 0f..10f, steps = 3)
+                WeaveSlider(0.5f, {}, Modifier.testTag("off"), enabled = false)
+            }
+        }
+        compose.waitForIdle()
+        val off = compose.onNodeWithTag("off").fetchSemanticsNode()
+        assertTrue("the disabled slider is disabled", off.config.getOrNull(SemanticsProperties.Disabled) != null)
+        assertNull("a disabled slider offers no setProgress", off.config.getOrNull(SemanticsActions.SetProgress))
+        val config = compose.onNodeWithTag("slider").fetchSemanticsNode().config
+        val action = config.getOrNull(SemanticsActions.SetProgress)?.action
+        assertNotNull("an enabled slider offers setProgress", action)
+        assertTrue(action!!.invoke(3.3f))
+        compose.waitForIdle()
+        assertEquals("setProgress snaps down to the nearest stop", 2.5f, value, 0.001f)
+        assertTrue(action.invoke(9.0f))
+        compose.waitForIdle()
+        assertEquals("setProgress snaps up to the nearest stop", 10f, value, 0.001f)
     }
 
     @Test

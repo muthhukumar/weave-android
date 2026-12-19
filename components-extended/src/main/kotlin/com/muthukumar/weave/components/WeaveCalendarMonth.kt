@@ -3,6 +3,7 @@ package com.muthukumar.weave.components
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -15,12 +16,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
@@ -32,11 +37,14 @@ import com.muthukumar.weave.WeaveEqualWidthRow
 import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.WeaveSelection
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.rememberWeaveSelection
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.format.TextStyle as JavaTextStyle
 
 /**
@@ -68,7 +76,7 @@ public fun WeaveCalendarMonth(
     val c = Weave.colors
     val motion = Weave.motion
     val today = weaveToday()
-    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val locale = LocalConfiguration.current.locales[0]
     val selection = rememberWeaveSelection(selected)
     val weekdays = remember(firstDay) { (0L until 7L).map { firstDay.plus(it) } }
     Column(modifier) {
@@ -127,12 +135,24 @@ private fun CalendarDay(
     isToday: Boolean,
     marked: Boolean,
     enabled: Boolean,
-    selection: com.muthukumar.weave.WeaveSelection<LocalDate>,
+    selection: WeaveSelection<LocalDate>,
     onSelect: (LocalDate) -> Unit,
 ) {
     val c = Weave.colors
+    val locale = LocalConfiguration.current.locales[0]
+    val date = remember(day, locale) {
+        day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+    }
+    val spoken = buildString {
+        append(date)
+        if (isToday) append(", Today")
+        if (marked) append(", Has events")
+    }
+    val maxDiameter = with(LocalDensity.current) { Weave.space.space10.roundToPx() }
     val surface = Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin).padding(Weave.space.space05)
-    Box(surface, contentAlignment = Alignment.Center) {
+    Layout(
+        modifier = surface,
+        content = {
         val action = if (inMonth) WeaveAction.Select(isSelected, { onSelect(day) }) else null
         val ink: () -> Color = {
             when {
@@ -149,7 +169,6 @@ private fun CalendarDay(
                 else -> selection.color(day, on = c.onAccent, off = if (isToday) c.accentText else c.accent)
             }
         }
-        val said = listOfNotNull(if (isToday) "Today" else null, if (marked) "Has events" else null).joinToString(", ")
         val border: ColorProducer? = when {
             !inMonth -> null
             !enabled -> if (isSelected) ColorProducer { c.border } else null
@@ -163,9 +182,8 @@ private fun CalendarDay(
                 WeaveIndication.NoRipple,
                 ground = { if (!enabled) Color.Transparent else selection.color(day, on = c.accent, off = Color.Transparent) },
                 modifier = Modifier
-                    .size(Weave.space.space10)
                     .testTag(calendarDayTag(day))
-                    .then(if (said.isEmpty()) Modifier else Modifier.semantics { stateDescription = said }),
+                    .semantics { contentDescription = spoken },
                 enabled = enabled,
                 shape = Weave.shapes.pill,
                 contentColor = if (isSelected) c.onAccent else c.text,
@@ -178,7 +196,6 @@ private fun CalendarDay(
         } else {
             WeaveSurface(
                 modifier = Modifier
-                    .size(Weave.space.space10)
                     .testTag(calendarDayTag(day))
                     .clearAndSetSemantics {},
                 shape = Weave.shapes.pill,
@@ -189,13 +206,35 @@ private fun CalendarDay(
                 CalendarDayCircle(day.dayOfMonth, marked = false, ink = { c.textTertiary }, dot = { c.textTertiary })
             }
         }
+        },
+    ) { measurables, constraints ->
+        val diameter = minOf(maxDiameter, constraints.maxWidth)
+        val placeable = measurables.single().measure(Constraints.fixed(diameter, diameter))
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else diameter
+        val height = maxOf(constraints.minHeight, diameter)
+        layout(width, height) {
+            placeable.place((width - diameter) / 2, (height - diameter) / 2)
+        }
     }
 }
 
 @Composable
 private fun CalendarDayCircle(number: Int, marked: Boolean, ink: ColorProducer, dot: () -> Color) {
-    Box(Modifier.size(Weave.space.space10), contentAlignment = Alignment.Center) {
-        WeaveText("$number", color = ink, style = Weave.type.callout)
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(bottom = if (marked) Weave.space.space3 else Weave.space.space0),
+            contentAlignment = Alignment.Center,
+        ) {
+            FitText(
+                text = "$number",
+                style = Weave.type.callout,
+                color = ink,
+                // The day's node speaks its full date; its painted number is not a second label.
+                modifier = Modifier.clearAndSetSemantics {},
+            )
+        }
         if (marked) {
             Box(
                 Modifier

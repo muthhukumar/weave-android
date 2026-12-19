@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.InputMode
@@ -41,6 +42,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
@@ -548,6 +550,33 @@ class WeaveKeypadTest {
     }
 
     @Test
+    fun aDigitThatDisablesThePadWhilePressedDoesNotSwallowTheNextActivation() {
+        val digits = mutableListOf<Char>()
+        var enabled by mutableStateOf(true)
+        show {
+            WeaveKeypad(
+                onDigit = { digits += it; enabled = false },
+                onBackspace = {},
+                modifier = Modifier.testTag("keypad"),
+                enabled = enabled,
+            )
+        }
+        compose.waitForIdle()
+        val five = compose.onNodeWithTag(keypadDigitTag('5'), useUnmergedTree = true)
+        five.performTouchInput { down(center) }
+        assertEquals("the last digit answers at finger down", listOf('5'), digits.toList())
+        compose.waitForIdle()
+        assertFalse("the pad disabled while the finger is still down", enabled)
+        five.performTouchInput { up() }
+        compose.waitForIdle()
+        enabled = true
+        compose.waitForIdle()
+        compose.onNodeWithTag(keypadDigitTag('5'), useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals("the next screen-reader click is delivered", listOf('5', '5'), digits.toList())
+    }
+
+    @Test
     fun disabledDigitsStayReadableInBothModes() {
         fun luminance(c: Color): Float {
             fun channel(v: Float) = if (v <= 0.03928f) v / 12.92f else Math.pow(((v + 0.055f) / 1.055f).toDouble(), 2.4).toFloat()
@@ -561,10 +590,14 @@ class WeaveKeypadTest {
         var mode by mutableStateOf(modes.first())
         var ink = Color.Unspecified
         var ground = Color.Unspecified
+        var background = Color.Unspecified
+        var dimmed = 0f
         compose.setContent {
             WeaveTheme(TestThemes.default, mode = mode, reduceMotion = true) {
                 ink = Weave.colors.textTertiary
                 ground = Weave.colors.controlGround
+                background = Weave.colors.background
+                dimmed = Weave.opacity.dimmed
                 Box(Modifier.fillMaxSize().background(Weave.colors.background)) {
                     WeaveKeypad({}, {}, modifier = Modifier.testTag("keypad"), enabled = false)
                 }
@@ -573,8 +606,12 @@ class WeaveKeypadTest {
         for (m in modes) {
             mode = m
             compose.waitForIdle()
-            assertTrue(m.key + ": disabled ink is readable against its key (" + contrast(ink, ground) + ":1)", contrast(ink, ground) >= 3f)
+            val weakened = ground.copy(alpha = ground.alpha * dimmed).compositeOver(background)
+            assertTrue(m.key + ": disabled ink is readable against its key (" + contrast(ink, weakened) + ":1)", contrast(ink, weakened) >= 3f)
             val map = compose.onNodeWithTag(keypadDigitTag('5'), useUnmergedTree = true).captureToImage().toPixelMap()
+            val surface = map[map.width / 2, map.height / 8]
+            assertTrue(m.key + ": the key ground is weakened with the dimmed opacity (" + surface + " vs " + weakened + ")", kotlin.math.abs(surface.red - weakened.red) + kotlin.math.abs(surface.green - weakened.green) + kotlin.math.abs(surface.blue - weakened.blue) < 0.06f)
+            assertTrue(m.key + ": the key is clearly darker or lighter than full strength", kotlin.math.abs(surface.red - ground.red) + kotlin.math.abs(surface.green - ground.green) + kotlin.math.abs(surface.blue - ground.blue) > 0.03f)
             var matches = 0
             for (y in 0 until map.height) for (x in 0 until map.width) {
                 val c = map[x, y]

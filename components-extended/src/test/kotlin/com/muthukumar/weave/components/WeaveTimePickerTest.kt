@@ -53,6 +53,13 @@ class WeaveTimePickerTest {
                         val hour = ratio(c.timeSelectorSelectedContentColor, c.timeSelectorSelectedContainerColor)
                         if (hour < 4.5f) failures += "$name: hour field $hour:1"
                         if (c.clockDialColor == Weave.colors.surfaceOverlay) failures += "$name: the clock face is the dialog's colour"
+                        val weaveColors = Weave.colors
+                        if (c.timeSelectorSelectedContainerColor != weaveColors.accent) failures += "$name: selected hour field is not accent"
+                        if (c.timeSelectorSelectedContentColor != weaveColors.onAccent) failures += "$name: selected hour digits are not onAccent"
+                        val material = MaterialTheme.typography
+                        if (material.titleLarge.fontFamily != Weave.type.title.fontFamily) failures += "$name: Material title uses the wrong font"
+                        if (material.displayLarge.fontFamily != Weave.type.numeral.fontFamily) failures += "$name: Material display uses the wrong font"
+                        if (material.bodyLarge.fontFamily != Weave.type.body.fontFamily) failures += "$name: Material body uses the wrong font"
                     }
                 }
             }

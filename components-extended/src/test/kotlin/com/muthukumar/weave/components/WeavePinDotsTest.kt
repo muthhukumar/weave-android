@@ -1,5 +1,7 @@
 package com.muthukumar.weave.components
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.foundation.background
@@ -200,6 +202,77 @@ class WeavePinDotsTest {
         assertEquals("neighbours do not move", restBounds2, bounds("$PIN_DOT_TAG-2"))
         assertEquals(rest1, size("$PIN_DOT_TAG-1"))
         assertEquals(rest2, size("$PIN_DOT_TAG-2"))
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun pinDotStartScaleIsTheSharedSixtyPercent() {
+        assertEquals(0.6f, Weave.metrics.pinDotStartScale, 0.0001f)
+    }
+
+    @Test
+    fun theVeryFirstDrawnFrameOfAFilledDotStartsSmallAndFaded() {
+        var filled by mutableStateOf(0)
+        var captureFirstFrame = false
+        var firstFrame: Pair<Int, Float>? = null
+        var box = androidx.compose.ui.geometry.Rect.Zero
+        fun drawnDot(): Pair<Int, Float> {
+            val bmp = Bitmap.createBitmap(view!!.width, view!!.height, Bitmap.Config.ARGB_8888)
+            view!!.draw(Canvas(bmp))
+            val left = box.left.toInt() + 2
+            val right = box.right.toInt() - 2
+            val top = box.top.toInt() + 2
+            val bottom = box.bottom.toInt() - 2
+            var min = 1f
+            var firstX = Int.MAX_VALUE
+            var last = -1
+            for (y in top until bottom) for (x in left until right) {
+                val pixel = bmp.getPixel(x, y)
+                val l = (android.graphics.Color.red(pixel) + android.graphics.Color.green(pixel) + android.graphics.Color.blue(pixel)) / (3f * 255f)
+                if (l < min) min = l
+                if (l < 0.8f) {
+                    if (x < firstX) firstX = x
+                    if (x > last) last = x
+                }
+            }
+            return (if (firstX <= last) last - firstX + 1 else 0) to min
+        }
+        compose.setContent {
+            CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                WeaveTheme(TestThemes.default, mode = TestThemes.default.defaultLight, reduceMotion = false) {
+                    Box(Modifier.fillMaxSize().background(Weave.colors.background)) {
+                        view = LocalView.current
+                        // Runs as soon as the state change has been composed, before the frame's effects animate it:
+                        // the very first frame the new dot can be drawn in.
+                        androidx.compose.runtime.SideEffect {
+                            if (captureFirstFrame) {
+                                captureFirstFrame = false
+                                firstFrame = drawnDot()
+                            }
+                        }
+                        Box(Modifier.background(Weave.colors.background)) {
+                            WeavePinDots(length = 3, filled = filled, modifier = Modifier.testTag("dots"))
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        box = bounds("$PIN_DOT_TAG-0")
+        compose.mainClock.autoAdvance = false
+        repeat(4) { compose.mainClock.advanceTimeByFrame() }
+        filled = 1
+        captureFirstFrame = true
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeByFrame()
+        val first = requireNotNull(firstFrame) { "the first frame after the change was not drawn" }
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.waitForIdle()
+        val settled = drawnDot()
+        assertTrue("the settled dot is drawn: " + settled, settled.first > 2)
+        assertTrue("the very first drawn frame is not full ink: first=" + first + " settled=" + settled, first.second > settled.second + 0.05f)
+        assertTrue("and it starts smaller than its settled width: first=" + first + " settled=" + settled, first.first < settled.first)
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
     }

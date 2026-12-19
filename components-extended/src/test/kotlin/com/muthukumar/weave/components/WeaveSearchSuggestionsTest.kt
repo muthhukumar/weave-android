@@ -256,17 +256,32 @@ class WeaveSearchSuggestionsTest {
                 onSelect = {},
             )
         }
-        val plain = compose.onNodeWithTag("weave-suggestion-0").captureToImage()
+        fun textImage() = compose.onNodeWithText("Chai tapri", useUnmergedTree = true).captureToImage()
+        fun darkest(image: androidx.compose.ui.graphics.ImageBitmap): Float {
+            val p = image.toPixelMap()
+            var min = 1f
+            for (y in 0 until p.height) for (x in 0 until p.width) {
+                val c = p[x, y]
+                min = minOf(min, (c.red + c.green + c.blue) / 3f)
+            }
+            return min
+        }
+        fun lum(c: androidx.compose.ui.graphics.Color) = (c.red + c.green + c.blue) / 3f
+        val plain = textImage()
         compose.runOnIdle { query = "zzz" }
         compose.waitForIdle()
-        val unmatched = compose.onNodeWithTag("weave-suggestion-0").captureToImage()
-        assertEquals("a non-matching query draws the same as an empty one", 0, plain.diffPixels(unmatched))
+        val unmatched = textImage()
+        val plainInk = darkest(plain)
+        val unmatchedInk = darkest(unmatched)
+        assertTrue("a query with no match switches the row to secondary ink", plain.diffPixels(unmatched) > 10)
+        assertTrue("with no query the words are drawn in primary ink: plain " + plainInk + " text " + lum(textColor) + " secondary " + lum(secondary), kotlin.math.abs(plainInk - lum(textColor)) < kotlin.math.abs(plainInk - lum(secondary)))
+        assertTrue("with a query the unmatched remainder is secondary ink: " + unmatchedInk + " text " + lum(textColor) + " secondary " + lum(secondary), kotlin.math.abs(unmatchedInk - lum(secondary)) < kotlin.math.abs(unmatchedInk - lum(textColor)))
         compose.runOnIdle { query = "chai" }
         compose.waitForIdle()
-        val matched = compose.onNodeWithTag("weave-suggestion-0").captureToImage()
+        val matched = textImage()
         assertTrue("the match changes the text drawing", matched.diffPixels(plain) > 20)
         val styled = compose.onAllNodes(SemanticsMatcher("suggestion text") { node ->
-            node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.any { it.text == "Chai tapri" } == true
+            node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.any { it.text == "Chai tapri" && it.spanStyles.isNotEmpty() } == true
         }, useUnmergedTree = true).fetchSemanticsNodes().single()
             .config[androidx.compose.ui.semantics.SemanticsProperties.Text].first { it.text == "Chai tapri" }
         val spans = styled.spanStyles
@@ -275,8 +290,11 @@ class WeaveSearchSuggestionsTest {
         assertEquals("the match uses primary text ink", textColor, match!!.item.color)
         assertEquals("the match is heavier", strong, match.item.fontWeight)
         assertTrue("no amber highlight ground is painted behind the match", spans.all { it.item.background == androidx.compose.ui.graphics.Color.Unspecified })
-        val rest = spans.firstOrNull { it.start <= 5 && it.end >= 10 }
-        assertTrue("the unmatched remainder is secondary ink: " + spans, rest != null && rest.item.color == secondary)
+        val matchedInk = darkest(matched)
+        assertTrue(
+            "the matched query keeps primary ink on the matched word: " + matchedInk + " text " + lum(textColor) + " secondary " + lum(secondary),
+            kotlin.math.abs(matchedInk - lum(textColor)) < kotlin.math.abs(matchedInk - lum(secondary)),
+        )
     }
 
     @Test
@@ -286,7 +304,7 @@ class WeaveSearchSuggestionsTest {
         }
         compose.waitForIdle()
         val styled = compose.onAllNodes(SemanticsMatcher("suggestion text") { node ->
-            node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.any { it.text == "Café on the corner" } == true
+            node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.any { it.text == "Café on the corner" && it.spanStyles.isNotEmpty() } == true
         }, useUnmergedTree = true).fetchSemanticsNodes().single()
             .config[androidx.compose.ui.semantics.SemanticsProperties.Text].first { it.text == "Café on the corner" }
         val match = styled.spanStyles.firstOrNull { it.item.color != null && it.item.fontWeight != null }

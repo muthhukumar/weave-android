@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,7 +16,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -28,8 +30,9 @@ import androidx.compose.ui.zIndex
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveA11yAction
 import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
-import com.muthukumar.weave.WeaveLift
+import com.muthukumar.weave.WeaveElevation
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.WeaveZ
@@ -38,14 +41,15 @@ import com.muthukumar.weave.weaveA11yActions
 import com.muthukumar.weave.weaveItemShape
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * A lazy list whose rows can be dragged into a new order after a long press. The lifted row rises one tone,
  * scales to 1.02 and follows the finger; the other rows glide out of its way on the gentle spring, and on
- * release the lifted row settles exactly onto its slot. Each row also offers "Move up" and "Move down" to a
- * screen reader.
+ * release the lifted row settles exactly onto its slot while its scale, shadow and ground come down with the
+ * settle. Each row also offers "Move up" and "Move down" to a screen reader.
  *
  * @param items the rows, in order.
  * @param key a stable id for a row.
@@ -54,6 +58,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param itemContent a row; `dragging` is true for the lifted one.
  */
 @WeaveComponent(WeaveCategory.Layout, since = "0.1.0", keywords = ["reorder", "drag", "sort", "move", "list"])
+@WeaveChanged("0.5.0", "Scale, shadow and ground settle with the row instead of snapping off, and rows offer screen-reader move actions.")
 @Composable
 public fun <T : Any> WeaveReorderableList(
     items: List<T>,
@@ -73,15 +78,24 @@ public fun <T : Any> WeaveReorderableList(
     val currentItems by rememberUpdatedState(items)
     val move by rememberUpdatedState(onMove)
     val lift = remember { Animatable(0f) }
-    LaunchedEffect(draggedKey != null) { lift.animateTo(if (draggedKey != null) 1f else 0f, motion.snappy()) }
-    val liftPx = with(LocalDensity.current) { Weave.space.space2.toPx() }
+    val liftPx = with(LocalDensity.current) { Weave.space.space3.toPx() }
     val shape = weaveItemShape()
+    val elevation = Weave.style.elevation
+    val liftedBorder = when (elevation) {
+        WeaveElevation.Borders -> c.borderStrong
+        WeaveElevation.Tonal -> c.border
+        WeaveElevation.Shadows -> Color.Transparent
+    }
+    val liftedGround = c.surfaceOverlay
     fun settle() {
         val held = draggedKey
         if (held != null) haptics.gestureEnd()
         settleJob?.cancel()
         settleJob = scope.launch {
-            dragOffset.animateTo(0f, motion.gentle())
+            coroutineScope {
+                launch { dragOffset.animateTo(0f, motion.gentle()) }
+                launch { lift.animateTo(0f, motion.gentle()) }
+            }
             if (draggedKey == held) draggedKey = null
         }
     }
@@ -104,6 +118,7 @@ public fun <T : Any> WeaveReorderableList(
                 settleJob = null
                 scope.launch(start = CoroutineStart.UNDISPATCHED) { dragOffset.snapTo(0f) }
                 draggedKey = start.key
+                scope.launch { lift.animateTo(1f, motion.snappy()) }
                 haptics.longPress()
                 var last = down.position
                 while (true) {
@@ -146,7 +161,7 @@ public fun <T : Any> WeaveReorderableList(
                     .zIndex(layer)
                     .graphicsLayer {
                         translationY = if (dragging) dragOffset.value else 0f
-                        val l = if (dragging) lift.value else 0f
+                        val l = if (dragging) lift.value.coerceIn(0f, 1f) else 0f
                         scaleX = 1f + (Weave.metrics.reorderLiftScale - 1f) * l
                         scaleY = 1f + (Weave.metrics.reorderLiftScale - 1f) * l
                         shadowElevation = liftPx * l
@@ -156,11 +171,29 @@ public fun <T : Any> WeaveReorderableList(
                     .weaveA11yActions(moves)
                     .then(if (dragging) Modifier else Modifier.animateWeaveItem(this, motion)),
             ) {
+                // Ground and border fade with the same lift value as the scale and shadow, so nothing snaps off.
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .drawWithCache {
+                            val outline = shape.createOutline(size, layoutDirection, this)
+                            val edge = Stroke(1f)
+                            onDrawBehind {
+                                val l = lift.value.coerceIn(0f, 1f)
+                                if (l > 0f) {
+                                    drawOutline(outline, liftedGround.copy(alpha = liftedGround.alpha * l))
+                                    if (liftedBorder.alpha > 0f) {
+                                        drawOutline(outline, liftedBorder.copy(alpha = liftedBorder.alpha * l), style = edge)
+                                    }
+                                }
+                            }
+                        },
+                )
                 WeaveSurface(
                     Modifier.fillMaxWidth(),
                     shape = shape,
-                    ground = if (dragging) c.surfaceOverlay else Color.Transparent,
-                    lift = if (dragging) WeaveLift.Dragging else WeaveLift.None,
+                    ground = Color.Transparent,
+                    contentColor = c.text,
                 ) { itemContent(item, dragging) }
             }
         }

@@ -1252,7 +1252,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.2.0",
-        "summary": "A row of cells for a one-time code or verification number, backed by one real text field so the keyboard,\nautofill, paste and a screen reader all see a single field.\n\nTyping on a number keyboard keeps only digits: spaces and dashes in a pasted \"123 456\" or \"123-456\" drop out\nand Devanagari, Tamil and other Unicode digits become 0 to 9. With a text keyboard letters stay as typed. Longer\ntext is cut at [length]. A value the app passes in may be longer or contain other signs; at most [length]\ncharacters are shown and nothing is called back because of it. The cursor is always at the end, and a tap anywhere\non the row focuses the field and opens the keyboard.\n\nThe cells share the row's width with equal gaps and shrink on a narrow window, never wrapping or scrolling; on a\nwide window they stay [Weave.size.touchMin] square and do not stretch. A cell's digit grows with the font scale\nuntil it would be cut in its cell, then it stops growing. The cells stay left to right in a right-to-left layout.\n\nThe text field is named [label] and carries \"N of M entered\" as its state. The cells are\nhidden from a screen reader so the code is said once, and the message is announced when it arrives; with [secure] the field is a password and its text is masked,\nso no digit is in the semantics text. [onComplete] runs once each time the code becomes full through the user's\ntyping, paste or autofill, also when a full code is replaced by another one: not for a value that is full at the start, not after rotation or recomposition, and not\nfor a value the app sets itself. Deleting a digit and typing it again fires it once more.\n\nWhen [error] arrives or changes to another text the row shakes sideways once, the cells turn `danger` and\n[Weave.haptics] plays `reject()` once; an error present at the start, after rotation or on recomposition does not\nrepeat. The shake moves only the drawing and is skipped under reduce motion, while the haptic stays. To show the\nsame wrong code twice, clear [error] in between (setting it to null and then to the same text is a new arrival).\nThe message opens and closes with motion and keeps its words while closing.\n\nUse it for an SMS code or verification code. For a PIN pad with a keypad use [WeaveKeypad] and [WeavePinDots].",
+        "summary": "A row of cells for a one-time code or verification number, backed by one real text field so the keyboard,\nautofill, paste and a screen reader all see a single field.\n\nTyping on a number keyboard keeps only digits: spaces and dashes in a pasted \"123 456\" or \"123-456\" drop out\nand Devanagari, Tamil and other Unicode digits become 0 to 9. With a text keyboard letters stay as typed. Longer\ntext is cut at [length]. A value the app passes in may be longer or contain other signs; at most [length]\ncharacters are shown and nothing is called back because of it. The cursor is always at the end, and a tap anywhere\non the row focuses the field and opens the keyboard.\n\nThe cells share the row's width with equal gaps and shrink on a narrow window, never wrapping or scrolling; on a\nwide window they stay [Weave.size.touchMin] square and do not stretch. A cell's digit grows with the font scale\nuntil it would be cut in its cell, then it stops growing. The cells stay left to right in a right-to-left layout.\n\nThe text field is named [label] and carries \"N of M entered\" as its state. The cells are\nhidden from a screen reader so the code is said once, and the message is announced when it arrives; with [secure] the field is a password and its text is masked,\nso no digit is in the semantics text. [onComplete] runs once each time the code becomes full through the user's\ntyping, paste or autofill, also when a full code is replaced by another one: not for a value that is full at the start, not after rotation or recomposition, and not\nfor a value the app sets itself. Deleting a digit and typing it again fires it once more.\n\nWhen [error] arrives or changes to another text the row shakes sideways once, the cells turn `danger` and\n[Weave.haptics] plays `reject()` once; an error present at the start, after rotation or on recomposition does not\nrepeat. The shake moves only the drawing and is skipped under reduce motion, while the haptic stays. Editing the\ncode dismisses the message only while the code is incomplete: when the code is full again and [error] is still set,\nthe message shows, shakes and announces again. Apps normally clear [error] in [onValueChange] as the person edits,\nso a new wrong code is a new error; clearing it and setting the same text again is also a new arrival. The message\nopens and closes with motion and keeps its words while closing.\n\nUse it for an SMS code or verification code. For a PIN pad with a keypad use [WeaveKeypad] and [WeavePinDots].",
         "keywords": [
             "otp",
             "verification code",
@@ -3168,6 +3168,12 @@
                 "type": "Boolean",
                 "default": "true",
                 "description": "true matches \"Café\" for \"cafe\", \"ﬁ\" for \"fi\" and \"İ\" for \"i\"."
+            },
+            {
+                "name": "look",
+                "type": "WeaveHighlightLook",
+                "default": "WeaveHighlightLook.Marker",
+                "description": "how matches are marked: on the theme's highlight ground ([WeaveHighlightLook.Marker]) or by heavier\nprimary ink ([WeaveHighlightLook.WeightAndInk])."
             }
         ],
         "example": "WeavePreview {\n    WeaveHighlightedText(\"Café on the corner, open until late\", query = \"cafe\")\n}"
@@ -4069,7 +4075,7 @@
                 "name": "emphasis",
                 "type": "Boolean",
                 "default": "false",
-                "description": "true marks the row unread: a dot in the accent colour before the title and the title in\n`bodyStrong`, announced as \"Unread\". Reading it clears the dot with a fade and keeps the row's height."
+                "description": "true marks the row unread: a dot in the accent colour at the end of the title line before the\nvalue/trailing slot and the title in `bodyStrong`, announced as \"Unread\". Reading it fades the dot out while the\ntitle keeps its room, so the title does not jump or reflow and the row keeps its height."
             },
             {
                 "name": "subtitleMaxLines",
@@ -4786,7 +4792,7 @@
         "category": "Content",
         "kind": null,
         "since": "0.2.0",
-        "summary": "One notification: an optional leading avatar or icon tile, an unread dot and strong title when unread, an\noptional two-line body, the relative time and caller actions such as \"Accept\" and \"Decline\". Use it in a\nnotification centre; wrap it in the caller's `WeaveSwipeActions` when swiping should dismiss it.\n\nUnread is said first (\"Unread, <title>, …\") and takes no layout room: a small dot is drawn in the gap the row\nalready leaves before the title, never touching it, fades when the row is read, and the title starts at the same\nplace whether read or unread. A two-line row is at least 64dp tall and its body uses `callout`. The time follows [WeaveFormat] (\"5m ago\", \"Yesterday\", \"12 Dec 2025\") and moves once a minute only while\nthe row is on screen; a time ahead of the clock reads \"Just now\" rather than in the future. A null or blank\n[body] takes no room. [actions] wrap onto a second line at large text or narrow widths instead of squeezing their\nbuttons; a tap on an action never also opens the row. With [onDismiss] the row\noffers \"Dismiss\" to a screen reader; it runs once, and taps on the row or its actions do nothing while it leaves\n(until the row is removed, or for about a second if the caller keeps it). Swiping is the caller's\n`WeaveSwipeActions`.",
+        "summary": "One notification: an optional leading avatar or icon tile, an unread dot and strong title when unread, an\noptional two-line body, the relative time and caller actions such as \"Accept\" and \"Decline\". Use it in a\nnotification centre; wrap it in the caller's `WeaveSwipeActions` when swiping should dismiss it.\n\nUnread is said first (\"Unread, <title>, …\"); a small accent dot sits at the end of the title line and fades as the\nrow is read while the title keeps its room, so it neither jumps nor reflows and the row keeps its height. A leading avatar or icon shares the centreline of the title's first line, with the row's `space3` inset\nabove the taller of the two. A two-line row is at least 64dp tall and its body uses `callout`. The time follows [WeaveFormat] (\"5m ago\", \"Yesterday\", \"12 Dec 2025\") and moves once a minute only while\nthe row is on screen; a time ahead of the clock reads \"Just now\" rather than in the future. A null or blank\n[body] takes no room. [actions] wrap onto a second line at large text or narrow widths instead of squeezing their\nbuttons; a tap on an action never also opens the row. With [onDismiss] the row\noffers \"Dismiss\" to a screen reader; it runs once, and taps on the row or its actions do nothing while it leaves\n(until the row is removed, or for about a second if the caller keeps it). Swiping is the caller's\n`WeaveSwipeActions`.",
         "keywords": [
             "notification",
             "inbox",
@@ -5049,7 +5055,7 @@
         "category": "Display",
         "kind": null,
         "since": "0.1.0",
-        "summary": "Page indicator dots, centred in the row they are given; the current page's dot widens into a pill.",
+        "summary": "Page indicator dots that take only the room they need and centre themselves when given a wider row\n(`Modifier.fillMaxWidth()`); the current page's dot widens into a pill.",
         "keywords": [
             "page dots",
             "indicator",
@@ -5719,7 +5725,7 @@
         "category": "Layout",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A lazy list whose rows can be dragged into a new order after a long press. The lifted row rises one tone,\nscales to 1.02 and follows the finger; the other rows glide out of its way on the gentle spring, and on\nrelease the lifted row settles exactly onto its slot. Each row also offers \"Move up\" and \"Move down\" to a\nscreen reader.",
+        "summary": "A lazy list whose rows can be dragged into a new order after a long press. The lifted row rises one tone,\nscales to 1.02 and follows the finger; the other rows glide out of its way on the gentle spring, and on\nrelease the lifted row settles exactly onto its slot while its scale, shadow and ground come down with the\nsettle. Each row also offers \"Move up\" and \"Move down\" to a screen reader.",
         "keywords": [
             "reorder",
             "drag",
@@ -6454,7 +6460,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.2.0",
-        "summary": "A plain column of search suggestions: recent searches first under a \"Recent\" heading with a \"Clear\" action, then\nsuggestions, then results, each group keeping the order it was given.\n\nIt is lazy-friendly: a plain [Column] of at most a few dozen rows that the caller puts inside its own vertical\nscroll (for example a screen below a [WeaveSearchField]). A row shows its text with the matching part of [query] in the\nprimary ink at the strong weight and the rest in secondary ink (nothing is marked while [query] is empty). A recent row has the history icon and, when\n[onRemoveRecent] is given, a remove ×; other rows have the search icon and, when [onFill] is given, a \"↖\" button\nthat puts the text in the field without searching. A row shows at most one trailing button, and the row, the × and\nthe fill button are separate 48dp targets that never trigger each other.\n\nRemoving a recent folds its row away (its words stay while it leaves), and tapping a leaving row does nothing; a\nremoved row hands keyboard focus to the next row. \"Clear\" folds the whole Recent group with its heading. Changing\nsuggestions or results while the person types swaps them at once, with no leaving rows; only recents fold.",
+        "summary": "A plain column of search suggestions: recent searches first under a \"Recent\" heading with a \"Clear\" action, then\nsuggestions, then results, each group keeping the order it was given.\n\nIt is lazy-friendly: a plain [Column] of at most a few dozen rows that the caller puts inside its own vertical\nscroll (for example a screen below a [WeaveSearchField]). A row shows its text with the matching part of [query] in the\nprimary ink at the strong weight and the rest in secondary ink while there is a query; with an empty query the whole row uses primary ink. The matching and\nfolding are [WeaveHighlightedText]'s own. A recent row has the history icon and, when\n[onRemoveRecent] is given, a remove ×; other rows have the search icon and, when [onFill] is given, a \"↖\" button\nthat puts the text in the field without searching. A row shows at most one trailing button, and the row, the × and\nthe fill button are separate 48dp targets that never trigger each other.\n\nRemoving a recent folds its row away (its words stay while it leaves), and tapping a leaving row does nothing; a\nremoved row hands keyboard focus to the next row. \"Clear\" folds the whole Recent group with its heading. Changing\nsuggestions or results while the person types swaps them at once, with no leaving rows; only recents fold.",
         "keywords": [
             "search suggestions",
             "recents",
@@ -6937,7 +6943,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A slider for a value in a range. Its track is the same track as progress bars and its thumb grows on hold,\nfollows the finger at once while dragging and settles on the theme's `snappy` spring; a tap jumps there.\nWith [steps] it snaps to evenly spaced values, each one a light haptic tick as the thumb reaches it. A\nvertical drag lets a surrounding list scroll.",
+        "summary": "A slider for a value in a range. Its track is the same track as progress bars and its thumb grows on hold or\nhorizontal drag, follows the finger at once while dragging and settles on the theme's `snappy` spring; a tap\njumps there. With [steps] it snaps to evenly spaced values, each one a light haptic tick as the thumb reaches it.\nA vertical drag lets a surrounding list scroll. In a right-to-left layout the minimum is on the right.",
         "keywords": [
             "slider",
             "range",
@@ -7449,7 +7455,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A number with minus and plus buttons; as it changes each digit rolls on its own like [WeaveRollingNumber]\n(up when it grows, down when it shrinks), without clipping. The buttons keep one 48 dp touch target and one\n44 dp visible shape at every value, where at the ends of [range] they are muted; holding a button repeats\nslowly at first and then more quickly, ticking once per step. Inside a row, keep `space3` between the label\nand the stepper.",
+        "summary": "A number with minus and plus buttons; as it changes each digit rolls on its own like [WeaveRollingNumber]\n(up when it grows, down when it shrinks), without clipping. The buttons keep one 48 dp touch target and one\n44 dp visible shape at every value, where at the ends of [range] they are muted; holding a button repeats\nslowly at first and then more quickly, ticking once per step; a scroll or a finger that leaves the button stops\nit. Inside a row, keep `space3` between the label and the stepper.",
         "keywords": [
             "stepper",
             "number",
@@ -7611,7 +7617,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "Cards that preview colour choices (themes, modes, accents): each shows its colours and name. An unselected\ncard has a hairline border; the chosen one sits inside a [Weave.stroke.emphasis] accent ring with a small gap\nbetween ring and card, and nothing moves when the choice changes.",
+        "summary": "Cards that preview colour choices (themes, modes, accents): each shows its colours and name. An unselected\ncard has a hairline border; the chosen one sits inside a [Weave.stroke.emphasis] accent ring with a small gap\nbetween ring and card (concentric corners), and nothing moves when the choice changes.",
         "keywords": [
             "swatch",
             "colour",
@@ -7653,7 +7659,7 @@
         "category": "Layout",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A row that reveals actions when swiped: crossing the threshold blends the first action's colour in\nwith a haptic tick; letting go past it slides the row off and triggers the action (remove the item\nin [WeaveSwipeAction.onTrigger] and the list closes the gap). Letting go before it springs the row\nback. The row can be caught again at any moment while it springs back, slides off or returns;\ncatching it on the way off stops that trigger, and the row then follows the finger.\n\nUp to two actions per side. The first in the list is the near one: it arms at the swipe threshold.\nThe second arms at the second-stage distance, and the ground and icon blend to it; going back to\nthe first distance arms the first again. Actions past the first two are ignored. Letting go\ntriggers the action armed where the finger let go, even on a fling. In right-to-left layouts\n\"start\" is on the right and the whole row mirrors. Every action is also offered as a TalkBack\ncustom action on the row, calling the same callback; give actions on one row different labels.",
+        "summary": "A row that reveals actions when swiped: crossing the threshold blends the first action's colour in\nwith a haptic tick; letting go past it slides the row off and triggers the action (remove the item\nin [WeaveSwipeAction.onTrigger] and the list closes the gap). Letting go before it springs the row\nback. The row can be caught again at any moment while it springs back, slides off or returns;\ncatching it on the way off stops that trigger, and the row then follows the finger.\n\nUp to two actions per side. The first in the list is the near one: it arms at the swipe threshold.\nThe second arms at the second-stage distance; the first action fades out before the second arrives, so\ntheir labels never overlap, and long labels ellipsize inside the uncovered part of the row. Going back to\nthe first distance arms the first again. Actions past the first two are ignored. Letting go\ntriggers the action armed where the finger let go, even on a fling. In right-to-left layouts\n\"start\" is on the right and the whole row mirrors. Every action is also offered as a TalkBack\ncustom action on the row, calling the same callback; give actions on one row different labels.",
         "keywords": [
             "swipe",
             "delete row",

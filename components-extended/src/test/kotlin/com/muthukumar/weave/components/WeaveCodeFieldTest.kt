@@ -1,5 +1,7 @@
 package com.muthukumar.weave.components
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.EditorInfo
@@ -756,6 +758,95 @@ class WeaveCodeFieldTest {
         compose.waitForIdle()
         compose.onNodeWithText("Wrong code").assertExists()
         assertNotNull("a new report arrives again", fieldConfig().getOrNull(SemanticsProperties.Error))
+    }
+
+    @Test
+    fun keepingTheSameErrorShowsItAgainWhenTheCodeIsFullAgain() {
+        var code by mutableStateOf("123456")
+        val error = "Wrong code"
+        show(reduceMotion = true) {
+            WeaveCodeField(code, { code = it }, length = 6, error = error)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(error).assertExists()
+        haptics.clear()
+        focusedField()
+        compose.waitForIdle()
+        compose.onNode(editable, useUnmergedTree = true).performKeyInput { pressKey(Key.Backspace) }
+        compose.waitForIdle()
+        assertEquals("12345", code)
+        assertTrue("editing an incomplete code dismisses the old message", compose.onAllNodesWithText(error).fetchSemanticsNodes().isEmpty())
+        assertNull("and the field no longer reports the error", fieldConfig().getOrNull(SemanticsProperties.Error))
+        type("6")
+        assertEquals("123456", code)
+        compose.onNodeWithText(error).assertExists()
+        assertNotNull("the same message is back on the full code", fieldConfig().getOrNull(SemanticsProperties.Error))
+        assertEquals("the message announces itself with one reject again", listOf(HapticFeedbackType.Reject), haptics.played)
+        compose.assertWeaveA11y()
+    }
+
+    @Test
+    fun theVeryFirstDrawnFrameOfANewDigitStartsSmallAndFaded() {
+        var code by mutableStateOf("")
+        var captureFirstFrame = false
+        var firstFrame: Pair<Int, Float>? = null
+        var cell = androidx.compose.ui.geometry.Rect.Zero
+        fun drawnInk(): Pair<Int, Float> {
+            val bmp = Bitmap.createBitmap(view!!.width, view!!.height, Bitmap.Config.ARGB_8888)
+            view!!.draw(Canvas(bmp))
+            val left = cell.left.toInt() + 8
+            val right = cell.right.toInt() - 8
+            val top = cell.top.toInt() + 8
+            val bottom = cell.bottom.toInt() - 8
+            var min = 1f
+            var firstX = Int.MAX_VALUE
+            var last = -1
+            for (y in top until bottom) for (x in left until right) {
+                val pixel = bmp.getPixel(x, y)
+                val l = (android.graphics.Color.red(pixel) + android.graphics.Color.green(pixel) + android.graphics.Color.blue(pixel)) / (3f * 255f)
+                if (l < min) min = l
+                if (l < 0.55f) {
+                    if (x < firstX) firstX = x
+                    if (x > last) last = x
+                }
+            }
+            return (if (firstX <= last) last - firstX + 1 else 0) to min
+        }
+        compose.setContent {
+            CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                WeaveTheme(TestThemes.default, mode = TestThemes.default.defaultLight, reduceMotion = false) {
+                    Box(Modifier.fillMaxSize().background(Weave.colors.background)) {
+                        view = LocalView.current
+                        // Runs as soon as the state change has been composed, before the frame's effects animate it:
+                        // the very first frame the new digit can be drawn in.
+                        androidx.compose.runtime.SideEffect {
+                            if (captureFirstFrame) {
+                                captureFirstFrame = false
+                                firstFrame = drawnInk()
+                            }
+                        }
+                        WeaveCodeField(code, { code = it }, length = 6)
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        cell = compose.onNodeWithTag("$CODE_CELL_TAG-0", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        compose.mainClock.autoAdvance = false
+        repeat(4) { compose.mainClock.advanceTimeByFrame() }
+        code = "1"
+        captureFirstFrame = true
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeByFrame()
+        val first = requireNotNull(firstFrame) { "the first frame after the change was not drawn" }
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.waitForIdle()
+        val settled = drawnInk()
+        assertTrue("the settled digit is drawn: " + settled, settled.first > 2)
+        assertTrue("the very first drawn frame is not full ink: first=" + first + " settled=" + settled, first.second > settled.second + 0.05f)
+        assertTrue("and it starts smaller than its settled width: first=" + first + " settled=" + settled, first.first < settled.first)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
     }
 
     @Test

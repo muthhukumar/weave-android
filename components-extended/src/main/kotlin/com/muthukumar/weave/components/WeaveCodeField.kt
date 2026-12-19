@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
@@ -91,9 +92,11 @@ private const val CODE_DOT = "\u2022"
  *
  * When [error] arrives or changes to another text the row shakes sideways once, the cells turn `danger` and
  * [Weave.haptics] plays `reject()` once; an error present at the start, after rotation or on recomposition does not
- * repeat. The shake moves only the drawing and is skipped under reduce motion, while the haptic stays. To show the
- * same wrong code twice, clear [error] in between (setting it to null and then to the same text is a new arrival).
- * The message opens and closes with motion and keeps its words while closing.
+ * repeat. The shake moves only the drawing and is skipped under reduce motion, while the haptic stays. Editing the
+ * code dismisses the message only while the code is incomplete: when the code is full again and [error] is still set,
+ * the message shows, shakes and announces again. Apps normally clear [error] in [onValueChange] as the person edits,
+ * so a new wrong code is a new error; clearing it and setting the same text again is also a new arrival. The message
+ * opens and closes with motion and keeps its words while closing.
  *
  * Use it for an SMS code or verification code. For a PIN pad with a keypad use [WeaveKeypad] and [WeavePinDots].
  *
@@ -145,8 +148,7 @@ public fun WeaveCodeField(
     // Not from an interaction source: one that gets the focus as the screen opens tells nobody who listens a moment later.
     var focused by remember { mutableStateOf(false) }
     val errorMessage = error?.takeIf { it.isNotEmpty() }
-    var dismissedError by remember { mutableStateOf(false) }
-    LaunchedEffect(errorMessage) { dismissedError = false }
+    var dismissedError by remember(errorMessage) { mutableStateOf(false) }
     val shownError = errorMessage.takeUnless { dismissedError }
     val hasError = shownError != null
     val count = shown.text.length
@@ -167,7 +169,7 @@ public fun WeaveCodeField(
                     value = shown,
                     onValueChange = { next ->
                         val changed = memory.edit(next, numeric, cells, enabled, onValueChange, onComplete)
-                        if (changed && errorMessage != null) dismissedError = true
+                        if (changed && errorMessage != null) dismissedError = memory.length < cells
                     },
                     modifier = Modifier
                         .testTag(CODE_FIELD_TAG)
@@ -189,7 +191,7 @@ public fun WeaveCodeField(
                                 modifier = Modifier
                                     .testTag(CODE_ROW_TAG)
                                     .weaveHidden()
-                                    .weaveShake(errorMessage, onShake = { haptics.reject() }),
+                                    .weaveShake(shownError, onShake = { haptics.reject() }),
                                 content = {
                                     for (i in 0 until cells) {
                                         val ch = shown.text.getOrNull(i)
@@ -259,29 +261,23 @@ public fun WeaveCodeField(
 @Composable
 private fun CodeDigit(ch: Char?, shown: String, modifier: Modifier, style: TextStyle, color: Color) {
     val motion = Weave.motion
-    val progress = remember { Animatable(1f) }
+    val startScale = Weave.metrics.pinDotStartScale
     val seen = remember { SeenDigit(ch) }
-    LaunchedEffect(ch) {
-        val changed = ch != seen.value
-        seen.value = ch
-        if (ch == null) {
-            progress.snapTo(1f)
-            return@LaunchedEffect
-        }
-        if (!changed) return@LaunchedEffect
-        if (motion.reduced) {
-            progress.snapTo(1f)
-        } else {
-            progress.snapTo(0f)
-            progress.animateTo(1f, motion.snappy())
-        }
+    val changed = ch != seen.value
+    if (changed) seen.value = ch
+    // Start at the small size during composition so the very first frame is never drawn full and then snapped down.
+    val progress = remember(ch, motion.reduced) {
+        Animatable(if (changed && ch != null && !motion.reduced) 0f else 1f)
+    }
+    LaunchedEffect(progress) {
+        if (progress.value < 1f) progress.animateTo(1f, motion.snappy())
     }
     if (ch == null) return
     FitText(
         text = shown,
         modifier = modifier.graphicsLayer {
             val p = progress.value.coerceIn(0f, 1f)
-            val scale = 0.6f + 0.4f * p
+            val scale = startScale + (1f - startScale) * p
             scaleX = scale
             scaleY = scale
             alpha = p
@@ -392,13 +388,34 @@ internal fun FitText(
     modifier: Modifier = Modifier,
 ) {
     val animated = animateWeaveColor(color)
+    FitTextContent(text, style, { animated.value }, modifier)
+}
+
+/** [FitText] whose colour is already an animated producer read while drawing. */
+@Composable
+internal fun FitText(
+    text: String,
+    style: TextStyle,
+    color: ColorProducer,
+    modifier: Modifier = Modifier,
+) {
+    FitTextContent(text, style, { color() }, modifier)
+}
+
+@Composable
+private fun FitTextContent(
+    text: String,
+    style: TextStyle,
+    color: () -> Color,
+    modifier: Modifier,
+) {
     Layout(
         content = {
             BasicText(
                 text = text,
                 modifier = modifier,
                 style = style,
-                color = { animated.value },
+                color = color,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Clip,
@@ -432,6 +449,8 @@ private class CodeFieldMemory(initial: String) {
 
     var revision by mutableStateOf(0)
         private set
+
+    val length: Int get() = shownText.length
 
     fun hasPending(): Boolean = sent.isNotEmpty()
 

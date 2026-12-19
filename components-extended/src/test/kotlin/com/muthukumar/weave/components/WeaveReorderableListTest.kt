@@ -2,6 +2,7 @@ package com.muthukumar.weave.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,14 +15,19 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -34,6 +40,7 @@ import com.muthukumar.weave.testing.WeaveRoborazziOptions
 import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -70,8 +77,8 @@ class WeaveReorderableListTest {
         compose.setContent {
             WeaveTheme(TestThemes.default, mode = mode, reduceMotion = false) {
                 key(generation) {
-                    Box(Modifier.fillMaxSize().background(Weave.colors.background)) {
-                        Box(Modifier.padding(Weave.space.space4).testTag("frame")) {
+                    Box(Modifier.fillMaxSize().background(Weave.colors.background).testTag("screen")) {
+                        Box(Modifier.padding(Weave.space.space4)) {
                             WeaveReorderableList(
                                 items = items,
                                 key = { it },
@@ -105,7 +112,7 @@ class WeaveReorderableListTest {
                 moveTo(Offset(x, y + rowHeight * 1.25f), delayMillis = 16)
             }
             repeat(12) { compose.mainClock.advanceTimeByFrame() }
-            compose.onNodeWithTag("frame").captureRoboImage(
+            compose.onNodeWithTag("screen").captureRoboImage(
                 "src/test/snapshots/WeaveReorderableList_lifted/northstar_" + m.key + "_font1.0.png",
                 WeaveRoborazziOptions,
             )
@@ -184,6 +191,116 @@ class WeaveReorderableListTest {
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         compose.assertWeaveA11y()
+    }
+
+    @Test
+    fun scaleGroundAndKeySettleTogetherFrameByFrame() {
+        var items by mutableStateOf(listOf("Alpha", "Beta", "Gamma", "Delta"))
+        var draggedItem: String? = null
+        var accent = Color.Unspecified
+        var background = Color.Unspecified
+        var surfaceOverlay = Color.Unspecified
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                com.muthukumar.weave.theme.northstar.NorthstarTheme(reduceMotion = false) {
+                    accent = Weave.colors.accent
+                    background = Weave.colors.background
+                    surfaceOverlay = Weave.colors.surfaceOverlay
+                    Box(Modifier.fillMaxSize().background(background)) {
+                        WeaveReorderableList(
+                            items = items,
+                            key = { it },
+                            onMove = { from, to ->
+                                items = items.toMutableList().also { it.add(to, it.removeAt(from)) }
+                            },
+                            modifier = Modifier.fillMaxWidth().height(320.dp).testTag("list"),
+                        ) { item, dragging ->
+                            if (dragging) draggedItem = item else if (draggedItem == item) draggedItem = null
+                            Box(Modifier.testTag("row-" + item).fillMaxWidth().height(64.dp), contentAlignment = Alignment.Center) {
+                                Box(Modifier.padding(horizontal = 8.dp).fillMaxWidth().height(8.dp).background(accent))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        repeat(20) { compose.mainClock.advanceTimeByFrame() }
+        val listBounds = compose.onNodeWithTag("list").fetchSemanticsNode().boundsInRoot
+        fun capture(): PixelMap = compose.onNodeWithTag("list").captureToImage().toPixelMap()
+        fun drawnWidth(map: PixelMap, rowCentreY: Float): Int {
+            val y = rowCentreY.roundToInt().coerceIn(0, map.height - 1)
+            var first = -1
+            var last = -1
+            for (x in 0 until map.width) {
+                val p = map[x, y]
+                if (kotlin.math.abs(p.red - accent.red) + kotlin.math.abs(p.green - accent.green) + kotlin.math.abs(p.blue - accent.blue) < 0.12f) {
+                    if (first < 0) first = x
+                    last = x
+                }
+            }
+            return if (first >= 0) last - first + 1 else 0
+        }
+        fun groundBlend(map: PixelMap, rowCentreY: Float): Float {
+            val y = rowCentreY.roundToInt().coerceIn(0, map.height - 1)
+            val p = map[3.coerceIn(0, map.width - 1), y]
+            val dr = surfaceOverlay.red - background.red
+            val dg = surfaceOverlay.green - background.green
+            val db = surfaceOverlay.blue - background.blue
+            val denom = dr * dr + dg * dg + db * db
+            if (denom <= 0.0001f) return 0f
+            return ((p.red - background.red) * dr + (p.green - background.green) * dg + (p.blue - background.blue) * db) / denom
+        }
+        fun rowCentreInList(): Float {
+            val row = compose.onNodeWithTag("row-Alpha", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            return (row.top + row.bottom) / 2f - listBounds.top
+        }
+        val restMap = capture()
+        val restWidth = drawnWidth(restMap, rowCentreInList())
+        assertTrue("the resting row is drawn: $restWidth", restWidth > 10)
+        assertEquals("the resting row has no lifted ground", 0f, groundBlend(restMap, rowCentreInList()), 0.02f)
+
+        val x = listBounds.width / 2f
+        val y = listBounds.top + 32f
+        compose.onNodeWithTag("list").performTouchInput { down(Offset(x, y)) }
+        compose.mainClock.advanceTimeBy(650)
+        repeat(20) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals("Alpha is lifted", "Alpha", draggedItem)
+        val liftedMap = capture()
+        val liftedWidth = drawnWidth(liftedMap, rowCentreInList())
+        val liftedGround = groundBlend(liftedMap, rowCentreInList())
+        assertTrue("lifting scales the row wider: $restWidth -> $liftedWidth", liftedWidth >= restWidth + 3)
+        assertTrue("lifting draws the raised ground: $liftedGround", liftedGround > 0.05f)
+
+        compose.onNodeWithTag("list").performTouchInput { moveTo(Offset(x, y + 16f), delayMillis = 8) }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithTag("list").performTouchInput { up() }
+        val widths = mutableListOf<Int>()
+        val grounds = mutableListOf<Float>()
+        val stillDragging = mutableListOf<Boolean>()
+        var framesUntilRelease = -1
+        for (frame in 0 until 120) {
+            compose.mainClock.advanceTimeByFrame()
+            val dragging = draggedItem != null
+            if (!dragging && framesUntilRelease < 0) framesUntilRelease = frame
+            val map = capture()
+            val centre = rowCentreInList()
+            widths += drawnWidth(map, centre)
+            grounds += groundBlend(map, centre)
+            stillDragging += dragging
+            if (!dragging && frame > framesUntilRelease) break
+        }
+        assertTrue("the key was not released at the first settle frame: $framesUntilRelease", framesUntilRelease >= 4)
+        val settling = widths.take(framesUntilRelease)
+        val settlingGrounds = grounds.take(framesUntilRelease)
+        assertTrue("the scale comes down over several frames: $settling", settling.filter { it > restWidth + 1 && it < liftedWidth - 1 }.distinct().size >= 1)
+        assertTrue("the ground blends down with the settle: $settlingGrounds", settlingGrounds.any { it > liftedGround * 0.15f && it < liftedGround * 0.85f })
+        assertTrue("the row does not snap to rest while still lifted: $settling", settling.drop(1).any { it > restWidth + 1 })
+        assertEquals("the last frame before the key is released has settled", restWidth.toFloat(), settling.last().toFloat(), 1f)
+        assertEquals("and its ground is gone", 0f, settlingGrounds.last(), 0.03f)
+        assertEquals("the next frame stays at rest", restWidth.toFloat(), widths[framesUntilRelease].toFloat(), 1f)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
     }
 
     @Test

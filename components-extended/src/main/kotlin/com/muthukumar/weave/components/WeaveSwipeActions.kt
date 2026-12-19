@@ -28,6 +28,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.graphics.Color
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import com.muthukumar.weave.LocalGroupPosition
@@ -76,7 +78,8 @@ public data class WeaveSwipeAction(
  * catching it on the way off stops that trigger, and the row then follows the finger.
  *
  * Up to two actions per side. The first in the list is the near one: it arms at the swipe threshold.
- * The second arms at the second-stage distance, and the ground and icon blend to it; going back to
+ * The second arms at the second-stage distance; the first action fades out before the second arrives, so
+ * their labels never overlap, and long labels ellipsize inside the uncovered part of the row. Going back to
  * the first distance arms the first again. Actions past the first two are ignored. Letting go
  * triggers the action armed where the finger let go, even on a fling. In right-to-left layouts
  * "start" is on the right and the whole row mirrors. Every action is also offered as a TalkBack
@@ -165,17 +168,37 @@ private fun SwipeActionsImpl(
     val startSecondColors = startLim.getOrNull(1)?.tone?.colors()
     val endColors = endLim.getOrNull(0)?.tone?.colors()
     val endSecondColors = endLim.getOrNull(1)?.tone?.colors()
-    val iconSize = with(LocalDensity.current) { Weave.size.iconMd.toPx() }
-    val gutter = with(LocalDensity.current) { Weave.space.space5.toPx() }
-    val labelGap = with(LocalDensity.current) { Weave.space.space2.toPx() }
+    val density = LocalDensity.current
+    val iconSize = with(density) { Weave.size.iconMd.toPx() }
+    val gutter = with(density) { Weave.space.space5.toPx() }
+    val labelGap = with(density) { Weave.space.space2.toPx() }
+    val labelMargin = with(density) { Weave.space.space1.toPx() }
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = Weave.type.label
-    val startLabels = remember(startLim, labelStyle, textMeasurer) {
-        startLim.map { textMeasurer.measure(AnnotatedString(it.label), labelStyle, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) }
+    val maxIcon = iconSize * (1f + Weave.metrics.swipeIconGrowth)
+    fun labelLimit(uncovered: Float): Int =
+        (uncovered - gutter - maxIcon - labelGap - labelMargin).coerceAtLeast(0f).toInt()
+    // A label must stay inside whatever part of the row it has uncovered at the moment it is drawn. Measure a few
+    // widths once per layout (not per frame) from the earliest place the action shows to the widest it can uncover;
+    // drawing picks the widest measured label that fits, so a short label is never clipped when still there is room.
+    fun measureLabels(actions: List<WeaveSwipeAction>): List<List<TextLayoutResult>> = actions.mapIndexed { index, action ->
+        val earliest = if (index == 0) width * Weave.metrics.swipeThreshold else width * Weave.metrics.swipeSecondStage
+        val minLimit = labelLimit(earliest).coerceAtLeast(1)
+        val maxLimit = labelLimit(width).coerceAtLeast(minLimit)
+        val limits = (0..4).map { minLimit + ((maxLimit - minLimit) * it / 4) }.distinct()
+        limits.map { limit ->
+            textMeasurer.measure(
+                text = AnnotatedString(action.label),
+                style = labelStyle,
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 1,
+                softWrap = false,
+                constraints = Constraints(maxWidth = limit),
+            )
+        }
     }
-    val endLabels = remember(endLim, labelStyle, textMeasurer) {
-        endLim.map { textMeasurer.measure(AnnotatedString(it.label), labelStyle, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) }
-    }
+    val startLabels = remember(startLim, labelStyle, textMeasurer, density, width) { measureLabels(startLim) }
+    val endLabels = remember(endLim, labelStyle, textMeasurer, density, width) { measureLabels(endLim) }
     val startFirstPainter = startLim.getOrNull(0)?.let { rememberVectorPainter(it.icon) }
     val startSecondPainter = startLim.getOrNull(1)?.let { rememberVectorPainter(it.icon) }
     val endFirstPainter = endLim.getOrNull(0)?.let { rememberVectorPainter(it.icon) }
@@ -211,16 +234,23 @@ private fun SwipeActionsImpl(
                     }
                     val open = (abs(x) / (size.width * Weave.metrics.swipeThreshold).coerceAtLeast(1f)).coerceIn(0f, 1f)
                     val layouts = if (onStart) startLabels else endLabels
-                    fun drawAction(painter: androidx.compose.ui.graphics.painter.Painter, layout: TextLayoutResult?, tint: Color, alpha: Float, growth: Float) {
+                    val uncovered = abs(x).coerceAtMost(size.width)
+                    fun drawAction(painter: Painter, candidates: List<TextLayoutResult>?, tint: Color, alpha: Float, growth: Float) {
                         val s = iconSize * (0.86f + 0.14f * open) * (1f + Weave.metrics.swipeIconGrowth * growth)
                         val a = alpha * open
                         translate(iconLeft(s), (size.height - s) / 2) {
                             with(painter) { draw(Size(s, s), a, ColorFilter.tint(tint)) }
                         }
-                        if (layout != null) {
+                        if (candidates != null && candidates.isNotEmpty()) {
+                            val room = (uncovered - gutter - s - labelGap - labelMargin).coerceAtLeast(0f)
+                            var layout: TextLayoutResult? = null
+                            for (candidate in candidates) {
+                                if (candidate.size.width <= room) layout = candidate
+                            }
+                            val chosen = layout ?: candidates.first()
                             val atLeft = iconLeft(s) < size.width / 2f
-                            val lx = if (atLeft) iconLeft(s) + s + labelGap else iconLeft(s) - labelGap - layout.size.width
-                            drawText(layout, color = tint, topLeft = Offset(lx, (size.height - layout.size.height) / 2f), alpha = a)
+                            val lx = if (atLeft) iconLeft(s) + s + labelGap else iconLeft(s) - labelGap - chosen.size.width
+                            drawText(chosen, color = tint, topLeft = Offset(lx, (size.height - chosen.size.height) / 2f), alpha = a)
                         }
                     }
                     if (secondColors == null || secondPainter == null || p <= 1f) {
@@ -230,8 +260,11 @@ private fun SwipeActionsImpl(
                     } else {
                         val t = (p - 1f).coerceIn(0f, 1f)
                         drawRect(lerp(firstColors.content, secondColors.content, t))
-                        drawAction(firstPainter, layouts.getOrNull(0), firstColors.ground, 1f - t, 1f)
-                        drawAction(secondPainter, layouts.getOrNull(1), secondColors.ground, t, 1f)
+                        // The first action leaves in the first half, then the second arrives: two readable labels never overlap.
+                        val leaving = (1f - 2f * t).coerceIn(0f, 1f)
+                        val arriving = (2f * t - 1f).coerceIn(0f, 1f)
+                        if (leaving > 0f) drawAction(firstPainter, layouts.getOrNull(0), firstColors.ground, leaving, 1f)
+                        if (arriving > 0f) drawAction(secondPainter, layouts.getOrNull(1), secondColors.ground, arriving, 1f)
                     }
                 },
         )

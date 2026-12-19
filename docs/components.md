@@ -77,6 +77,7 @@ Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `maxLines` | `Int` | `Int.MAX_VALUE` | lines shown before the text is cut; the first match is kept in view (see above). |
 | `ignoreCase` | `Boolean` | `true` | true matches "Today" for "today". |
 | `ignoreAccents` | `Boolean` | `true` | true matches "Café" for "cafe", "ﬁ" for "fi" and "İ" for "i". |
+| `look` | `WeaveHighlightLook` | `WeaveHighlightLook.Marker` | how matches are marked: on the theme's highlight ground ([WeaveHighlightLook.Marker]) or by heavier primary ink ([WeaveHighlightLook.WeightAndInk]). |
 
 ```kotlin
 WeavePreview {
@@ -587,9 +588,11 @@ for a value the app sets itself. Deleting a digit and typing it again fires it o
 
 When [error] arrives or changes to another text the row shakes sideways once, the cells turn `danger` and
 [Weave.haptics] plays `reject()` once; an error present at the start, after rotation or on recomposition does not
-repeat. The shake moves only the drawing and is skipped under reduce motion, while the haptic stays. To show the
-same wrong code twice, clear [error] in between (setting it to null and then to the same text is a new arrival).
-The message opens and closes with motion and keeps its words while closing.
+repeat. The shake moves only the drawing and is skipped under reduce motion, while the haptic stays. Editing the
+code dismisses the message only while the code is incomplete: when the code is full again and [error] is still set,
+the message shows, shakes and announces again. Apps normally clear [error] in [onValueChange] as the person edits,
+so a new wrong code is a new error; clearing it and setting the same text again is also a new arrival. The message
+opens and closes with motion and keeps its words while closing.
 
 Use it for an SMS code or verification code. For a PIN pad with a keypad use [WeaveKeypad] and [WeavePinDots].
 
@@ -1162,7 +1165,8 @@ suggestions, then results, each group keeping the order it was given.
 
 It is lazy-friendly: a plain [Column] of at most a few dozen rows that the caller puts inside its own vertical
 scroll (for example a screen below a [WeaveSearchField]). A row shows its text with the matching part of [query] in the
-primary ink at the strong weight and the rest in secondary ink (nothing is marked while [query] is empty). A recent row has the history icon and, when
+primary ink at the strong weight and the rest in secondary ink while there is a query; with an empty query the whole row uses primary ink. The matching and
+folding are [WeaveHighlightedText]'s own. A recent row has the history icon and, when
 [onRemoveRecent] is given, a remove ×; other rows have the search icon and, when [onFill] is given, a "↖" button
 that puts the text in the field without searching. A row shows at most one trailing button, and the row, the × and
 the fill button are separate 48dp targets that never trigger each other.
@@ -1230,10 +1234,10 @@ WeavePreview { WeaveSegmented(listOf("Day", "Week", "Month"), "Week", {}, label 
 
 ### WeaveSlider
 
-A slider for a value in a range. Its track is the same track as progress bars and its thumb grows on hold,
-follows the finger at once while dragging and settles on the theme's `snappy` spring; a tap jumps there.
-With [steps] it snaps to evenly spaced values, each one a light haptic tick as the thumb reaches it. A
-vertical drag lets a surrounding list scroll.
+A slider for a value in a range. Its track is the same track as progress bars and its thumb grows on hold or
+horizontal drag, follows the finger at once while dragging and settles on the theme's `snappy` spring; a tap
+jumps there. With [steps] it snaps to evenly spaced values, each one a light haptic tick as the thumb reaches it.
+A vertical drag lets a surrounding list scroll. In a right-to-left layout the minimum is on the right.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSlider.kt`
 
@@ -1302,8 +1306,8 @@ WeavePreview {
 A number with minus and plus buttons; as it changes each digit rolls on its own like [WeaveRollingNumber]
 (up when it grows, down when it shrinks), without clipping. The buttons keep one 48 dp touch target and one
 44 dp visible shape at every value, where at the ends of [range] they are muted; holding a button repeats
-slowly at first and then more quickly, ticking once per step. Inside a row, keep `space3` between the label
-and the stepper.
+slowly at first and then more quickly, ticking once per step; a scroll or a finger that leaves the button stops
+it. Inside a row, keep `space3` between the label and the stepper.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveStepper.kt`
 
@@ -1323,7 +1327,7 @@ WeavePreview { WeaveStepper(3, {}) }
 
 Cards that preview colour choices (themes, modes, accents): each shows its colours and name. An unselected
 card has a hairline border; the chosen one sits inside a [Weave.stroke.emphasis] accent ring with a small gap
-between ring and card, and nothing moves when the choice changes.
+between ring and card (concentric corners), and nothing moves when the choice changes.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSwatchPicker.kt`
 
@@ -1828,7 +1832,8 @@ WeavePreview { WeaveMetaChip("Dec 11", icon = Weave.icons.calendar) }
 
 ### WeavePageDots
 
-Page indicator dots, centred in the row they are given; the current page's dot widens into a pill.
+Page indicator dots that take only the room they need and centre themselves when given a wider row
+(`Modifier.fillMaxWidth()`); the current page's dot widens into a pill.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeavePageDots.kt`
 
@@ -2342,7 +2347,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `selected` | `Boolean?` | `null` | makes the row one choice of several: true shows a check at the end, false is a choice not taken, null (the default) is an ordinary row. |
 | `onLongClick` | `(() -> Unit)?` | `null` | adds a long press (and a secondary, right click on a pointer) that opens something for this row: a menu, a dragged copy. It plays the long-press haptic once and never also clicks. A row with only this and no [onClick] still works by long press, and a screen reader offers the gesture from its actions menu. |
 | `checked` | `Boolean?` | `null` | selection mode: null (the default) is a row outside it. True or false slides the checkbox in at the start and makes the whole row one checkbox — tapping anywhere toggles through [onClick], the checkbox itself takes no tap and is not a second thing for a screen reader to stop on — and a long press does nothing more. |
-| `emphasis` | `Boolean` | `false` | true marks the row unread: a dot in the accent colour before the title and the title in `bodyStrong`, announced as "Unread". Reading it clears the dot with a fade and keeps the row's height. |
+| `emphasis` | `Boolean` | `false` | true marks the row unread: a dot in the accent colour at the end of the title line before the value/trailing slot and the title in `bodyStrong`, announced as "Unread". Reading it fades the dot out while the title keeps its room, so the title does not jump or reflow and the row keeps its height. |
 | `subtitleMaxLines` | `Int` | `2` | how many lines the subtitle may take, 1 or 2 (the default: two lines, as rows have today). |
 | `meta` | `(@Composable () -> Unit)?` | `null` | an optional third line under the subtitle in the caption style: emit meta chips directly and they wrap onto as many lines as they need. It arrives and leaves with the theme's motion. |
 | `a11yActions` | `List<WeaveA11yAction>` | `emptyList()` | extra actions for the screen reader's menu, for something only a gesture can do here (a swipe, a drag); they are added to the row's own node. |
@@ -2410,8 +2415,8 @@ WeavePreview { WeavePullToRefresh(refreshing = false, onRefresh = {}) { WeaveTex
 
 A lazy list whose rows can be dragged into a new order after a long press. The lifted row rises one tone,
 scales to 1.02 and follows the finger; the other rows glide out of its way on the gentle spring, and on
-release the lifted row settles exactly onto its slot. Each row also offers "Move up" and "Move down" to a
-screen reader.
+release the lifted row settles exactly onto its slot while its scale, shadow and ground come down with the
+settle. Each row also offers "Move up" and "Move down" to a screen reader.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveReorderableList.kt`
 
@@ -2472,7 +2477,8 @@ back. The row can be caught again at any moment while it springs back, slides of
 catching it on the way off stops that trigger, and the row then follows the finger.
 
 Up to two actions per side. The first in the list is the near one: it arms at the swipe threshold.
-The second arms at the second-stage distance, and the ground and icon blend to it; going back to
+The second arms at the second-stage distance; the first action fades out before the second arrives, so
+their labels never overlap, and long labels ellipsize inside the uncovered part of the row. Going back to
 the first distance arms the first again. Actions past the first two are ignored. Letting go
 triggers the action armed where the finger let go, even on a fling. In right-to-left layouts
 "start" is on the right and the whole row mirrors. Every action is also offered as a TalkBack
@@ -3909,9 +3915,9 @@ One notification: an optional leading avatar or icon tile, an unread dot and str
 optional two-line body, the relative time and caller actions such as "Accept" and "Decline". Use it in a
 notification centre; wrap it in the caller's `WeaveSwipeActions` when swiping should dismiss it.
 
-Unread is said first ("Unread, <title>, …") and takes no layout room: a small dot is drawn in the gap the row
-already leaves before the title, never touching it, fades when the row is read, and the title starts at the same
-place whether read or unread. A two-line row is at least 64dp tall and its body uses `callout`. The time follows [WeaveFormat] ("5m ago", "Yesterday", "12 Dec 2025") and moves once a minute only while
+Unread is said first ("Unread, <title>, …"); a small accent dot sits at the end of the title line and fades as the
+row is read while the title keeps its room, so it neither jumps nor reflows and the row keeps its height. A leading avatar or icon shares the centreline of the title's first line, with the row's `space3` inset
+above the taller of the two. A two-line row is at least 64dp tall and its body uses `callout`. The time follows [WeaveFormat] ("5m ago", "Yesterday", "12 Dec 2025") and moves once a minute only while
 the row is on screen; a time ahead of the clock reads "Just now" rather than in the future. A null or blank
 [body] takes no room. [actions] wrap onto a second line at large text or narrow widths instead of squeezing their
 buttons; a tap on an action never also opens the row. With [onDismiss] the row

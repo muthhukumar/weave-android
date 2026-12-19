@@ -4,8 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -47,7 +49,7 @@ class WeaveCarouselTest {
         val state = rememberPagerState(initialPage = 1) { 3 }
         Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
             WeaveCarousel(state) { WeaveCard { WeaveText("Card " + (it + 1), style = Weave.type.title) } }
-            WeavePageDots(state)
+            WeavePageDots(state, Modifier.fillMaxWidth())
         }
     }
 
@@ -172,6 +174,39 @@ class WeaveCarouselTest {
         assertTrue("the active first dot is left of centre in LTR: " + ltrCentre, ltrCentre < ltr.width / 2f)
         assertTrue("the active first dot is right of centre in RTL: " + rtlCentre, rtlCentre > rtlMap.width / 2f)
         assertEquals("the dots mirror across the centre", rtlMap.width - 1 - ltrCentre, rtlCentre, 2f)
+    }
+
+    @Test
+    fun pageDotsWrapTheirContentByDefaultAndCentreWhenGivenFullWidth() {
+        var background = Color.Unspecified
+        var expectedDp = 0f
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                background = Weave.colors.background
+                expectedDp = (Weave.space.space2 * 3 + (Weave.space.space5 - Weave.space.space2) + Weave.space.space1 * 2).value
+                Box(Modifier.fillMaxSize().background(background)) {
+                    Column {
+                        Row(Modifier.fillMaxWidth()) {
+                            WeavePageDots(count = 3, current = 0, modifier = Modifier.testTag("inline"))
+                            Box(Modifier.size(Weave.space.space6).testTag("after"))
+                        }
+                        WeavePageDots(count = 3, current = 0, modifier = Modifier.testTag("wide").fillMaxWidth())
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val density = compose.onNodeWithTag("inline").fetchSemanticsNode().layoutInfo.density.density
+        val inline = compose.onNodeWithTag("inline").fetchSemanticsNode().boundsInRoot
+        val expected = expectedDp * density
+        assertEquals("by default the dots take only the room they need", expected, inline.width, 1.5f)
+        assertTrue("a sibling can sit right beside them: " + compose.onNodeWithTag("after").fetchSemanticsNode().boundsInRoot, compose.onNodeWithTag("after").fetchSemanticsNode().boundsInRoot.width > 10f)
+        val wide = compose.onNodeWithTag("wide").captureToImage().toPixelMap()
+        val groups = dotGroups(wide, background)
+        assertEquals("three dots fill the wider row", 3, groups.size)
+        val leftMargin = groups.first().first
+        val rightMargin = wide.width - 1 - groups.last().last
+        assertTrue("the dots are centred in the full width: left " + leftMargin + " right " + rightMargin, abs(leftMargin - rightMargin) <= 2)
     }
 
     @Test

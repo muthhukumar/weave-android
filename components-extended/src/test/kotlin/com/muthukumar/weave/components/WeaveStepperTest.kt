@@ -1,9 +1,16 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
@@ -63,6 +70,56 @@ class WeaveStepperTest {
         assertEquals("buttons are finger tall", 48f, (lowDecrease.right - lowDecrease.left).value, 0.6f)
         assertEquals("buttons are finger tall", 48f, (lowDecrease.bottom - lowDecrease.top).value, 0.6f)
         assertEquals("the row does not change width at the limit", lowWidth.value, highWidth.value, 0.1f)
+        assertTrue("the stepper is no wider than before 4b: " + lowWidth.value, lowWidth.value <= 128f + 0.6f)
+        val middle = highIncrease.left - highDecrease.right
+        assertTrue("no extra gaps inside the stepper: " + middle.value, middle.value <= 32f + 0.8f)
+    }
+
+    @Test
+    fun holdingAButtonStopsWhenTheListStartsToScroll() {
+        var n by mutableStateOf(0)
+        val listState = androidx.compose.foundation.lazy.LazyListState()
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                LazyColumn(Modifier.fillMaxWidth().height(260.dp).testTag("list"), state = listState) {
+                    item { androidx.compose.foundation.layout.Spacer(Modifier.fillMaxWidth().height(80.dp)) }
+                    item {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            WeaveStepper(n, { n = it }, Modifier.testTag("stepper"), range = 0..100)
+                        }
+                    }
+                    items(20) { Box(Modifier.fillMaxWidth().height(64.dp)) }
+                }
+            }
+        }
+        repeat(4) { compose.mainClock.advanceTimeByFrame() }
+        val button = compose.onNode(hasContentDescription("Increase"))
+        val bounds = button.getBoundsInRoot()
+        val x = (bounds.left.value + bounds.right.value) / 2f
+        val y = (bounds.top.value + bounds.bottom.value) / 2f
+        compose.onNodeWithTag("list").performTouchInput { down(androidx.compose.ui.geometry.Offset(x, y)) }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.mainClock.advanceTimeByFrame()
+        val beforeScroll = n
+        assertTrue("holding already repeats before the scroll: " + beforeScroll, beforeScroll > 0)
+        // Drag 40 dp up in small steps: the list scrolls under the finger and carries the button with it.
+        repeat(10) { i ->
+            compose.onNodeWithTag("list").performTouchInput {
+                moveTo(androidx.compose.ui.geometry.Offset(x, y - (i + 1) * 4f), delayMillis = 16)
+            }
+            compose.mainClock.advanceTimeBy(16)
+            compose.mainClock.advanceTimeByFrame()
+        }
+        assertTrue("the list scrolled under the finger: " + listState.firstVisibleItemScrollOffset, listState.firstVisibleItemScrollOffset > 0)
+        val afterScroll = n
+        compose.mainClock.advanceTimeBy(1_200)
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals("holding the scrolled button does not keep counting", afterScroll, n)
+        assertTrue("the button stopped as the list started to scroll: before=$beforeScroll after=$afterScroll", afterScroll <= beforeScroll + 1)
+        compose.onNodeWithTag("list").performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
     }
 
     @Test

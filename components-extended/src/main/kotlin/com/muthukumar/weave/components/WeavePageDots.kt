@@ -3,7 +3,6 @@ package com.muthukumar.weave.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
@@ -24,7 +23,8 @@ import com.muthukumar.weave.WeavePreview
 import kotlin.math.abs
 
 /**
- * Page indicator dots, centred in the row they are given; the current page's dot widens into a pill.
+ * Page indicator dots that take only the room they need and centre themselves when given a wider row
+ * (`Modifier.fillMaxWidth()`); the current page's dot widens into a pill.
  *
  * @param count the number of pages.
  * @param current the current page.
@@ -57,7 +57,7 @@ private fun PageDots(count: Int, modifier: Modifier, position: () -> Float) {
     val active = Weave.space.space5
     val gap = Weave.space.space1
     val total = rest * count + (active - rest) + gap * (count - 1).coerceAtLeast(0)
-    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    Box(modifier, contentAlignment = Alignment.Center) {
         if (count <= 0) return@Box
         val restColor = Weave.colors.border
         val activeColor = Weave.colors.text

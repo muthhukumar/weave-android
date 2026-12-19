@@ -236,8 +236,16 @@ public final class com/muthukumar/weave/components/WeaveHeroStat {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/muthukumar/weave/components/WeaveHighlightLook : java/lang/Enum {
+	public static final field Marker Lcom/muthukumar/weave/components/WeaveHighlightLook;
+	public static final field WeightAndInk Lcom/muthukumar/weave/components/WeaveHighlightLook;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/muthukumar/weave/components/WeaveHighlightLook;
+	public static fun values ()[Lcom/muthukumar/weave/components/WeaveHighlightLook;
+}
+
 public final class com/muthukumar/weave/components/WeaveHighlightedTextKt {
-	public static final fun WeaveHighlightedText-NpZTi58 (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;JIZZLandroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveHighlightedText-mxsUjTo (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;JIZZLcom/muthukumar/weave/components/WeaveHighlightLook;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveIconButtonKt {

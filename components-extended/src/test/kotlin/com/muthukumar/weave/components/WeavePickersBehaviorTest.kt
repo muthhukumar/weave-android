@@ -169,6 +169,12 @@ class WeavePickersBehaviorTest {
         assertTrue("the selected ring is in accent at the edge: " + chosenTop, chosenTop.any { it.close(accent, 0.12f) })
         assertTrue("a small gap shows the page between ring and card: " + chosenGap, chosenGap.close(background, 0.08f))
         assertTrue("the inner card starts inside the gap: " + chosenCard, chosenCard.close(surface, 0.1f) || chosenCard.close(border, 0.15f))
+        val cornerX = (8f * density).toInt()
+        val cornerY = (8f * density).toInt()
+        assertTrue(
+            "the inner card's corner is concentric with the outer ring (12dp inside a 16dp ring): " + chosen[cornerX, cornerY] + " vs surface " + surface + " background " + background,
+            chosen[cornerX, cornerY].close(surface, 0.08f),
+        )
         val restTop = (0 until minOf(rest.height, (7f * density).toInt())).flatMap { y -> (0 until rest.width).map { x -> rest[x, y] } }
         assertTrue("an unselected swatch has no accent ring", restTop.none { it.close(accent, 0.12f) })
         assertTrue("an unselected swatch has its hairline card border", restTop.any { it.close(border, 0.12f) })

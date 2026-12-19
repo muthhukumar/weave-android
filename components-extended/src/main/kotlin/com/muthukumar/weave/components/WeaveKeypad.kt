@@ -137,9 +137,15 @@ private fun KeypadDigit(
                         down.handled = true
                         latestPress()
                         var pressed = true
-                        while (pressed) {
-                            val event = awaitPointerEvent(PointerEventPass.Final)
-                            pressed = event.changes.any { it.pressed }
+                        try {
+                            while (pressed) {
+                                val event = awaitPointerEvent(PointerEventPass.Final)
+                                pressed = event.changes.any { it.pressed }
+                            }
+                        } finally {
+                            // Cancelled while the finger is still down (the last digit disables the pad): reset now so
+                            // the next screen-reader or keyboard activation is not swallowed.
+                            if (pressed) down.handled = false
                         }
                         launch {
                             withFrameNanos { }
@@ -150,7 +156,7 @@ private fun KeypadDigit(
             },
         enabled = enabled,
         shape = Weave.shapes.round,
-        ground = c.controlGround,
+        ground = if (enabled) c.controlGround else c.controlGround.copy(alpha = c.controlGround.alpha * Weave.opacity.dimmed),
         contentColor = if (enabled) c.text else c.textTertiary,
         contentAlignment = Alignment.Center,
     ) {

@@ -15,15 +15,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -33,7 +33,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import com.muthukumar.weave.LocalWeaveTextStyle
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveA11yAction
@@ -94,8 +93,9 @@ import kotlin.math.roundToInt
  * @param checked selection mode: null (the default) is a row outside it. True or false slides the checkbox in at the
  *   start and makes the whole row one checkbox — tapping anywhere toggles through [onClick], the checkbox itself
  *   takes no tap and is not a second thing for a screen reader to stop on — and a long press does nothing more.
- * @param emphasis true marks the row unread: a dot in the accent colour before the title and the title in
- *   `bodyStrong`, announced as "Unread". Reading it clears the dot with a fade and keeps the row's height.
+ * @param emphasis true marks the row unread: a dot in the accent colour at the end of the title line before the
+ *   value/trailing slot and the title in `bodyStrong`, announced as "Unread". Reading it fades the dot out while the
+ *   title keeps its room, so the title does not jump or reflow and the row keeps its height.
  * @param subtitleMaxLines how many lines the subtitle may take, 1 or 2 (the default: two lines, as rows have today).
  * @param meta an optional third line under the subtitle in the caption style: emit meta chips directly and they wrap
  *   onto as many lines as they need. It arrives and leaves with the theme's motion.
@@ -176,13 +176,14 @@ public fun WeaveListRow(
                             val titleStyle = if (emphasis) Weave.type.bodyStrong else Weave.type.body
                             // A row that has never been unread draws no dot and keeps nothing to animate.
                             val dot = rememberUnreadDot(emphasis)
-                            WeaveText(
-                                title,
-                                modifier = if (dot == null) Modifier else Modifier.unreadDot(dot, titleStyle, beside = leading != null || checked != null),
-                                style = titleStyle,
-                                color = titleColor,
-                                maxLines = 2,
-                            )
+                            TitleWithUnreadDot(dot, titleStyle) {
+                                WeaveText(
+                                    title,
+                                    style = titleStyle,
+                                    color = titleColor,
+                                    maxLines = 2,
+                                )
+                            }
                             WeaveVisible(subtitle, Modifier.padding(top = Weave.space.space05)) {
                                 WeaveText(
                                     it,
@@ -298,40 +299,89 @@ private const val UNREAD = "Unread"
  * animate). A row composed already unread starts at 1, so it does not fade in when it scrolls into view.
  */
 @Composable
-private fun rememberUnreadDot(unread: Boolean): State<Float>? {
+private fun rememberUnreadDot(unread: Boolean): UnreadDotMotion? {
     val dot = remember { UnreadDotMotion(if (unread) 1f else 0f) }
     if (!dot.everUnread && !unread) return null
     dot.everUnread = true
     val motion = Weave.motion
-    LaunchedEffect(unread, motion) { dot.progress.animateTo(if (unread) 1f else 0f, motion.color()) }
-    return dot.progress.asState()
+    LaunchedEffect(unread, motion) { dot.fade.animateTo(if (unread) 1f else 0f, motion.color()) }
+    LaunchedEffect(unread, motion) { dot.width.animateTo(if (unread) 1f else 0f, motion.snappy()) }
+    return dot
 }
 
-/** The unread dot's fade, kept across compositions; [everUnread] keeps a read row from paying for it at all. */
+/** The unread dot's width and fade, kept across compositions; [everUnread] keeps a read row from paying for it at all. */
+@Stable
 private class UnreadDotMotion(fraction: Float) {
-    val progress = Animatable(fraction)
+    val fade = Animatable(fraction)
+    val width = Animatable(fraction)
     var everUnread: Boolean = fraction > 0f
 }
 
 /**
- * Draws the unread dot where a title says nothing: the space the row already leaves before the text. It takes no
- * layout at all, so a read row's title starts where an unread row's does, and the dot fading away changes nothing but
- * the dot. Its middle sits on the title's first line, not on the block of lines.
+ * Places the title at the row's start with its natural width (wrapping inside the room left for the dot), and the
+ * unread dot at the row's end. The title starts where it always did, so opening or closing the dot never moves it.
  */
 @Composable
-private fun Modifier.unreadDot(progress: State<Float>, style: TextStyle, beside: Boolean): Modifier {
+private fun TitleWithUnreadDot(dot: UnreadDotMotion?, style: TextStyle, title: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    // Reserve the dot's full place for the title's whole life, so fading it out never rewraps the title or
+    // changes the row's height; only the dot's own layout narrows toward the row's end as it fades.
+    val reserved = if (dot != null) {
+        with(density) {
+            (Weave.space.space1 + Weave.space.space05).roundToPx() + 2 * Weave.space.space2.roundToPx()
+        }
+    } else 0
+    Layout(
+        content = {
+            title()
+            if (dot != null) UnreadDotSlot(dot, style)
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) { measurables, constraints ->
+        val bounded = constraints.hasBoundedWidth
+        val dotPlaceable = measurables.getOrNull(1)?.measure(Constraints())
+        val room = if (bounded) (constraints.maxWidth - reserved).coerceAtLeast(0) else Constraints.Infinity
+        val titlePlaceable = measurables[0].measure(constraints.copy(minWidth = 0, minHeight = 0, maxWidth = room))
+        val width = if (bounded) constraints.maxWidth else titlePlaceable.width + reserved
+        val height = maxOf(titlePlaceable.height, dotPlaceable?.height ?: 0, constraints.minHeight)
+        layout(width, height) {
+            titlePlaceable.placeRelative(0, 0)
+            dotPlaceable?.placeRelative(width - dotPlaceable.width, 0)
+        }
+    }
+}
+
+/**
+ * The unread dot at the end of the title's first line: it fades out with the theme's motion while its place narrows
+ * toward the row's end. It takes only the height of the title's first line, so the row's height never changes, and
+ * its [Weave.space.space2] margin keeps it clear of the title and what follows.
+ */
+@Composable
+private fun UnreadDotSlot(dot: UnreadDotMotion, style: TextStyle) {
     val dotColor = Weave.colors.accent
     val diameter = Weave.space.space1 + Weave.space.space05
-    val before = Weave.space.space3
-    val gap = if (beside) (before - diameter) / 2 else Weave.space.space1
+    val around = Weave.space.space2
     val density = LocalDensity.current
-    val line = with(density) { if (style.lineHeight.isSp) style.lineHeight.toPx() else 0f }
-    return drawBehind {
-        val dot = diameter.toPx()
-        val firstLine = if (line > 0f) minOf(size.height, line) else size.height
-        // Beside an avatar or a checkbox, centred in the gap; alone, a clear gap before the title.
-        val at = Offset(-(gap.toPx() + dot / 2f), firstLine / 2)
-        drawCircle(dotColor.copy(alpha = dotColor.alpha * progress.value), dot / 2, if (layoutDirection == LayoutDirection.Rtl) at.copy(x = size.width - at.x) else at)
+    val lineHeight = if (style.lineHeight.isSp) with(density) { style.lineHeight.toDp() } else diameter
+    Layout(
+        content = {
+            Box(
+                Modifier
+                    .size(diameter)
+                    .graphicsLayer { alpha = dot.fade.value.coerceIn(0f, 1f) }
+                    .drawBehind { drawCircle(dotColor, radius = size.minDimension / 2f, center = center) },
+            )
+        },
+    ) { measurables, constraints ->
+        val dotPx = diameter.roundToPx()
+        val aroundPx = around.roundToPx()
+        val placeable = measurables.single().measure(Constraints.fixed(dotPx, dotPx))
+        val full = dotPx + 2 * aroundPx
+        val width = (full * dot.width.value.coerceIn(0f, 1f)).roundToInt().coerceIn(constraints.minWidth, constraints.maxWidth)
+        val height = lineHeight.roundToPx().coerceIn(constraints.minHeight, constraints.maxHeight)
+        layout(width, height) {
+            placeable.placeRelative((width - placeable.width) / 2, (height - placeable.height) / 2)
+        }
     }
 }
 

@@ -37,9 +37,6 @@ internal const val PIN_DOTS_TAG = "weave-pin-dots"
 
 private const val PIN_ERROR_KEY = "error"
 
-/** How small a filling dot starts before it springs to full size. */
-private const val PIN_DOT_START_SCALE = 0.6f
-
 /**
  * A row of dots showing how much of a PIN or passcode has been entered; display only, never interactive.
  *
@@ -120,18 +117,16 @@ public fun WeavePinDots(
 private fun PinDot(filled: Boolean, error: Boolean, size: Dp, modifier: Modifier) {
     val c = Weave.colors
     val motion = Weave.motion
-    val arrival = remember { Animatable(1f) }
+    val startScale = Weave.metrics.pinDotStartScale
     val seen = remember { FilledSeen(filled) }
-    LaunchedEffect(filled) {
-        val changed = filled != seen.value
-        seen.value = filled
-        if (!changed) return@LaunchedEffect
-        if (!filled || motion.reduced) {
-            arrival.snapTo(1f)
-            return@LaunchedEffect
-        }
-        arrival.snapTo(0f)
-        arrival.animateTo(1f, motion.snappy())
+    val changed = filled != seen.value
+    if (changed) seen.value = filled
+    // Start at the small size during composition so the very first frame is never drawn full and then snapped down.
+    val arrival = remember(filled, motion.reduced) {
+        Animatable(if (changed && filled && !motion.reduced) 0f else 1f)
+    }
+    LaunchedEffect(arrival) {
+        if (arrival.value < 1f) arrival.animateTo(1f, motion.snappy())
     }
     val ground = if (filled) (if (error) c.danger else c.text) else Color.Transparent
     val border = if (filled) Color.Transparent else (if (error) c.danger else c.borderStrong)
@@ -139,7 +134,7 @@ private fun PinDot(filled: Boolean, error: Boolean, size: Dp, modifier: Modifier
         modifier = modifier
             .graphicsLayer {
                 val p = arrival.value.coerceIn(0f, 1f)
-                val s = PIN_DOT_START_SCALE + (1f - PIN_DOT_START_SCALE) * p
+                val s = startScale + (1f - startScale) * p
                 scaleX = s
                 scaleY = s
                 alpha = p

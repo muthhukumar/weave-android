@@ -4,6 +4,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -11,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.muthukumar.weave.WeaveTheme
@@ -28,6 +32,7 @@ import kotlin.math.abs
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -516,6 +521,117 @@ class WeaveSwipeActionsTest {
         assertEquals("an early release never bounces past rest", rest, furthestRight, 0.6f)
         assertEquals("and settles back at rest", rest, titleLeft(), 0.6f)
         assertEquals("it triggers nothing", 0, triggered)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun theFirstActionLeavesBeforeTheSecondArrives() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveSwipeActions(
+                    Modifier.testTag("swipe"),
+                    endActions = listOf(
+                        WeaveSwipeAction(Weave.icons.clock, "Schedule", WeaveTone.Warning) {},
+                        WeaveSwipeAction(Weave.icons.delete, "Delete", WeaveTone.Danger) {},
+                    ),
+                ) {
+                    Box(Modifier.fillMaxWidth().height(56.dp).background(Weave.colors.surface))
+                }
+            }
+        }
+        repeat(10) { compose.mainClock.advanceTimeByFrame() }
+        val node = compose.onNodeWithTag("swipe")
+        val size = node.fetchSemanticsNode().size
+        val width = size.width.toFloat()
+        val height = size.height.toFloat()
+        fun energy(): Float {
+            val map = node.captureToImage().toPixelMap()
+            val bg = map[(map.width - 8).coerceAtLeast(0), map.height / 2]
+            var sum = 0f
+            val left = (width * 0.40f).toInt()
+            val right = (width - 18f).toInt()
+            for (y in 8 until map.height - 8) for (x in left until right) {
+                val p = map[x, y]
+                sum += kotlin.math.abs(p.red - bg.red) + kotlin.math.abs(p.green - bg.green) + kotlin.math.abs(p.blue - bg.blue)
+            }
+            return sum
+        }
+        node.performTouchInput { down(Offset(width * 0.95f, height / 2f)) }
+        node.performTouchInput { moveTo(Offset(width * 0.45f, height / 2f), delayMillis = 16) }
+        repeat(40) { compose.mainClock.advanceTimeByFrame() }
+        val firstEnergy = energy()
+        node.performTouchInput { moveTo(Offset(width * 0.20f, height / 2f), delayMillis = 16) }
+        val transition = mutableListOf<Float>()
+        repeat(60) {
+            compose.mainClock.advanceTimeByFrame()
+            transition += energy()
+        }
+        val secondEnergy = transition.last()
+        node.performTouchInput { up() }
+        val endpoint = minOf(firstEnergy, secondEnergy)
+        assertTrue("both actions draw while open: " + firstEnergy + " / " + secondEnergy, firstEnergy > 2f && secondEnergy > 2f)
+        assertTrue(
+            "the labels do not cross-fade over each other; the first leaves before the second arrives: min " + transition.minOrNull() + " of endpoints " + firstEnergy + "/" + secondEnergy + " frames " + transition.take(12),
+            transition.minOrNull()!! <= endpoint * 0.25f,
+        )
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun aLongLabelEllipsizesInsideTheUncoveredAreaAt200PercentTextAnd320dp() {
+        var surface = Color.Unspecified
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                surface = Weave.colors.surface
+                val d = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(d.density, 2f)) {
+                    Box(Modifier.width(320.dp)) {
+                        WeaveSwipeActions(
+                            Modifier.testTag("swipe"),
+                            endActions = listOf(WeaveSwipeAction(Weave.icons.delete, "WWWWWWWWWWWWWWWW") {}),
+                        ) {
+                            Box(Modifier.fillMaxWidth().height(56.dp).background(surface).testTag("content"))
+                        }
+                    }
+                }
+            }
+        }
+        repeat(10) { compose.mainClock.advanceTimeByFrame() }
+        val node = compose.onNodeWithTag("swipe")
+        val rowSize = node.fetchSemanticsNode().size
+        val width = rowSize.width.toFloat()
+        val height = rowSize.height.toFloat()
+        node.performTouchInput { down(Offset(width * 0.95f, height / 2f)) }
+        node.performTouchInput { moveTo(Offset(width * 0.45f, height / 2f), delayMillis = 16) }
+        repeat(40) { compose.mainClock.advanceTimeByFrame() }
+        val map = node.captureToImage().toPixelMap()
+        val rowBounds = node.fetchSemanticsNode().boundsInRoot
+        val contentBounds = compose.onNodeWithTag("content").fetchSemanticsNode().boundsInRoot
+        val contentRight = (contentBounds.right - rowBounds.left).coerceIn(0f, width)
+        val density = node.fetchSemanticsNode().layoutInfo.density.density
+        val bg = map[(width - 8f).toInt(), map.height / 2]
+        var firstInk = -1
+        for (x in (contentRight.toInt() + 1) until map.width) {
+            var ink = false
+            for (y in 4 until map.height - 4) {
+                val p = map[x, y]
+                if (abs(p.red - bg.red) + abs(p.green - bg.green) + abs(p.blue - bg.blue) > 0.06f) {
+                    ink = true
+                    break
+                }
+            }
+            if (ink) { firstInk = x; break }
+        }
+        assertTrue("the label is drawn in the uncovered area: firstInk=" + firstInk + " contentRight=" + contentRight, firstInk > contentRight)
+        assertTrue(
+            "the constrained label keeps the space1 margin inside the uncovered area instead of running under the row: firstInk=" + firstInk + " contentRight=" + contentRight + " density=" + density,
+            firstInk >= contentRight + 2.5f * density,
+        )
+        node.performTouchInput { up() }
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
     }

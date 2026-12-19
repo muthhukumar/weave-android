@@ -3,7 +3,6 @@ package com.muthukumar.weave.components
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
@@ -18,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.tooling.preview.Preview
@@ -38,8 +38,8 @@ import kotlinx.coroutines.launch
  * A number with minus and plus buttons; as it changes each digit rolls on its own like [WeaveRollingNumber]
  * (up when it grows, down when it shrinks), without clipping. The buttons keep one 48 dp touch target and one
  * 44 dp visible shape at every value, where at the ends of [range] they are muted; holding a button repeats
- * slowly at first and then more quickly, ticking once per step. Inside a row, keep `space3` between the label
- * and the stepper.
+ * slowly at first and then more quickly, ticking once per step; a scroll or a finger that leaves the button stops
+ * it. Inside a row, keep `space3` between the label and the stepper.
  *
  * @param value the current number.
  * @param onValueChange called with the new number.
@@ -78,7 +78,6 @@ public fun WeaveStepper(
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(Weave.space.space3, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             StepperButton(
@@ -123,8 +122,9 @@ private fun StepperButton(
                 if (!enabled) return@pointerInput
                 coroutineScope {
                     awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                         val id = down.id
+                        val start = down.position
                         var downNow = true
                         var repeats = 0
                         val repeatJob = launch {
@@ -138,10 +138,18 @@ private fun StepperButton(
                             }
                         }
                         try {
+                            var firstPass = true
                             while (downNow) {
-                                val event = awaitPointerEvent()
+                                val event = awaitPointerEvent(PointerEventPass.Final)
                                 val change = event.changes.firstOrNull { it.id == id } ?: break
-                                if (!change.pressed) break
+                                if (firstPass) {
+                                    // The down event's own Final pass also reaches here; the press is not a scroll yet.
+                                    firstPass = false
+                                    if (!change.pressed) break
+                                    continue
+                                }
+                                if (!change.pressed || change.isConsumed) break
+                                if ((change.position - start).getDistance() > viewConfiguration.touchSlop) break
                                 val p = change.position
                                 if (p.x < 0f || p.y < 0f || p.x > size.width || p.y > size.height) break
                             }
