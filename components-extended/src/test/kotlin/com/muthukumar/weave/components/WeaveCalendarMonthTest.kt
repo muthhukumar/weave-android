@@ -57,7 +57,11 @@ class WeaveCalendarMonthTest {
     @Test
     fun calendar() = compose.weaveSnapshot("WeaveCalendarMonth", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
         CompositionLocalProvider(LocalWeaveToday provides LocalDate.of(2026, 12, 9)) {
-            WeaveCalendarMonth(YearMonth.of(2026, 12), selected = LocalDate.of(2026, 12, 11), marked = setOf(LocalDate.of(2026, 12, 14)))
+            WeaveCalendarMonth(
+                YearMonth.of(2026, 12),
+                selected = LocalDate.of(2026, 12, 11),
+                marked = setOf(LocalDate.of(2026, 12, 14), LocalDate.of(2026, 12, 11), LocalDate.of(2026, 12, 9)),
+            )
         }
     }
 
@@ -292,6 +296,107 @@ class WeaveCalendarMonthTest {
         assertEquals(full(9) + ", Today", description(today))
         assertEquals(full(14) + ", Has events", description(LocalDate.of(2026, 12, 14)))
         compose.assertWeaveA11y()
+    }
+
+    @Test
+    fun todayRingAndSelectedCircleCentreTheirDigitBoundsAtNormalAndLargeText() {
+        val selected = LocalDate.of(2026, 12, 11)
+        var fontScale by mutableStateOf(1f)
+        var density = 1f
+        var background = Color.Unspecified
+        var accent = Color.Unspecified
+        compose.setWeaveContent(reduceMotion = true) {
+            val d = LocalDensity.current
+            density = d.density
+            CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale), LocalWeaveToday provides today) {
+                background = Weave.colors.background
+                accent = Weave.colors.accent
+                Box(Modifier.width(320.dp).background(background)) {
+                    WeaveCalendarMonth(
+                        YearMonth.of(2026, 12),
+                        Modifier.testTag("calendar"),
+                        selected = selected,
+                        marked = setOf(today, selected),
+                    )
+                }
+            }
+        }
+        fun digitBounds(day: LocalDate, ground: Color): androidx.compose.ui.geometry.Rect {
+            val map = mapOf(calendarDayTag(day))
+            val horizon = (map.height - 8f * density).toInt().coerceIn(0, map.height)
+            val cx = map.width / 2f
+            val cy = map.height / 2f
+            val inside = (minOf(map.width, map.height) / 2f - 3f).coerceAtLeast(0f)
+            var left = Int.MAX_VALUE
+            var top = Int.MAX_VALUE
+            var right = -1
+            var bottom = -1
+            for (y in 0 until horizon) for (x in 0 until map.width) {
+                val dx = x + 0.5f - cx
+                val dy = y + 0.5f - cy
+                if (dx * dx + dy * dy > inside * inside) continue
+                val c = map[x, y]
+                if (c.alpha > 0.5f && abs(c.red - ground.red) + abs(c.green - ground.green) + abs(c.blue - ground.blue) > 0.08f) {
+                    if (x < left) left = x
+                    if (x > right) right = x
+                    if (y < top) top = y
+                    if (y > bottom) bottom = y
+                }
+            }
+            assertTrue("digits are drawn for " + day + " in " + map.width + "x" + map.height, right >= left && bottom >= top)
+            return androidx.compose.ui.geometry.Rect(left.toFloat(), top.toFloat(), (right + 1).toFloat(), (bottom + 1).toFloat())
+        }
+        for (scale in listOf(1f, 2f)) {
+            fontScale = scale
+            compose.waitForIdle()
+            val tolerance = if (scale == 1f) 1f else 2f
+            for ((label, day, ground) in listOf(
+                Triple("today ring", today, background),
+                Triple("selected circle", selected, accent),
+            )) {
+                val map = mapOf(calendarDayTag(day))
+                val digits = digitBounds(day, ground)
+                assertEquals("$label digits are centred horizontally at font $scale: " + digits + " in " + map.width + "x" + map.height, map.width / 2f, digits.center.x, tolerance)
+                assertEquals("$label digits are centred vertically at font $scale: " + digits + " in " + map.width + "x" + map.height, map.height / 2f, digits.center.y, tolerance)
+            }
+        }
+    }
+
+    @Test
+    fun digitsAndDotStayAtLeastOneDpApartAt320dpAnd200PercentText() {
+        val marked = LocalDate.of(2026, 12, 14)
+        var density = 1f
+        compose.setWeaveContent(reduceMotion = true) {
+            val d = LocalDensity.current
+            density = d.density
+            CompositionLocalProvider(LocalDensity provides Density(d.density, 2f), LocalWeaveToday provides today) {
+                Box(Modifier.width(320.dp).background(Weave.colors.background)) {
+                    WeaveCalendarMonth(
+                        YearMonth.of(2026, 12),
+                        Modifier.testTag("wide"),
+                        selected = null,
+                        marked = setOf(marked),
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        val map = mapOf(calendarDayTag(marked))
+        val background = map[0, 0]
+        val rowInk = BooleanArray(map.height) { y ->
+            (0 until map.width).any { x -> !map[x, y].close(background, 0.06f) }
+        }
+        var bottom = map.height - 1
+        while (bottom >= 0 && !rowInk[bottom]) bottom--
+        assertTrue("the event dot is drawn", bottom >= 0)
+        var dotTop = bottom
+        while (dotTop >= 0 && rowInk[dotTop]) dotTop--
+        dotTop++
+        var numberBottom = dotTop - 1
+        while (numberBottom >= 0 && !rowInk[numberBottom]) numberBottom--
+        assertTrue("the number is drawn above the dot", numberBottom >= 0)
+        val gapPx = dotTop - numberBottom - 1
+        assertTrue("digits and dot keep at least 1dp apart at 320dp and 200% text: " + gapPx + "px gap, density " + density, gapPx >= density - 0.01f)
     }
 
     @Test

@@ -224,7 +224,7 @@ private fun CalendarDayCircle(number: Int, marked: Boolean, ink: ColorProducer, 
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(bottom = Weave.space.space2),
+                .padding(vertical = Weave.space.space2),
             contentAlignment = Alignment.Center,
         ) {
             FitText(
