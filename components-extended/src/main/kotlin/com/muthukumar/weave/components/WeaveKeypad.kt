@@ -10,6 +10,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
@@ -112,25 +114,56 @@ private fun KeypadDigit(
     val c = Weave.colors
     val latestOnDigit by rememberUpdatedState(onDigit)
     val latestHaptics by rememberUpdatedState(Weave.haptics)
+    val down = remember { KeyDown() }
+    val press: () -> Unit = {
+        latestOnDigit(digit)
+        latestHaptics.tick()
+    }
+    val latestPress by rememberUpdatedState(press)
     WeaveSurface(
+        // The gesture answers on finger-down through the pointer input below; this click stays for keyboard and
+        // screen-reader activation and suppresses the lift that follows a pointer press.
         action = WeaveAction.Click({
-            latestOnDigit(digit)
-            latestHaptics.tick()
+            if (down.handled) down.handled = false else latestPress()
         }),
         indication = WeaveIndication.PressScale,
-        modifier = Modifier.testTag(keypadDigitTag(digit)),
+        modifier = Modifier
+            .testTag(keypadDigitTag(digit))
+            .pointerInput(enabled, digit) {
+                if (!enabled) return@pointerInput
+                coroutineScope {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        down.handled = true
+                        latestPress()
+                        var pressed = true
+                        while (pressed) {
+                            val event = awaitPointerEvent(PointerEventPass.Final)
+                            pressed = event.changes.any { it.pressed }
+                        }
+                        launch {
+                            withFrameNanos { }
+                            down.handled = false
+                        }
+                    }
+                }
+            },
         enabled = enabled,
         shape = Weave.shapes.round,
         ground = c.controlGround,
-        contentColor = if (enabled) c.text else c.textDisabled,
+        contentColor = if (enabled) c.text else c.textTertiary,
         contentAlignment = Alignment.Center,
     ) {
         FitText(
             text = digit.toString(),
             style = Weave.type.figure,
-            color = if (enabled) c.text else c.textDisabled,
+            color = if (enabled) c.text else c.textTertiary,
         )
     }
+}
+
+private class KeyDown {
+    var handled = false
 }
 
 private class HoldState {
@@ -200,14 +233,14 @@ private fun KeypadBackspace(
         },
         enabled = enabled,
         shape = Weave.shapes.round,
-        ground = c.controlGround,
-        contentColor = if (enabled) c.text else c.textDisabled,
+        ground = Color.Transparent,
+        contentColor = if (enabled) c.text else c.textTertiary,
         contentAlignment = Alignment.Center,
     ) {
         WeaveIcon(
             icon = Weave.icons.backspace,
             contentDescription = DELETE_DESCRIPTION,
-            tint = if (enabled) c.text else c.textDisabled,
+            tint = if (enabled) c.text else c.textTertiary,
             size = Weave.size.iconLg,
         )
     }

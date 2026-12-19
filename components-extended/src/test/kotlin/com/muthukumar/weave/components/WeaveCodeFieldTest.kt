@@ -729,6 +729,93 @@ class WeaveCodeFieldTest {
     }
 
     @Test
+    fun theNextDigitClearsTheErrorMessageUntilTheAppReportsItAgain() {
+        var code by mutableStateOf("12")
+        var error by mutableStateOf<String?>("Wrong code")
+        var danger = Color.Unspecified
+        show(reduceMotion = true) {
+            danger = Weave.colors.danger
+            WeaveCodeField(code, { code = it }, length = 6, error = error)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Wrong code").assertExists()
+        assertNotNull(fieldConfig().getOrNull(SemanticsProperties.Error))
+        focusedField()
+        compose.waitForIdle()
+        compose.onNode(editable, useUnmergedTree = true).performTextInput("3")
+        compose.waitForIdle()
+        assertEquals("123", code)
+        assertEquals("the prop still carries the old error", "Wrong code", error)
+        assertTrue("the message is cleared by the next digit", compose.onAllNodesWithText("Wrong code").fetchSemanticsNodes().isEmpty())
+        assertNull("and the field no longer reports it", fieldConfig().getOrNull(SemanticsProperties.Error))
+        val edge = compose.onNodeWithTag("$CODE_CELL_TAG-0", useUnmergedTree = true).captureToImage().toPixelMap().let { it[0, it.height / 2] }
+        assertFalse("the danger border is gone: " + edge, near(edge, danger))
+        error = null
+        compose.waitForIdle()
+        error = "Wrong code"
+        compose.waitForIdle()
+        compose.onNodeWithText("Wrong code").assertExists()
+        assertNotNull("a new report arrives again", fieldConfig().getOrNull(SemanticsProperties.Error))
+    }
+
+    @Test
+    fun theActiveCellIsMarkedEvenWithoutTheKeyboardOpen() {
+        var borderStrong = Color.Unspecified
+        var border = Color.Unspecified
+        show(reduceMotion = true) {
+            borderStrong = Weave.colors.borderStrong
+            border = Weave.colors.border
+            WeaveCodeField("12", {})
+        }
+        compose.waitForIdle()
+        fun edge(index: Int): Color {
+            val p = compose.onNodeWithTag("$CODE_CELL_TAG-$index", useUnmergedTree = true).captureToImage().toPixelMap()
+            return p[0, p.height / 2]
+        }
+        assertTrue("the third cell, where the next digit goes, has the strong outline: " + edge(2) + " vs " + borderStrong, near(edge(2), borderStrong))
+        assertTrue("a resting cell keeps the hairline border", near(edge(0), border))
+        assertEquals("no keyboard focus is needed for the outline", false, fieldConfig().getOrNull(SemanticsProperties.Focused) == true)
+    }
+
+    @Test
+    fun aTypedDigitArrivesFromSixtyPercentWithAFadeOnSnappy() {
+        var code by mutableStateOf("")
+        show(reduceMotion = false) {
+            WeaveCodeField(code, { code = it }, length = 6)
+        }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        val cell = compose.onNodeWithTag("$CODE_CELL_TAG-0", useUnmergedTree = true)
+        fun ink(): Pair<Int, Float> {
+            val p = cell.captureToImage().toPixelMap()
+            var min = 1f
+            var left = Int.MAX_VALUE
+            var right = -1
+            for (y in 2 until p.height - 2) for (x in 2 until p.width - 2) {
+                val c = p[x, y]
+                val l = (c.red + c.green + c.blue) / 3f
+                if (l < min) min = l
+                if (l < 0.55f) {
+                    if (x < left) left = x
+                    if (x > right) right = x
+                }
+            }
+            return (if (left <= right) right - left + 1 else 0) to min
+        }
+        code = "1"
+        val frames = compose.weaveFrames(50) { ink() }
+        val finalWidth = frames.last().first
+        val finalInk = frames.last().second
+        assertTrue("the digit is drawn (" + finalWidth + " px)", finalWidth > 2)
+        val visible = frames.filter { it.second < 0.8f }
+        assertTrue("the digit fades in instead of appearing at once", frames.first().second > finalInk + 0.05f)
+        assertTrue("the digit grows from a smaller scale: " + visible.map { it.first }.distinct().take(8), visible.map { it.first }.distinct().size >= 2)
+        assertTrue("it starts smaller than its full width: " + visible.map { it.first }.take(12), visible.any { it.first in (finalWidth * 0.45f).toInt()..(finalWidth * 0.9f).toInt() })
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test
     fun intrinsicHeightMatchesAPlainField() {
         show(reduceMotion = true) {
             Column(Modifier.width(280.dp)) {

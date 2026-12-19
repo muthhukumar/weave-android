@@ -8,9 +8,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.muthukumar.weave.WeaveTheme
+import com.muthukumar.weave.testing.WeaveRoborazziOptions
+import com.muthukumar.weave.testing.setWeaveContent
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.onRoot
+import kotlin.math.abs
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -186,9 +202,9 @@ class WeaveSwipeActionsTest {
         assertEquals(1, deleted)
     }
 
-    /** Crossing each stage ticks once, going back a stage ticks again, and letting go confirms. */
+    /** One threshold haptic arms the gesture, changing stages stays silent, and letting go confirms. */
     @Test
-    fun hapticSequenceAcrossStages() {
+    fun oneThresholdTickThenConfirm() {
         var scheduled = 0
         var deleted = 0
         compose.setContent {
@@ -213,7 +229,7 @@ class WeaveSwipeActionsTest {
             up()
         }
         compose.waitForIdle()
-        assertEquals(listOf(tick, tick, tick, HapticFeedbackType.Confirm), played.toList())
+        assertEquals(listOf(tick, HapticFeedbackType.Confirm), played.toList())
         assertEquals(1, scheduled)
         assertEquals(0, deleted)
     }
@@ -467,5 +483,148 @@ class WeaveSwipeActionsTest {
         swipeLeft("swipe", 0.05f)
         compose.waitForIdle()
         assertEquals(2, triggered)
+    }
+    @Test
+    fun earlyReleaseReturnsWithoutBouncingPastRest() {
+        var triggered = 0
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                Box(Modifier.fillMaxSize().background(Weave.colors.background)) {
+                    WeaveSwipeActions(Modifier.testTag("swipe"), endActions = listOf(WeaveSwipeAction(Weave.icons.delete, "Delete") { triggered++ })) {
+                        WeaveListRow("Swipe me")
+                    }
+                }
+            }
+        }
+        repeat(5) { compose.mainClock.advanceTimeByFrame() }
+        fun titleLeft() = compose.onNodeWithText("Swipe me", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
+        val rest = titleLeft()
+        compose.onNodeWithTag("swipe").performTouchInput {
+            down(Offset(width * 0.9f, height / 2f))
+            moveTo(Offset(width * 0.7f, height / 2f), delayMillis = 8)
+            moveTo(Offset(width * 0.55f, height / 2f), delayMillis = 8)
+        }
+        compose.mainClock.advanceTimeByFrame()
+        val pulled = titleLeft()
+        assertTrue("the row followed the finger (" + rest + " -> " + pulled + ")", pulled < rest - 10f)
+        compose.onNodeWithTag("swipe").performTouchInput { up() }
+        var furthestRight = pulled
+        repeat(90) {
+            compose.mainClock.advanceTimeByFrame()
+            val x = titleLeft()
+            if (x > furthestRight) furthestRight = x
+        }
+        assertEquals("an early release never bounces past rest", rest, furthestRight, 0.6f)
+        assertEquals("and settles back at rest", rest, titleLeft(), 0.6f)
+        assertEquals("it triggers nothing", 0, triggered)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun theActionGroundIsClippedToTheRowsOwnShapeInGroupsAndAlone() {
+        var background = Color.Unspecified
+        var surface = Color.Unspecified
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent(reduceMotion = true) {
+            background = Weave.colors.background
+            surface = Weave.colors.surface
+            Column {
+                WeaveSwipeActions(Modifier.testTag("alone"), endActions = listOf(WeaveSwipeAction(Weave.icons.delete, "Delete") {})) {
+                    WeaveListRow("Alone")
+                }
+                WeaveGroupLayout {
+                    item {
+                        WeaveSwipeActions(Modifier.testTag("first"), endActions = listOf(WeaveSwipeAction(Weave.icons.delete, "Delete") {})) {
+                            WeaveListRow("First in group")
+                        }
+                    }
+                    item { WeaveListRow("Second in group") }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(100)
+        compose.mainClock.advanceTimeByFrame()
+        fun close(a: Color, b: Color) = abs(a.red - b.red) + abs(a.green - b.green) + abs(a.blue - b.blue) < 0.12f
+        for (tag in listOf("alone", "first")) {
+            compose.onNodeWithTag(tag).performTouchInput {
+                down(Offset(width * 0.95f, height / 2f))
+                moveTo(Offset(width * 0.3f, height / 2f), delayMillis = 8)
+            }
+            compose.mainClock.advanceTimeBy(100)
+            compose.mainClock.advanceTimeByFrame()
+            val p = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+            val corner = p[p.width - 1, 0]
+            val filled = p[p.width - 3, p.height / 2]
+            val page = if (tag == "alone") background else surface
+            assertTrue(tag + ": the rounded corner shows the page/surface, not the action ground: " + corner + " vs " + page + " / filled " + filled, close(corner, page))
+            assertTrue(tag + ": inside the shape the action ground is uncovered: " + filled, !close(filled, page))
+            assertTrue(tag + ": the ground differs from the corner", !close(corner, filled))
+            compose.onNodeWithTag(tag).performTouchInput { up() }
+            compose.mainClock.advanceTimeBy(400)
+            compose.mainClock.advanceTimeByFrame()
+        }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun openRowShowsItsIconAndLabelInBothModes() {
+        val modes = TestThemes.default.modes
+        var mode by mutableStateOf(modes.first())
+        var dangerGround = Color.Unspecified
+        var dangerInk = Color.Unspecified
+        compose.setContent {
+            WeaveTheme(TestThemes.default, mode = mode, reduceMotion = true) {
+                dangerGround = WeaveTone.Danger.colors().ground
+                dangerInk = WeaveTone.Danger.colors().content
+                Box(Modifier.fillMaxSize().background(Weave.colors.background)) {
+                    Box(Modifier.padding(Weave.space.space4).testTag("frame")) {
+                        androidx.compose.runtime.key(mode) {
+                            WeaveSwipeActions(
+                                Modifier.testTag("swipe"),
+                                endActions = listOf(
+                                    WeaveSwipeAction(Weave.icons.clock, "Schedule", WeaveTone.Warning) {},
+                                    WeaveSwipeAction(Weave.icons.delete, "Delete") {},
+                                ),
+                            ) { WeaveListRow("Swipe to plan") }
+                        }
+                    }
+                }
+            }
+        }
+        fun close(a: Color, b: Color, tolerance: Float = 0.08f) = abs(a.red - b.red) + abs(a.green - b.green) + abs(a.blue - b.blue) <= tolerance
+        fun count(map: androidx.compose.ui.graphics.PixelMap, target: Color): Int {
+            var n = 0
+            for (y in 0 until map.height) for (x in 0 until map.width) if (close(map[x, y], target)) n++
+            return n
+        }
+        for (m in modes) {
+            mode = m
+            compose.waitForIdle()
+            val rest = compose.onNodeWithTag("frame").captureToImage().toPixelMap()
+            compose.onNodeWithTag("swipe").performTouchInput {
+                down(Offset(width * 0.95f, height / 2f))
+                moveTo(Offset(width * 0.25f, height / 2f), delayMillis = 8)
+            }
+            compose.waitForIdle()
+            val open = compose.onNodeWithTag("frame").captureToImage().toPixelMap()
+            var changed = 0
+            var changedRight = 0
+            for (y in 0 until minOf(rest.height, open.height)) for (x in 0 until minOf(rest.width, open.width)) {
+                if (!close(rest[x, y], open[x, y], 0.05f)) {
+                    changed++
+                    if (x > rest.width / 2) changedRight++
+                }
+            }
+            assertTrue(m.key + ": opening reveals the action ground, icon and label (" + changed + " px changed, " + changedRight + " on the revealed side)", changed > 300 && changedRight > 150)
+            compose.onNodeWithTag("frame").captureRoboImage(
+                "src/test/snapshots/WeaveSwipeActions_open/northstar_" + m.key + "_font1.0.png",
+                WeaveRoborazziOptions,
+            )
+            compose.onNodeWithTag("swipe").performTouchInput { up() }
+            compose.waitForIdle()
+        }
     }
 }

@@ -2,6 +2,7 @@ package com.muthukumar.weave.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
@@ -27,22 +28,24 @@ import kotlin.math.abs
 @WeaveComponent(WeaveCategory.Display, since = "0.1.0")
 @Composable
 public fun WeaveCarousel(state: PagerState, modifier: Modifier = Modifier, page: @Composable (Int) -> Unit) {
-    val gutter = Weave.space.screenGutter
+    val gutter = Weave.space.space10 + Weave.space.space1
+    val gap = Weave.space.space3
     HorizontalPager(
         state = state,
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = gutter * 2),
-        pageSpacing = Weave.space.space3,
+        contentPadding = PaddingValues(horizontal = gutter),
+        pageSpacing = gap,
         flingBehavior = PagerDefaults.flingBehavior(state, snapAnimationSpec = Weave.motion.gentle()),
     ) { index ->
         Box(
-            Modifier.graphicsLayer {
+            Modifier.fillMaxWidth().graphicsLayer {
                 val offset = abs(state.currentPage - index + state.currentPageOffsetFraction).coerceIn(0f, 1f)
                 val scale = 1f - Weave.metrics.carouselScale * offset
                 scaleX = scale
                 scaleY = scale
                 alpha = 1f - Weave.opacity.dimmed * offset
             },
+            propagateMinConstraints = true,
         ) { page(index) }
     }
 }

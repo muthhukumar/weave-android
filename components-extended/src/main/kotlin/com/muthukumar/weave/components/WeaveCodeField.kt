@@ -1,5 +1,6 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.animateTo
 import androidx.compose.foundation.layout.Box
@@ -144,7 +145,10 @@ public fun WeaveCodeField(
     // Not from an interaction source: one that gets the focus as the screen opens tells nobody who listens a moment later.
     var focused by remember { mutableStateOf(false) }
     val errorMessage = error?.takeIf { it.isNotEmpty() }
-    val hasError = errorMessage != null
+    var dismissedError by remember { mutableStateOf(false) }
+    LaunchedEffect(errorMessage) { dismissedError = false }
+    val shownError = errorMessage.takeUnless { dismissedError }
+    val hasError = shownError != null
     val count = shown.text.length
     val stateText = "$count of $cells entered"
     val active = if (count < cells) count else cells - 1
@@ -162,7 +166,8 @@ public fun WeaveCodeField(
                 WeaveBasicField(
                     value = shown,
                     onValueChange = { next ->
-                        memory.edit(next, numeric, cells, enabled, onValueChange, onComplete)
+                        val changed = memory.edit(next, numeric, cells, enabled, onValueChange, onComplete)
+                        if (changed && errorMessage != null) dismissedError = true
                     },
                     modifier = Modifier
                         .testTag(CODE_FIELD_TAG)
@@ -176,7 +181,7 @@ public fun WeaveCodeField(
                     visualTransformation = if (secure) PasswordVisualTransformation() else VisualTransformation.None,
                     semanticLabel = label,
                     semanticHelper = stateText,
-                    semanticError = errorMessage,
+                    semanticError = shownError,
                     contentType = ContentType.SmsOtpCode,
                     decoration = { inner ->
                         Box {
@@ -192,13 +197,13 @@ public fun WeaveCodeField(
                                         val border = when {
                                             !enabled -> c.border
                                             hasError -> c.danger
-                                            isActive && focused -> c.focusRing
+                                            isActive -> if (focused) c.focusRing else c.borderStrong
                                             else -> c.border
                                         }
                                         val borderWidth = when {
                                             !enabled -> Dp.Hairline
                                             hasError -> Weave.stroke.focus
-                                            isActive && focused -> Weave.stroke.focus
+                                            isActive -> if (focused) Weave.stroke.focus else Weave.stroke.emphasis
                                             else -> Dp.Hairline
                                         }
                                         WeaveSurface(
@@ -209,14 +214,13 @@ public fun WeaveCodeField(
                                             borderWidth = borderWidth,
                                             contentAlignment = Alignment.Center,
                                         ) {
-                                            if (ch != null) {
-                                                FitText(
-                                                    text = if (secure) CODE_DOT else ch.toString(),
-                                                    modifier = Modifier.testTag("$CODE_DIGIT_TAG-$i"),
-                                                    style = figure,
-                                                    color = digitInk,
-                                                )
-                                            }
+                                            CodeDigit(
+                                                ch = ch,
+                                                shown = if (secure) CODE_DOT else ch.toString(),
+                                                modifier = Modifier.testTag("$CODE_DIGIT_TAG-$i"),
+                                                style = figure,
+                                                color = digitInk,
+                                            )
                                         }
                                     }
                                 },
@@ -238,7 +242,7 @@ public fun WeaveCodeField(
             modifier = Modifier,
             measurePolicy = sizingPolicy,
         )
-        WeaveVisible(errorMessage) { message ->
+        WeaveVisible(shownError) { message ->
             WeaveText(
                 message,
                 Modifier
@@ -250,6 +254,44 @@ public fun WeaveCodeField(
         }
     }
 }
+
+/** One cell's digit: arrives from 0.6 with a fade on `snappy` when it is first typed; existing digits rest. */
+@Composable
+private fun CodeDigit(ch: Char?, shown: String, modifier: Modifier, style: TextStyle, color: Color) {
+    val motion = Weave.motion
+    val progress = remember { Animatable(1f) }
+    val seen = remember { SeenDigit(ch) }
+    LaunchedEffect(ch) {
+        val changed = ch != seen.value
+        seen.value = ch
+        if (ch == null) {
+            progress.snapTo(1f)
+            return@LaunchedEffect
+        }
+        if (!changed) return@LaunchedEffect
+        if (motion.reduced) {
+            progress.snapTo(1f)
+        } else {
+            progress.snapTo(0f)
+            progress.animateTo(1f, motion.snappy())
+        }
+    }
+    if (ch == null) return
+    FitText(
+        text = shown,
+        modifier = modifier.graphicsLayer {
+            val p = progress.value.coerceIn(0f, 1f)
+            val scale = 0.6f + 0.4f * p
+            scaleX = scale
+            scaleY = scale
+            alpha = p
+        },
+        style = style,
+        color = color,
+    )
+}
+
+private class SeenDigit(var value: Char?)
 
 /** The row of cells: equal gaps, cells square and shared across the width, never stretched, left to right in RTL. */
 private class CodeCellsPolicy(
@@ -416,10 +458,10 @@ private class CodeFieldMemory(initial: String) {
         enabled: Boolean,
         onValueChange: (String) -> Unit,
         onComplete: (String) -> Unit,
-    ) {
-        if (!enabled) return
+    ): Boolean {
+        if (!enabled) return false
         val clean = sanitizeCode(next.text, numeric).take(length)
-        if (clean == shownText) return
+        if (clean == shownText) return false
         // Anything that gets here is a new text, so a full one is a new code: typed to its end or put over a wrong one.
         val becameFull = clean.length == length
         shownText = clean
@@ -427,6 +469,7 @@ private class CodeFieldMemory(initial: String) {
         revision++
         onValueChange(clean)
         if (becameFull) onComplete(clean)
+        return true
     }
 
     fun refused(external: String, against: Int) {

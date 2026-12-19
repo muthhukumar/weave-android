@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.tooling.preview.Preview
@@ -20,11 +22,13 @@ import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.animateWeaveColor
 import java.time.DayOfWeek
 import java.time.format.TextStyle as JavaTextStyle
 
 /**
- * Pick days of the week: a row of seven round toggles (S M T W T F S).
+ * Pick days of the week: a row of seven round toggles (S M T W T F S). An unselected day has a hairline border
+ * on its control ground; choosing one blends its ground, ink and border on the theme's motion.
  *
  * @param selected the chosen days.
  * @param onSelectedChange called with the new set.
@@ -46,25 +50,33 @@ public fun WeaveDayPicker(
     WeaveEqualWidthRow(modifier.fillMaxWidth()) {
         WeaveForEach(days, key = { it }) { day ->
             val on = day in selected
-            Box(Modifier.heightIn(min = Weave.size.touchMin), contentAlignment = Alignment.Center) {
+            val ground = animateWeaveColor(if (on) c.accent else c.controlGround)
+            val ink = animateWeaveColor(if (on) c.onAccent else c.text)
+            val edge = animateWeaveColor(if (on) Color.Transparent else c.border)
+            Box(Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin), contentAlignment = Alignment.Center) {
                 WeaveSurface(
                     WeaveAction.Toggle(on, {
                         haptics.toggle(it)
                         onSelectedChange(if (it) selected + day else selected - day)
                     }, Role.Checkbox),
                     WeaveIndication.NoRipple,
-                    Modifier.size(Weave.space.space10),
+                    ground = { ground.value },
+                    modifier = Modifier.size(Weave.space.space10).testTag(dayPickerTag(day)),
                     shape = Weave.shapes.pill,
-                    ground = if (on) c.accent else c.controlGround,
-                    contentColor = if (on) c.onAccent else c.text,
+                    contentColor = c.text,
+                    border = { edge.value },
+                    borderWidth = Weave.stroke.hairline,
                     contentAlignment = Alignment.Center,
                 ) {
-                    WeaveText(day.getDisplayName(JavaTextStyle.NARROW, locale), style = Weave.type.label)
+                    WeaveText(day.getDisplayName(JavaTextStyle.NARROW, locale), color = { ink.value }, style = Weave.type.label)
                 }
             }
         }
     }
 }
+
+/** The tag of one day's toggle. */
+internal fun dayPickerTag(day: DayOfWeek): String = "weave-day-picker-${day.value}"
 
 @Preview
 @Composable

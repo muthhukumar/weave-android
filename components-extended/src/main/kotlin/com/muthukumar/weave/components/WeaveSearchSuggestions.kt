@@ -28,6 +28,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import com.muthukumar.weave.Weave
@@ -43,6 +47,7 @@ import com.muthukumar.weave.weaveHidden
 import com.muthukumar.weave.weaveInteractive
 import com.muthukumar.weave.weaveItemShape
 import com.muthukumar.weave.weaveStateDescription
+import java.text.Normalizer
 import kotlinx.coroutines.delay
 
 /** What a row of [WeaveSearchSuggestions] is: a recent search, a suggestion or a search result. */
@@ -66,8 +71,8 @@ public data class WeaveSuggestion(
  * suggestions, then results, each group keeping the order it was given.
  *
  * It is lazy-friendly: a plain [Column] of at most a few dozen rows that the caller puts inside its own vertical
- * scroll (for example a screen below a [WeaveSearchField]). A row shows its text with the matching part of [query]
- * highlighted (nothing is highlighted while [query] is empty). A recent row has the history icon and, when
+ * scroll (for example a screen below a [WeaveSearchField]). A row shows its text with the matching part of [query] in the
+ * primary ink at the strong weight and the rest in secondary ink (nothing is marked while [query] is empty). A recent row has the history icon and, when
  * [onRemoveRecent] is given, a remove ×; other rows have the search icon and, when [onFill] is given, a "↖" button
  * that puts the text in the field without searching. A row shows at most one trailing button, and the row, the × and
  * the fill button are separate 48dp targets that never trigger each other.
@@ -76,7 +81,7 @@ public data class WeaveSuggestion(
  * removed row hands keyboard focus to the next row. "Clear" folds the whole Recent group with its heading. Changing
  * suggestions or results while the person types swaps them at once, with no leaving rows; only recents fold.
  *
- * @param query the text in the search field, used to highlight matches; empty highlights nothing.
+ * @param query the text in the search field, used to mark matches; empty marks nothing.
  * @param suggestions the rows to show, in any order; they are grouped into recent, suggestion and result rows in the
  *   order given. Rows with equal [WeaveSuggestion.key] are allowed.
  * @param onSelect called with the tapped row.
@@ -284,11 +289,15 @@ private fun SuggestionRow(
             ) {
                 WeaveIcon(icon, contentDescription = null, tint = c.textSecondary, size = Weave.size.iconMd)
                 Column(Modifier.weight(1f).padding(vertical = Weave.space.space2)) {
-                    WeaveHighlightedText(
-                        text = suggestion.text,
-                        query = query,
+                    val matchWeight = Weave.type.bodyStrong.fontWeight ?: FontWeight.Normal
+                    val shown = remember(suggestion.text, query, c.text, c.textSecondary, matchWeight) {
+                        suggestionText(suggestion.text, query, c.text, c.textSecondary, matchWeight)
+                    }
+                    WeaveText(
+                        text = shown,
+                        modifier = Modifier.fillMaxWidth(),
                         style = Weave.textStyle,
-                        color = c.text,
+                        color = c.textSecondary,
                         maxLines = 2,
                     )
                     WeaveVisible(suggestion.subtitle) {
@@ -316,6 +325,104 @@ private fun SuggestionRow(
         }
     }
 }
+
+/** The suggestion text with matched terms in the primary ink (heavier) and the rest in secondary ink. */
+private fun suggestionText(text: String, query: String, match: androidx.compose.ui.graphics.Color, rest: androidx.compose.ui.graphics.Color, weight: FontWeight): AnnotatedString {
+    val ranges = suggestionRanges(text, query)
+    return buildAnnotatedString {
+        append(text)
+        addStyle(SpanStyle(color = rest), 0, text.length)
+        for (range in ranges) {
+            addStyle(SpanStyle(color = match, fontWeight = weight), range.first, range.last + 1)
+        }
+    }
+}
+
+private fun suggestionRanges(text: String, query: String): List<IntRange> {
+    if (text.isEmpty() || query.isBlank()) return emptyList()
+    val folded = FoldedText(text)
+    if (folded.text.isEmpty()) return emptyList()
+    val found = mutableListOf<IntRange>()
+    for (term in query.split(WHITESPACE)) {
+        if (term.isEmpty()) continue
+        val needle = FoldedText(term).text
+        if (needle.isEmpty()) continue
+        var from = 0
+        while (from + needle.length <= folded.text.length) {
+            val at = folded.text.indexOf(needle, from)
+            if (at < 0) break
+            val start = folded.originalStart(at)
+            val end = folded.originalEnd(at + needle.length)
+            if (end > start) found += clusterRange(text, start, end)
+            from = at + needle.length
+        }
+    }
+    if (found.isEmpty()) return emptyList()
+    found.sortWith(compareBy({ it.first }, { it.last }))
+    val merged = mutableListOf<IntRange>()
+    for (range in found) {
+        val last = merged.lastOrNull()
+        if (last != null && range.first <= last.last) {
+            merged[merged.lastIndex] = last.first..maxOf(last.last, range.last)
+        } else {
+            merged += range
+        }
+    }
+    return merged
+}
+
+/** Text folded to match without case or Latin/Greek/Cyrillic/Hebrew/Arabic accents, keeping each character's source place. */
+private class FoldedText(source: String) {
+    val text: String
+    private val starts: IntArray
+    private val ends: IntArray
+
+    init {
+        val out = StringBuilder(source.length)
+        val from = ArrayList<Int>(source.length)
+        val to = ArrayList<Int>(source.length)
+        for (i in source.indices) {
+            val chunk = Normalizer.normalize(source.substring(i, i + 1), Normalizer.Form.NFKD)
+            for (c in chunk) {
+                if (suggestionAccent(c)) continue
+                out.append(Character.toLowerCase(c))
+                from.add(i)
+                to.add(i + 1)
+            }
+        }
+        text = out.toString()
+        starts = from.toIntArray()
+        ends = to.toIntArray()
+    }
+
+    fun originalStart(at: Int): Int = starts[at]
+
+    fun originalEnd(exclusive: Int): Int = ends[exclusive - 1]
+}
+
+private fun suggestionAccent(c: Char): Boolean = Character.getType(c) == Character.NON_SPACING_MARK.toInt() &&
+    (c in '\u0300'..'\u036F' || c in '\u0483'..'\u0487' || c in '\u0591'..'\u05C7' || c in '\u0610'..'\u06ED' ||
+        c in '\u1AB0'..'\u1AFF' || c in '\u1DC0'..'\u1DFF')
+
+/** A match grown to whole character clusters so a vowel sign or combining mark is never left outside it. */
+private fun clusterRange(text: String, start: Int, end: Int): IntRange {
+    var first = start
+    var last = end
+    while (first > 0 && suggestionAttachesToPrevious(text, first)) first--
+    while (last < text.length && suggestionAttachesToPrevious(text, last)) last++
+    return first until last
+}
+
+private fun suggestionAttachesToPrevious(text: String, index: Int): Boolean {
+    if (index <= 0 || index >= text.length) return false
+    val c = text[index]
+    return when (Character.getType(c)) {
+        Character.NON_SPACING_MARK.toInt(), Character.COMBINING_SPACING_MARK.toInt(), Character.ENCLOSING_MARK.toInt() -> true
+        else -> Character.isLowSurrogate(c) || c == '\u200D' || (c in '\uFE00'..'\uFE0F')
+    }
+}
+
+private val WHITESPACE = Regex("\\s+")
 
 /** The trailing "put in the search field" button: a rotated arrowUp, mirrored right to left. */
 @Composable

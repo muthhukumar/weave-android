@@ -29,12 +29,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveTheme
 import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.WeaveMode
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -494,4 +496,87 @@ class WeaveMarkdownBehaviorTest {
         val tenMarker = nodeWithText("10.")
         assertTrue("numbered markers are end-aligned", abs(nineMarker.boundsInRoot.right - tenMarker.boundsInRoot.right) < 0.8f * density)
     }
+
+    @Test
+    fun aNarrowParagraphOfManyInlineCodeSpansNeverStartsALineWithPunctuationOrAGapAndStaysInBounds() {
+        val source = "Run `./gradlew weaveCheck`, then `npm run lint`. Open `docs/setup` (see `config.toml`) and `README.md`; check `git status`, `git diff` and commit."
+        val spoken = "Run ./gradlew weaveCheck, then npm run lint. Open docs/setup (see config.toml) and README.md; check git status, git diff and commit."
+        var background = Color.Unspecified
+        var ground = Color.Unspecified
+        setDefault {
+            background = Weave.colors.background
+            ground = Weave.colors.codeInlineGround
+            Box(Modifier.fillMaxSize().background(background)) {
+                Box(Modifier.testTag("outer").padding(Weave.space.space4)) {
+                    Box(Modifier.width(178.dp).testTag("frame")) {
+                        WeaveMarkdown(source)
+                    }
+                }
+            }
+        }
+        val textNode = nodesWithText { it == spoken }.firstOrNull() ?: error("no paragraph text node; had " + nodesWithText { it.contains("weaveCheck", ignoreCase = true) }.map { it.config.getOrNull(SemanticsProperties.Text)?.map { t -> t.text } })
+        val layout = layoutOf(textNode)
+        val text = layout.layoutInput.text.text
+        val density = textNode.layoutInfo.density.density
+        assertTrue("the paragraph wraps onto many lines (lines=" + layout.lineCount + ")", layout.lineCount >= 4)
+        val frame = compose.onNodeWithTag("frame").fetchSemanticsNode().boundsInRoot
+        val bounds = textNode.boundsInRoot
+        assertTrue("the text node starts inside the frame (" + bounds.left + " vs " + frame.left + ")", bounds.left >= frame.left - 0.5f)
+        assertTrue("the text node ends inside the frame (" + bounds.right + " vs " + frame.right + ")", bounds.right <= frame.right + 0.5f)
+        assertTrue("the layout does not ask for more width than the narrow column (" + layout.size.width + "px)", layout.size.width <= 178f * density + 1f)
+        val punctuation = ".,;:!?)]}"
+        for (line in 0 until layout.lineCount) {
+            val start = layout.getLineStart(line)
+            val c = text.getOrNull(start) ?: ' '
+            assertFalse("line " + line + " starts with punctuation '" + c + "' at " + start + ": " + text.substring(start, layout.getLineEnd(line)), c in punctuation)
+            assertFalse("line " + line + " starts with a gap '" + c + "': " + text.substring(start, layout.getLineEnd(line)), c.isWhitespace())
+            assertTrue("line " + line + " starts inside the column (left=" + layout.getLineLeft(line) + ")", layout.getLineLeft(line) >= -0.5f)
+            assertTrue("line " + line + " ends inside the column (right=" + layout.getLineRight(line) + " of " + layout.size.width + ")", layout.getLineRight(line) <= layout.size.width + 0.5f)
+        }
+        val map = compose.onNodeWithTag("outer").captureToImage().toPixelMap()
+        val margin = 2f * density
+        val seen = Array(map.height) { BooleanArray(map.width) }
+        var blobs = 0
+        var minGroundX = map.width
+        var maxGroundX = -1
+        val stack = ArrayDeque<Int>()
+        for (y in 0 until map.height) for (x in 0 until map.width) {
+            if (map[x, y].dist(ground) < 0.015f) {
+                if (x < minGroundX) minGroundX = x
+                if (x > maxGroundX) maxGroundX = x
+                if (!seen[y][x]) {
+                    blobs++
+                    seen[y][x] = true
+                    stack.addLast(y * map.width + x)
+                    while (stack.isNotEmpty()) {
+                        val at = stack.removeLast()
+                        val cx = at % map.width
+                        val cy = at / map.width
+                        for (dy in -1..1) for (dx in -1..1) {
+                            val nx = cx + dx
+                            val ny = cy + dy
+                            if (nx in 0 until map.width && ny in 0 until map.height && !seen[ny][nx] && map[nx, ny].dist(ground) < 0.015f) {
+                                seen[ny][nx] = true
+                                stack.addLast(ny * map.width + nx)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue("every inline code span draws its ground: " + blobs + " blobs", blobs >= 6)
+        assertTrue("an inline ground stays inside the outer bounds (" + minGroundX + ".." + maxGroundX + " of " + map.width + ", margin " + margin + ")", minGroundX >= margin && maxGroundX <= map.width - margin)
+        var nonBackgroundLeft = map.width
+        var nonBackgroundRight = -1
+        for (y in 0 until map.height) for (x in 0 until map.width) {
+            val c = map[x, y]
+            if (c.dist(background) > 0.02f) {
+                if (x < nonBackgroundLeft) nonBackgroundLeft = x
+                if (x > nonBackgroundRight) nonBackgroundRight = x
+            }
+        }
+        assertTrue("all drawn pixels stay inside the outer bounds (" + nonBackgroundLeft + ".." + nonBackgroundRight + " in " + map.width + ", margin " + margin + ")", nonBackgroundLeft >= margin && nonBackgroundRight <= map.width - margin)
+        compose.assertWeaveA11y()
+    }
 }
+

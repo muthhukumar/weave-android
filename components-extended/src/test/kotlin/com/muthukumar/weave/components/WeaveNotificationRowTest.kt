@@ -769,6 +769,74 @@ class WeaveNotificationRowTest {
         assertEquals(settled, titleLeft(), 0.5f)
     }
 
+    @Test
+    fun theLeadingAvatarAndIconSitOnTheTitleFirstLine() {
+        var lineHalf = 0f
+        compose.setWeaveContent(reduceMotion = true) {
+            lineHalf = Weave.type.body.lineHeight.value / 2f
+            Fixed {
+                Column {
+                    WeaveNotificationRow(
+                        "Priya shared the October budget",
+                        base.minus(Duration.ofMinutes(5)),
+                        Modifier.testTag("avatarRow"),
+                        body = "Please check the supplier invoices before Friday and the revised totals.",
+                        leading = { WeaveAvatar("Priya Nair", Modifier.testTag("avatarLead")) },
+                        onClick = {},
+                    )
+                    WeaveNotificationRow(
+                        "Team meeting moved to 4:00",
+                        base.minus(Duration.ofHours(2)),
+                        Modifier.testTag("iconRow"),
+                        body = "Can you still make it?",
+                        leading = { WeaveIconTile(Weave.icons.calendar, Modifier.testTag("iconLead")) },
+                        onClick = {},
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        for ((title, leadTag) in listOf("Priya shared the October budget" to "avatarLead", "Team meeting moved to 4:00" to "iconLead")) {
+            val titleTop = compose.onNodeWithText(title, useUnmergedTree = true).getBoundsInRoot().top.value
+            val lead = compose.onNodeWithTag(leadTag, useUnmergedTree = true).getBoundsInRoot()
+            val firstLineCenter = titleTop + lineHalf
+            val leadCenter = (lead.top.value + lead.bottom.value) / 2f
+            assertEquals("$title: the leading block is centred on the title's first line, not the whole text block (titleTop $titleTop, lineHalf $lineHalf, lead $lead)", firstLineCenter, leadCenter, 1.5f)
+        }
+    }
+
+    @Test
+    fun theUnreadDotTakesItsOwnPlaceLikeAListRow() {
+        compose.setWeaveContent(reduceMotion = true) {
+            Fixed {
+                Column {
+                    WeaveNotificationRow(
+                        "Unread notice",
+                        base.minus(Duration.ofMinutes(5)),
+                        Modifier.testTag("notice"),
+                        unread = true,
+                        leading = { Box(Modifier.testTag("noticeLead")) { WeaveAvatar("Priya Nair") } },
+                        onClick = {},
+                    )
+                    WeaveListRow(
+                        title = "Unread row",
+                        modifier = Modifier.testTag("row"),
+                        leading = { Box(Modifier.testTag("rowLead")) { WeaveAvatar("Priya Nair") } },
+                        emphasis = true,
+                        onClick = {},
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        val noticeTitle = compose.onNodeWithText("Unread notice", useUnmergedTree = true).getBoundsInRoot()
+        val rowTitle = compose.onNodeWithText("Unread row", useUnmergedTree = true).getBoundsInRoot()
+        val noticeRow = compose.onNodeWithTag("notice").getBoundsInRoot()
+        val row = compose.onNodeWithTag("row").getBoundsInRoot()
+        assertEquals("the dot takes the same gap in both rows", noticeTitle.left.value - noticeRow.left.value, rowTitle.left.value - row.left.value, 0.5f)
+        assertTrue("both rows keep the title at one place with the dot drawn beside it", noticeTitle.left.value - noticeRow.left.value > 60f)
+    }
+
     private fun pixels(tag: String): PixelMap = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
 
     private fun differing(a: PixelMap, b: PixelMap): Int {

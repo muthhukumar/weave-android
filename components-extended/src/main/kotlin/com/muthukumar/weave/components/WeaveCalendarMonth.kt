@@ -1,8 +1,8 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -12,14 +12,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveAxis
 import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveEqualWidthRow
 import com.muthukumar.weave.WeaveForEach
@@ -33,8 +42,10 @@ import java.time.YearMonth
 import java.time.format.TextStyle as JavaTextStyle
 
 /**
- * A month calendar: weekday header and a grid of days; tap a day to select it, and marked days show a
- * dot. Changing month slides sideways.
+ * A month calendar: weekday header and a six-week grid of days; tap a day to select it, and marked days show a
+ * dot inside their circle. Changing month slides sideways, and the grid keeps one height whether a month spans
+ * five weeks or six. Days of the neighbouring months are shown quietly and cannot be selected; disabled days
+ * take a [enabled] rule.
  *
  * @param month the month shown.
  * @param modifier applied to the calendar.
@@ -42,8 +53,10 @@ import java.time.format.TextStyle as JavaTextStyle
  * @param onSelect called with the tapped day.
  * @param marked days with a dot (have events).
  * @param firstDay the day weeks start on.
+ * @param enabled which in-month dates can be chosen; false shows the day muted and ignores taps.
  */
 @WeaveComponent(WeaveCategory.Display, since = "0.1.0")
+@WeaveChanged("0.5.0", "Adds an enabled-date rule, adjacent-month days, a fixed six-week height and event dots inside the day circle.")
 @Composable
 public fun WeaveCalendarMonth(
     month: YearMonth,
@@ -52,55 +65,54 @@ public fun WeaveCalendarMonth(
     onSelect: (LocalDate) -> Unit = {},
     marked: Set<LocalDate> = emptySet(),
     firstDay: DayOfWeek = DayOfWeek.SUNDAY,
+    enabled: (LocalDate) -> Boolean = { true },
 ) {
     val c = Weave.colors
     val motion = Weave.motion
     val today = weaveToday()
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val selection = rememberWeaveSelection(selected)
-    AnimatedContent(month, modifier, transitionSpec = { motion.sharedAxis(WeaveAxis.X, forward = targetState > initialState) }, label = "weave-calendar") { m ->
-        val weeks = remember(m, firstDay) {
-            val first = m.atDay(1)
-            val lead = (first.dayOfWeek.value - firstDay.value + 7) % 7
-            val cells = List(lead) { null } + (1..m.lengthOfMonth()).map { m.atDay(it) }
-            cells.chunked(7).map { w -> w + List(7 - w.size) { null } }
+    val weekdays = remember(firstDay) { (0L until 7L).map { firstDay.plus(it) } }
+    Column(modifier) {
+        WeaveEqualWidthRow(Modifier.fillMaxWidth()) {
+            WeaveForEach(weekdays, key = { it }) { d ->
+                WeaveText(
+                    d.getDisplayName(JavaTextStyle.NARROW, locale),
+                    modifier = Modifier.padding(vertical = Weave.space.space05),
+                    style = Weave.type.caption,
+                    color = c.textTertiary,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
-        Column {
-            WeaveEqualWidthRow(Modifier.fillMaxWidth()) {
-                WeaveForEach((0L until 7L).map { firstDay.plus(it) }, key = { it }) { d ->
-                    WeaveText(d.getDisplayName(JavaTextStyle.NARROW, locale), style = Weave.type.caption, color = c.textTertiary, textAlign = TextAlign.Center)
+        AnimatedContent(
+            month,
+            transitionSpec = { motion.sharedAxis(WeaveAxis.X, forward = targetState > initialState) },
+            label = "weave-calendar",
+        ) { m ->
+            val weeks = remember(m, firstDay) {
+                val first = m.atDay(1)
+                val lead = (first.dayOfWeek.value - firstDay.value + 7) % 7
+                val start = first.minusDays(lead.toLong())
+                // Always six rows: the month's own days plus the neighbouring days that fall in the grid.
+                List(6) { row ->
+                    List(7) { col -> start.plusDays((row * 7 + col).toLong()) }
                 }
             }
-            WeaveForEach(weeks.withIndex().toList(), key = { it.index }) { (_, week) ->
-                WeaveEqualWidthRow(Modifier.fillMaxWidth()) {
-                    WeaveForEach(week.withIndex().toList(), key = { it.index }) { (_, day) ->
-                        val isSelected = day != null && day == selected
-                        val restingInk = if (day == today) c.accentText else c.text
-                        Column(
-                            Modifier.heightIn(min = Weave.size.touchMin).padding(Weave.space.space05),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            // The circle and the label hand over single-owner, so a newly picked day never flashes.
-                            if (day != null) {
-                                WeaveSurface(
-                                    WeaveAction.Select(isSelected, { onSelect(day) }, Role.RadioButton),
-                                    WeaveIndication.NoRipple,
-                                    ground = { selection.color(day, on = c.accent, off = Color.Transparent) },
-                                    border = { if (day == today && !isSelected) c.borderStrong else Color.Transparent },
-                                    modifier = Modifier.size(Weave.space.space10),
-                                    shape = Weave.shapes.pill,
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    WeaveText("${day.dayOfMonth}", { selection.color(day, on = c.onAccent, off = restingInk) }, style = Weave.type.callout)
-                                }
-                            } else {
-                                Spacer(Modifier.size(Weave.space.space10))
-                            }
-                            WeaveSurface(
-                                Modifier.padding(top = Weave.space.space05).size(Weave.space.space1),
-                                shape = Weave.shapes.pill,
-                                ground = if (day in marked) c.accent else Color.Transparent,
-                            ) {}
+            Column(Modifier.testTag(calendarGridTag(m))) {
+                WeaveForEach(weeks.withIndex().toList(), key = { it.index }) { (_, week) ->
+                    WeaveEqualWidthRow(Modifier.fillMaxWidth()) {
+                        WeaveForEach(week.withIndex().toList(), key = { it.index }) { (_, day) ->
+                            CalendarDay(
+                                day = day,
+                                inMonth = day.year == m.year && day.monthValue == m.monthValue,
+                                isSelected = day.year == m.year && day.monthValue == m.monthValue && day == selected,
+                                isToday = day.year == m.year && day.monthValue == m.monthValue && day == today,
+                                marked = day in marked,
+                                enabled = day.year == m.year && day.monthValue == m.monthValue && enabled(day),
+                                selection = selection,
+                                onSelect = onSelect,
+                            )
                         }
                     }
                 }
@@ -108,6 +120,105 @@ public fun WeaveCalendarMonth(
         }
     }
 }
+
+@Composable
+private fun CalendarDay(
+    day: LocalDate,
+    inMonth: Boolean,
+    isSelected: Boolean,
+    isToday: Boolean,
+    marked: Boolean,
+    enabled: Boolean,
+    selection: com.muthukumar.weave.WeaveSelection<LocalDate>,
+    onSelect: (LocalDate) -> Unit,
+) {
+    val c = Weave.colors
+    val surface = Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin).padding(Weave.space.space05)
+    Box(surface, contentAlignment = Alignment.Center) {
+        val action = if (inMonth) WeaveAction.Select(isSelected, { onSelect(day) }) else null
+        val ink: () -> Color = {
+            when {
+                !inMonth -> c.textTertiary
+                !enabled -> c.textDisabled
+                isSelected -> selection.color(day, on = c.onAccent, off = Color.Transparent)
+                isToday -> selection.color(day, on = c.onAccent, off = c.accentText)
+                else -> selection.color(day, on = c.onAccent, off = c.text)
+            }
+        }
+        val dot: () -> Color = {
+            when {
+                !enabled -> c.textDisabled
+                else -> selection.color(day, on = c.onAccent, off = if (isToday) c.accentText else c.accent)
+            }
+        }
+        val said = listOfNotNull(if (isToday) "Today" else null, if (marked) "Has events" else null).joinToString(", ")
+        val border: ColorProducer? = when {
+            !inMonth -> null
+            !enabled -> if (isSelected) ColorProducer { c.border } else null
+            isToday -> ColorProducer { selection.color(day, on = c.onAccent, off = c.borderStrong) }
+            else -> null
+        }
+        val borderWidth = if (isToday && inMonth && enabled) Weave.stroke.emphasis else Dp.Hairline
+        if (action != null) {
+            WeaveSurface(
+                action,
+                WeaveIndication.NoRipple,
+                ground = { if (!enabled) Color.Transparent else selection.color(day, on = c.accent, off = Color.Transparent) },
+                modifier = Modifier
+                    .size(Weave.space.space10)
+                    .testTag(calendarDayTag(day))
+                    .then(if (said.isEmpty()) Modifier else Modifier.semantics { stateDescription = said }),
+                enabled = enabled,
+                shape = Weave.shapes.pill,
+                contentColor = if (isSelected) c.onAccent else c.text,
+                border = border,
+                borderWidth = borderWidth,
+                contentAlignment = Alignment.Center,
+            ) {
+                CalendarDayCircle(day.dayOfMonth, marked, ink, dot)
+            }
+        } else {
+            WeaveSurface(
+                modifier = Modifier
+                    .size(Weave.space.space10)
+                    .testTag(calendarDayTag(day))
+                    .clearAndSetSemantics {},
+                shape = Weave.shapes.pill,
+                ground = Color.Transparent,
+                contentColor = c.textTertiary,
+                contentAlignment = Alignment.Center,
+            ) {
+                CalendarDayCircle(day.dayOfMonth, marked = false, ink = { c.textTertiary }, dot = { c.textTertiary })
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalendarDayCircle(number: Int, marked: Boolean, ink: ColorProducer, dot: () -> Color) {
+    Box(Modifier.size(Weave.space.space10), contentAlignment = Alignment.Center) {
+        WeaveText("$number", color = ink, style = Weave.type.callout)
+        if (marked) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = Weave.space.space1)
+                    .size(Weave.space.space1)
+                    .testTag(CALENDAR_EVENT_DOT_TAG)
+                    .drawBehind { drawCircle(dot(), radius = size.minDimension / 2f, center = center) },
+            )
+        }
+    }
+}
+
+/** The tag of a day's circle: `weave-calendar-day-<ISO date>`. */
+internal fun calendarDayTag(day: LocalDate): String = "weave-calendar-day-$day"
+
+/** The tag of the event dot inside a marked day's circle. */
+internal const val CALENDAR_EVENT_DOT_TAG = "weave-calendar-event-dot"
+
+/** The tag of one month's grid, used to follow its slide. */
+internal fun calendarGridTag(month: YearMonth): String = "weave-calendar-grid-$month"
 
 /** The date calendars mark as today when it is not the real one: tests set it, so a snapshot never depends on the day it runs. */
 internal val LocalWeaveToday = staticCompositionLocalOf<LocalDate?> { null }

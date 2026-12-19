@@ -23,15 +23,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
@@ -160,6 +168,15 @@ private fun SwipeActionsImpl(
     val endSecondColors = endLim.getOrNull(1)?.tone?.colors()
     val iconSize = with(LocalDensity.current) { Weave.size.iconMd.toPx() }
     val gutter = with(LocalDensity.current) { Weave.space.space5.toPx() }
+    val labelGap = with(LocalDensity.current) { Weave.space.space2.toPx() }
+    val textMeasurer = rememberTextMeasurer()
+    val labelStyle = Weave.type.label
+    val startLabels = remember(startLim, labelStyle, textMeasurer) {
+        startLim.map { textMeasurer.measure(AnnotatedString(it.label), labelStyle, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) }
+    }
+    val endLabels = remember(endLim, labelStyle, textMeasurer) {
+        endLim.map { textMeasurer.measure(AnnotatedString(it.label), labelStyle, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) }
+    }
     val startFirstPainter = startLim.getOrNull(0)?.let { rememberVectorPainter(it.icon) }
     val startSecondPainter = startLim.getOrNull(1)?.let { rememberVectorPainter(it.icon) }
     val endFirstPainter = endLim.getOrNull(0)?.let { rememberVectorPainter(it.icon) }
@@ -193,25 +210,29 @@ private fun SwipeActionsImpl(
                         val atLeft = if (onStart) !rtl else rtl
                         return if (atLeft) gutter else size.width - gutter - s
                     }
-                    fun drawIcon(painter: androidx.compose.ui.graphics.painter.Painter, tint: androidx.compose.ui.graphics.Color, s: Float, alpha: Float) {
+                    val open = (abs(x) / (size.width * Weave.metrics.swipeThreshold).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                    val layouts = if (onStart) startLabels else endLabels
+                    fun drawAction(painter: androidx.compose.ui.graphics.painter.Painter, layout: TextLayoutResult?, tint: Color, alpha: Float, growth: Float) {
+                        val s = iconSize * (0.86f + 0.14f * open) * (1f + Weave.metrics.swipeIconGrowth * growth)
+                        val a = alpha * open
                         translate(iconLeft(s), (size.height - s) / 2) {
-                            with(painter) { draw(Size(s, s), alpha, ColorFilter.tint(tint)) }
+                            with(painter) { draw(Size(s, s), a, ColorFilter.tint(tint)) }
+                        }
+                        if (layout != null) {
+                            val atLeft = iconLeft(s) < size.width / 2f
+                            val lx = if (atLeft) iconLeft(s) + s + labelGap else iconLeft(s) - labelGap - layout.size.width
+                            drawText(layout, color = tint, topLeft = Offset(lx, (size.height - layout.size.height) / 2f), alpha = a)
                         }
                     }
-                    if (secondColors == null || secondPainter == null) {
-                        drawRect(lerp(firstColors.ground, firstColors.content, p))
-                        val s = iconSize * (1f + Weave.metrics.swipeIconGrowth * p)
-                        drawIcon(firstPainter, lerp(firstColors.content, firstColors.ground, p), s, 1f)
-                    } else if (p <= 1f) {
-                        drawRect(lerp(firstColors.ground, firstColors.content, p))
-                        val s = iconSize * (1f + Weave.metrics.swipeIconGrowth * p)
-                        drawIcon(firstPainter, lerp(firstColors.content, firstColors.ground, p), s, 1f)
+                    if (secondColors == null || secondPainter == null || p <= 1f) {
+                        val clamped = p.coerceIn(0f, 1f)
+                        drawRect(lerp(firstColors.ground, firstColors.content, clamped))
+                        drawAction(firstPainter, layouts.getOrNull(0), lerp(firstColors.content, firstColors.ground, clamped), 1f, clamped)
                     } else {
                         val t = (p - 1f).coerceIn(0f, 1f)
                         drawRect(lerp(firstColors.content, secondColors.content, t))
-                        val s = iconSize * (1f + Weave.metrics.swipeIconGrowth)
-                        drawIcon(firstPainter, firstColors.ground, s, 1f - t)
-                        drawIcon(secondPainter, secondColors.ground, s, t)
+                        drawAction(firstPainter, layouts.getOrNull(0), firstColors.ground, 1f - t, 1f)
+                        drawAction(secondPainter, layouts.getOrNull(1), secondColors.ground, t, 1f)
                     }
                 },
         )
@@ -227,7 +248,8 @@ private fun SwipeActionsImpl(
                         // At once, not queued: a step running after the finger lifts would cancel the slide and leave the row hanging.
                         scope.launch(start = CoroutineStart.UNDISPATCHED) { offset.snapTo(if (allowed) next else 0f) }
                         val nowStage = if (allowed) stageFor(abs(next), actions) else 0
-                        if (nowStage != stage) haptics.threshold()
+                        // One threshold tick on arming; moving between the two stages of one side only changes the action.
+                        if (stage == 0 && nowStage > 0) haptics.threshold()
                         stage = nowStage
                         armStart = logical > 0
                     },
@@ -255,8 +277,9 @@ private fun SwipeActionsImpl(
                             val trigger = actions[releaseStage - 1].onTrigger
                             haptics.confirm()
                             settleJob.job = scope.launch {
-                                // Off the edge the way it was going, then the action (which usually removes the row).
-                                offset.animateTo(sign(x) * width, motion.snappy(), initialVelocity = velocity)
+                                // Off the edge the way it was going, carrying the finger's speed, then the action
+                                // (which usually removes the row).
+                                offset.animateTo(sign(x) * width, motion.drag(), initialVelocity = velocity)
                                 trigger()
                                 // Still here after the list had time to remove it: glide back. Disarmed only after the fade, or the
                                 // effect above would animate the same value, cancel this and leave the row off screen.
@@ -267,10 +290,12 @@ private fun SwipeActionsImpl(
                             }
                         } else {
                             stage = 0
-                            settleJob.job = scope.launch { offset.animateTo(0f, motion.snappy(), initialVelocity = velocity) }
+                            // Early release returns to rest on the zero-overshoot spring, never bouncing past the edge.
+                            settleJob.job = scope.launch { offset.animateTo(0f, motion.gentle()) }
                         }
                     },
                 ),
+            shape = shape,
             ground = ground,
         ) { content() }
     }

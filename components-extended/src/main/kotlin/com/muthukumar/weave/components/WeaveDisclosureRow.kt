@@ -20,6 +20,7 @@ import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.weaveItemShape
 
 /**
  * A quiet one-line toggle that reveals detail underneath ("Ran 4 commands ›"), as in an assistant's
@@ -42,12 +43,13 @@ public fun WeaveDisclosureRow(
 ) {
     val motion = Weave.motion
     val turn = animateFloatAsState(if (expanded) 90f else 0f, motion.gentle(), label = "weave-disclosure-chevron")
+    val headerShape = weaveItemShape()
     Column(modifier) {
         WeaveSurface(
-            WeaveAction.Click({ onExpandedChange(!expanded) }),
+            WeaveAction.Expand(expanded, onExpandedChange),
             WeaveIndication.TonalRipple,
             Modifier.heightIn(min = Weave.size.touchMin),
-            shape = Weave.shapes.control,
+            shape = headerShape,
             contentColor = Weave.colors.textSecondary,
             contentAlignment = Alignment.CenterStart,
         ) {

@@ -194,6 +194,7 @@ class WeavePinDotsTest {
             "the dot grows from a smaller scale: at the start the top edge is $topStart against the centre $centerStart; settled $topEnd vs $centerEnd",
             topStart < centerStart * 0.7f && topEnd > topStart,
         )
+        assertTrue("the dot fades in as it grows (start $centerStart, settled $centerEnd)", centerStart < centerEnd * 0.85f)
         assertEquals("the dot keeps its layout size", rest0, size("$PIN_DOT_TAG-0"))
         assertEquals("neighbours do not move", restBounds1, bounds("$PIN_DOT_TAG-1"))
         assertEquals("neighbours do not move", restBounds2, bounds("$PIN_DOT_TAG-2"))

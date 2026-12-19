@@ -121,6 +121,7 @@ private fun SaveViewChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
         shape = Weave.shapes.pill,
         border = c.border,
         contentColor = c.textSecondary,
+        pressScale = SAVE_CHIP_PRESS_SCALE,
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(
@@ -135,6 +136,7 @@ private fun SaveViewChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 private const val SAVE_VIEW = "Save view"
+private const val SAVE_CHIP_PRESS_SCALE = 0.94f
 private const val RENAME = "Rename"
 private const val DELETE = "Delete"
 private const val MENU_OPTIONS = "More options"

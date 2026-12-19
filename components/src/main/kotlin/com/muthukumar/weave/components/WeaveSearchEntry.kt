@@ -24,7 +24,7 @@ import com.muthukumar.weave.WeaveSurface
  * ground, hairline border, search icon and placeholder, and a tap calls [onClick] to open a search screen. Use it at
  * the top of a browse screen, or whenever a field would only navigate; never draw one by hand.
  *
- * The entry is at least the touch target tall and fills its width. Its ripple is a tonal ripple in the pill's
+ * The entry is at least the touch target tall and fills its width. Its press is a tonal wash in the pill's
  * shape; the placeholder stays on one line and ends in an ellipsis when the pill is narrow.
  *
  * @param placeholder the hint shown beside the search icon ("Search tasks and projects").

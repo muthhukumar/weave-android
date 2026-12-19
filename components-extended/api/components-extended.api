@@ -17,7 +17,7 @@ public final class com/muthukumar/weave/components/WeaveBullet {
 }
 
 public final class com/muthukumar/weave/components/WeaveCalendarMonthKt {
-	public static final fun WeaveCalendarMonth (Ljava/time/YearMonth;Landroidx/compose/ui/Modifier;Ljava/time/LocalDate;Lkotlin/jvm/functions/Function1;Ljava/util/Set;Ljava/time/DayOfWeek;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveCalendarMonth (Ljava/time/YearMonth;Landroidx/compose/ui/Modifier;Ljava/time/LocalDate;Lkotlin/jvm/functions/Function1;Ljava/util/Set;Ljava/time/DayOfWeek;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveCanvasKt {
@@ -101,6 +101,7 @@ public final class com/muthukumar/weave/components/WeaveOptionSheetKt {
 
 public final class com/muthukumar/weave/components/WeavePageDotsKt {
 	public static final fun WeavePageDots (IILandroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeavePageDots (Landroidx/compose/foundation/pager/PagerState;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeavePinDotsKt {

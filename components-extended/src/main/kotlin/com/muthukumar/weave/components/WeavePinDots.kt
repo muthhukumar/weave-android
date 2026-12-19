@@ -37,6 +37,9 @@ internal const val PIN_DOTS_TAG = "weave-pin-dots"
 
 private const val PIN_ERROR_KEY = "error"
 
+/** How small a filling dot starts before it springs to full size. */
+private const val PIN_DOT_START_SCALE = 0.6f
+
 /**
  * A row of dots showing how much of a PIN or passcode has been entered; display only, never interactive.
  *
@@ -117,27 +120,29 @@ public fun WeavePinDots(
 private fun PinDot(filled: Boolean, error: Boolean, size: Dp, modifier: Modifier) {
     val c = Weave.colors
     val motion = Weave.motion
-    val startScale = Weave.metrics.pinDotStartScale
-    val scale = remember { Animatable(1f) }
+    val arrival = remember { Animatable(1f) }
     val seen = remember { FilledSeen(filled) }
     LaunchedEffect(filled) {
         val changed = filled != seen.value
         seen.value = filled
         if (!changed) return@LaunchedEffect
         if (!filled || motion.reduced) {
-            scale.snapTo(1f)
+            arrival.snapTo(1f)
             return@LaunchedEffect
         }
-        scale.snapTo(startScale)
-        scale.animateTo(1f, motion.snappy())
+        arrival.snapTo(0f)
+        arrival.animateTo(1f, motion.snappy())
     }
     val ground = if (filled) (if (error) c.danger else c.text) else Color.Transparent
     val border = if (filled) Color.Transparent else (if (error) c.danger else c.borderStrong)
     WeaveSurface(
         modifier = modifier
             .graphicsLayer {
-                scaleX = scale.value
-                scaleY = scale.value
+                val p = arrival.value.coerceIn(0f, 1f)
+                val s = PIN_DOT_START_SCALE + (1f - PIN_DOT_START_SCALE) * p
+                scaleX = s
+                scaleY = s
+                alpha = p
             },
         shape = Weave.shapes.round,
         ground = ground,

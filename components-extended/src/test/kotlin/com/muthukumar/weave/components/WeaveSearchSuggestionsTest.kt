@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -30,6 +31,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -239,12 +241,18 @@ class WeaveSearchSuggestionsTest {
     }
 
     @Test
-    fun theQueryHighlightsMatchesAndAnEmptyQueryDoesNot() {
+    fun theQueryMarksMatchesByWeightAndTextInkWithTheRestSecondary() {
         var query by mutableStateOf("")
+        var textColor = androidx.compose.ui.graphics.Color.Unspecified
+        var secondary = androidx.compose.ui.graphics.Color.Unspecified
+        var strong = androidx.compose.ui.text.font.FontWeight.Normal
         compose.setWeaveContent {
+            textColor = Weave.colors.text
+            secondary = Weave.colors.textSecondary
+            strong = Weave.type.bodyStrong.fontWeight ?: strong
             WeaveSearchSuggestions(
                 query = query,
-                suggestions = listOf(WeaveSuggestion("s", "chai tapri")),
+                suggestions = listOf(WeaveSuggestion("s", "Chai tapri")),
                 onSelect = {},
             )
         }
@@ -256,7 +264,52 @@ class WeaveSearchSuggestionsTest {
         compose.runOnIdle { query = "chai" }
         compose.waitForIdle()
         val matched = compose.onNodeWithTag("weave-suggestion-0").captureToImage()
-        assertTrue("the match is drawn underlined on the highlight ground", matched.diffPixels(plain) > 20)
+        assertTrue("the match changes the text drawing", matched.diffPixels(plain) > 20)
+        val styled = compose.onAllNodes(SemanticsMatcher("suggestion text") { node ->
+            node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.any { it.text == "Chai tapri" } == true
+        }, useUnmergedTree = true).fetchSemanticsNodes().single()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.Text].first { it.text == "Chai tapri" }
+        val spans = styled.spanStyles
+        val match = spans.firstOrNull { it.start == 0 && it.end == 4 }
+        assertTrue("the matched word is a span: " + spans, match != null)
+        assertEquals("the match uses primary text ink", textColor, match!!.item.color)
+        assertEquals("the match is heavier", strong, match.item.fontWeight)
+        assertTrue("no amber highlight ground is painted behind the match", spans.all { it.item.background == androidx.compose.ui.graphics.Color.Unspecified })
+        val rest = spans.firstOrNull { it.start <= 5 && it.end >= 10 }
+        assertTrue("the unmatched remainder is secondary ink: " + spans, rest != null && rest.item.color == secondary)
+    }
+
+    @Test
+    fun matchedSpansStillFoldAccentsAndKeepWholeClusters() {
+        compose.setWeaveContent {
+            WeaveSearchSuggestions(query = "cafe", suggestions = listOf(WeaveSuggestion("x", "Café on the corner")), onSelect = {})
+        }
+        compose.waitForIdle()
+        val styled = compose.onAllNodes(SemanticsMatcher("suggestion text") { node ->
+            node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.any { it.text == "Café on the corner" } == true
+        }, useUnmergedTree = true).fetchSemanticsNodes().single()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.Text].first { it.text == "Café on the corner" }
+        val match = styled.spanStyles.firstOrNull { it.item.color != null && it.item.fontWeight != null }
+        assertTrue("the accented word is matched as one span: " + styled.spanStyles, match != null && match.start == 0 && match.end == 4)
+    }
+
+    @Test
+    fun theSectionTitleSitsAtTheRowsLeadingInset() {
+        compose.setWeaveContent {
+            Box(Modifier.padding(Weave.space.space4)) {
+                WeaveSearchSuggestions(
+                    query = "chai",
+                    suggestions = listOf(WeaveSuggestion("r", "chai shop", WeaveSuggestionKind.Recent)),
+                    onSelect = {},
+                    onRemoveRecent = {},
+                    onClearRecents = {},
+                )
+            }
+        }
+        val heading = compose.onNodeWithText("Recent").getBoundsInRoot().left.value
+        val rowTag = compose.onNodeWithTag("weave-suggestion-0", useUnmergedTree = true)
+        val rowLeft = rowTag.getBoundsInRoot().left.value
+        assertEquals("the section title follows the row's leading inset", rowLeft + 16f, heading, 1f)
     }
 
     @Test

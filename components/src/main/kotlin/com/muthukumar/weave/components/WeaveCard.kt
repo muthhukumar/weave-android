@@ -20,8 +20,8 @@ import com.muthukumar.weave.WeaveSurface
 
 /**
  * A card: content on the surface colour with the theme's container corners, lifted by a border, a
- * shadow or nothing, as the theme's elevation style says. Tappable cards ripple in the card's shape and shrink
- * subtly to 0.98 on the bouncy spring.
+ * shadow or nothing, as the theme's elevation style says. Tappable cards answer with the tonal press wash in the
+ * card's shape and scale subtly on the theme's press spring; the travel cap keeps every edge within 3 dp.
  *
  * @param modifier applied to the card.
  * @param onClick makes the card tappable.
@@ -29,6 +29,7 @@ import com.muthukumar.weave.WeaveSurface
  */
 @WeaveComponent(WeaveCategory.Layout, since = "0.1.0")
 @WeaveChanged("0.3.0", "Tappable cards scale subtly to 0.98 on the bouncy spring with their ripple.")
+@WeaveChanged("0.5.0", "Uses the shared tonal press wash and caps press travel at 3 dp.")
 @Composable
 public fun WeaveCard(
     modifier: Modifier = Modifier,

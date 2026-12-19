@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
@@ -116,6 +117,7 @@ public fun WeaveComposer(
                     modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
                     style = Weave.type.body,
                     color = c.text,
+                    singleLine = false,
                     maxLines = 6,
                     semanticLabel = placeholder,
                 )
@@ -124,6 +126,7 @@ public fun WeaveComposer(
             Box(
                 Modifier
                     .size(Weave.size.touchMin)
+                    .testTag(COMPOSER_ACTION_TAG)
                     .weaveInteractive(
                         WeaveAction.Click({
                             when {
@@ -147,7 +150,9 @@ public fun WeaveComposer(
                 ) {
                     AnimatedContent(
                         targetState = primaryIcon to primaryLabel,
+                        modifier = Modifier.size(Weave.size.iconSm),
                         transitionSpec = { motion.fadeThrough() },
+                        contentAlignment = Alignment.Center,
                         label = "weave-composer-action",
                     ) { (icon, label) ->
                         WeaveIcon(icon, contentDescription = label, size = Weave.size.iconSm)
@@ -158,6 +163,9 @@ public fun WeaveComposer(
     }
     }
 }
+
+/** The tag of the trailing primary action (voice, send or stop). */
+internal const val COMPOSER_ACTION_TAG = "weave-composer-action"
 
 @Preview
 @Composable

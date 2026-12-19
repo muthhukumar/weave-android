@@ -1,25 +1,288 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
+import com.muthukumar.weave.Weave
+import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlin.math.abs
+import kotlin.math.sqrt
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The month calendar with today fixed, in every theme. */
+/** The month calendar with today fixed, in every theme, and its measured behaviour. */
 @RunWith(RobolectricTestRunner::class)
 class WeaveCalendarMonthTest {
     @get:Rule val compose = createComposeRule()
+
+    private val today = LocalDate.of(2026, 12, 9)
 
     @Test
     fun calendar() = compose.weaveSnapshot("WeaveCalendarMonth", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
         CompositionLocalProvider(LocalWeaveToday provides LocalDate.of(2026, 12, 9)) {
             WeaveCalendarMonth(YearMonth.of(2026, 12), selected = LocalDate.of(2026, 12, 11), marked = setOf(LocalDate.of(2026, 12, 14)))
         }
+    }
+
+    private fun show(
+        month: YearMonth = YearMonth.of(2026, 12),
+        selected: LocalDate? = LocalDate.of(2026, 12, 11),
+        marked: Set<LocalDate> = setOf(LocalDate.of(2026, 12, 14)),
+        enabled: (LocalDate) -> Boolean = { true },
+        reduceMotion: Boolean = true,
+        onSelect: (LocalDate) -> Unit = {},
+        modifier: Modifier = Modifier,
+    ) {
+        compose.setWeaveContent(reduceMotion = reduceMotion) {
+            CompositionLocalProvider(LocalWeaveToday provides today) {
+                Box(Modifier.fillMaxSize().background(Weave.colors.background)) {
+                    WeaveCalendarMonth(month, modifier.fillMaxSize().testTag("calendar"), selected = selected, onSelect = onSelect, marked = marked, enabled = enabled)
+                }
+            }
+        }
+    }
+
+    private fun mapOf(tag: String): PixelMap = compose.onNodeWithTag(tag, useUnmergedTree = true).captureToImage().toPixelMap()
+
+    private fun Color.close(other: Color, tolerance: Float = 0.06f): Boolean =
+        abs(red - other.red) + abs(green - other.green) + abs(blue - other.blue) <= tolerance
+
+    private fun PixelMap.count(target: Color, tolerance: Float = 0.08f): Int {
+        var n = 0
+        for (y in 0 until height) for (x in 0 until width) if (this[x, y].close(target, tolerance)) n++
+        return n
+    }
+
+    private fun darkest(map: PixelMap): Color {
+        var best = map[0, 0]
+        var score = Float.MAX_VALUE
+        for (y in 0 until map.height) for (x in 0 until map.width) {
+            val c = map[x, y]
+            val l = c.red + c.green + c.blue
+            if (l < score) { score = l; best = c }
+        }
+        return best
+    }
+
+    @Test
+    fun theEventDotSitsInsideItsDayAndStaysReadableOnTheSelectedDay() {
+        var accent = Color.Unspecified
+        var onAccent = Color.Unspecified
+        var text = Color.Unspecified
+        var selected by mutableStateOf<LocalDate?>(LocalDate.of(2026, 12, 14))
+        compose.setWeaveContent(reduceMotion = true) {
+            accent = Weave.colors.accent
+            onAccent = Weave.colors.onAccent
+            text = Weave.colors.text
+            CompositionLocalProvider(LocalWeaveToday provides today) {
+                Box(Modifier.background(Weave.colors.background)) {
+                    WeaveCalendarMonth(
+                        YearMonth.of(2026, 12),
+                        Modifier.testTag("cal"),
+                        selected = selected,
+                        marked = setOf(LocalDate.of(2026, 12, 14)),
+                    )
+                }
+            }
+        }
+        val density = compose.onNodeWithTag(calendarDayTag(LocalDate.of(2026, 12, 14)), useUnmergedTree = true)
+            .fetchSemanticsNode().layoutInfo.density.density
+        val map = mapOf(calendarDayTag(LocalDate.of(2026, 12, 14)))
+        val cx = map.width / 2f
+        val cy = map.height / 2f
+        val radius = map.width / 2f
+        val dotX = map.width / 2
+        val dotY = (map.height - (4f + 2f) * density).toInt()
+        val dot = map[dotX, dotY]
+        assertTrue("the event dot is drawn in the selected ink at the bottom of its circle: $dot vs $onAccent ($map.width x ${map.height})", dot.close(onAccent, 0.12f))
+        assertTrue("the dot is inside the day's circle (r=$radius)", sqrt((dotX - cx) * (dotX - cx) + (dotY - cy) * (dotY - cy)) < radius - 1f)
+        assertTrue("the dot stays inside the day cell", dotY in 0 until map.height && dotX in 0 until map.width)
+        assertTrue("the selected day is filled with accent", map.count(accent) > 80)
+        assertNotEquals("the dot reads against the fill, not the digit ink alone", dot, text)
+
+        // Unselected marked day: accent dot inside the plain circle.
+        selected = LocalDate.of(2026, 12, 11)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1_000)
+        val plainDensity = compose.onNodeWithTag(calendarDayTag(LocalDate.of(2026, 12, 14)), useUnmergedTree = true)
+            .fetchSemanticsNode().layoutInfo.density.density
+        val plain = mapOf(calendarDayTag(LocalDate.of(2026, 12, 14)))
+        val plainY = (plain.height - (4f + 2f) * plainDensity).toInt()
+        assertTrue("the unselected dot is accent: " + plain[plain.width / 2, plainY], plain[plain.width / 2, plainY].close(accent, 0.1f))
+    }
+
+    @Test
+    fun everyDayStateLooksDifferentAtAGlance() {
+        var accent = Color.Unspecified
+        var onAccent = Color.Unspecified
+        var borderStrong = Color.Unspecified
+        var textDisabled = Color.Unspecified
+        var textTertiary = Color.Unspecified
+        var text = Color.Unspecified
+        var textSecondary = Color.Unspecified
+        compose.setWeaveContent(reduceMotion = true) {
+            accent = Weave.colors.accent
+            onAccent = Weave.colors.onAccent
+            borderStrong = Weave.colors.borderStrong
+            textDisabled = Weave.colors.textDisabled
+            textTertiary = Weave.colors.textTertiary
+            text = Weave.colors.text
+            textSecondary = Weave.colors.textSecondary
+            CompositionLocalProvider(LocalWeaveToday provides today) {
+                Box(Modifier.background(Weave.colors.background)) {
+                    WeaveCalendarMonth(
+                        YearMonth.of(2026, 12),
+                        selected = LocalDate.of(2026, 12, 9),
+                        enabled = { it.dayOfMonth != 12 },
+                        marked = setOf(LocalDate.of(2026, 12, 14)),
+                    )
+                }
+            }
+        }
+        val todaySelected = mapOf(calendarDayTag(today))
+        assertTrue("today and selected: accent fill", todaySelected.count(accent) > 80)
+        assertTrue("today and selected: onAccent ring", todaySelected.count(onAccent, 0.1f) > 10)
+        fun lightness(color: Color): Float = color.red + color.green + color.blue
+        val disabled = darkest(mapOf(calendarDayTag(LocalDate.of(2026, 12, 12))))
+        val otherMonth = darkest(mapOf(calendarDayTag(LocalDate.of(2026, 11, 30))))
+        val normal = darkest(mapOf(calendarDayTag(LocalDate.of(2026, 12, 10))))
+        assertTrue("disabled ink ($disabled) is quieter than other-month ($otherMonth), which is quieter than a day in the month ($normal)",
+            lightness(disabled) > lightness(otherMonth) + 0.05f && lightness(otherMonth) > lightness(normal) + 0.05f)
+        assertTrue("the disabled ink is near textDisabled ($disabled vs $textDisabled)", lightness(disabled) > lightness(textTertiary) + 0.05f)
+        assertTrue("the normal ink is near text ($normal vs $text)", lightness(normal) < lightness(textSecondary) + 0.05f)
+    }
+
+    @Test
+    fun todayHasARingWhileSelectedHasAFill() {
+        var accent = Color.Unspecified
+        var borderStrong = Color.Unspecified
+        var background = Color.Unspecified
+        compose.setWeaveContent(reduceMotion = true) {
+            accent = Weave.colors.accent
+            borderStrong = Weave.colors.borderStrong
+            background = Weave.colors.background
+            CompositionLocalProvider(LocalWeaveToday provides today) {
+                Box(Modifier.background(background)) {
+                    WeaveCalendarMonth(YearMonth.of(2026, 12), selected = LocalDate.of(2026, 12, 11))
+                }
+            }
+        }
+        val ring = mapOf(calendarDayTag(today))
+        assertTrue("today has a strong hairline ring", ring.count(borderStrong, 0.1f) > 8)
+        assertTrue("today is not filled with accent", ring.count(accent, 0.1f) < 10)
+        assertTrue("the centre of today is the clear page, not a fill", ring.count(accent, 0.1f) < 10)
+        assertTrue("the ring encloses the page ground", ring[ring.width / 2, 5].close(background, 0.1f))
+    }
+
+    @Test
+    fun monthChangeKeepsOneHeightAndSlidesInTheDirectionOfTravel() {
+        var month by mutableStateOf(YearMonth.of(2026, 11))
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent(reduceMotion = false) {
+            CompositionLocalProvider(LocalWeaveToday provides today) {
+                Box(Modifier.background(Weave.colors.background)) {
+                    WeaveCalendarMonth(month, Modifier.testTag("calendar"), selected = null)
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        val heights = mutableListOf<Float>()
+        fun measure() = compose.onNodeWithTag("calendar").fetchSemanticsNode().boundsInRoot.height
+        heights += measure()
+        month = YearMonth.of(2026, 12)
+        Snapshot.sendApplyNotifications()
+        var forwardSeen = false
+        var emptyFrame = false
+        val background = Color(0xFFF5F5F5)
+        repeat(50) {
+            compose.mainClock.advanceTimeByFrame()
+            heights += measure()
+            val old = runCatching { compose.onNodeWithTag(calendarGridTag(YearMonth.of(2026, 11)), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot }.getOrNull()
+            val next = runCatching { compose.onNodeWithTag(calendarGridTag(YearMonth.of(2026, 12)), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot }.getOrNull()
+            if (old != null && next != null && next.left > old.left + 1f) forwardSeen = true
+            val picture = mapOf("calendar")
+            var ink = 0
+            for (y in 40 until picture.height) for (x in 0 until picture.width) {
+                val c = picture[x, y]
+                if (abs(c.red - 0.96f) + abs(c.green - 0.96f) + abs(c.blue - 0.96f) > 0.25f) ink++
+            }
+            if (ink < 30) emptyFrame = true
+        }
+        assertTrue("changing month never leaves an empty grid", !emptyFrame)
+        assertEquals("the calendar keeps one height across months", 1, heights.distinct().size)
+        assertTrue("the next month arrives from the right of the old one", forwardSeen)
+        compose.onNodeWithTag(calendarGridTag(YearMonth.of(2026, 12)), useUnmergedTree = true).assertExists()
+
+        month = YearMonth.of(2026, 11)
+        Snapshot.sendApplyNotifications()
+        var backwardSeen = false
+        repeat(50) {
+            compose.mainClock.advanceTimeByFrame()
+            heights += measure()
+            val old = runCatching { compose.onNodeWithTag(calendarGridTag(YearMonth.of(2026, 12)), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot }.getOrNull()
+            val next = runCatching { compose.onNodeWithTag(calendarGridTag(YearMonth.of(2026, 11)), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot }.getOrNull()
+            if (old != null && next != null && next.left < old.left - 1f) backwardSeen = true
+        }
+        assertEquals("still one height on the way back", 1, heights.distinct().size)
+        assertTrue("the previous month arrives from the left", backwardSeen)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun daysSpeakTheirSelectedDisabledTodayAndEventState() {
+        var picked: LocalDate? = null
+        compose.setWeaveContent(reduceMotion = true) {
+            CompositionLocalProvider(LocalWeaveToday provides today) {
+                WeaveCalendarMonth(
+                    YearMonth.of(2026, 12),
+                    selected = LocalDate.of(2026, 12, 11),
+                    onSelect = { picked = it },
+                    marked = setOf(LocalDate.of(2026, 12, 14)),
+                    enabled = { it.dayOfMonth != 12 },
+                )
+            }
+        }
+        compose.onNodeWithText("11").assertIsSelected()
+        compose.onNodeWithText("12").assertIsNotEnabled()
+        compose.onNodeWithText("9").performClick()
+        compose.waitForIdle()
+        assertEquals(today, picked)
+        assertEquals("Today", compose.onNodeWithText("9").fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription))
+        assertEquals("Has events", compose.onNodeWithText("14").fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription))
+        assertEquals("neighbouring month days are not read as this month's days", 1, compose.onAllNodesWithText("1").fetchSemanticsNodes().size)
+        compose.assertWeaveA11y()
     }
 }

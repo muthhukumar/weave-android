@@ -1,8 +1,12 @@
 package com.muthukumar.weave.components
 
 import android.view.View
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
@@ -81,6 +85,56 @@ class WeaveSavedViewsTest {
             onRename = {},
             onDelete = {},
         )
+    }
+
+    @Test
+    fun savedViewsInUse() = compose.weaveSnapshot("WeaveSavedViews_inUse", weaveVariants(TestThemes.all)) {
+        Box(Modifier.fillMaxSize().background(Weave.colors.background)) {
+            Column(
+                Modifier.padding(vertical = Weave.space.space3),
+                verticalArrangement = Arrangement.spacedBy(Weave.space.space3),
+            ) {
+                Box(Modifier.padding(horizontal = Weave.space.screenGutter)) {
+                    WeaveSearchEntry(placeholder = "Search tasks and projects", onClick = {})
+                }
+                WeaveSearchScopes(
+                    scopes = listOf("All", "Tasks", "Notes"),
+                    selected = "Tasks",
+                    onSelect = {},
+                    label = { it },
+                    count = { if (it == "All") 24 else if (it == "Tasks") 12 else 3 },
+                )
+                WeaveSavedViews(
+                    views = listOf(
+                        WeaveSavedView("overdue", "Overdue", icon = Weave.icons.warning, count = 4),
+                        WeaveSavedView("week", "This week", count = 9),
+                        WeaveSavedView("flagged", "Flagged", icon = Weave.icons.flag, count = 2),
+                    ),
+                    selected = "overdue",
+                    onSelect = {},
+                    onSaveCurrent = {},
+                    onRename = {},
+                    onDelete = {},
+                )
+                Column(
+                    Modifier.padding(horizontal = Weave.space.screenGutter),
+                    verticalArrangement = Arrangement.spacedBy(Weave.space.space2),
+                ) {
+                    WeaveCard {
+                        WeaveText("Renew the domain", style = Weave.type.bodyStrong)
+                        WeaveMetaChip("Due today", icon = Weave.icons.clock, color = Weave.colors.dangerText)
+                    }
+                    WeaveCard {
+                        WeaveText("Send Q4 invoices", style = Weave.type.bodyStrong)
+                        WeaveMetaChip("Overdue by 2 days", icon = Weave.icons.warning, color = Weave.colors.dangerText)
+                    }
+                    WeaveCard {
+                        WeaveText("Archive the October receipts", style = Weave.type.bodyStrong)
+                        WeaveMetaChip("Overdue since Monday", icon = Weave.icons.clock, color = Weave.colors.dangerText)
+                    }
+                }
+            }
+        }
     }
 
     @Test

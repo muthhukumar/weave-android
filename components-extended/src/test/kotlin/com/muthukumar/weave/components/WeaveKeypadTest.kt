@@ -18,6 +18,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
@@ -32,6 +34,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -540,6 +543,103 @@ class WeaveKeypadTest {
         assertEquals("the tap answers in one frame under reduce motion", 1, digits)
         assertEquals(listOf(HapticFeedbackType.SegmentTick), haptics.played.toList())
         assertEquals(restSize, key.fetchSemanticsNode().size)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun disabledDigitsStayReadableInBothModes() {
+        fun luminance(c: Color): Float {
+            fun channel(v: Float) = if (v <= 0.03928f) v / 12.92f else Math.pow(((v + 0.055f) / 1.055f).toDouble(), 2.4).toFloat()
+            return 0.2126f * channel(c.red) + 0.7152f * channel(c.green) + 0.0722f * channel(c.blue)
+        }
+        fun contrast(a: Color, b: Color): Float {
+            val (hi, lo) = listOf(luminance(a), luminance(b)).sortedDescending()
+            return (hi + 0.05f) / (lo + 0.05f)
+        }
+        val modes = TestThemes.default.modes
+        var mode by mutableStateOf(modes.first())
+        var ink = Color.Unspecified
+        var ground = Color.Unspecified
+        compose.setContent {
+            WeaveTheme(TestThemes.default, mode = mode, reduceMotion = true) {
+                ink = Weave.colors.textTertiary
+                ground = Weave.colors.controlGround
+                Box(Modifier.fillMaxSize().background(Weave.colors.background)) {
+                    WeaveKeypad({}, {}, modifier = Modifier.testTag("keypad"), enabled = false)
+                }
+            }
+        }
+        for (m in modes) {
+            mode = m
+            compose.waitForIdle()
+            assertTrue(m.key + ": disabled ink is readable against its key (" + contrast(ink, ground) + ":1)", contrast(ink, ground) >= 3f)
+            val map = compose.onNodeWithTag(keypadDigitTag('5'), useUnmergedTree = true).captureToImage().toPixelMap()
+            var matches = 0
+            for (y in 0 until map.height) for (x in 0 until map.width) {
+                val c = map[x, y]
+                if (kotlin.math.abs(c.red - ink.red) + kotlin.math.abs(c.green - ink.green) + kotlin.math.abs(c.blue - ink.blue) < 0.15f) matches++
+            }
+            assertTrue(m.key + ": the disabled digit 5 is drawn in textTertiary (" + matches + " px)", matches > 4)
+        }
+    }
+
+    @Test
+    fun aDigitAnswersAtFingerDownBeforeLifting() {
+        val digits = mutableListOf<Char>()
+        show {
+            WeaveKeypad(onDigit = { digits += it }, onBackspace = {}, modifier = Modifier.testTag("keypad"))
+        }
+        compose.waitForIdle()
+        val five = compose.onNodeWithTag(keypadDigitTag('5'), useUnmergedTree = true)
+        compose.mainClock.autoAdvance = false
+        five.performTouchInput { down(center) }
+        assertEquals("the digit is already delivered while the finger is still down", listOf('5'), digits.toList())
+        compose.mainClock.advanceTimeByFrame()
+        five.performTouchInput { up() }
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals("lifting does not deliver it a second time", listOf('5'), digits.toList())
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun deleteHasNoGroundAtRestAndWashesOnPress() {
+        var background = Color.Unspecified
+        var ground = Color.Unspecified
+        show(reduceMotion = false) {
+            background = Weave.colors.background
+            ground = Weave.colors.controlGround
+            WeaveKeypad({}, {}, modifier = Modifier.testTag("keypad"))
+        }
+        compose.waitForIdle()
+        fun close(a: Color, b: Color) = kotlin.math.abs(a.red - b.red) + kotlin.math.abs(a.green - b.green) + kotlin.math.abs(a.blue - b.blue) < 0.08f
+        fun differing(a: androidx.compose.ui.graphics.PixelMap, b: androidx.compose.ui.graphics.PixelMap): Int {
+            var n = 0
+            for (y in 0 until minOf(a.height, b.height)) for (x in 0 until minOf(a.width, b.width)) {
+                if (!close(a[x, y], b[x, y])) n++
+            }
+            return n
+        }
+        val delete = compose.onNodeWithTag(KEYPAD_DELETE_TAG, useUnmergedTree = true)
+        val digit = compose.onNodeWithTag(keypadDigitTag('5'), useUnmergedTree = true)
+        val deleteRest = delete.captureToImage().toPixelMap()
+        val digitRest = digit.captureToImage().toPixelMap()
+        val sx = (deleteRest.width * 0.22f).toInt()
+        val sy = (deleteRest.height * 0.22f).toInt()
+        assertTrue("the digit key has its control ground: " + digitRest[sx, sy], close(digitRest[sx, sy], ground))
+        assertTrue("the delete key has no ground at rest, just the page: " + deleteRest[sx, sy], close(deleteRest[sx, sy], background))
+        compose.mainClock.autoAdvance = false
+        delete.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(150)
+        compose.mainClock.advanceTimeByFrame()
+        val pressed = delete.captureToImage().toPixelMap()
+        assertTrue("pressing washes the delete key: " + differing(deleteRest, pressed) + " pixels", differing(deleteRest, pressed) > 100)
+        delete.performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.mainClock.advanceTimeByFrame()
+        val after = delete.captureToImage().toPixelMap()
+        assertTrue("the wash fades away after release", differing(deleteRest, after) < 5)
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
     }

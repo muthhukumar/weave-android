@@ -1,5 +1,6 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -7,7 +8,11 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import com.muthukumar.weave.testing.weaveVariants
+import com.muthukumar.weave.testing.weaveWindowSnapshot
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
+import java.time.LocalDate
+import java.time.ZoneOffset
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -51,6 +56,21 @@ class WeaveDatePickerTest {
             compose.onNodeWithText("Overlay $i").assertDoesNotExist()
         }
     }
+    @Test
+    fun datePickerRealState() = compose.weaveWindowSnapshot("WeaveDatePicker", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
+        val today = LocalDate.of(2026, 12, 9)
+        val picked = LocalDate.of(2026, 12, 11)
+        CompositionLocalProvider(LocalWeaveToday provides today) {
+            WeaveDatePicker(
+                visible = true,
+                onDismiss = {},
+                onConfirm = {},
+                initialMillis = picked.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+                title = "Pick a date",
+            )
+        }
+    }
+
     @Test
     fun datePickersOpenInADialog() {
         compose.setContent {

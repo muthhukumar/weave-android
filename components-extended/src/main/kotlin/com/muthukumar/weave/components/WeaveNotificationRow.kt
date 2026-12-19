@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveA11yAction
 import com.muthukumar.weave.WeaveAction
@@ -117,22 +119,26 @@ public fun WeaveNotificationRow(
         .semantics(mergeDescendants = true) {}
         .weaveA11yActions(dismissActions)
     val shape = weaveItemShape()
+    val titleStyle = if (unread) Weave.type.bodyStrong else Weave.type.body
     val content: @Composable BoxScope.() -> Unit = {
         val bodyText = body?.takeIf { it.isNotBlank() }
         Row(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = maxOf(Weave.size.rowHeight, Weave.size.rowTwoLine))
-                .padding(horizontal = Weave.space.space4, vertical = Weave.space.space2),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(horizontal = Weave.space.space4),
+            verticalAlignment = Alignment.Top,
         ) {
             val leadingOpen = rememberRevealOpen(leading != null, "weave-notification-leading-open")
             RevealSlot(leading, leadingOpen, horizontal = true, vertical = true) { slot ->
-                Box(Modifier.padding(end = Weave.space.space3)) { slot() }
+                Box(
+                    Modifier
+                        .padding(end = Weave.space.space3)
+                        .alignToTitleFirstLine(titleStyle, Weave.space.space2),
+                ) { slot() }
             }
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(top = Weave.space.space2, bottom = Weave.space.space2)) {
                 if (unread) UnreadWord()
-                val titleStyle = if (unread) Weave.type.bodyStrong else Weave.type.body
                 val dot = rememberUnreadDot(unread)
                 WeaveText(
                     title,
@@ -209,6 +215,19 @@ public fun WeaveNotificationRow(
         ) { content() }
     }
 }
+
+/**
+ * Sits a leading avatar or icon against the title's first line: its centre meets the line's centre without
+ * taking the title out of its place. [titleTopInset] is the space above the title's line; the result never
+ * starts above the row, and the slot grows to hold the shifted block so nothing is clipped.
+ */
+private fun Modifier.alignToTitleFirstLine(style: TextStyle, titleTopInset: androidx.compose.ui.unit.Dp): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val line = if (style.lineHeight.isSp) style.lineHeight.toDp().toPx() else placeable.height.toFloat()
+        val shift = (titleTopInset.toPx() + (line - placeable.height) / 2f).coerceAtLeast(0f).toInt()
+        layout(placeable.width, placeable.height + shift) { placeable.placeRelative(0, shift) }
+    }
 
 /** Dismissing runs once and blocks taps while the row leaves; the gate opens again if the caller keeps the row. */
 private class DismissGate {
