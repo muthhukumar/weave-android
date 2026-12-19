@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
@@ -176,9 +177,9 @@ class WeaveButtonTest {
         assertEquals(1, taps)
     }
 
-    /** The three sizes draw 32, 40 and 48dp tall, each centred in the same 48dp touch target. */
+    /** The three sizes draw 32, 44 and 52dp tall from the size roles; Small and Medium sit in the 48dp target. */
     @Test
-    fun theThreeSizesDrawAt32_40And48InsideTheTouchTarget() {
+    fun theThreeSizesDrawFromTheControlRoles() {
         compose.setContent {
             NorthstarTheme(mode = NorthstarMode.GeistLight, reduceMotion = true) {
                 Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space4)) {
@@ -188,12 +189,52 @@ class WeaveButtonTest {
                 }
             }
         }
-        for ((tag, expected) in listOf("small" to 32, "medium" to 40, "large" to 48)) {
-            assertEquals("$tag takes the full touch target", 48f, compose.onNodeWithTag(tag).getBoundsInRoot().height.value, 0.5f)
+        for ((tag, expected, touch) in listOf(Triple("small", 32, 48), Triple("medium", 44, 48), Triple("large", 52, 52))) {
+            val bounds = compose.onNodeWithTag(tag).getBoundsInRoot()
+            assertTrue("$tag is at least the touch target: ${bounds.height}", bounds.height.value >= touch - 0.5f)
+            assertEquals("$tag takes the expected touch box", touch.toFloat(), bounds.height.value, 0.5f)
             val map = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
             val drawn = (0 until map.height).count { y -> map[INSIDE_THE_PADDING, y].luminance() < 0.2f }
             assertEquals("$tag draws $expected dp tall", expected, drawn)
         }
+    }
+
+    /** Disabled solid buttons take a muted ground; outlined keep a clear ground and muted border; text has no ground. */
+    @Test
+    fun disabledOnlySolidKindsMuteTheirGround() {
+        var base = Color.Unspecified
+        var surface = Color.Unspecified
+        var controlGround = Color.Unspecified
+        var border = Color.Unspecified
+        compose.setContent {
+            NorthstarTheme(mode = NorthstarMode.GeistLight, reduceMotion = true) {
+                val c = Weave.colors
+                base = c.background
+                surface = c.surface
+                controlGround = c.controlGround
+                border = c.border
+                Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space4)) {
+                    WeaveButton("Solid", {}, Modifier.testTag("solid"), enabled = false)
+                    WeaveButton("Outline", {}, Modifier.testTag("outline"), enabled = false, kind = WeaveButtonKind.Secondary)
+                    WeaveButton("Text", {}, Modifier.testTag("text"), enabled = false, kind = WeaveButtonKind.Text)
+                }
+            }
+        }
+        fun near(a: Color, b: Color) =
+            kotlin.math.abs(a.red - b.red) < 0.03f && kotlin.math.abs(a.green - b.green) < 0.03f && kotlin.math.abs(a.blue - b.blue) < 0.03f
+        fun pixels(tag: String): PixelMap = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+        fun ground(tag: String): Color {
+            val map = pixels(tag)
+            return map[map.width / 2, map.height - 4]
+        }
+        assertTrue("solid disabled uses the muted ground: ${ground("solid")}", near(ground("solid"), controlGround))
+        assertTrue("outlined disabled keeps the clear surface: ${ground("outline")}", near(ground("outline"), surface))
+        assertTrue("text disabled has no ground: ${ground("text")}", near(ground("text"), base))
+        val outlined = pixels("outline")
+        assertTrue(
+            "outlined disabled keeps a muted border",
+            (0..2).any { x -> outlined[x, outlined.height / 2].let { near(it, border) } },
+        )
     }
 
     /** Compact and the same in every kind: 32dp drawn, whatever the touch target around it. */

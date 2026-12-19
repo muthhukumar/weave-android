@@ -63,7 +63,7 @@ public enum class WeaveIconButtonSize {
  * @param ground false (the default) leaves the button flat with the icon alone; true draws the round control
  *   ground.
  * @param size [WeaveIconButtonSize.Small] for a 32dp shape in a dense row or compact bar;
- *   [WeaveIconButtonSize.Medium] keeps the standard 40dp shape.
+ *   [WeaveIconButtonSize.Medium] keeps the standard 44dp shape.
  * @param loading true replaces the icon with a spinner of its size, keeps the ground and the width, hides the
  *   badge and ignores taps; changes fade through.
  * @param badge a dot or a count on the icon's top-end corner; null for none. A count of zero shows nothing and
@@ -148,13 +148,13 @@ public fun WeaveIconButton(
 }
 
 /**
- * The visible circle of an icon button of [size]: 32dp for [WeaveIconButtonSize.Small] and 40dp for
- * [WeaveIconButtonSize.Medium], centred in the 48dp touch target.
+ * The visible circle of an icon button of [size]: `controlSm` (32dp) for Small and `controlMd` (44dp) for Medium,
+ * centred in the 48dp touch target.
  */
 @Composable
 @ReadOnlyComposable
 internal fun iconButtonCircle(size: WeaveIconButtonSize): Dp =
-    if (size == WeaveIconButtonSize.Small) Weave.size.controlSm else Weave.space.space10
+    if (size == WeaveIconButtonSize.Small) Weave.size.controlSm else Weave.size.controlMd
 
 /** The icon (or spinner) inside [iconButtonCircle]: the small icon for a [WeaveIconButtonSize.Small] button. */
 @Composable

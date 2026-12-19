@@ -23,7 +23,7 @@ import com.muthukumar.weave.WeaveSurface
 /**
  * The floating main action of a screen ("New task"). With [text] it is extended: icon and label.
  * Lifted with a shadow when the theme uses shadows. Pressing scales the whole control to 0.90 on the bouncy spring.
- * The FAB follows the button family's 48dp large height, with a 20dp icon and the label style.
+ * It is 56dp high with a 24dp icon, also when extended, and is not part of the button height scale.
  *
  * @param icon a role from `Weave.icons`, usually `add`.
  * @param contentDescription what it does, for screen readers.
@@ -44,7 +44,7 @@ public fun WeaveFab(
     WeaveSurface(
         WeaveAction.Click(onClick, label = contentDescription),
         WeaveIndication.PressScale,
-        modifier.heightIn(min = Weave.size.touchMin),
+        modifier.heightIn(min = Weave.space.space14),
         shape = Weave.shapes.container,
         ground = Weave.colors.primary,
         contentColor = Weave.colors.onPrimary,
@@ -59,7 +59,7 @@ public fun WeaveFab(
         ) {
             // Screen readers hear the label when there is one, so the icon is then decorative (not visual).
             val iconDescription = contentDescription.takeIf { text == null }
-            WeaveIcon(icon, iconDescription, size = Weave.size.iconMd)
+            WeaveIcon(icon, iconDescription, size = Weave.size.iconLg)
             WeaveVisible(text) { WeaveText(it, style = Weave.type.label, maxLines = 1) }
         }
     }

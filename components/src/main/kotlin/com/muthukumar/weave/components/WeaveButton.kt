@@ -73,11 +73,11 @@ public enum class WeaveButtonSize {
      */
     Small,
 
-    /** The standard 40dp button in the label style with a 20dp icon, centred in its 48dp touch target. */
+    /** The standard 44dp button in the label style with a 20dp icon, centred in its 48dp touch target. */
     Medium,
 
     /**
-     * The screen's one main action: 48dp tall in the bodyStrong style with a 20dp icon and wider insets. A form's
+     * The screen's one main action: 52dp tall in the bodyStrong style with a 20dp icon and wider insets. A form's
      * "Save", a checkout's "Pay", the button at the end of a sheet.
      */
     Large,
@@ -85,11 +85,12 @@ public enum class WeaveButtonSize {
 
 /**
  * A button with a label and optional leading and trailing icons, in the theme's button shape. Pressing shrinks the
- * whole button, label included, to 0.96 on the bouncy spring and spreads a ripple in the label colour; all kinds
- * answer the same way. Sizes are 32dp/40dp/48dp tall inside the same 48dp touch target. Disabled buttons take a
- * muted `controlGround` and `textDisabled` ink; while [loading] a spinner fades and scales in from 0.8 in place of
- * the leading icon (or, without one, over the label, which fades but keeps its width) and taps are ignored, so the
- * button never changes width.
+ * whole button, label included, to the theme's press scale on the bouncy spring and fades a tonal wash in the label colour; all kinds
+ * answer the same way. Sizes are 32dp/44dp/52dp tall (controlSm/controlMd/controlLg); Small and Medium sit centred
+ * in the 48dp touch target. A disabled solid button takes a muted `controlGround` and `textDisabled` ink; an
+ * outlined one keeps its clear ground with a muted border, and a text one keeps no ground and only muted ink.
+ * While [loading] a spinner fades and scales in from 0.8 in place of the leading icon (or, without one, over the
+ * label, which fades but keeps its width) and taps are ignored, so the button never changes width.
  *
  * @param text the label, a short verb ("Save", "Delete project").
  * @param onClick called on tap.
@@ -108,6 +109,7 @@ public enum class WeaveButtonSize {
 @WeaveComponent(WeaveCategory.Actions, since = "0.1.0", keywords = ["button", "action", "cta", "submit", "save"])
 @WeaveChanged("0.2.0", "Adds the Large size and a trailing icon; loading keeps the button's width")
 @WeaveChanged("0.3.0", "Every kind scales the whole button to 0.96 on the bouncy spring, text kinds included.")
+@WeaveChanged("0.5.0", "Presses use the theme's press scale and a tonal wash; sizes are 32/44/52dp and only solid kinds mute their ground when disabled.")
 @Composable
 public fun WeaveButton(
     text: String,
@@ -171,14 +173,15 @@ internal fun WeaveButtonChrome(
 ) {
     val c = Weave.colors
     val motion = Weave.motion
+    val pressScale = Weave.theme.motion.pressScale
     val space = Weave.space
     val small = size == WeaveButtonSize.Small
     val touch = Weave.size.touchMin
     val iconSize = if (small) Weave.size.iconSm else Weave.size.iconMd
     val visualHeight = when (size) {
         WeaveButtonSize.Small -> Weave.size.controlSm
-        WeaveButtonSize.Medium -> space.space10
-        WeaveButtonSize.Large -> Weave.size.touchMin
+        WeaveButtonSize.Medium -> Weave.size.controlMd
+        WeaveButtonSize.Large -> Weave.size.controlLg
     }
     val verticalInset = ((touch - visualHeight) / 2).coerceAtLeast(Dp(0f))
     val gap = if (small) space.space1 else space.space2
@@ -187,25 +190,25 @@ internal fun WeaveButtonChrome(
     val labelReserve = if (trailingIcon == null) 0 else with(LocalDensity.current) { iconSize.roundToPx() + gap.roundToPx() }
     val horizontal = when (size) {
         WeaveButtonSize.Small -> space.space3
-        WeaveButtonSize.Medium -> space.space4
-        WeaveButtonSize.Large -> space.space5
+        WeaveButtonSize.Medium -> space.space5
+        WeaveButtonSize.Large -> space.space6
     }
     val source = remember { MutableInteractionSource() }
     // Loading fades the label only when the spinner has nowhere else to stand: a leading icon hands over its own place.
     val fade = animateFloatAsState(if (loading) 0f else 1f, motion.color(), label = "weave-button-loading")
     val labelFade = if (icon == null) fade else null
     val spinning by remember { derivedStateOf { fade.value < 1f } }
-    val ground = if (enabled) look.ground else c.controlGround
+    val ground = if (enabled || !look.solid) look.ground else c.controlGround
     val border = if (enabled || look.border == Color.Transparent) look.border else c.border
     WeaveSurface(
         modifier
             .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
-            .sizeIn(minWidth = touch, minHeight = touch)
+            .sizeIn(minWidth = touch, minHeight = maxOf(touch, visualHeight))
             .weaveInteractive(action, source, enabled && !loading)
             .then(if (loading) Modifier.weaveStateDescription(LOADING) else Modifier)
             .padding(vertical = verticalInset),
         interaction = remember(source, look.indication) {
-            WeaveInteraction(source, look.indication, pressScale = BUTTON_PRESS_SCALE)
+            WeaveInteraction(source, look.indication, pressScale = pressScale)
         },
         shape = Weave.shapes.button,
         ground = ground,
@@ -273,11 +276,11 @@ internal fun WeaveButtonChrome(
 internal class WeaveButtonLook(
     /** The ground under the label; transparent for the kinds that have none. */
     val ground: Color,
-    /** The ink of the label and the ripple. */
+    /** The ink of the label and the press wash. */
     val content: Color,
     /** The border line, or transparent for the kinds that have none. */
     val border: Color,
-    /** How a press ripples: the padded-control scale for fills and outlines, a tonal ripple for text kinds. */
+    /** How a press answers: the theme press scale for fills and outlines, a bounded tonal wash for text kinds. */
     val indication: WeaveIndication,
     /** True when [ground] is a fill that would be wrong to keep over a disabled button. */
     val solid: Boolean,
@@ -355,9 +358,6 @@ private fun Modifier.reserveEnd(px: Int): Modifier =
 
 /** What a screen reader says after a button's label while it loads; the words carry the state, not a second node. */
 private const val LOADING = "Loading"
-
-/** How far every button kind shrinks while pressed: firm enough to feel, gentle enough not to jump. */
-private const val BUTTON_PRESS_SCALE = 0.96f
 
 @Preview
 @Composable

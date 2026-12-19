@@ -248,11 +248,12 @@ WeavePreview { WeaveText("The quick brown fox", style = Weave.type.title) }
 ### WeaveButton
 
 A button with a label and optional leading and trailing icons, in the theme's button shape. Pressing shrinks the
-whole button, label included, to 0.96 on the bouncy spring and spreads a ripple in the label colour; all kinds
-answer the same way. Sizes are 32dp/40dp/48dp tall inside the same 48dp touch target. Disabled buttons take a
-muted `controlGround` and `textDisabled` ink; while [loading] a spinner fades and scales in from 0.8 in place of
-the leading icon (or, without one, over the label, which fades but keeps its width) and taps are ignored, so the
-button never changes width.
+whole button, label included, to the theme's press scale on the bouncy spring and fades a tonal wash in the label colour; all kinds
+answer the same way. Sizes are 32dp/44dp/52dp tall (controlSm/controlMd/controlLg); Small and Medium sit centred
+in the 48dp touch target. A disabled solid button takes a muted `controlGround` and `textDisabled` ink; an
+outlined one keeps its clear ground with a muted border, and a text one keeps no ground and only muted ink.
+While [loading] a spinner fades and scales in from 0.8 in place of the leading icon (or, without one, over the
+label, which fades but keeps its width) and taps are ignored, so the button never changes width.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveButton.kt`
 
@@ -294,7 +295,7 @@ WeavePreview { WeaveCopyButton("npm install weave") }
 
 The floating main action of a screen ("New task"). With [text] it is extended: icon and label.
 Lifted with a shadow when the theme uses shadows. Pressing scales the whole control to 0.90 on the bouncy spring.
-The FAB follows the button family's 48dp large height, with a 20dp icon and the label style.
+It is 56dp high with a 24dp icon, also when extended, and is not part of the button height scale.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveFab.kt`
 
@@ -335,7 +336,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `enabled` | `Boolean` | `true` | false greys it out and ignores taps. |
 | `tint` | `Color` | `Weave.colors.text` | the icon colour; changes cross-fade. |
 | `ground` | `Boolean` | `false` | false (the default) leaves the button flat with the icon alone; true draws the round control ground. |
-| `size` | `WeaveIconButtonSize` | `WeaveIconButtonSize.Medium` | [WeaveIconButtonSize.Small] for a 32dp shape in a dense row or compact bar; [WeaveIconButtonSize.Medium] keeps the standard 40dp shape. |
+| `size` | `WeaveIconButtonSize` | `WeaveIconButtonSize.Medium` | [WeaveIconButtonSize.Small] for a 32dp shape in a dense row or compact bar; [WeaveIconButtonSize.Medium] keeps the standard 44dp shape. |
 | `loading` | `Boolean` | `false` | true replaces the icon with a spinner of its size, keeps the ground and the width, hides the badge and ignores taps; changes fade through. |
 | `badge` | `WeaveBadgeValue?` | `null` | a dot or a count on the icon's top-end corner; null for none. A count of zero shows nothing and says nothing. Hidden while [loading]. |
 
@@ -403,7 +404,7 @@ Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `checkedIcon` | `ImageVector` | `icon` | the icon drawn when it is on; the filled role ("heartFilled" for "heart"). Defaults to [icon]. |
 | `checkedTint` | `Color` | `Weave.colors.accentText` | the on icon's colour; the off icon uses `Weave.colors.text`. Ignored while disabled. |
 | `enabled` | `Boolean` | `true` | false mutes it and ignores taps. |
-| `size` | `WeaveIconButtonSize` | `WeaveIconButtonSize.Medium` | [WeaveIconButtonSize.Small] (32dp) or the standard [WeaveIconButtonSize.Medium] (40dp), centred in the 48dp touch target. |
+| `size` | `WeaveIconButtonSize` | `WeaveIconButtonSize.Medium` | [WeaveIconButtonSize.Small] (32dp) or the standard [WeaveIconButtonSize.Medium] (44dp), centred in the 48dp touch target. |
 | `ground` | `Boolean` | `false` | false (the default) leaves the button flat, so the filled [checkedIcon] alone shows the state; true gives it the round control ground, filled with `accentSubtle` while on. |
 
 ```kotlin
@@ -495,8 +496,8 @@ WeavePreview { WeaveCheckbox(checked = true, onCheckedChange = {}, label = "Don'
 ### WeaveChip
 
 A chip: one filter or tag the person can turn on and off. Selected it fills with the accent colour and
-`onAccent` ink on a matching border, and its leading tick opens on `snappy`; unselected it sits on `surface` with a
-hairline border. A tap gives a haptic tick and the pill scales to 0.94 on the bouncy spring. With [onRemove] it becomes an input chip —
+`onAccent` ink on a matching border; unselected it sits on `surface` with a hairline border. A tap gives a haptic
+tick and the pill scales to 0.94 on the bouncy spring. With [onRemove] it becomes an input chip —
 a value that is in a field or a list and can be taken away — and grows a × at its end with its own target and its
 own name ("Remove Design").
 

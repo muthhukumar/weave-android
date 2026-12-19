@@ -717,7 +717,7 @@
         "category": "Actions",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A button with a label and optional leading and trailing icons, in the theme's button shape. Pressing shrinks the\nwhole button, label included, to 0.96 on the bouncy spring and spreads a ripple in the label colour; all kinds\nanswer the same way. Sizes are 32dp/40dp/48dp tall inside the same 48dp touch target. Disabled buttons take a\nmuted `controlGround` and `textDisabled` ink; while [loading] a spinner fades and scales in from 0.8 in place of\nthe leading icon (or, without one, over the label, which fades but keeps its width) and taps are ignored, so the\nbutton never changes width.",
+        "summary": "A button with a label and optional leading and trailing icons, in the theme's button shape. Pressing shrinks the\nwhole button, label included, to the theme's press scale on the bouncy spring and fades a tonal wash in the label colour; all kinds\nanswer the same way. Sizes are 32dp/44dp/52dp tall (controlSm/controlMd/controlLg); Small and Medium sit centred\nin the 48dp touch target. A disabled solid button takes a muted `controlGround` and `textDisabled` ink; an\noutlined one keeps its clear ground with a muted border, and a text one keeps no ground and only muted ink.\nWhile [loading] a spinner fades and scales in from 0.8 in place of the leading icon (or, without one, over the\nlabel, which fades but keeps its width) and taps are ignored, so the button never changes width.",
         "keywords": [
             "button",
             "action",
@@ -1098,7 +1098,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A chip: one filter or tag the person can turn on and off. Selected it fills with the accent colour and\n`onAccent` ink on a matching border, and its leading tick opens on `snappy`; unselected it sits on `surface` with a\nhairline border. A tap gives a haptic tick and the pill scales to 0.94 on the bouncy spring. With [onRemove] it becomes an input chip —\na value that is in a field or a list and can be taken away — and grows a × at its end with its own target and its\nown name (\"Remove Design\").\n\nUse it for a filter row ([WeaveChipRow] with `singleChoice`) or for the values that were chosen. Don't use it for a\nsetting (that is [WeaveSwitch]) or for a label nobody can tap (that is [WeaveBadge]).\n\nA removable chip takes its taps on a 48dp target that reaches above, below and past the end of the pill it draws;\nthe pill itself keeps the size it has always had. The × has a 48dp target of its own, centred on its glyph. A tap on\nthe pill is only the chip, a tap on the × only the removal, and Backspace or Delete with a keyboard removes a focused\nchip too.",
+        "summary": "A chip: one filter or tag the person can turn on and off. Selected it fills with the accent colour and\n`onAccent` ink on a matching border; unselected it sits on `surface` with a hairline border. A tap gives a haptic\ntick and the pill scales to 0.94 on the bouncy spring. With [onRemove] it becomes an input chip —\na value that is in a field or a list and can be taken away — and grows a × at its end with its own target and its\nown name (\"Remove Design\").\n\nUse it for a filter row ([WeaveChipRow] with `singleChoice`) or for the values that were chosen. Don't use it for a\nsetting (that is [WeaveSwitch]) or for a label nobody can tap (that is [WeaveBadge]).\n\nA removable chip takes its taps on a 48dp target that reaches above, below and past the end of the pill it draws;\nthe pill itself keeps the size it has always had. The × has a 48dp target of its own, centred on its glyph. A tap on\nthe pill is only the chip, a tap on the × only the removal, and Backspace or Delete with a keyboard removes a focused\nchip too.",
         "keywords": [
             "chip",
             "filter",
@@ -2610,7 +2610,7 @@
         "category": "Actions",
         "kind": null,
         "since": "0.1.0",
-        "summary": "The floating main action of a screen (\"New task\"). With [text] it is extended: icon and label.\nLifted with a shadow when the theme uses shadows. Pressing scales the whole control to 0.90 on the bouncy spring.\nThe FAB follows the button family's 48dp large height, with a 20dp icon and the label style.",
+        "summary": "The floating main action of a screen (\"New task\"). With [text] it is extended: icon and label.\nLifted with a shadow when the theme uses shadows. Pressing scales the whole control to 0.90 on the bouncy spring.\nIt is 56dp high with a 24dp icon, also when extended, and is not part of the button height scale.",
         "keywords": [],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveFab.kt",
         "parameters": [
@@ -3301,7 +3301,7 @@
                 "name": "size",
                 "type": "WeaveIconButtonSize",
                 "default": "WeaveIconButtonSize.Medium",
-                "description": "[WeaveIconButtonSize.Small] for a 32dp shape in a dense row or compact bar;\n[WeaveIconButtonSize.Medium] keeps the standard 40dp shape."
+                "description": "[WeaveIconButtonSize.Small] for a 32dp shape in a dense row or compact bar;\n[WeaveIconButtonSize.Medium] keeps the standard 44dp shape."
             },
             {
                 "name": "loading",
@@ -3447,7 +3447,7 @@
                 "name": "size",
                 "type": "WeaveIconButtonSize",
                 "default": "WeaveIconButtonSize.Medium",
-                "description": "[WeaveIconButtonSize.Small] (32dp) or the standard [WeaveIconButtonSize.Medium] (40dp), centred in\nthe 48dp touch target."
+                "description": "[WeaveIconButtonSize.Small] (32dp) or the standard [WeaveIconButtonSize.Medium] (44dp), centred in\nthe 48dp touch target."
             },
             {
                 "name": "ground",

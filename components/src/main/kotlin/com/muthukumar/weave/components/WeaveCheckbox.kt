@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -181,7 +182,8 @@ private fun CheckboxSurface(
     val outline = when {
         filled -> on
         error && enabled -> c.danger
-        else -> c.borderStrong
+        enabled -> c.borderStrong
+        else -> c.border
     }
     val problem = errorMessage?.takeIf { error && enabled && it.isNotBlank() }
     val motion = Weave.motion
@@ -249,6 +251,7 @@ private class CheckboxMotion(initial: ToggleableState) {
         last = state
         val snappy = motion.snappy<Float>()
         val color = motion.color<Float>()
+        val trim = motion.enter<Float>()
         if (state == ToggleableState.Off) {
             // Unticking is quick and plain: no scale and no retracting mark; the whole box fades away together.
             fillScale.snapTo(1f)
@@ -266,35 +269,51 @@ private class CheckboxMotion(initial: ToggleableState) {
             return
         }
         if (previous == ToggleableState.Off) {
-            // The fill scales up from 0.8 with a fade, then the mark trims in from its short leg.
-            fillScale.snapTo(0.8f)
+            // The fill scales up from 0.8 with a fade; the mark follows about three frames (~50ms) later, so the
+            // fill is already coming in when the tick starts and the whole change still finishes in about 220ms.
+            val fadingOut = fillAlpha.value > 0f
+            if (!fadingOut) {
+                fillScale.snapTo(0.8f)
+                check.snapTo(0f)
+                bar.snapTo(0f)
+            }
             scope.launch { fillAlpha.animateTo(1f, color) }
-            fillScale.animateTo(1f, snappy)
             if (state == ToggleableState.On) {
                 bar.snapTo(0f)
-                check.animateTo(1f, snappy)
+                scope.launch {
+                    repeat(TICK_DELAY_FRAMES) { withFrameNanos { } }
+                    check.animateTo(1f, trim)
+                }
             } else {
-                check.snapTo(0f)
-                bar.animateTo(1f, snappy)
+                scope.launch { check.animateTo(0f, snappy) }
+                scope.launch {
+                    repeat(TICK_DELAY_FRAMES) { withFrameNanos { } }
+                    bar.animateTo(1f, trim)
+                }
             }
+            fillScale.animateTo(1f, snappy)
         } else {
             fillScale.snapTo(1f)
             scope.launch { fillAlpha.animateTo(1f, color) }
-            scope.launch { check.animateTo(if (state == ToggleableState.On) 1f else 0f, snappy) }
-            bar.animateTo(if (state == ToggleableState.Indeterminate) 1f else 0f, snappy)
+            scope.launch { check.animateTo(if (state == ToggleableState.On) 1f else 0f, trim) }
+            bar.animateTo(if (state == ToggleableState.Indeterminate) 1f else 0f, trim)
         }
     }
 }
 
+/** Frames between the fill starting and the mark starting: about 50 ms at 60 fps. */
+private const val TICK_DELAY_FRAMES = 3
+
 /**
  * The tick or the indeterminate bar, drawn from the theme's check icon at [WeaveIcons.check], scaled into
- * the box's icon area. The tick is trimmed along its path from the short leg; both are read in draw.
+ * the box's icon area. The tick is trimmed from the end of its original path (the short leg) at
+ * [Weave.stroke.tick] width; both are read in draw.
  */
 @Composable
 private fun CheckboxMark(motion: CheckboxMotion, modifier: Modifier) {
     val icon = Weave.icons.check
-    val iconStroke = Weave.stroke.icon
-    val mark = remember(icon, iconStroke) { CheckPath(icon, iconStroke) }
+    val tickWidth = Weave.stroke.tick
+    val mark = remember(icon) { CheckPath(icon) }
     val markColor = Weave.colors.onAccent
     val barLength = Weave.space.space3
     val barWidth = Weave.stroke.emphasis
@@ -305,6 +324,12 @@ private fun CheckboxMark(motion: CheckboxMotion, modifier: Modifier) {
             val dy = (size.height - icon.viewportHeight * scale) / 2f
             val lengthPx = barLength.toPx()
             val widthPx = barWidth.toPx()
+            // Drawn inside the icon's scale, so convert the token width back into viewport units once here.
+            val tickStroke = Stroke(
+                width = if (scale > 0f) tickWidth.toPx() / scale else 0f,
+                cap = mark.cap,
+                join = mark.join,
+            )
             onDrawBehind {
                 val barFraction = motion.bar.value.coerceIn(0f, 1f)
                 if (barFraction > 0f) {
@@ -321,7 +346,7 @@ private fun CheckboxMark(motion: CheckboxMotion, modifier: Modifier) {
                 if (checkFraction > 0f) {
                     translate(dx, dy) {
                         scale(scale, scale, pivot = Offset.Zero) {
-                            drawPath(mark.pathAt(checkFraction), markColor, style = mark.stroke)
+                            drawPath(mark.pathAt(checkFraction), markColor, style = tickStroke)
                         }
                     }
                 }
@@ -332,14 +357,15 @@ private fun CheckboxMark(motion: CheckboxMotion, modifier: Modifier) {
 
 /**
  * The trim path built from [icon]'s own path data (every `VectorPath` under its root), so the finished tick
- * is the theme's icon and a theme that swaps the glyph keeps it. The stroke width, cap and join come from the
- * icon too.
+ * is the theme's icon and a theme that swaps the glyph keeps it. It is trimmed from the path's end (the short
+ * leg) with [PathMeasure.getSegment], so no reversed copy is built.
  */
-private class CheckPath(icon: ImageVector, fallbackStroke: Float) {
+private class CheckPath(icon: ImageVector) {
     val path: Path
     val measure: PathMeasure
     val length: Float
-    val stroke: Stroke
+    val cap: StrokeCap
+    val join: StrokeJoin
     private val segment = Path()
 
     init {
@@ -355,38 +381,21 @@ private class CheckPath(icon: ImageVector, fallbackStroke: Float) {
         collect(icon.root)
         val parser = PathParser()
         vectors.forEach { parser.addPathNodes(it.pathData) }
-        val source = parser.toPath()
-        // Draw from the short leg (the end of the icon's path) towards the long one.
-        val sourceMeasure = PathMeasure()
-        sourceMeasure.setPath(source, false)
-        val sourceLength = sourceMeasure.length
-        val reversed = Path()
-        if (sourceLength <= 0f) {
-            reversed.addPath(source)
-        } else {
-            val steps = 64
-            for (i in 0..steps) {
-                val at = sourceMeasure.getPosition(sourceLength * (1f - i.toFloat() / steps))
-                if (i == 0) reversed.moveTo(at.x, at.y) else reversed.lineTo(at.x, at.y)
-            }
-        }
-        path = reversed
+        path = parser.toPath()
         measure = PathMeasure()
         measure.setPath(path, false)
         length = measure.length
         val first = vectors.firstOrNull()
-        stroke = Stroke(
-            width = first?.strokeLineWidth?.takeIf { it > 0f } ?: fallbackStroke,
-            cap = first?.strokeLineCap ?: StrokeCap.Round,
-            join = first?.strokeLineJoin ?: StrokeJoin.Round,
-        )
+        cap = first?.strokeLineCap ?: StrokeCap.Round
+        join = first?.strokeLineJoin ?: StrokeJoin.Round
     }
 
-    /** The part of the path travelled so far, 0 to 1; the whole path at 1. */
+    /** The part of the path from its end back [fraction] of its length: 0 invisible, 1 whole. */
     fun pathAt(fraction: Float): Path {
         if (fraction >= 1f || length <= 0f) return path
+        val f = fraction.coerceIn(0f, 1f)
         segment.reset()
-        measure.getSegment(0f, length * fraction, segment, true)
+        measure.getSegment(length * (1f - f), length, segment, true)
         return segment
     }
 }

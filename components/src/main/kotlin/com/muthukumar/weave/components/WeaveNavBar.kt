@@ -263,7 +263,7 @@ private fun <T : Any> FloatingNavBar(
         touch = with(density) { ceil(Weave.size.touchMin.toPx()).toInt() },
         contentMax = with(density) { Weave.size.contentMaxWidth.roundToPx() },
         barHeightPx = with(density) { barHeight.roundToPx() },
-        actionPx = with(density) { Weave.size.controlLg.roundToPx() },
+        actionPx = with(density) { space.space14.roundToPx() },
     )
     AnimatedVisibility(!WindowInsets.isImeVisible, modifier = modifier.fillMaxWidth(), enter = imeMotion.enter, exit = imeMotion.exit, label = "weave-navbar-floating") {
         Box(
@@ -394,7 +394,7 @@ private fun NavActionButton(action: WeaveIconAction, modifier: Modifier = Modifi
     WeaveSurface(
         action = WeaveAction.Click(action.onClick, label = action.contentDescription),
         indication = WeaveIndication.PressScale,
-        modifier = modifier.size(Weave.size.controlLg),
+        modifier = modifier.size(Weave.space.space14),
         enabled = enabled,
         shape = Weave.shapes.round,
         ground = if (enabled) c.primary else c.controlGround,
