@@ -54,9 +54,9 @@ import kotlinx.coroutines.delay
  * optional two-line body, the relative time and caller actions such as "Accept" and "Decline". Use it in a
  * notification centre; wrap it in the caller's `WeaveSwipeActions` when swiping should dismiss it.
  *
- * Unread is said first ("Unread, <title>, …") and takes no layout room: the dot is drawn in the gap the row already
- * leaves before the title, fades when the row is read, and the title starts at the same place whether read or
- * unread. The time follows [WeaveFormat] ("5m ago", "Yesterday", "12 Dec 2025") and moves once a minute only while
+ * Unread is said first ("Unread, <title>, …") and takes no layout room: a small dot is drawn in the gap the row
+ * already leaves before the title, never touching it, fades when the row is read, and the title starts at the same
+ * place whether read or unread. A two-line row is at least 64dp tall and its body uses `callout`. The time follows [WeaveFormat] ("5m ago", "Yesterday", "12 Dec 2025") and moves once a minute only while
  * the row is on screen; a time ahead of the clock reads "Just now" rather than in the future. A null or blank
  * [body] takes no room. [actions] wrap onto a second line at large text or narrow widths instead of squeezing their
  * buttons; a tap on an action never also opens the row. With [onDismiss] the row
@@ -122,7 +122,7 @@ public fun WeaveNotificationRow(
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = Weave.size.rowHeight)
+                .heightIn(min = maxOf(Weave.size.rowHeight, Weave.size.rowTwoLine))
                 .padding(horizontal = Weave.space.space4, vertical = Weave.space.space2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -257,14 +257,15 @@ private class NotificationDotMotion(fraction: Float) {
 @Composable
 private fun Modifier.unreadDot(progress: State<Float>, style: TextStyle, beside: Boolean): Modifier {
     val dotColor = Weave.colors.accent
-    val diameter = Weave.space.space2
+    val diameter = Weave.space.space1 + Weave.space.space05
     val before = Weave.space.space3
+    val gap = if (beside) (before - diameter) / 2 else Weave.space.space1
     val density = LocalDensity.current
     val line = with(density) { if (style.lineHeight.isSp) style.lineHeight.toPx() else 0f }
     return drawBehind {
         val dot = diameter.toPx()
         val firstLine = if (line > 0f) minOf(size.height, line) else size.height
-        val at = Offset(if (beside) -before.toPx() / 2 else -before.toPx() + dot / 2, firstLine / 2)
+        val at = Offset(-(gap.toPx() + dot / 2f), firstLine / 2)
         drawCircle(
             dotColor.copy(alpha = dotColor.alpha * progress.value),
             dot / 2,

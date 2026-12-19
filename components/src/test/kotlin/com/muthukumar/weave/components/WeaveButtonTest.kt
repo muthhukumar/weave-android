@@ -176,6 +176,26 @@ class WeaveButtonTest {
         assertEquals(1, taps)
     }
 
+    /** The three sizes draw 32, 40 and 48dp tall, each centred in the same 48dp touch target. */
+    @Test
+    fun theThreeSizesDrawAt32_40And48InsideTheTouchTarget() {
+        compose.setContent {
+            NorthstarTheme(mode = NorthstarMode.GeistLight, reduceMotion = true) {
+                Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space4)) {
+                    WeaveButton("Small", {}, Modifier.testTag("small"), size = WeaveButtonSize.Small)
+                    WeaveButton("Medium", {}, Modifier.testTag("medium"), size = WeaveButtonSize.Medium)
+                    WeaveButton("Large", {}, Modifier.testTag("large"), size = WeaveButtonSize.Large)
+                }
+            }
+        }
+        for ((tag, expected) in listOf("small" to 32, "medium" to 40, "large" to 48)) {
+            assertEquals("$tag takes the full touch target", 48f, compose.onNodeWithTag(tag).getBoundsInRoot().height.value, 0.5f)
+            val map = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+            val drawn = (0 until map.height).count { y -> map[INSIDE_THE_PADDING, y].luminance() < 0.2f }
+            assertEquals("$tag draws $expected dp tall", expected, drawn)
+        }
+    }
+
     /** Compact and the same in every kind: 32dp drawn, whatever the touch target around it. */
     @Test
     fun aSmallButtonDrawsCompact() {

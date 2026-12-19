@@ -123,15 +123,37 @@ class WeaveRadioTest {
         return count
     }
 
-    private fun dotCenterX(tag: String, color: Color): Float {
+    /** Pixels of the inner dot inside radius 6 of its centre that are visibly inked over the page, fade included. */
+    private fun dotInk(tag: String): Int {
         val map = pixels(tag)
+        val bg = map[0, 0]
+        val cx = map.width / 2
+        val cy = map.height / 2
+        var count = 0
+        for (y in -6..6) for (x in -6..6) {
+            if (x * x + y * y > 36) continue
+            val p = map[cx + x, cy + y]
+            val changed = abs(p.red - bg.red) + abs(p.green - bg.green) + abs(p.blue - bg.blue) + abs(p.alpha - bg.alpha)
+            if (changed > 0.05f) count++
+        }
+        return count
+    }
+
+    private fun dotInkCenterX(tag: String): Float {
+        val map = pixels(tag)
+        val bg = map[0, 0]
         val cx = map.width / 2
         val cy = map.height / 2
         var sum = 0f
         var n = 0
-        for (y in cy - 5..cy + 5) for (x in cx - 5..cx + 5) if (map[x, y].near(color)) {
-            sum += x
-            n++
+        for (y in -6..6) for (x in -6..6) {
+            if (x * x + y * y > 36) continue
+            val p = map[cx + x, cy + y]
+            val changed = abs(p.red - bg.red) + abs(p.green - bg.green) + abs(p.blue - bg.blue) + abs(p.alpha - bg.alpha)
+            if (changed > 0.05f) {
+                sum += cx + x
+                n++
+            }
         }
         return if (n == 0) Float.NaN else sum / n
     }
@@ -176,7 +198,7 @@ class WeaveRadioTest {
         showFixture(reduceMotion = false) { WeaveRadio(selected, { selected = !selected }, Modifier.testTag("radio")) }
         compose.mainClock.advanceTimeBy(200)
         val accent = TestThemes.fixture.defaultLight.colors.accent
-        assertEquals(0, dotPixels("radio", accent))
+        assertEquals(0, dotInk("radio"))
 
         compose.runOnIdle { selected = true }
         Snapshot.sendApplyNotifications()
@@ -184,12 +206,12 @@ class WeaveRadioTest {
         val centers = mutableListOf<Float>()
         repeat(30) {
             compose.mainClock.advanceTimeByFrame()
-            val n = dotPixels("radio", accent)
+            val n = dotInk("radio")
             counts += n
-            if (n > 0) centers += dotCenterX("radio", accent)
+            if (n > 0) centers += dotInkCenterX("radio")
         }
         compose.mainClock.advanceTimeBy(2_000)
-        val full = dotPixels("radio", accent)
+        val full = dotInk("radio")
         assertTrue("the dot settles: $full pixels", full > 20)
         val partial = counts.filter { it in 1 until full }
         assertTrue("the dot passes through partial frames: $counts", partial.size >= 3)
@@ -213,23 +235,23 @@ class WeaveRadioTest {
         }
         compose.mainClock.advanceTimeBy(200)
         val accent = TestThemes.fixture.defaultLight.colors.accent
-        val fullA = dotPixels("a", accent)
+        val fullA = dotInk("a")
         assertTrue(fullA > 20)
-        assertEquals(0, dotPixels("b", accent))
+        assertEquals(0, dotInk("b"))
 
         compose.runOnIdle { pick = "b" }
         Snapshot.sendApplyNotifications()
         var sawBothMoving = false
         repeat(30) {
             compose.mainClock.advanceTimeByFrame()
-            val a = dotPixels("a", accent)
-            val b = dotPixels("b", accent)
+            val a = dotInk("a")
+            val b = dotInk("b")
             if (a > 0 && b > 0) sawBothMoving = true
             assertFalse("two full dots at once: a=$a b=$b of $fullA", a >= fullA - 1 && b >= fullA - 1)
         }
         compose.mainClock.advanceTimeBy(2_000)
-        assertEquals(0, dotPixels("a", accent))
-        assertEquals(fullA, dotPixels("b", accent))
+        assertEquals(0, dotInk("a"))
+        assertEquals(fullA, dotInk("b"))
         assertTrue("the hand-over is animated, not a jump", sawBothMoving)
     }
 
@@ -256,7 +278,7 @@ class WeaveRadioTest {
         compose.runOnIdle { selected = true }
         Snapshot.sendApplyNotifications()
         repeat(5) { compose.mainClock.advanceTimeByFrame() }
-        assertTrue("the dot starts when the caller answers", dotPixels("radio", accent) > 0)
+        assertTrue("the dot starts when the caller answers", dotInk("radio") > 0)
         compose.mainClock.advanceTimeBy(2_000)
         assertTrue("and settles selected", dotPixels("radio", accent) > 20)
         compose.onNodeWithTag("radio").assertIsSelected()

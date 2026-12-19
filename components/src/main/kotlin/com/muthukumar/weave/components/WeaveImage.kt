@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -13,6 +15,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
+import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
@@ -30,8 +33,10 @@ import com.muthukumar.weave.WeaveSurface
  * @param loaded false shows the placeholder; becoming true fades the picture in.
  * @param contentScale how the picture fills the box.
  * @param shape the clip, from `Weave.shapes`.
+ * @param tint an optional colour filter for a vector or icon painter; unspecified keeps its own colours.
  */
 @WeaveComponent(WeaveCategory.Display, since = "0.1.0")
+@WeaveChanged("0.5.0", "Adds an optional tint for a vector or icon painter.")
 @Composable
 public fun WeaveImage(
     painter: Painter,
@@ -40,6 +45,7 @@ public fun WeaveImage(
     loaded: Boolean = true,
     contentScale: ContentScale = ContentScale.Crop,
     shape: Shape = Weave.shapes.container,
+    tint: Color = Color.Unspecified,
 ) {
     val motion = Weave.motion
     WeaveSurface(modifier, shape = shape, ground = Weave.colors.surface) {
@@ -50,7 +56,13 @@ public fun WeaveImage(
             label = "weave-image",
         ) { shown ->
             shown?.let {
-                Image(it, contentDescription, Modifier.fillMaxSize(), contentScale = contentScale)
+                Image(
+                    it,
+                    contentDescription,
+                    Modifier.fillMaxSize(),
+                    contentScale = contentScale,
+                    colorFilter = if (tint == Color.Unspecified) null else ColorFilter.tint(tint),
+                )
             }
         }
     }

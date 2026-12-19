@@ -717,7 +717,7 @@
         "category": "Actions",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A button with a label and optional leading and trailing icons, in the theme's button shape. Pressing shrinks the\nwhole button, label included, to 0.96 on the bouncy spring and spreads a ripple in the label colour; all kinds\nanswer the same way; disabled buttons get a muted fill; while [loading] a spinner takes the place of the leading\nicon (or, without one, of the label, which fades but keeps its width) and taps are ignored, so the button never\nchanges width.",
+        "summary": "A button with a label and optional leading and trailing icons, in the theme's button shape. Pressing shrinks the\nwhole button, label included, to 0.96 on the bouncy spring and spreads a ripple in the label colour; all kinds\nanswer the same way. Sizes are 32dp/40dp/48dp tall inside the same 48dp touch target. Disabled buttons take a\nmuted `controlGround` and `textDisabled` ink; while [loading] a spinner fades and scales in from 0.8 in place of\nthe leading icon (or, without one, over the label, which fades but keeps its width) and taps are ignored, so the\nbutton never changes width.",
         "keywords": [
             "button",
             "action",
@@ -977,7 +977,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A checkbox, optionally with a label that is part of the touch target. The box fills and the check draws\nitself along its path, with a toggle haptic; that is the feedback, so it does not ripple.\n\nUse it for a yes or no setting. Don't use it for a single choice among options — use [WeaveRadio] or\n[WeaveRadioList] instead; for a row that edits its own state in place, use [WeaveListRow] with `checked`.",
+        "summary": "A checkbox, optionally with a label that is part of the touch target. The fill scales up from 0.8 with a fade\nand the tick trims in from its short leg, with a toggle haptic; unticking fades the whole box plainly and reduce\nmotion snaps the shapes. That is the feedback, so it does not ripple.\n\nUse it for a yes or no setting. Don't use it for a single choice among options — use [WeaveRadio] or\n[WeaveRadioList] instead; for a row that edits its own state in place, use [WeaveListRow] with `checked`.",
         "keywords": [
             "checkbox",
             "tick",
@@ -1038,7 +1038,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.2.0",
-        "summary": "A checkbox that can be on, off or partly on (\"some items selected\"), optionally with a label that is part\nof the touch target. The check trims along its path and the horizontal bar opens from the middle; the box\nfills and the toggle haptic matches the state change a tap produced.\n\nUse it for \"select all\" over a list or a tree of choices. Don't use it for a single on/off setting — use the\nboolean [WeaveCheckbox] overload instead.",
+        "summary": "A checkbox that can be on, off or partly on (\"some items selected\"), optionally with a label that is part\nof the touch target. The fill scales up with a fade, the check trims in from its short leg and the horizontal\nbar opens from the middle; the toggle haptic matches the state change a tap produced.\n\nUse it for \"select all\" over a list or a tree of choices. Don't use it for a single on/off setting — use the\nboolean [WeaveCheckbox] overload instead.",
         "keywords": [
             "checkbox",
             "tristate",
@@ -1098,7 +1098,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A chip: one filter or tag the person can turn on and off. Selected it fills with the accent colour and\n`onAccent` ink on a matching border; unselected it sits on `surface` with a hairline border. A tap\ngives a haptic tick and the pill scales to 0.94 on the bouncy spring. With [onRemove] it becomes an input chip —\na value that is in a field or a list and can be taken away — and grows a × at its end with its own target and its\nown name (\"Remove Design\").\n\nUse it for a filter row ([WeaveChipRow] with `singleChoice`) or for the values that were chosen. Don't use it for a\nsetting (that is [WeaveSwitch]) or for a label nobody can tap (that is [WeaveBadge]).\n\nA removable chip takes its taps on a 48dp target that reaches above, below and past the end of the pill it draws;\nthe pill itself keeps the size it has always had. The × has a 48dp target of its own, centred on its glyph. A tap on\nthe pill is only the chip, a tap on the × only the removal, and Backspace or Delete with a keyboard removes a focused\nchip too.",
+        "summary": "A chip: one filter or tag the person can turn on and off. Selected it fills with the accent colour and\n`onAccent` ink on a matching border, and its leading tick opens on `snappy`; unselected it sits on `surface` with a\nhairline border. A tap gives a haptic tick and the pill scales to 0.94 on the bouncy spring. With [onRemove] it becomes an input chip —\na value that is in a field or a list and can be taken away — and grows a × at its end with its own target and its\nown name (\"Remove Design\").\n\nUse it for a filter row ([WeaveChipRow] with `singleChoice`) or for the values that were chosen. Don't use it for a\nsetting (that is [WeaveSwitch]) or for a label nobody can tap (that is [WeaveBadge]).\n\nA removable chip takes its taps on a 48dp target that reaches above, below and past the end of the pill it draws;\nthe pill itself keeps the size it has always had. The × has a 48dp target of its own, centred on its glyph. A tap on\nthe pill is only the chip, a tap on the × only the removal, and Backspace or Delete with a keyboard removes a focused\nchip too.",
         "keywords": [
             "chip",
             "filter",
@@ -2610,7 +2610,7 @@
         "category": "Actions",
         "kind": null,
         "since": "0.1.0",
-        "summary": "The floating main action of a screen (\"New task\"). With [text] it is extended: icon and label.\nLifted with a shadow when the theme uses shadows. Pressing scales the whole control to 0.90 on the bouncy spring.",
+        "summary": "The floating main action of a screen (\"New task\"). With [text] it is extended: icon and label.\nLifted with a shadow when the theme uses shadows. Pressing scales the whole control to 0.90 on the bouncy spring.\nThe FAB follows the button family's 48dp large height, with a 20dp icon and the label style.",
         "keywords": [],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveFab.kt",
         "parameters": [
@@ -3301,7 +3301,7 @@
                 "name": "size",
                 "type": "WeaveIconButtonSize",
                 "default": "WeaveIconButtonSize.Medium",
-                "description": "[WeaveIconButtonSize.Small] for a 32dp shape in a dense row or compact bar;\n[WeaveIconButtonSize.Medium] keeps the standard 44dp shape."
+                "description": "[WeaveIconButtonSize.Small] for a 32dp shape in a dense row or compact bar;\n[WeaveIconButtonSize.Medium] keeps the standard 40dp shape."
             },
             {
                 "name": "loading",
@@ -3447,7 +3447,7 @@
                 "name": "size",
                 "type": "WeaveIconButtonSize",
                 "default": "WeaveIconButtonSize.Medium",
-                "description": "[WeaveIconButtonSize.Small] or the standard [WeaveIconButtonSize.Medium]."
+                "description": "[WeaveIconButtonSize.Small] (32dp) or the standard [WeaveIconButtonSize.Medium] (40dp), centred in\nthe 48dp touch target."
             },
             {
                 "name": "ground",
@@ -3502,6 +3502,12 @@
                 "type": "Shape",
                 "default": "Weave.shapes.container",
                 "description": "the clip, from `Weave.shapes`."
+            },
+            {
+                "name": "tint",
+                "type": "Color",
+                "default": "Color.Unspecified",
+                "description": "an optional colour filter for a vector or icon painter; unspecified keeps its own colours."
             }
         ],
         "example": "WeavePreview {\n    WeaveImage(rememberVectorPainter(Weave.icons.photo), contentDescription = null, Modifier.size(Weave.size.touchMin))\n}"
@@ -3967,7 +3973,7 @@
                 "name": "subtitle",
                 "type": "String?",
                 "default": "null",
-                "description": "a second line in the caption style."
+                "description": "a second line in the callout style; two-line rows are at least 64dp tall."
             },
             {
                 "name": "value",
@@ -4744,7 +4750,7 @@
         "category": "Content",
         "kind": null,
         "since": "0.2.0",
-        "summary": "One notification: an optional leading avatar or icon tile, an unread dot and strong title when unread, an\noptional two-line body, the relative time and caller actions such as \"Accept\" and \"Decline\". Use it in a\nnotification centre; wrap it in the caller's `WeaveSwipeActions` when swiping should dismiss it.\n\nUnread is said first (\"Unread, <title>, …\") and takes no layout room: the dot is drawn in the gap the row already\nleaves before the title, fades when the row is read, and the title starts at the same place whether read or\nunread. The time follows [WeaveFormat] (\"5m ago\", \"Yesterday\", \"12 Dec 2025\") and moves once a minute only while\nthe row is on screen; a time ahead of the clock reads \"Just now\" rather than in the future. A null or blank\n[body] takes no room. [actions] wrap onto a second line at large text or narrow widths instead of squeezing their\nbuttons; a tap on an action never also opens the row. With [onDismiss] the row\noffers \"Dismiss\" to a screen reader; it runs once, and taps on the row or its actions do nothing while it leaves\n(until the row is removed, or for about a second if the caller keeps it). Swiping is the caller's\n`WeaveSwipeActions`.",
+        "summary": "One notification: an optional leading avatar or icon tile, an unread dot and strong title when unread, an\noptional two-line body, the relative time and caller actions such as \"Accept\" and \"Decline\". Use it in a\nnotification centre; wrap it in the caller's `WeaveSwipeActions` when swiping should dismiss it.\n\nUnread is said first (\"Unread, <title>, …\") and takes no layout room: a small dot is drawn in the gap the row\nalready leaves before the title, never touching it, fades when the row is read, and the title starts at the same\nplace whether read or unread. A two-line row is at least 64dp tall and its body uses `callout`. The time follows [WeaveFormat] (\"5m ago\", \"Yesterday\", \"12 Dec 2025\") and moves once a minute only while\nthe row is on screen; a time ahead of the clock reads \"Just now\" rather than in the future. A null or blank\n[body] takes no room. [actions] wrap onto a second line at large text or narrow widths instead of squeezing their\nbuttons; a tap on an action never also opens the row. With [onDismiss] the row\noffers \"Dismiss\" to a screen reader; it runs once, and taps on the row or its actions do nothing while it leaves\n(until the row is removed, or for about a second if the caller keeps it). Swiping is the caller's\n`WeaveSwipeActions`.",
         "keywords": [
             "notification",
             "inbox",
@@ -5539,7 +5545,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.2.0",
-        "summary": "A single-choice radio button: a 20dp circle in a 48dp touch target. The outline is 2dp; when selected the\nring turns the accent colour and an 8dp dot grows from the middle, with a tick haptic only when the choice\nchanges. No ripple.\n\nUse it inside a row of your own, or use [WeaveRadioList] for a plain list. Don't use it for an on/off\nsetting — use [WeaveCheckbox] instead.",
+        "summary": "A single-choice radio button: a 20dp circle in a 48dp touch target. The outline is 2dp; when selected the\nring turns the accent colour and an 8dp dot grows from 40% with a fade, with a tick haptic only when the choice\nchanges. No ripple.\n\nUse it inside a row of your own, or use [WeaveRadioList] for a plain list. Don't use it for an on/off\nsetting — use [WeaveCheckbox] instead.",
         "keywords": [
             "radio",
             "single choice",
@@ -6507,6 +6513,12 @@
                 "type": "Int?",
                 "default": "null",
                 "description": "how many things the section holds, shown after the title in `textTertiary` and formatted by\n[WeaveFormat] (\"1,234\"). It rolls when it changes and is never cut: a long title gives way to it, and while it is\nshown the title stays on one line and ends in an ellipsis."
+            },
+            {
+                "name": "topSpace",
+                "type": "Dp",
+                "default": "Weave.space.space5",
+                "description": "space above the heading; pass `Weave.space.space0` when it is the first thing on a page."
             }
         ],
         "example": "WeavePreview { WeaveSectionHeader(\"Recent\", actionText = \"See all\", onAction = {}) }"
@@ -6516,7 +6528,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A segmented control: two to four equal options on a track; the selected pill glides between them, with a haptic\ntick. Pressing an option scales only that option's icon and label, never its cell, ground or the pill.\nFor more than four use a single-choice [WeaveChipRow] or [WeaveTabs]: the labels no longer fit.\n\nOne progress drives the pill and the labels, so a label under half the pill is half lit: the colour can never lag or\nlead the pill. An option may carry an icon before its label. Where one of the labels has no room beside its icon\n(large text, a narrow control) all icons go, and only then is a label cut.",
+        "summary": "A segmented control: two to four equal options on a track; the selected pill glides between them, with a haptic\ntick. Pressing an option scales only that option's icon and label, never its cell, ground or the pill.\nFor more than four use a single-choice [WeaveChipRow] or [WeaveTabs]: the labels no longer fit.\n\nOne progress drives the pill and the labels: at the start of a move each cell's lit share is remembered and then\nblended to its target, so only the cell left and the cell reached change (a skipped middle cell stays unlit),\nand an interrupted move continues from what is on screen. An option may carry an icon before its label. Labels\nshare one style chosen by measuring once per width: label when every option fits, otherwise caption, so no\noption ends in an early ellipsis while another fits; where a label has no room beside its icon all icons go.",
         "keywords": [
             "segmented",
             "toggle",
@@ -7607,7 +7619,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "An on/off switch. The thumb slides with a spring and the track takes its colour as the thumb crosses it; turning it gives a\ntoggle haptic. No ripple. A disabled switch keeps showing its state, muted. In a right-to-left layout the thumb\nstarts at the right and slides left when turned on.",
+        "summary": "An on/off switch. The thumb slides with a spring and the track takes its colour as the thumb crosses it; turning it gives a\ntoggle haptic. No ripple. The thumb is always `onAccent`; only the track changes, from `borderStrong` off to\n`accent` on, so both stay clear in light and dark. A disabled switch keeps showing its state, muted and still\ndistinguishable. In a right-to-left layout the thumb starts at the right and slides left when turned on.",
         "keywords": [
             "switch",
             "toggle",

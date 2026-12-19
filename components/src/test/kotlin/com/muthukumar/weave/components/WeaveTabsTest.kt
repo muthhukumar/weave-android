@@ -447,6 +447,90 @@ class WeaveTabsTest {
         assertEquals(3, numbers)
     }
 
+    /** How far [text]'s glyphs are along the off → on line: 0 = unlit, 1 = lit. */
+    private fun tabLitInk(text: String): Float {
+        val c = light.colors
+        val map = compose.onNodeWithText(text, useUnmergedTree = true).captureToImage().toPixelMap()
+        val from = c.textSecondary
+        val to = c.accentText
+        val dr = to.red - from.red
+        val dg = to.green - from.green
+        val db = to.blue - from.blue
+        val length = dr * dr + dg * dg + db * db
+        if (length < 1e-5f) return 0f
+        var best = 0f
+        for (x in 0 until map.width) for (y in 0 until map.height) {
+            val p = map[x, y]
+            if (p.alpha < 0.5f) continue
+            val px = p.red - from.red
+            val py = p.green - from.green
+            val pz = p.blue - from.blue
+            val along = (px * dr + py * dg + pz * db) / length
+            val off = px * px + py * py + pz * pz - along * along * length
+            if (off > 0.010f) continue
+            if (along > best) best = along
+        }
+        return best.coerceIn(0f, 1f)
+    }
+
+    /** Moving from Day to Month leaves the middle tab unlit. */
+    @Test
+    fun aMiddleTabStaysUnlitWhenTheMoveSkipsIt() {
+        var chosen by mutableStateOf("Day")
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent(reduceMotion = false) {
+            WeaveTabs(listOf("Day", "Week", "Month"), chosen, { chosen = it }, tab = { WeaveTab(it) }, modifier = Modifier.testTag("strip"))
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        val full = tabLitInk("Day")
+        val none = tabLitInk("Week")
+        assertTrue("Day is lit and Week is not ($full against $none)", full > none + 0.2f)
+        fun share(text: String) = ((tabLitInk(text) - none) / (full - none)).coerceIn(0f, 1f)
+        compose.runOnIdle { chosen = "Month" }
+        var worst = 0f
+        repeat(30) {
+            compose.mainClock.advanceTimeByFrame()
+            worst = maxOf(worst, share("Week"))
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        worst = maxOf(worst, share("Week"))
+        assertTrue("Week stayed unlit: $worst", worst < 0.12f)
+        assertTrue("Day ends unlit", share("Day") < 0.2f)
+        assertTrue("Month ends lit", share("Month") > 0.8f)
+    }
+
+    /** Interrupting an underline move keeps labels and underline continuous, then settles on the new tab. */
+    @Test
+    fun anInterruptedUnderlineMoveContinuesFromWhereItWas() {
+        var chosen by mutableStateOf("Day")
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent(reduceMotion = false) {
+            WeaveTabs(listOf("Day", "Week", "Month"), chosen, { chosen = it }, tab = { WeaveTab(it) }, modifier = Modifier.testTag("strip"))
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        val full = tabLitInk("Day")
+        val none = tabLitInk("Week")
+        fun share(text: String) = ((tabLitInk(text) - none) / (full - none)).coerceIn(0f, 1f)
+        fun markCenter() = compose.onNodeWithTag(SELECTION_MARK_TAG, useUnmergedTree = true).getBoundsInRoot().let { (it.left + it.right) / 2 }
+        compose.runOnIdle { chosen = "Month" }
+        repeat(5) { compose.mainClock.advanceTimeByFrame() }
+        val before = listOf("Day", "Week", "Month").associateWith { share(it) }
+        val centerBefore = markCenter()
+        val cell = compose.onNodeWithTag(SELECTION_MARK_TAG, useUnmergedTree = true).getBoundsInRoot().width
+        compose.runOnIdle { chosen = "Week" }
+        compose.mainClock.advanceTimeByFrame()
+        val after = listOf("Day", "Week", "Month").associateWith { share(it) }
+        val centerAfter = markCenter()
+        for (name in before.keys) {
+            assertTrue("$name jumps at the interruption (" + before.getValue(name) + " -> " + after.getValue(name) + ")", kotlin.math.abs(after.getValue(name) - before.getValue(name)) < 0.45f)
+        }
+        assertTrue("the underline jumps ($centerBefore -> $centerAfter)", kotlin.math.abs(centerAfter.value - centerBefore.value) < cell.value)
+        compose.mainClock.advanceTimeBy(2_000)
+        assertTrue("it settles on Week", share("Week") > 0.8f)
+        assertTrue("Day is unlit", share("Day") < 0.2f)
+        assertTrue("Month is unlit", share("Month") < 0.2f)
+    }
+
     private fun tagBounds(tag: String): DpRect = compose.onNodeWithTag(tag, useUnmergedTree = true).getBoundsInRoot()
 
     private fun textBounds(text: String): DpRect = compose.onNodeWithText(text, useUnmergedTree = true).getBoundsInRoot()

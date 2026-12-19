@@ -68,16 +68,16 @@ public enum class WeaveButtonKind {
 /** How big a [WeaveButton] looks. Every size takes taps on the full touch target. */
 public enum class WeaveButtonSize {
     /**
-     * For use inside rows, bars, banners and cards: a compact 32dp button in the caption style, centred in its touch
-     * target, which the layout keeps free.
+     * For use inside rows, bars, banners and cards: a compact 32dp button in the caption style with a 16dp icon,
+     * centred in its 48dp touch target, which the layout keeps free.
      */
     Small,
 
-    /** The standard button, as tall as the touch target. */
+    /** The standard 40dp button in the label style with a 20dp icon, centred in its 48dp touch target. */
     Medium,
 
     /**
-     * The screen's one main action: taller than the touch target, in the body style, with wider insets. A form's
+     * The screen's one main action: 48dp tall in the bodyStrong style with a 20dp icon and wider insets. A form's
      * "Save", a checkout's "Pay", the button at the end of a sheet.
      */
     Large,
@@ -86,9 +86,10 @@ public enum class WeaveButtonSize {
 /**
  * A button with a label and optional leading and trailing icons, in the theme's button shape. Pressing shrinks the
  * whole button, label included, to 0.96 on the bouncy spring and spreads a ripple in the label colour; all kinds
- * answer the same way; disabled buttons get a muted fill; while [loading] a spinner takes the place of the leading
- * icon (or, without one, of the label, which fades but keeps its width) and taps are ignored, so the button never
- * changes width.
+ * answer the same way. Sizes are 32dp/40dp/48dp tall inside the same 48dp touch target. Disabled buttons take a
+ * muted `controlGround` and `textDisabled` ink; while [loading] a spinner fades and scales in from 0.8 in place of
+ * the leading icon (or, without one, over the label, which fades but keeps its width) and taps are ignored, so the
+ * button never changes width.
  *
  * @param text the label, a short verb ("Save", "Delete project").
  * @param onClick called on tap.
@@ -173,31 +174,36 @@ internal fun WeaveButtonChrome(
     val space = Weave.space
     val small = size == WeaveButtonSize.Small
     val touch = Weave.size.touchMin
-    val compact = space.space8
-    val iconSize = if (size == WeaveButtonSize.Large) Weave.size.iconMd else Weave.size.iconSm
+    val iconSize = if (small) Weave.size.iconSm else Weave.size.iconMd
+    val visualHeight = when (size) {
+        WeaveButtonSize.Small -> Weave.size.controlSm
+        WeaveButtonSize.Medium -> space.space10
+        WeaveButtonSize.Large -> Weave.size.touchMin
+    }
+    val verticalInset = ((touch - visualHeight) / 2).coerceAtLeast(Dp(0f))
     val gap = if (small) space.space1 else space.space2
     // A long label ends in an ellipsis rather than squeezing the trailing icon out of the button: the label may not
     // take the room that icon and the gap before it need.
     val labelReserve = if (trailingIcon == null) 0 else with(LocalDensity.current) { iconSize.roundToPx() + gap.roundToPx() }
     val horizontal = when (size) {
         WeaveButtonSize.Small -> space.space3
-        WeaveButtonSize.Medium -> space.space5
-        WeaveButtonSize.Large -> space.space6
+        WeaveButtonSize.Medium -> space.space4
+        WeaveButtonSize.Large -> space.space5
     }
     val source = remember { MutableInteractionSource() }
     // Loading fades the label only when the spinner has nowhere else to stand: a leading icon hands over its own place.
     val fade = animateFloatAsState(if (loading) 0f else 1f, motion.color(), label = "weave-button-loading")
     val labelFade = if (icon == null) fade else null
     val spinning by remember { derivedStateOf { fade.value < 1f } }
-    val ground = if (enabled || !look.solid) look.ground else c.surfaceRaised
+    val ground = if (enabled) look.ground else c.controlGround
     val border = if (enabled || look.border == Color.Transparent) look.border else c.border
     WeaveSurface(
         modifier
             .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
-            .sizeIn(minWidth = touch, minHeight = if (size == WeaveButtonSize.Large) Weave.size.controlLg else touch)
+            .sizeIn(minWidth = touch, minHeight = touch)
             .weaveInteractive(action, source, enabled && !loading)
             .then(if (loading) Modifier.weaveStateDescription(LOADING) else Modifier)
-            .padding(vertical = if (small) (touch - compact) / 2 else space.space0),
+            .padding(vertical = verticalInset),
         interaction = remember(source, look.indication) {
             WeaveInteraction(source, look.indication, pressScale = BUTTON_PRESS_SCALE)
         },
@@ -225,7 +231,15 @@ internal fun WeaveButtonChrome(
                             label = "weave-button-leading",
                         ) { busy ->
                             if (busy) {
-                                WeaveSpinner(Modifier.weaveHidden(), color = Weave.contentColor, size = iconSize)
+                                WeaveSpinner(
+                                    Modifier.weaveHidden().graphicsLayer {
+                                        val p = fadeOut(1f - fade.value)
+                                        scaleX = 0.8f + 0.2f * p
+                                        scaleY = 0.8f + 0.2f * p
+                                    },
+                                    color = Weave.contentColor,
+                                    size = iconSize,
+                                )
                             } else {
                                 WeaveIcon(leading, contentDescription = null, size = iconSize)
                             }
@@ -239,7 +253,16 @@ internal fun WeaveButtonChrome(
                 }
             }
             if (spinning && icon == null) {
-                WeaveSpinner(Modifier.weaveHidden().graphicsLayer { alpha = fadeOut(1f - fade.value) }, color = Weave.contentColor, size = iconSize)
+                WeaveSpinner(
+                    Modifier.weaveHidden().graphicsLayer {
+                        val p = fadeOut(1f - fade.value)
+                        alpha = p
+                        scaleX = 0.8f + 0.2f * p
+                        scaleY = 0.8f + 0.2f * p
+                    },
+                    color = Weave.contentColor,
+                    size = iconSize,
+                )
             }
         }
     }

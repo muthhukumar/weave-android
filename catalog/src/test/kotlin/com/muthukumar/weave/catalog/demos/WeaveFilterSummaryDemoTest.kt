@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.catalog.setWeaveContent
 import com.muthukumar.weave.catalog.weaveRenderCheck
@@ -57,7 +58,7 @@ class WeaveFilterSummaryDemoTest {
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Filters, 2 active").assertExists()
         // Clear empties the filters and the summary takes no room.
-        compose.onAllNodesWithText("Clear")[0].performClick()
+        compose.onAllNodesWithText("Clear")[0].performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithText("5 of 5 tasks").assertExists()
         compose.onAllNodesWithContentDescription("Filters, 2 active").assertCountEquals(0)
@@ -75,7 +76,7 @@ class WeaveFilterSummaryDemoTest {
         compose.onNodeWithText("Due today").performClick()
         compose.waitForIdle()
         compose.onAllNodesWithText("1 filter")[0].assertExists()
-        compose.onAllNodesWithText("Clear")[0].performClick()
+        compose.onAllNodesWithText("Clear")[0].performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithText("5 of 5 tasks").assertExists()
         compose.onAllNodesWithText("2 filters").assertCountEquals(0)

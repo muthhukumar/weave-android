@@ -295,6 +295,27 @@ class WeaveSectionHeaderTest {
         compose.onNodeWithText("Recent").assertExists()
     }
 
+    /** A header that comes first can drop the space above it; the default keeps today's space. */
+    @Test
+    fun aHeaderCanDropTheSpaceAboveIt() {
+        var space5 = 0f
+        compose.setContent {
+            FixtureTheme(reduceMotion = true) {
+                space5 = Weave.space.space5.value
+                Column {
+                    WeaveSectionHeader("First", Modifier.testTag("first"), topSpace = Weave.space.space0)
+                    WeaveSectionHeader("Second", Modifier.testTag("second"))
+                }
+            }
+        }
+        compose.waitForIdle()
+        val first = compose.onNodeWithTag("first").getBoundsInRoot()
+        val second = compose.onNodeWithTag("second").getBoundsInRoot()
+        assertEquals("the first header starts at the top", 0f, first.top.value, 0.5f)
+        assertEquals("the second follows it with no gap outside", first.bottom.value, second.top.value, 0.5f)
+        assertEquals("the default header is one space5 taller", space5, ((second.bottom - second.top) - (first.bottom - first.top)).value, 0.5f)
+    }
+
     @Composable
     private fun Dot() = WeaveSurface(Modifier.size(Weave.space.space2), shape = Weave.shapes.round, ground = Weave.colors.paletteColor(0)) {}
 }

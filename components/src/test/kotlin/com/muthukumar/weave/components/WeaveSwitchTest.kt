@@ -18,6 +18,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -51,6 +52,7 @@ import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.weaveKeyboardFocusSnapshot
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
+import com.muthukumar.weave.theme.northstar.NorthstarMode
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -60,6 +62,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** The switch: its look in every theme and the state it reports. */
 @RunWith(RobolectricTestRunner::class)
@@ -160,6 +163,119 @@ class WeaveSwitchTest {
         }
         assertTrue("the thumb is drawn ($count pixels)", count > 30)
         return sum / count
+    }
+
+    /** The thumb is readable against the track at every tenth of its travel, in light mode, while enabled. */
+    @Test
+    fun thumbStandsOutAgainstItsTrackInLightMode() = thumbStandsOutAgainstItsTrack(NorthstarMode.GeistLight)
+
+    /** The thumb is readable against the track at every tenth of its travel, in dark mode, while enabled. */
+    @Test
+    fun thumbStandsOutAgainstItsTrackInDarkMode() = thumbStandsOutAgainstItsTrack(NorthstarMode.GeistDark)
+
+    private fun thumbStandsOutAgainstItsTrack(mode: NorthstarMode) {
+        var on by mutableStateOf(false)
+        var thumbInk = Color.Unspecified
+        var offTrack = Color.Unspecified
+        var onTrack = Color.Unspecified
+        compose.setContent {
+            NorthstarTheme(mode = mode, reduceMotion = false) {
+                thumbInk = Weave.colors.onAccent
+                offTrack = Weave.colors.borderStrong
+                onTrack = Weave.colors.accent
+                Box(Modifier.testTag("page").background(Weave.colors.background).padding(Weave.space.space4)) {
+                    WeaveSwitch(on, { on = it }, Modifier.testTag("switch"))
+                }
+            }
+        }
+        compose.mainClock.autoAdvance = false
+        compose.mainClock.advanceTimeBy(200)
+        fun capture(): PixelMap = compose.onNodeWithTag("switch").captureToImage().toPixelMap()
+        fun thumbCenter(map: PixelMap): Float {
+            val y = map.height / 2
+            var sum = 0f
+            var count = 0
+            for (x in 2 until map.width - 2) {
+                if (map[x, y].near(thumbInk, 0.03f)) {
+                    sum += x
+                    count++
+                }
+            }
+            assertTrue("the thumb is drawn on the centre line ($count pixels)", count > 10)
+            return sum / count
+        }
+        fun contrastAt(map: PixelMap, center: Float): Float {
+            val x = center.roundToInt().coerceIn(0, map.width - 1)
+            val y = map.height / 2
+            val trackX = if (center < map.width / 2f) map.width - 4 else 4
+            val thumb = map[x, y].luminance()
+            val track = map[trackX, y].luminance()
+            return (maxOf(thumb, track) + 0.05f) / (minOf(thumb, track) + 0.05f)
+        }
+        val offCenter = thumbCenter(capture())
+        compose.runOnIdle { on = true }
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeBy(2_000)
+        val onCenter = thumbCenter(capture())
+        assertTrue("the thumb travels: $offCenter -> $onCenter", onCenter > offCenter + 10f)
+        compose.runOnIdle { on = false }
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeBy(2_000)
+        val samples = mutableListOf<Pair<Float, Float>>()
+        val rest = capture()
+        samples += 0f to contrastAt(rest, thumbCenter(rest))
+        compose.runOnIdle { on = true }
+        Snapshot.sendApplyNotifications()
+        repeat(45) {
+            compose.mainClock.advanceTimeByFrame()
+            val map = capture()
+            val center = thumbCenter(map)
+            val fraction = ((center - offCenter) / (onCenter - offCenter)).coerceIn(0f, 1f)
+            samples += fraction to contrastAt(map, center)
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        val settled = capture()
+        samples += 1f to contrastAt(settled, thumbCenter(settled))
+        val fractions = samples.map { it.first }
+        assertTrue("$mode samples cover the travel: $fractions", fractions.min() <= 0.02f && fractions.max() >= 0.98f)
+        for ((at, ratio) in samples) {
+            assertTrue("$mode rendered contrast at " + String.format("%.2f", at) + " is " + String.format("%.2f", ratio) + ":1", ratio >= 2f)
+        }
+        for (step in 0..10) {
+            val t = step / 10f
+            val track = switchTrackColor(offTrack, onTrack, t)
+            val a = thumbInk.luminance()
+            val b = track.luminance()
+            val ratio = (maxOf(a, b) + 0.05f) / (minOf(a, b) + 0.05f)
+            assertTrue("$mode at " + (step * 10) + "% of travel contrast is " + String.format("%.2f", ratio) + ":1", ratio >= 2f)
+        }
+    }
+
+    /** A disabled switch keeps its state distinguishable in light mode: off and on differ visibly. */
+    @Test
+    fun disabledStatesRemainDistinguishableInLightMode() = disabledStatesRemainDistinguishable(NorthstarMode.GeistLight)
+
+    /** A disabled switch keeps its state distinguishable in dark mode: off and on differ visibly. */
+    @Test
+    fun disabledStatesRemainDistinguishableInDarkMode() = disabledStatesRemainDistinguishable(NorthstarMode.GeistDark)
+
+    private fun disabledStatesRemainDistinguishable(mode: NorthstarMode) {
+        compose.setContent {
+            NorthstarTheme(mode = mode, reduceMotion = true) {
+                Row(Modifier.testTag("page").background(Weave.colors.background).padding(Weave.space.space4)) {
+                    WeaveSwitch(false, {}, Modifier.testTag("offDisabled"), enabled = false)
+                    WeaveSwitch(true, {}, Modifier.testTag("onDisabled"), enabled = false)
+                }
+            }
+        }
+        compose.waitForIdle()
+        val off = pixels("offDisabled")
+        val on = pixels("onDisabled")
+        var changed = 0
+        for (y in 0 until minOf(off.height, on.height)) for (x in 0 until minOf(off.width, on.width)) {
+            if (!off[x, y].near(on[x, y], 0.02f)) changed++
+        }
+        assertTrue("$mode disabled off and on look different ($changed pixels)", changed > 40)
     }
 
     @Test

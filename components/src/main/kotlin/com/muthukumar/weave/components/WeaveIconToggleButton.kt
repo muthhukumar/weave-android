@@ -56,7 +56,8 @@ import com.muthukumar.weave.weaveInteractive
  * @param checkedIcon the icon drawn when it is on; the filled role ("heartFilled" for "heart"). Defaults to [icon].
  * @param checkedTint the on icon's colour; the off icon uses `Weave.colors.text`. Ignored while disabled.
  * @param enabled false mutes it and ignores taps.
- * @param size [WeaveIconButtonSize.Small] or the standard [WeaveIconButtonSize.Medium].
+ * @param size [WeaveIconButtonSize.Small] (32dp) or the standard [WeaveIconButtonSize.Medium] (40dp), centred in
+ *   the 48dp touch target.
  * @param ground false (the default) leaves the button flat, so the filled [checkedIcon] alone shows the state;
  *   true gives it the round control ground, filled with `accentSubtle` while on.
  */
@@ -109,6 +110,7 @@ public fun WeaveIconToggleButton(
         else -> c.text
     }
     val fill = when {
+        !enabled && ground -> c.surfaceRaised
         checked && ground -> c.accentSubtle
         ground -> c.controlGround
         else -> Color.Transparent

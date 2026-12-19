@@ -87,6 +87,9 @@ private const val SWAP_GAP_MS = 24
 /** How far content travels in [WeaveMotion.sharedAxis]. */
 private const val SHARED_AXIS_TRAVEL_DP = 32f
 
+/** The longest a rolling digit waits behind the one to its right. */
+private const val MAX_STAGGER_MS = 60
+
 /** The theme reveal runs on `gentle` at this share of its stiffness: about 300 ms, the one slow motion in Weave. */
 private const val HERO_STIFFNESS = 0.66f
 
@@ -530,7 +533,7 @@ public class WeaveMotion internal constructor(
     public fun numberRoll(increasing: Boolean, place: Int = 0): ContentTransform {
         if (reduced) return ContentTransform(quickFadeIn(), quickFadeOut(), 0f, SizeTransform(clip = false) { _, _ -> snap() })
         val d = if (increasing) 1 else -1
-        val delay = place.coerceIn(0, 6) * t.fastMs / 3
+        val delay = (place.coerceIn(0, 6) * t.fastMs / 3).coerceAtMost(MAX_STAGGER_MS)
         val travel = { height: Int -> d * (height * 0.4f).roundToInt() }
         val arriveSlide = after(delay + SWAP_GAP_MS, spring(1f, t.enter.stiffness, IntOffset.VisibilityThreshold))
         val leaveSlide = after(delay, spring(1f, t.enter.stiffness * QUICK_FADE_STIFFNESS, IntOffset.VisibilityThreshold))

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
@@ -41,14 +43,17 @@ import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveIndication
+import com.muthukumar.weave.WeaveMotion
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * A checkbox, optionally with a label that is part of the touch target. The box fills and the check draws
- * itself along its path, with a toggle haptic; that is the feedback, so it does not ripple.
+ * A checkbox, optionally with a label that is part of the touch target. The fill scales up from 0.8 with a fade
+ * and the tick trims in from its short leg, with a toggle haptic; unticking fades the whole box plainly and reduce
+ * motion snaps the shapes. That is the feedback, so it does not ripple.
  *
  * Use it for a yes or no setting. Don't use it for a single choice among options — use [WeaveRadio] or
  * [WeaveRadioList] instead; for a row that edits its own state in place, use [WeaveListRow] with `checked`.
@@ -93,8 +98,8 @@ public fun WeaveCheckbox(
 
 /**
  * A checkbox that can be on, off or partly on ("some items selected"), optionally with a label that is part
- * of the touch target. The check trims along its path and the horizontal bar opens from the middle; the box
- * fills and the toggle haptic matches the state change a tap produced.
+ * of the touch target. The fill scales up with a fade, the check trims in from its short leg and the horizontal
+ * bar opens from the middle; the toggle haptic matches the state change a tap produced.
  *
  * Use it for "select all" over a list or a tree of choices. Don't use it for a single on/off setting — use the
  * boolean [WeaveCheckbox] overload instead.
@@ -179,6 +184,9 @@ private fun CheckboxSurface(
         else -> c.borderStrong
     }
     val problem = errorMessage?.takeIf { error && enabled && it.isNotBlank() }
+    val motion = Weave.motion
+    val boxMotion = remember { CheckboxMotion(state) }
+    LaunchedEffect(state) { boxMotion.moveTo(state, motion, this) }
     // NoRipple: the box filling and the mark drawing are the feedback. The row (box and label) is the touch target.
     WeaveSurface(
         action,
@@ -196,38 +204,97 @@ private fun CheckboxSurface(
             WeaveSurface(
                 Modifier.size(Weave.size.iconMd),
                 shape = Weave.shapes.indicator,
-                ground = if (filled) on else Color.Transparent,
+                ground = Color.Transparent,
                 border = outline,
                 borderWidth = Weave.stroke.emphasis,
                 contentAlignment = Alignment.Center,
             ) {
-                CheckboxMark(state, Modifier.size(Weave.size.iconSm))
+                Box(
+                    Modifier.matchParentSize().graphicsLayer { alpha = boxMotion.fillAlpha.value },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier.matchParentSize().graphicsLayer {
+                            val scale = boxMotion.fillScale.value
+                            scaleX = scale
+                            scaleY = scale
+                        },
+                    ) {
+                        WeaveSurface(
+                            Modifier.matchParentSize(),
+                            shape = Weave.shapes.indicator,
+                            ground = on,
+                        ) {}
+                    }
+                    CheckboxMark(boxMotion, Modifier.size(Weave.size.iconSm))
+                }
             }
             WeaveVisible(label) { WeaveText(it, color = if (enabled) c.text else c.textDisabled) }
         }
     }
 }
 
+/** One box's fill and mark animation, read in draw. Fill scales from 0.8 with a fade; the mark trims from its short leg. */
+@Stable
+private class CheckboxMotion(initial: ToggleableState) {
+    val fillAlpha = Animatable(if (initial != ToggleableState.Off) 1f else 0f)
+    val fillScale = Animatable(1f)
+    val check = Animatable(if (initial == ToggleableState.On) 1f else 0f)
+    val bar = Animatable(if (initial == ToggleableState.Indeterminate) 1f else 0f)
+    private var last = initial
+
+    suspend fun moveTo(state: ToggleableState, motion: WeaveMotion, scope: CoroutineScope) {
+        if (state == last) return
+        val previous = last
+        last = state
+        val snappy = motion.snappy<Float>()
+        val color = motion.color<Float>()
+        if (state == ToggleableState.Off) {
+            // Unticking is quick and plain: no scale and no retracting mark; the whole box fades away together.
+            fillScale.snapTo(1f)
+            fillAlpha.animateTo(0f, color)
+            check.snapTo(0f)
+            bar.snapTo(0f)
+            return
+        }
+        if (motion.reduced) {
+            // Shapes snap; only colour fades.
+            fillScale.snapTo(1f)
+            check.snapTo(if (state == ToggleableState.On) 1f else 0f)
+            bar.snapTo(if (state == ToggleableState.Indeterminate) 1f else 0f)
+            fillAlpha.animateTo(1f, color)
+            return
+        }
+        if (previous == ToggleableState.Off) {
+            // The fill scales up from 0.8 with a fade, then the mark trims in from its short leg.
+            fillScale.snapTo(0.8f)
+            scope.launch { fillAlpha.animateTo(1f, color) }
+            fillScale.animateTo(1f, snappy)
+            if (state == ToggleableState.On) {
+                bar.snapTo(0f)
+                check.animateTo(1f, snappy)
+            } else {
+                check.snapTo(0f)
+                bar.animateTo(1f, snappy)
+            }
+        } else {
+            fillScale.snapTo(1f)
+            scope.launch { fillAlpha.animateTo(1f, color) }
+            scope.launch { check.animateTo(if (state == ToggleableState.On) 1f else 0f, snappy) }
+            bar.animateTo(if (state == ToggleableState.Indeterminate) 1f else 0f, snappy)
+        }
+    }
+}
+
 /**
  * The tick or the indeterminate bar, drawn from the theme's check icon at [WeaveIcons.check], scaled into
- * the box's icon area. Both animate their trim on `snappy()`; a box composed already marked starts marked.
+ * the box's icon area. The tick is trimmed along its path from the short leg; both are read in draw.
  */
 @Composable
-private fun CheckboxMark(state: ToggleableState, modifier: Modifier) {
+private fun CheckboxMark(motion: CheckboxMotion, modifier: Modifier) {
     val icon = Weave.icons.check
     val iconStroke = Weave.stroke.icon
     val mark = remember(icon, iconStroke) { CheckPath(icon, iconStroke) }
-    val motion = Weave.motion
-    val check = remember { Animatable(if (state == ToggleableState.On) 1f else 0f) }
-    val bar = remember { Animatable(if (state == ToggleableState.Indeterminate) 1f else 0f) }
-    val checkTarget = if (state == ToggleableState.On) 1f else 0f
-    val barTarget = if (state == ToggleableState.Indeterminate) 1f else 0f
-    LaunchedEffect(state) {
-        val spec = motion.snappy<Float>()
-        // Start from rest at the current trim, so a tap halfway back retracts from where the mark is instead of drifting on.
-        launch { check.animateTo(checkTarget, spec, initialVelocity = 0f) }
-        launch { bar.animateTo(barTarget, spec, initialVelocity = 0f) }
-    }
     val markColor = Weave.colors.onAccent
     val barLength = Weave.space.space3
     val barWidth = Weave.stroke.emphasis
@@ -239,7 +306,7 @@ private fun CheckboxMark(state: ToggleableState, modifier: Modifier) {
             val lengthPx = barLength.toPx()
             val widthPx = barWidth.toPx()
             onDrawBehind {
-                val barFraction = bar.value.coerceIn(0f, 1f)
+                val barFraction = motion.bar.value.coerceIn(0f, 1f)
                 if (barFraction > 0f) {
                     val half = lengthPx / 2f * barFraction
                     drawLine(
@@ -250,7 +317,7 @@ private fun CheckboxMark(state: ToggleableState, modifier: Modifier) {
                         cap = StrokeCap.Round,
                     )
                 }
-                val checkFraction = check.value.coerceIn(0f, 1f)
+                val checkFraction = motion.check.value.coerceIn(0f, 1f)
                 if (checkFraction > 0f) {
                     translate(dx, dy) {
                         scale(scale, scale, pivot = Offset.Zero) {
@@ -288,7 +355,22 @@ private class CheckPath(icon: ImageVector, fallbackStroke: Float) {
         collect(icon.root)
         val parser = PathParser()
         vectors.forEach { parser.addPathNodes(it.pathData) }
-        path = parser.toPath()
+        val source = parser.toPath()
+        // Draw from the short leg (the end of the icon's path) towards the long one.
+        val sourceMeasure = PathMeasure()
+        sourceMeasure.setPath(source, false)
+        val sourceLength = sourceMeasure.length
+        val reversed = Path()
+        if (sourceLength <= 0f) {
+            reversed.addPath(source)
+        } else {
+            val steps = 64
+            for (i in 0..steps) {
+                val at = sourceMeasure.getPosition(sourceLength * (1f - i.toFloat() / steps))
+                if (i == 0) reversed.moveTo(at.x, at.y) else reversed.lineTo(at.x, at.y)
+            }
+        }
+        path = reversed
         measure = PathMeasure()
         measure.setPath(path, false)
         length = measure.length

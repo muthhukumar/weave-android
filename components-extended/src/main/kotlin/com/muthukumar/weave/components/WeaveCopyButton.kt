@@ -68,13 +68,13 @@ public fun WeaveCopyButton(
         contentColor = Weave.colors.textSecondary,
         contentAlignment = Alignment.CenterStart,
     ) {
-        AnimatedContent(copied, Modifier.padding(horizontal = Weave.space.space3), transitionSpec = { motion.fadeThrough() }, label = "weave-copy") { done ->
+        AnimatedContent(copied, Modifier.padding(horizontal = Weave.space.space4), transitionSpec = { motion.fadeThrough() }, label = "weave-copy") { done ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
                 WeaveIcon(
                     if (done) Weave.icons.check else Weave.icons.copy,
                     contentDescription = null,
                     tint = Weave.colors.textSecondary,
-                    size = Weave.size.iconSm,
+                    size = Weave.size.iconMd,
                 )
                 WeaveText(if (done) copiedLabel else label, style = Weave.type.label, color = Weave.colors.textSecondary)
             }

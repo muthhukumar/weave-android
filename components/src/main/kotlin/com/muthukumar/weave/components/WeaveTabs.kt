@@ -160,6 +160,7 @@ internal fun <T : Any> WeaveTabsRow(
         focusIndex = selectedIndex,
         position = { mark.position.value },
         shown = { mark.shown.value },
+        markLit = { mark.lit(it) },
         scrollable = scrollable,
         alwaysEnabled = false,
         onSelectIndex = onSelectIndex,
@@ -168,8 +169,9 @@ internal fun <T : Any> WeaveTabsRow(
 }
 
 /**
- * A selection mark's animated state: the cell it is over and whether it is drawn at all. Everything it holds is read
- * while laying out and drawing, never in composition, so a mark that glides recomposes nothing.
+ * A selection mark's animated state: the cell it is over, whether it is drawn at all, and how lit each cell is.
+ * Everything it holds is read while laying out and drawing, never in composition, so a mark that glides recomposes
+ * nothing.
  */
 @Stable
 internal class WeaveMarkState(initialIndex: Int) {
@@ -179,9 +181,31 @@ internal class WeaveMarkState(initialIndex: Int) {
     /** 0 when there is nothing to mark, 1 once the mark is drawn. Read in draw only. */
     internal val shown = Animatable(if (initialIndex >= 0) 1f else 0f)
 
-    /** How lit a label or icon in cell [index] of a row of equal cells is, 0..1. Read in draw only. */
-    internal fun lit(index: Int): Float =
-        if (shown.value <= 0f) 0f else (1f - abs(position.value - index)).coerceIn(0f, 1f) * shown.value
+    private var targetIndex = initialIndex
+    private var fromLits: Map<Int, Float> = emptyMap()
+    private val blend = Animatable(1f)
+
+    /** How lit a label or icon in cell [index] is, 0..1. Read in draw only. */
+    internal fun lit(index: Int): Float {
+        val p = blend.value.coerceIn(0f, 1f)
+        val from = fromLits[index] ?: 0f
+        val to = if (index == targetIndex) 1f else 0f
+        return from + (to - from) * p
+    }
+
+    /** Snapshots the lits on screen for the cells that change, then starts a new move to [next] from them. */
+    internal suspend fun prepareMove(next: Int) {
+        if (next == targetIndex && blend.value >= 1f) return
+        val keys = (fromLits.keys + listOf(targetIndex, next)).filter { it >= 0 }.distinct()
+        val before = keys.associateWith { lit(it) }
+        fromLits = before
+        targetIndex = next
+        blend.snapTo(0f)
+    }
+
+    internal suspend fun animateMove(spec: androidx.compose.animation.core.FiniteAnimationSpec<Float>) {
+        blend.animateTo(1f, spec)
+    }
 }
 
 /**
@@ -199,11 +223,18 @@ internal fun rememberWeaveMark(index: Int): WeaveMarkState {
     val motion = rememberUpdatedState(Weave.motion)
     LaunchedEffect(state, index) {
         val spec = motion.value
+        // Snapshot and switch target before starting anything, so an interrupted move starts from what is on screen.
+        state.prepareMove(index)
+        launch { state.animateMove(spec.snappy()) }
         if (index < 0) {
-            state.shown.animateTo(0f, spec.color())
+            launch { state.shown.animateTo(0f, spec.color()) }
             return@LaunchedEffect
         }
-        if (state.shown.value <= 0f) state.position.snapTo(index.toFloat())
+        if (state.shown.value <= 0f) {
+            state.position.snapTo(index.toFloat())
+            launch { state.shown.animateTo(1f, spec.color()) }
+            return@LaunchedEffect
+        }
         launch { state.shown.animateTo(1f, spec.color()) }
         state.position.animateTo(index.toFloat(), spec.snappy())
     }
@@ -233,6 +264,7 @@ internal fun <T : Any> TabStrip(
     focusIndex: Int,
     position: () -> Float,
     shown: () -> Float,
+    markLit: ((Int) -> Float)? = null,
     scrollable: Boolean,
     alwaysEnabled: Boolean,
     onSelectIndex: (Int) -> Unit,
@@ -256,6 +288,7 @@ internal fun <T : Any> TabStrip(
                 geometry = geometry,
                 position = position,
                 shown = shown,
+                markLit = markLit,
                 onSelectIndex = onSelectIndex,
             )
         }
@@ -287,6 +320,7 @@ private fun <T : Any> TabLayout(
     geometry: TabGeometry,
     position: () -> Float,
     shown: () -> Float,
+    markLit: ((Int) -> Float)?,
     onSelectIndex: (Int) -> Unit,
 ) {
     val c = Weave.colors
@@ -316,7 +350,7 @@ private fun <T : Any> TabLayout(
                         index = i,
                         selected = i == selectedIndex,
                         enabled = alwaysEnabled || info.enabled,
-                        lit = { geometry.lit(i, position(), shown(), scrollable) },
+                        lit = { markLit?.invoke(i) ?: geometry.lit(i, position(), shown(), scrollable) },
                         above = !scrollable,
                         badgeRoom = badgeRoom,
                         contentPadding = contentPadding,

@@ -377,43 +377,51 @@ class WeaveCheckboxTest {
         assertTrue("the first frames are smaller than the whole", counts.first() < full)
     }
 
-    /** Turning off goes back along the same path from wherever the mark is when tapped again halfway. */
+    /**
+     * The tick draws from its short leg first (the left end of the check), and unticking is quick and plain: the whole
+     * mark drops at once and the box’s fill fades away, instead of drawing back along the path.
+     */
     @Test
-    fun theTickRetractsFromWhereItIsWhenTappedAgainHalfway() {
+    fun theTickStartsAtItsShortLegAndUntickingFadesPlainly() {
         var checked by mutableStateOf(false)
         compose.mainClock.autoAdvance = false
         showFixture(reduceMotion = false) { WeaveCheckbox(checked, { checked = it }, Modifier.testTag("box")) }
         compose.mainClock.advanceTimeBy(200)
         compose.onNodeWithTag("box").performTouchInput { click() }
         Snapshot.sendApplyNotifications()
-        repeat(5) { compose.mainClock.advanceTimeByFrame() }
-        val half = markPixels(pixels())
-        assertTrue("a partial tick ($half)", half > 0)
-        val halfMask = markMask(pixels())
-
-        // Interrupt with off halfway: it goes back from where it is, not from empty or the whole mark.
-        compose.onNodeWithTag("box").performTouchInput { click() }
-        Snapshot.sendApplyNotifications()
-        compose.mainClock.advanceTimeByFrame()
-        val afterMap = pixels()
-        val after = markPixels(afterMap)
-        val afterMask = markMask(afterMap)
-        assertTrue("a partial mark retracts instead of landing at either end ($after)", after in 1 until 60)
-        assertTrue("the next frame starts from the mark that was there", afterMask.overlap(halfMask) >= half / 2)
-        val retractCounts = mutableListOf(after)
+        var firstMask: Set<Int>? = null
         repeat(30) {
             compose.mainClock.advanceTimeByFrame()
-            retractCounts += markPixels(pixels())
+            val map = pixels()
+            if (firstMask == null) {
+                val mask = markMask(map)
+                if (mask.size >= 3) firstMask = mask
+            }
         }
-        assertTrue("it passes through more partial frames on the way back: $retractCounts", retractCounts.any { it in 1 until after })
         compose.mainClock.advanceTimeBy(2_000)
-        assertEquals("and ends empty", 0, markPixels(pixels()))
-        // The retracting pixels stay on the same path; compare the earlier partial snapshot with the full mask.
-        compose.onNodeWithTag("box").performTouchInput { click() }
+        val fullMap = pixels()
+        val fullMask = markMask(fullMap)
+        val first = requireNotNull(firstMask) { "no partial tick was drawn" }
+        fun meanX(mask: Set<Int>) = mask.map { it % fullMap.width }.average()
+        assertTrue("the partial tick starts on the short leg at the left (" + meanX(first) + " vs " + meanX(fullMask) + ")", meanX(first) + 2f < meanX(fullMask))
+        assertTrue("the partial tick lies on the full path", fullMask.containsAll(first))
+
+        // Untick: the whole box fades together; the tick never retracts partway along its path.
+        compose.runOnIdle { checked = false }
         Snapshot.sendApplyNotifications()
+        val offCounts = mutableListOf<Pair<Int, Float>>()
+        repeat(30) {
+            compose.mainClock.advanceTimeByFrame()
+            val map = pixels()
+            offCounts += markPixels(map) to fillAmount(map)
+        }
+        assertTrue(
+            "the whole tick stays while the fill is visible: " + offCounts,
+            offCounts.filter { it.second > 0.5f }.all { it.first >= fullMask.size * 0.8f },
+        )
         compose.mainClock.advanceTimeBy(2_000)
-        val fullMask = markMask(pixels())
-        assertTrue("the partial tick is on the full path", fullMask.containsAll(halfMask))
+        assertEquals("and the box ends empty", 0, markPixels(pixels()))
+        assertEquals("the fill fades out", 0f, fillAmount(pixels()), 0.05f)
     }
 
     /** On, indeterminate and off cross over: never a frame with both shapes complete, and the filled box is never empty. */
@@ -633,8 +641,8 @@ class WeaveCheckboxTest {
         compose.mainClock.advanceTimeBy(2_000)
         val settled = markPixels(pixels())
         assertTrue("the tick is drawn: $frames", settled > 10)
-        assertTrue("it appears whole, with no partial frames: $frames", frames.none { it in 1 until settled })
-        assertTrue("it is whole within a couple of frames: $frames", frames.any { it == settled })
+        assertTrue("a visible tick is whole, never trimmed: $frames", frames.filter { it > 0 }.all { it >= settled * 0.85f })
+        assertTrue("it is whole within a couple of frames: $frames", frames.take(4).any { it >= settled * 0.85f })
     }
 
     /** Right to left puts the box at the right and the label to its left; the tick itself is not mirrored. */

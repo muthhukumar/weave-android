@@ -453,6 +453,64 @@ class WeaveSegmentedTest {
         words.forEach { assertTrue("$it is cut for an icon", !cut(it)) }
     }
 
+    /** A move from Day to Month leaves the middle cell dark: only the cell left and the cell reached change. */
+    @Test
+    fun aMiddleCellStaysUnlitWhenTheMoveSkipsIt() {
+        var selected by mutableStateOf("Day")
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent(reduceMotion = false) {
+            WeaveSegmented(listOf("Day", "Week", "Month"), selected, { selected = it }, label = { it }, modifier = Modifier.testTag("segment"))
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        val full = litInk("Day")
+        val none = litInk("Week")
+        assertTrue("Day is lit and Week is not ($full against $none)", full > none + 0.2f)
+        fun share(text: String) = ((litInk(text) - none) / (full - none)).coerceIn(0f, 1f)
+        compose.runOnIdle { selected = "Month" }
+        var worst = 0f
+        repeat(30) {
+            compose.mainClock.advanceTimeByFrame()
+            worst = maxOf(worst, share("Week"))
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        worst = maxOf(worst, share("Week"))
+        assertTrue("Week stayed unlit along the whole move: $worst", worst < 0.12f)
+        assertTrue("Day ends unlit: " + share("Day"), share("Day") < 0.2f)
+        assertTrue("Month ends lit: " + share("Month"), share("Month") > 0.8f)
+    }
+
+    /** Changing the choice halfway keeps every label's ink and the pill where they were, then blends to the new one. */
+    @Test
+    fun anInterruptedMoveContinuesFromWhereItWas() {
+        var selected by mutableStateOf("Day")
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent(reduceMotion = false) {
+            WeaveSegmented(listOf("Day", "Week", "Month"), selected, { selected = it }, label = { it }, modifier = Modifier.testTag("segment"))
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        val full = litInk("Day")
+        val none = litInk("Week")
+        fun share(text: String) = ((litInk(text) - none) / (full - none)).coerceIn(0f, 1f)
+        fun markCenter() = compose.onNodeWithTag(SELECTION_MARK_TAG, useUnmergedTree = true).getBoundsInRoot().let { (it.left + it.right) / 2 }
+        compose.runOnIdle { selected = "Month" }
+        repeat(5) { compose.mainClock.advanceTimeByFrame() }
+        val before = listOf("Day", "Week", "Month").associateWith { share(it) }
+        val centerBefore = markCenter()
+        val cell = compose.onNodeWithTag(SELECTION_MARK_TAG, useUnmergedTree = true).getBoundsInRoot().width
+        compose.runOnIdle { selected = "Week" }
+        compose.mainClock.advanceTimeByFrame()
+        val after = listOf("Day", "Week", "Month").associateWith { share(it) }
+        val centerAfter = markCenter()
+        for (name in before.keys) {
+            assertTrue("$name jumps at the interruption (" + before.getValue(name) + " -> " + after.getValue(name) + ")", kotlin.math.abs(after.getValue(name) - before.getValue(name)) < 0.45f)
+        }
+        assertTrue("the pill jumps at the interruption ($centerBefore -> $centerAfter)", kotlin.math.abs(centerAfter.value - centerBefore.value) < cell.value)
+        compose.mainClock.advanceTimeBy(2_000)
+        assertTrue("it settles on Week", share("Week") > 0.8f)
+        assertTrue("Day is unlit", share("Day") < 0.2f)
+        assertTrue("Month is unlit", share("Month") < 0.2f)
+    }
+
     /** How far [text]'s glyphs are along the off → on line, in this theme's light mode: 0 = unlit, 1 = lit. */
     private fun litInk(text: String): Float {
         val c = light.colors

@@ -10,5 +10,5 @@ import com.muthukumar.weave.components.*
 /** The catalog demo of [WeaveImage]. */
 @Composable
 internal fun WeaveImageDemo() {
-    WeaveImage(rememberVectorPainter(Weave.icons.photo), contentDescription = null, Modifier.size(Weave.size.rowComfortable * 2))
+    WeaveImage(rememberVectorPainter(Weave.icons.photo), contentDescription = null, Modifier.size(Weave.size.rowComfortable * 2), tint = Weave.colors.textTertiary)
 }

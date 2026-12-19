@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -19,10 +22,13 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
@@ -44,9 +50,11 @@ import com.muthukumar.weave.weavePressScale
  * tick. Pressing an option scales only that option's icon and label, never its cell, ground or the pill.
  * For more than four use a single-choice [WeaveChipRow] or [WeaveTabs]: the labels no longer fit.
  *
- * One progress drives the pill and the labels, so a label under half the pill is half lit: the colour can never lag or
- * lead the pill. An option may carry an icon before its label. Where one of the labels has no room beside its icon
- * (large text, a narrow control) all icons go, and only then is a label cut.
+ * One progress drives the pill and the labels: at the start of a move each cell's lit share is remembered and then
+ * blended to its target, so only the cell left and the cell reached change (a skipped middle cell stays unlit),
+ * and an interrupted move continues from what is on screen. An option may carry an icon before its label. Labels
+ * share one style chosen by measuring once per width: label when every option fits, otherwise caption, so no
+ * option ends in an early ellipsis while another fits; where a label has no room beside its icon all icons go.
  *
  * @param options the options, found by value; two equal values are a mistake the caller must not make.
  * @param selected the value that is chosen; a value that is not in [options] draws no pill.
@@ -103,11 +111,17 @@ private fun <T : Any> SegmentedRow(
     val c = Weave.colors
     val haptics = Weave.haptics
     val mark = rememberWeaveMark(selectedIndex)
-    // The widest label that has an icon decides for all of them: icons on some options only would look broken.
+    val labels = options.map(label)
+    val hasIcon = options.map { icon(it) != null }
     val measurer = rememberTextMeasurer()
-    val style = Weave.type.label
-    val widest = options.maxOfOrNull { if (icon(it) == null) 0 else measurer.measure(label(it), style, maxLines = 1).size.width } ?: 0
+    val labelStyle = Weave.type.label
+    val captionStyle = Weave.type.caption
+    val density = LocalDensity.current
+    val gap = Weave.space.space1
     val (pillGround, trackGround) = segmentedGrounds(c, Weave.mode.isDark)
+    // The width is taken by a regular layout pass (not BoxWithConstraints), so a parent can still ask for
+    // intrinsic sizes; the label measurement below is remembered per width and runs once on each change.
+    var widthPx by remember { mutableIntStateOf(0) }
     WeaveSurface(
         modifier
             .fillMaxWidth()
@@ -115,7 +129,19 @@ private fun <T : Any> SegmentedRow(
         shape = Weave.shapes.pill,
         ground = trackGround,
     ) {
-        Box(Modifier.fillMaxSize().padding(Weave.space.space05)) {
+        Box(Modifier.fillMaxSize().padding(Weave.space.space05).onSizeChanged { widthPx = it.width }) {
+            // One measurement per width: all options share one type role, dropping to caption together when label
+            // would ellipsize any of them.
+            val labelsInfo = remember(widthPx, labels, hasIcon, measurer, density, labelStyle, captionStyle, gap) {
+                val cellPx = widthPx / options.size.coerceAtLeast(1)
+                val available = cellPx - with(density) { gap.roundToPx() } * 2
+                fun widths(style: TextStyle) = labels.map { measurer.measure(it, style, maxLines = 1).size.width }
+                val labelWidths = widths(labelStyle)
+                val style = if (widthPx <= 0 || labelWidths.all { it <= available }) labelStyle else captionStyle
+                val labelPx = if (style == labelStyle) labelWidths else widths(captionStyle)
+                val widestIconLabel = labelPx.indices.maxOfOrNull { if (hasIcon[it]) labelPx[it] else 0 } ?: 0
+                SegmentedLabelFit(style, widestIconLabel)
+            }
             // The pill always sits above its track (lighter); Raised adds the hairline under "borders" and the
             // small shadow under "shadows". Nothing to mark: it fades out where it is.
             WeaveSurface(
@@ -145,13 +171,13 @@ private fun <T : Any> SegmentedRow(
                     ) {
                         Row(Modifier.weavePressScale(source, CELL_PRESS_SCALE), verticalAlignment = Alignment.CenterVertically) {
                             if (glyph != null) {
-                                WeaveIcon(glyph, contentDescription = null, modifier = Modifier.onlyWithRoomFor(widest, Weave.space.space1), tint = ink, size = Weave.size.iconSm)
+                                WeaveIcon(glyph, contentDescription = null, modifier = Modifier.onlyWithRoomFor(labelsInfo.widestIconLabel, Weave.space.space1), tint = ink, size = Weave.size.iconSm)
                             }
                             WeaveText(
-                                label(option),
+                                labels[i],
                                 ink,
                                 Modifier.padding(horizontal = Weave.space.space1),
-                                style = Weave.type.label,
+                                style = labelsInfo.style,
                                 maxLines = 1,
                             )
                         }
@@ -162,6 +188,7 @@ private fun <T : Any> SegmentedRow(
     }
 }
 
+private class SegmentedLabelFit(val style: TextStyle, val widestIconLabel: Int)
 /**
  * An icon before a label: there with [gap] on both sides while a label [label] pixels wide (and its own [gap] on both
  * sides) still fits beside it, and gone, without taking room, when it doesn't.

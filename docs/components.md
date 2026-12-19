@@ -249,9 +249,10 @@ WeavePreview { WeaveText("The quick brown fox", style = Weave.type.title) }
 
 A button with a label and optional leading and trailing icons, in the theme's button shape. Pressing shrinks the
 whole button, label included, to 0.96 on the bouncy spring and spreads a ripple in the label colour; all kinds
-answer the same way; disabled buttons get a muted fill; while [loading] a spinner takes the place of the leading
-icon (or, without one, of the label, which fades but keeps its width) and taps are ignored, so the button never
-changes width.
+answer the same way. Sizes are 32dp/40dp/48dp tall inside the same 48dp touch target. Disabled buttons take a
+muted `controlGround` and `textDisabled` ink; while [loading] a spinner fades and scales in from 0.8 in place of
+the leading icon (or, without one, over the label, which fades but keeps its width) and taps are ignored, so the
+button never changes width.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveButton.kt`
 
@@ -293,6 +294,7 @@ WeavePreview { WeaveCopyButton("npm install weave") }
 
 The floating main action of a screen ("New task"). With [text] it is extended: icon and label.
 Lifted with a shadow when the theme uses shadows. Pressing scales the whole control to 0.90 on the bouncy spring.
+The FAB follows the button family's 48dp large height, with a 20dp icon and the label style.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveFab.kt`
 
@@ -333,7 +335,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `enabled` | `Boolean` | `true` | false greys it out and ignores taps. |
 | `tint` | `Color` | `Weave.colors.text` | the icon colour; changes cross-fade. |
 | `ground` | `Boolean` | `false` | false (the default) leaves the button flat with the icon alone; true draws the round control ground. |
-| `size` | `WeaveIconButtonSize` | `WeaveIconButtonSize.Medium` | [WeaveIconButtonSize.Small] for a 32dp shape in a dense row or compact bar; [WeaveIconButtonSize.Medium] keeps the standard 44dp shape. |
+| `size` | `WeaveIconButtonSize` | `WeaveIconButtonSize.Medium` | [WeaveIconButtonSize.Small] for a 32dp shape in a dense row or compact bar; [WeaveIconButtonSize.Medium] keeps the standard 40dp shape. |
 | `loading` | `Boolean` | `false` | true replaces the icon with a spinner of its size, keeps the ground and the width, hides the badge and ignores taps; changes fade through. |
 | `badge` | `WeaveBadgeValue?` | `null` | a dot or a count on the icon's top-end corner; null for none. A count of zero shows nothing and says nothing. Hidden while [loading]. |
 
@@ -401,7 +403,7 @@ Since 0.2.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `checkedIcon` | `ImageVector` | `icon` | the icon drawn when it is on; the filled role ("heartFilled" for "heart"). Defaults to [icon]. |
 | `checkedTint` | `Color` | `Weave.colors.accentText` | the on icon's colour; the off icon uses `Weave.colors.text`. Ignored while disabled. |
 | `enabled` | `Boolean` | `true` | false mutes it and ignores taps. |
-| `size` | `WeaveIconButtonSize` | `WeaveIconButtonSize.Medium` | [WeaveIconButtonSize.Small] or the standard [WeaveIconButtonSize.Medium]. |
+| `size` | `WeaveIconButtonSize` | `WeaveIconButtonSize.Medium` | [WeaveIconButtonSize.Small] (32dp) or the standard [WeaveIconButtonSize.Medium] (40dp), centred in the 48dp touch target. |
 | `ground` | `Boolean` | `false` | false (the default) leaves the button flat, so the filled [checkedIcon] alone shows the state; true gives it the round control ground, filled with `accentSubtle` while on. |
 
 ```kotlin
@@ -442,8 +444,9 @@ WeavePreview { WeaveToggleButton("Follow", checked = false, onCheckedChange = {}
 
 ### WeaveCheckbox
 
-A checkbox, optionally with a label that is part of the touch target. The box fills and the check draws
-itself along its path, with a toggle haptic; that is the feedback, so it does not ripple.
+A checkbox, optionally with a label that is part of the touch target. The fill scales up from 0.8 with a fade
+and the tick trims in from its short leg, with a toggle haptic; unticking fades the whole box plainly and reduce
+motion snaps the shapes. That is the feedback, so it does not ripple.
 
 Use it for a yes or no setting. Don't use it for a single choice among options — use [WeaveRadio] or
 [WeaveRadioList] instead; for a row that edits its own state in place, use [WeaveListRow] with `checked`.
@@ -467,8 +470,8 @@ WeavePreview { WeaveCheckbox(checked = true, onCheckedChange = {}, label = "Don'
 ### WeaveCheckbox
 
 A checkbox that can be on, off or partly on ("some items selected"), optionally with a label that is part
-of the touch target. The check trims along its path and the horizontal bar opens from the middle; the box
-fills and the toggle haptic matches the state change a tap produced.
+of the touch target. The fill scales up with a fade, the check trims in from its short leg and the horizontal
+bar opens from the middle; the toggle haptic matches the state change a tap produced.
 
 Use it for "select all" over a list or a tree of choices. Don't use it for a single on/off setting — use the
 boolean [WeaveCheckbox] overload instead.
@@ -492,8 +495,8 @@ WeavePreview { WeaveCheckbox(checked = true, onCheckedChange = {}, label = "Don'
 ### WeaveChip
 
 A chip: one filter or tag the person can turn on and off. Selected it fills with the accent colour and
-`onAccent` ink on a matching border; unselected it sits on `surface` with a hairline border. A tap
-gives a haptic tick and the pill scales to 0.94 on the bouncy spring. With [onRemove] it becomes an input chip —
+`onAccent` ink on a matching border, and its leading tick opens on `snappy`; unselected it sits on `surface` with a
+hairline border. A tap gives a haptic tick and the pill scales to 0.94 on the bouncy spring. With [onRemove] it becomes an input chip —
 a value that is in a field or a list and can be taken away — and grows a × at its end with its own target and its
 own name ("Remove Design").
 
@@ -941,7 +944,7 @@ WeavePreview { WeavePinDots(length = 6, filled = 3) }
 ### WeaveRadio
 
 A single-choice radio button: a 20dp circle in a 48dp touch target. The outline is 2dp; when selected the
-ring turns the accent colour and an 8dp dot grows from the middle, with a tick haptic only when the choice
+ring turns the accent colour and an 8dp dot grows from 40% with a fade, with a tick haptic only when the choice
 changes. No ripple.
 
 Use it inside a row of your own, or use [WeaveRadioList] for a plain list. Don't use it for an on/off
@@ -1192,9 +1195,11 @@ A segmented control: two to four equal options on a track; the selected pill gli
 tick. Pressing an option scales only that option's icon and label, never its cell, ground or the pill.
 For more than four use a single-choice [WeaveChipRow] or [WeaveTabs]: the labels no longer fit.
 
-One progress drives the pill and the labels, so a label under half the pill is half lit: the colour can never lag or
-lead the pill. An option may carry an icon before its label. Where one of the labels has no room beside its icon
-(large text, a narrow control) all icons go, and only then is a label cut.
+One progress drives the pill and the labels: at the start of a move each cell's lit share is remembered and then
+blended to its target, so only the cell left and the cell reached change (a skipped middle cell stays unlit),
+and an interrupted move continues from what is on screen. An option may carry an icon before its label. Labels
+share one style chosen by measuring once per width: label when every option fits, otherwise caption, so no
+option ends in an early ellipsis while another fits; where a label has no room beside its icon all icons go.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSegmented.kt`
 
@@ -1326,8 +1331,9 @@ WeavePreview {
 ### WeaveSwitch
 
 An on/off switch. The thumb slides with a spring and the track takes its colour as the thumb crosses it; turning it gives a
-toggle haptic. No ripple. A disabled switch keeps showing its state, muted. In a right-to-left layout the thumb
-starts at the right and slides left when turned on.
+toggle haptic. No ripple. The thumb is always `onAccent`; only the track changes, from `borderStrong` off to
+`accent` on, so both stay clear in light and dark. A disabled switch keeps showing its state, muted and still
+distinguishable. In a right-to-left layout the thumb starts at the right and slides left when turned on.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSwitch.kt`
 
@@ -1743,6 +1749,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `loaded` | `Boolean` | `true` | false shows the placeholder; becoming true fades the picture in. |
 | `contentScale` | `ContentScale` | `ContentScale.Crop` | how the picture fills the box. |
 | `shape` | `Shape` | `Weave.shapes.container` | the clip, from `Weave.shapes`. |
+| `tint` | `Color` | `Color.Unspecified` | an optional colour filter for a vector or icon painter; unspecified keeps its own colours. |
 
 ```kotlin
 WeavePreview {
@@ -2269,7 +2276,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 |---|---|---|---|
 | `title` | `String` | — | the main text. |
 | `modifier` | `Modifier` | `Modifier` | applied to the row. |
-| `subtitle` | `String?` | `null` | a second line in the caption style. |
+| `subtitle` | `String?` | `null` | a second line in the callout style; two-line rows are at least 64dp tall. |
 | `value` | `String?` | `null` | a trailing value ("On", "3 items", an amount) in the secondary colour. It gets the room the title doesn't need, and at least half: only beside a long title does a long value end in an ellipsis. |
 | `chevron` | `Boolean` | `false` | true shows a trailing chevron: the row opens another screen. |
 | `leading` | `(@Composable () -> Unit)?` | `null` | an optional leading slot (a [WeaveIcon], [WeaveIconTile] or [WeaveAvatar]); in selection mode it sits after the checkbox. |
@@ -2394,6 +2401,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `collapsed` | `Boolean?` | `null` | null (the default) is a plain heading with no chevron; true or false shows the chevron turned for a closed or an open section. A closed section's title stops after one line. |
 | `onCollapsedChange` | `((Boolean) -> Unit)?` | `null` | called with the state the header asks for when tapped; null (with [collapsed] set) shows the chevron and says the state without taking a tap. |
 | `count` | `Int?` | `null` | how many things the section holds, shown after the title in `textTertiary` and formatted by [WeaveFormat] ("1,234"). It rolls when it changes and is never cut: a long title gives way to it, and while it is shown the title stays on one line and ends in an ellipsis. |
+| `topSpace` | `Dp` | `Weave.space.space5` | space above the heading; pass `Weave.space.space0` when it is the first thing on a page. |
 
 ```kotlin
 WeavePreview { WeaveSectionHeader("Recent", actionText = "See all", onAction = {}) }
@@ -3840,9 +3848,9 @@ One notification: an optional leading avatar or icon tile, an unread dot and str
 optional two-line body, the relative time and caller actions such as "Accept" and "Decline". Use it in a
 notification centre; wrap it in the caller's `WeaveSwipeActions` when swiping should dismiss it.
 
-Unread is said first ("Unread, <title>, …") and takes no layout room: the dot is drawn in the gap the row already
-leaves before the title, fades when the row is read, and the title starts at the same place whether read or
-unread. The time follows [WeaveFormat] ("5m ago", "Yesterday", "12 Dec 2025") and moves once a minute only while
+Unread is said first ("Unread, <title>, …") and takes no layout room: a small dot is drawn in the gap the row
+already leaves before the title, never touching it, fades when the row is read, and the title starts at the same
+place whether read or unread. A two-line row is at least 64dp tall and its body uses `callout`. The time follows [WeaveFormat] ("5m ago", "Yesterday", "12 Dec 2025") and moves once a minute only while
 the row is on screen; a time ahead of the clock reads "Just now" rather than in the future. A null or blank
 [body] takes no room. [actions] wrap onto a second line at large text or narrow widths instead of squeezing their
 buttons; a tap on an action never also opens the row. With [onDismiss] the row

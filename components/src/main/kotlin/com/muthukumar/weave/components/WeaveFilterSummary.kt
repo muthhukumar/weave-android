@@ -377,6 +377,9 @@ private fun ActiveFilterChip(
                 true
             },
     ) {
+        Box(Modifier.padding(end = Weave.space.space1)) {
+            WeaveIcon(Weave.icons.check, contentDescription = null, size = Weave.size.iconSm)
+        }
         if (text.isNotBlank()) {
             WeaveText(text, style = Weave.type.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -399,9 +402,9 @@ private fun ChipTarget(
 ) {
     val c = Weave.colors
     val shape = Weave.shapes.pill
-    val ground = if (selected) c.accentSubtle else Color.Transparent
-    val border = if (selected) c.accentSubtle else c.border
-    val ink = if (selected) c.accentText else c.textSecondary
+    val ground = if (selected) c.accent else Color.Transparent
+    val border = if (selected) c.accent else c.border
+    val ink = if (selected) c.onAccent else c.textSecondary
     val touch = Weave.size.touchMin
     Layout(
         modifier = modifier.weaveInteractive(action, source, true),

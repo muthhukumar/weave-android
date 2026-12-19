@@ -1,15 +1,18 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -60,7 +63,7 @@ public enum class WeaveIconButtonSize {
  * @param ground false (the default) leaves the button flat with the icon alone; true draws the round control
  *   ground.
  * @param size [WeaveIconButtonSize.Small] for a 32dp shape in a dense row or compact bar;
- *   [WeaveIconButtonSize.Medium] keeps the standard 44dp shape.
+ *   [WeaveIconButtonSize.Medium] keeps the standard 40dp shape.
  * @param loading true replaces the icon with a spinner of its size, keeps the ground and the width, hides the
  *   badge and ignores taps; changes fade through.
  * @param badge a dot or a count on the icon's top-end corner; null for none. A count of zero shows nothing and
@@ -91,6 +94,7 @@ public fun WeaveIconButton(
     val source = remember { MutableInteractionSource() }
     val diameter = iconButtonCircle(size)
     val glyph = iconButtonGlyph(size)
+    val loadingPresence by animateFloatAsState(if (loading) 1f else 0f, motion.color(), label = "weave-icon-button-loading-scale")
     Box(
         modifier
             .size(Weave.size.touchMin)
@@ -100,7 +104,7 @@ public fun WeaveIconButton(
         WeaveSurface(
             Modifier.size(diameter),
             shape = Weave.shapes.pill,
-            ground = if (ground) c.controlGround else Color.Transparent,
+            ground = if (ground) (if (enabled) c.controlGround else c.surfaceRaised) else Color.Transparent,
             contentColor = if (enabled) tint else c.textDisabled,
             contentAlignment = Alignment.Center,
             interaction = remember(source) { WeaveInteraction(source, WeaveIndication.PressScale, pressScale = ICON_BUTTON_PRESS_SCALE) },
@@ -115,7 +119,12 @@ public fun WeaveIconButton(
                 if (busy) {
                     // The spinner is the icon's size, so the circle, the ground and the button's place never move.
                     WeaveSpinner(
-                        Modifier.semantics { this.contentDescription = iconButtonLoadingDescription(contentDescription) },
+                        Modifier
+                            .semantics { this.contentDescription = iconButtonLoadingDescription(contentDescription) }
+                            .graphicsLayer {
+                                scaleX = 0.8f + 0.2f * loadingPresence
+                                scaleY = 0.8f + 0.2f * loadingPresence
+                            },
                         color = Weave.contentColor,
                         size = glyph,
                     )
@@ -139,13 +148,13 @@ public fun WeaveIconButton(
 }
 
 /**
- * The visible circle of an icon button of [size]: today's 44dp ring (`touchMin - space1`) for
- * [WeaveIconButtonSize.Medium], so an icon button keeps the look it has in every bar, sheet and menu.
+ * The visible circle of an icon button of [size]: 32dp for [WeaveIconButtonSize.Small] and 40dp for
+ * [WeaveIconButtonSize.Medium], centred in the 48dp touch target.
  */
 @Composable
 @ReadOnlyComposable
 internal fun iconButtonCircle(size: WeaveIconButtonSize): Dp =
-    if (size == WeaveIconButtonSize.Small) Weave.size.controlSm else Weave.size.touchMin - Weave.space.space1
+    if (size == WeaveIconButtonSize.Small) Weave.size.controlSm else Weave.space.space10
 
 /** The icon (or spinner) inside [iconButtonCircle]: the small icon for a [WeaveIconButtonSize.Small] button. */
 @Composable

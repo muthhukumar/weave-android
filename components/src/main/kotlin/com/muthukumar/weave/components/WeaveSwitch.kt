@@ -11,9 +11,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp as colorLerp
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -31,14 +31,14 @@ import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeaveInteraction
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
-import com.muthukumar.weave.animateWeaveColor
 import com.muthukumar.weave.weaveInteractive
 import kotlin.math.roundToInt
 
 /**
  * An on/off switch. The thumb slides with a spring and the track takes its colour as the thumb crosses it; turning it gives a
- * toggle haptic. No ripple. A disabled switch keeps showing its state, muted. In a right-to-left layout the thumb
- * starts at the right and slides left when turned on.
+ * toggle haptic. No ripple. The thumb is always `onAccent`; only the track changes, from `borderStrong` off to
+ * `accent` on, so both stay clear in light and dark. A disabled switch keeps showing its state, muted and still
+ * distinguishable. In a right-to-left layout the thumb starts at the right and slides left when turned on.
  *
  * @param checked whether it is on.
  * @param onCheckedChange called with the new state.
@@ -58,7 +58,6 @@ public fun WeaveSwitch(
     label: String? = null,
 ) {
     val c = Weave.colors
-    val dark = Weave.mode.isDark
     val motion = Weave.motion
     val haptics = Weave.haptics
     val trackH = Weave.space.space6
@@ -68,11 +67,9 @@ public fun WeaveSwitch(
     val shape = Weave.shapes.pill
     // One progress drives the thumb, stretch and track so colour never lags travel.
     val position = animateFloatAsState(if (checked) 1f else 0f, motion.snappy(), label = "weave-switch")
-    val on = animateWeaveColor(if (enabled) c.accent else c.accentSubtle)
-    val off = if (dark) c.controlGround else c.borderStrong
-    val offThumb = if (!enabled) c.textDisabled else if (dark) c.text else c.onAccent
-    val onThumb = if (enabled) c.onAccent else c.background
-    val border = if (dark && !checked) c.borderStrong else Color.Transparent
+    val onTrack = if (enabled) c.accent else c.textDisabled
+    val offTrack = if (enabled) c.borderStrong else c.border
+    val thumbInk = c.onAccent
     val source = remember { MutableInteractionSource() }
     Box(
         modifier
@@ -92,11 +89,10 @@ public fun WeaveSwitch(
                 .then(if (label == null) Modifier else Modifier.semantics { contentDescription = label })
                 .drawWithCache {
                 val track = shape.createOutline(size, layoutDirection, this)
-                onDrawBehind { drawOutline(track, lerp(off, on.value, position.value.coerceIn(0f, 1f))) }
+                onDrawBehind { drawOutline(track, switchTrackColor(offTrack, onTrack, position.value)) }
             },
             shape = shape,
             ground = Color.Transparent,
-            border = border,
             interaction = remember(source) { WeaveInteraction(source, WeaveIndication.NoRipple) },
         ) {
             WeaveSurface(
@@ -110,10 +106,7 @@ public fun WeaveSwitch(
                     .size(thumb)
                     .drawWithCache {
                         val dot = shape.createOutline(size, layoutDirection, this)
-                        onDrawBehind {
-                            val p = position.value.coerceIn(0f, 1f)
-                            drawOutline(dot, lerp(offThumb, onThumb, p))
-                        }
+                        onDrawBehind { drawOutline(dot, thumbInk) }
                     },
                 shape = shape,
                 ground = Color.Transparent,
@@ -121,6 +114,10 @@ public fun WeaveSwitch(
         }
     }
 }
+
+/** The track's colour between off and on at [fraction] of the thumb's travel, interpolated channel by channel. */
+internal fun switchTrackColor(off: Color, on: Color, fraction: Float): Color =
+    colorLerp(off, on, fraction.coerceIn(0f, 1f))
 
 @Preview
 @Composable

@@ -1,6 +1,6 @@
 package com.muthukumar.weave.components
 
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -34,7 +34,7 @@ import com.muthukumar.weave.components.internal.linePath
 public fun WeaveSparkline(values: List<Float>, modifier: Modifier = Modifier, color: Color = Weave.colors.accent) {
     val reveal = drawIn(values)
     val washAlpha = Weave.opacity.tileGround
-    Spacer(
+    Box(
         modifier.defaultMinSize(Weave.space.space18, Weave.space.space6).drawWithCache {
             val stroke = (size.height / 14f).coerceAtLeast(1.5f)
             val min = values.minOrNull() ?: 0f

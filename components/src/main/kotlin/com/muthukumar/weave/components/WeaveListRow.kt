@@ -73,7 +73,7 @@ import kotlin.math.roundToInt
  *
  * @param title the main text.
  * @param modifier applied to the row.
- * @param subtitle a second line in the caption style.
+ * @param subtitle a second line in the callout style; two-line rows are at least 64dp tall.
  * @param value a trailing value ("On", "3 items", an amount) in the secondary colour. It gets the
  *   room the title doesn't need, and at least half: only beside a long title does a long value end in an ellipsis.
  * @param chevron true shows a trailing chevron: the row opens another screen.
@@ -148,7 +148,9 @@ public fun WeaveListRow(
         else -> null
     }
     val shape = weaveItemShape()
-    val rowModifier = modifier.fillMaxWidth().heightIn(min = Weave.size.rowHeight).weaveA11yActions(a11yActions)
+    val twoLine = subtitle != null && Weave.size.rowTwoLine > Weave.size.rowHeight
+    val minRowHeight = if (twoLine) Weave.size.rowTwoLine else Weave.size.rowHeight
+    val rowModifier = modifier.fillMaxWidth().heightIn(min = minRowHeight).weaveA11yActions(a11yActions)
     val row: @Composable BoxScope.() -> Unit = {
         val inset = Weave.space.space2
         Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.space4)) {
@@ -171,7 +173,7 @@ public fun WeaveListRow(
                     WeaveVisible(leading, text) { it() }
                     TextAndValue(Modifier.weight(1f)) {
                         Column(text) {
-                            val titleStyle = if (emphasis) Weave.type.bodyStrong else Weave.textStyle
+                            val titleStyle = if (emphasis) Weave.type.bodyStrong else Weave.type.body
                             // A row that has never been unread draws no dot and keeps nothing to animate.
                             val dot = rememberUnreadDot(emphasis)
                             WeaveText(
@@ -184,7 +186,7 @@ public fun WeaveListRow(
                             WeaveVisible(subtitle, Modifier.padding(top = Weave.space.space05)) {
                                 WeaveText(
                                     it,
-                                    style = Weave.type.caption,
+                                    style = Weave.type.callout,
                                     color = if (enabled) colors.textSecondary else colors.textDisabled,
                                     maxLines = subtitleMaxLines.coerceIn(1, 2),
                                 )
@@ -319,15 +321,16 @@ private class UnreadDotMotion(fraction: Float) {
 @Composable
 private fun Modifier.unreadDot(progress: State<Float>, style: TextStyle, beside: Boolean): Modifier {
     val dotColor = Weave.colors.accent
-    val diameter = Weave.space.space2
+    val diameter = Weave.space.space1 + Weave.space.space05
     val before = Weave.space.space3
+    val gap = if (beside) (before - diameter) / 2 else Weave.space.space1
     val density = LocalDensity.current
     val line = with(density) { if (style.lineHeight.isSp) style.lineHeight.toPx() else 0f }
     return drawBehind {
         val dot = diameter.toPx()
         val firstLine = if (line > 0f) minOf(size.height, line) else size.height
-        // Beside an avatar or a checkbox, in the middle of the gap, so it touches neither; alone, a little further out.
-        val at = Offset(if (beside) -before.toPx() / 2 else -before.toPx() + dot / 2, firstLine / 2)
+        // Beside an avatar or a checkbox, centred in the gap; alone, a clear gap before the title.
+        val at = Offset(-(gap.toPx() + dot / 2f), firstLine / 2)
         drawCircle(dotColor.copy(alpha = dotColor.alpha * progress.value), dot / 2, if (layoutDirection == LayoutDirection.Rtl) at.copy(x = size.width - at.x) else at)
     }
 }

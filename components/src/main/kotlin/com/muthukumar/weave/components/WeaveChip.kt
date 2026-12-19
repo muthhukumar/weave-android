@@ -1,8 +1,12 @@
 package com.muthukumar.weave.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
@@ -48,8 +52,8 @@ import com.muthukumar.weave.weaveInteractive
 
 /**
  * A chip: one filter or tag the person can turn on and off. Selected it fills with the accent colour and
- * `onAccent` ink on a matching border; unselected it sits on `surface` with a hairline border. A tap
- * gives a haptic tick and the pill scales to 0.94 on the bouncy spring. With [onRemove] it becomes an input chip —
+ * `onAccent` ink on a matching border, and its leading tick opens on `snappy`; unselected it sits on `surface` with a
+ * hairline border. A tap gives a haptic tick and the pill scales to 0.94 on the bouncy spring. With [onRemove] it becomes an input chip —
  * a value that is in a field or a list and can be taken away — and grows a × at its end with its own target and its
  * own name ("Remove Design").
  *
@@ -199,10 +203,10 @@ private fun ChipPill(
                     )
                     .heightIn(min = Weave.space.space8 - (Weave.space.space1 + Weave.space.space05) * 2),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
             ) {
-                WeaveVisible(leading) { it() }
-                WeaveVisible(icon) { ChipGlyph(it, ink) }
+                WeaveVisible(leading) { Box(Modifier.padding(end = Weave.space.space1)) { it() } }
+                ChipTick(selected && icon == null && leading == null, ink)
+                WeaveVisible(icon) { Box(Modifier.padding(end = Weave.space.space1)) { ChipGlyph(it, ink) } }
                 if (number == null) ChipWords(text, ink) else ChipCount(text, number, ink)
             }
             if (removable) {
@@ -236,6 +240,31 @@ private fun ChipPill(
             contentAlignment = Alignment.CenterStart,
             interaction = WeaveInteraction(interaction, WeaveIndication.NoRipple, pressScale = CHIP_PRESS_SCALE),
         ) { label() }
+    }
+}
+
+/** The leading tick of a selected chip; its width opens on `snappy` when the chip is selected. */
+@Composable
+internal fun ChipTick(selected: Boolean, ink: ColorProducer?, modifier: Modifier = Modifier) {
+    val motion = Weave.motion
+    // Under reduce motion a width change has no travel: the tick is there or not, at once.
+    if (motion.reduced) {
+        if (selected) {
+            Box(modifier.padding(end = Weave.space.space1)) {
+                ChipGlyph(Weave.icons.check, ink)
+            }
+        }
+        return
+    }
+    AnimatedVisibility(
+        visible = selected,
+        modifier = modifier,
+        enter = expandHorizontally(motion.snappy(), expandFrom = Alignment.Start) + fadeIn(motion.color()),
+        exit = shrinkHorizontally(motion.snappy(), shrinkTowards = Alignment.Start) + fadeOut(motion.color()),
+    ) {
+        Box(Modifier.padding(end = Weave.space.space1)) {
+            ChipGlyph(Weave.icons.check, ink)
+        }
     }
 }
 

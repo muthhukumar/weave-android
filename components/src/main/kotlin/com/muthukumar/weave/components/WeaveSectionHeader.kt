@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
@@ -69,6 +70,7 @@ import com.muthukumar.weave.weaveHeading
  * @param count how many things the section holds, shown after the title in `textTertiary` and formatted by
  *   [WeaveFormat] ("1,234"). It rolls when it changes and is never cut: a long title gives way to it, and while it is
  *   shown the title stays on one line and ends in an ellipsis.
+ * @param topSpace space above the heading; pass `Weave.space.space0` when it is the first thing on a page.
  */
 @WeaveComponent(
     WeaveCategory.Layout,
@@ -80,6 +82,7 @@ import com.muthukumar.weave.weaveHeading
     "Adds a count that rolls and a collapse that the whole row toggles with a turning chevron, and marks the " +
         "heading for screen readers",
 )
+@WeaveChanged("0.5.0", "Adds topSpace, so a header that comes first on a page can drop the space above it.")
 @Composable
 public fun WeaveSectionHeader(
     text: String,
@@ -93,6 +96,7 @@ public fun WeaveSectionHeader(
     collapsed: Boolean? = null,
     onCollapsedChange: ((Boolean) -> Unit)? = null,
     count: Int? = null,
+    topSpace: Dp = Weave.space.space5,
 ) {
     val collapse = if (collapsed != null && onCollapsedChange != null) {
         WeaveAction.Expand(expanded = !collapsed, onExpandedChange = { expanded -> onCollapsedChange(!expanded) })
@@ -101,7 +105,7 @@ public fun WeaveSectionHeader(
     }
     val tap: WeaveAction? = collapse ?: onClick?.let { WeaveAction.Click(it) }
     val heading: @Composable (Modifier, Boolean) -> Unit = { m, isHeading ->
-        SectionHeaderRow(m, text, actionText, onAction, leading, trailing, color, count, collapsed, isHeading)
+        SectionHeaderRow(m, text, actionText, onAction, leading, trailing, color, count, collapsed, isHeading, topSpace)
     }
     if (tap != null) {
         WeaveSurface(
@@ -135,10 +139,11 @@ private fun SectionHeaderRow(
     count: Int?,
     collapsed: Boolean?,
     heading: Boolean,
+    topSpace: Dp,
 ) {
     val collapsible = collapsed != null
     Row(
-        modifier.fillMaxWidth().padding(start = Weave.space.space4, end = Weave.space.space2, top = Weave.space.space5, bottom = Weave.space.space2),
+        modifier.fillMaxWidth().padding(start = Weave.space.space4, end = Weave.space.space2, top = topSpace, bottom = Weave.space.space2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         WeaveVisible(leading, Modifier.padding(end = Weave.space.space2)) { it() }

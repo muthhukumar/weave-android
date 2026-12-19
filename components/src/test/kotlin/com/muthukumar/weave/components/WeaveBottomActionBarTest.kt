@@ -505,7 +505,7 @@ class WeaveBottomActionBarTest {
                                 }
                             },
                             actions = {
-                                WeaveButton("Edit", {}, kind = WeaveButtonKind.Secondary)
+                                WeaveButton("Cancel", {}, kind = WeaveButtonKind.Secondary)
                                 WeaveButton("Pay", {})
                             },
                         )

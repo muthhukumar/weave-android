@@ -266,7 +266,7 @@ public final class com/muthukumar/weave/components/WeaveIconToggleButtonKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveImageKt {
-	public static final fun WeaveImage (Landroidx/compose/ui/graphics/painter/Painter;Ljava/lang/String;Landroidx/compose/ui/Modifier;ZLandroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveImage-RFMEUTM (Landroidx/compose/ui/graphics/painter/Painter;Ljava/lang/String;Landroidx/compose/ui/Modifier;ZLandroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/graphics/Shape;JLandroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveInlineTextFieldKt {
@@ -428,7 +428,7 @@ public final class com/muthukumar/weave/components/WeaveSearchFieldKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveSectionHeaderKt {
-	public static final fun WeaveSectionHeader-hbV02Vo (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;JLkotlin/jvm/functions/Function0;Ljava/lang/Boolean;Lkotlin/jvm/functions/Function1;Ljava/lang/Integer;Landroidx/compose/runtime/Composer;III)V
+	public static final fun WeaveSectionHeader-ipZudII (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;JLkotlin/jvm/functions/Function0;Ljava/lang/Boolean;Lkotlin/jvm/functions/Function1;Ljava/lang/Integer;FLandroidx/compose/runtime/Composer;III)V
 }
 
 public final class com/muthukumar/weave/components/WeaveSegmentedKt {
