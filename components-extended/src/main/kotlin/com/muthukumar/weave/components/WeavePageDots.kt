@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.lerp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
@@ -67,12 +68,14 @@ private fun PageDots(count: Int, modifier: Modifier, position: () -> Float) {
             val gapPx = gap.toPx()
             val radius = size.height / 2f
             var x = 0f
+            val rtl = layoutDirection == LayoutDirection.Rtl
             for (i in 0 until count) {
                 val weight = (1f - abs(pos - i)).coerceIn(0f, 1f)
                 val w = lerp(restPx, activePx, weight)
+                val left = if (rtl) size.width - x - w else x
                 drawRoundRect(
                     color = lerpColor(restColor, activeColor, weight),
-                    topLeft = Offset(x, 0f),
+                    topLeft = Offset(left, 0f),
                     size = Size(w, size.height),
                     cornerRadius = CornerRadius(radius, radius),
                 )

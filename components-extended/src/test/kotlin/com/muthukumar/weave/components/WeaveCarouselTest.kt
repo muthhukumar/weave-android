@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -15,6 +16,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -22,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.LayoutDirection
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
@@ -141,6 +144,34 @@ class WeaveCarouselTest {
         assertTrue("the next card has started inside the window: " + dbg, nxt.left < right)
         assertTrue("the next card runs off the right edge so its cut is visible: " + dbg, nxt.left + next.size.width > right + 1f)
         assertTrue("the peek is wide enough to see: " + dbg, right - nxt.left > 1f)
+    }
+
+    @Test
+    fun dotsMirrorInRightToLeftLayout() {
+        var rtl by mutableStateOf(false)
+        var background = Color.Unspecified
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                background = Weave.colors.background
+                CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                    Box(Modifier.fillMaxSize().background(background)) {
+                        WeavePageDots(count = 3, current = 0, modifier = Modifier.testTag("dots").fillMaxWidth())
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val ltr = compose.onNodeWithTag("dots").captureToImage().toPixelMap()
+        val ltrWide = dotGroups(ltr, background).maxBy { it.last - it.first }
+        val ltrCentre = (ltrWide.first + ltrWide.last) / 2f
+        compose.runOnIdle { rtl = true }
+        compose.waitForIdle()
+        val rtlMap = compose.onNodeWithTag("dots").captureToImage().toPixelMap()
+        val rtlWide = dotGroups(rtlMap, background).maxBy { it.last - it.first }
+        val rtlCentre = (rtlWide.first + rtlWide.last) / 2f
+        assertTrue("the active first dot is left of centre in LTR: " + ltrCentre, ltrCentre < ltr.width / 2f)
+        assertTrue("the active first dot is right of centre in RTL: " + rtlCentre, rtlCentre > rtlMap.width / 2f)
+        assertEquals("the dots mirror across the centre", rtlMap.width - 1 - ltrCentre, rtlCentre, 2f)
     }
 
     @Test
