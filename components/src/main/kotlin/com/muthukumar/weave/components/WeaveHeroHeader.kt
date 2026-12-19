@@ -198,119 +198,134 @@ internal fun rememberHeroHeaderMeasurePolicy(centered: Boolean, cut: MediaCut): 
     val minTitleWidth = Weave.space.space18 * 3
     val cutGap = Weave.stroke.emphasis
     val mediaRatio = Weave.metrics.mediaRatio
-    return MeasurePolicy { measurables, constraints ->
-        var available = constraints.maxWidth
-        if (available == Constraints.Infinity) {
-            available = maxOf(measurables[TITLE_BLOCK].maxIntrinsicWidth(Constraints.Infinity), constraints.minWidth)
-        }
-        val gutterPx = gutter.roundToPx()
-        val contentWidth = (available - gutterPx * 2).coerceAtLeast(0)
-        val bandHeight = (available / mediaRatio).roundToInt()
+    return remember(
+        centered,
+        cut,
+        isMedium,
+        gutter,
+        gapAfterLeading,
+        gapAfterMedia,
+        gapRow,
+        gapBeforeStats,
+        gapBeforeActions,
+        minTitleWidth,
+        cutGap,
+        mediaRatio,
+    ) {
+        MeasurePolicy { measurables, constraints ->
+            var available = constraints.maxWidth
+            if (available == Constraints.Infinity) {
+                available = maxOf(measurables[TITLE_BLOCK].maxIntrinsicWidth(Constraints.Infinity), constraints.minWidth)
+            }
+            val gutterPx = gutter.roundToPx()
+            val contentWidth = (available - gutterPx * 2).coerceAtLeast(0)
+            val bandHeight = (available / mediaRatio).roundToInt()
 
-        val mediaPlaceable = measurables[MEDIA].measure(
-            Constraints(minWidth = available, maxWidth = available, minHeight = 0, maxHeight = bandHeight),
-        )
-        val leadingPlaceable = measurables[LEADING].measure(
-            Constraints(minWidth = 0, maxWidth = available, minHeight = 0, maxHeight = Constraints.Infinity),
-        )
-        val packedStatsWidth = measurables[STATS].maxIntrinsicWidth(Constraints.Infinity)
-        val packedStatsHeight = if (packedStatsWidth > 0) measurables[STATS].maxIntrinsicHeight(packedStatsWidth) else 0
+            val mediaPlaceable = measurables[MEDIA].measure(
+                Constraints(minWidth = available, maxWidth = available, minHeight = 0, maxHeight = bandHeight),
+            )
+            val leadingPlaceable = measurables[LEADING].measure(
+                Constraints(minWidth = 0, maxWidth = available, minHeight = 0, maxHeight = Constraints.Infinity),
+            )
+            val packedStatsWidth = measurables[STATS].maxIntrinsicWidth(Constraints.Infinity)
+            val packedStatsHeight = if (packedStatsWidth > 0) measurables[STATS].maxIntrinsicHeight(packedStatsWidth) else 0
 
-        val hasMedia = mediaPlaceable.height > 0
-        val hasLeading = leadingPlaceable.height > 0
-        val hasStats = packedStatsHeight > 0 && packedStatsWidth > 0
-        val gapRowPx = gapRow.roundToPx()
-        val leadingBeside = isMedium && !centered && !hasMedia && hasLeading
-        val statsCandidate = isMedium && !centered && hasStats
-        val besideTitleWidth = contentWidth -
-            (if (leadingBeside) leadingPlaceable.width + gapRowPx else 0) -
-            (if (statsCandidate) packedStatsWidth + gapRowPx else 0)
-        val statsBeside = statsCandidate && besideTitleWidth >= minTitleWidth.roundToPx()
+            val hasMedia = mediaPlaceable.height > 0
+            val hasLeading = leadingPlaceable.height > 0
+            val hasStats = packedStatsHeight > 0 && packedStatsWidth > 0
+            val gapRowPx = gapRow.roundToPx()
+            val leadingBeside = isMedium && !centered && !hasMedia && hasLeading
+            val statsCandidate = isMedium && !centered && hasStats
+            val besideTitleWidth = contentWidth -
+                (if (leadingBeside) leadingPlaceable.width + gapRowPx else 0) -
+                (if (statsCandidate) packedStatsWidth + gapRowPx else 0)
+            val statsBeside = statsCandidate && besideTitleWidth >= minTitleWidth.roundToPx()
 
-        val titleWidth = when {
-            leadingBeside && statsBeside -> besideTitleWidth
-            leadingBeside -> contentWidth - leadingPlaceable.width - gapRowPx
-            statsBeside -> contentWidth - packedStatsWidth - gapRowPx
-            else -> contentWidth
-        }.coerceAtLeast(0)
-        val titlePlaceable = measurables[TITLE_BLOCK].measure(
-            Constraints(minWidth = 0, maxWidth = titleWidth, minHeight = 0, maxHeight = Constraints.Infinity),
-        )
-        val statsWidth = if (statsBeside) packedStatsWidth else contentWidth
-        val statsPlaceable = measurables[STATS].measure(
-            Constraints(minWidth = 0, maxWidth = statsWidth, minHeight = 0, maxHeight = Constraints.Infinity),
-        )
-        val actionsPlaceable = measurables[ACTIONS].measure(
-            Constraints(minWidth = 0, maxWidth = contentWidth, minHeight = 0, maxHeight = Constraints.Infinity),
-        )
+            val titleWidth = when {
+                leadingBeside && statsBeside -> besideTitleWidth
+                leadingBeside -> contentWidth - leadingPlaceable.width - gapRowPx
+                statsBeside -> contentWidth - packedStatsWidth - gapRowPx
+                else -> contentWidth
+            }.coerceAtLeast(0)
+            val titlePlaceable = measurables[TITLE_BLOCK].measure(
+                Constraints(minWidth = 0, maxWidth = titleWidth, minHeight = 0, maxHeight = Constraints.Infinity),
+            )
+            val statsWidth = if (statsBeside) packedStatsWidth else contentWidth
+            val statsPlaceable = measurables[STATS].measure(
+                Constraints(minWidth = 0, maxWidth = statsWidth, minHeight = 0, maxHeight = Constraints.Infinity),
+            )
+            val actionsPlaceable = measurables[ACTIONS].measure(
+                Constraints(minWidth = 0, maxWidth = contentWidth, minHeight = 0, maxHeight = Constraints.Infinity),
+            )
 
-        val mediaHeight = mediaPlaceable.height
-        val leadingWidth = leadingPlaceable.width
-        val leadingHeight = leadingPlaceable.height
-        // A gap is never taller than what it belongs to, so a slot that opens or closes brings its gap along smoothly.
-        fun gapFor(gap: Dp, slot: Int) = minOf(gap.roundToPx(), slot)
-        val leadingOverlap = minOf(leadingHeight / 2, mediaHeight)
-        var leadingX = gutterPx
-        var leadingY = mediaHeight
-        var titleX = gutterPx
-        var titleY: Int
-        if (hasMedia && hasLeading) {
-            leadingX = if (centered) (available - leadingWidth) / 2 else gutterPx
-            leadingY = mediaHeight - leadingOverlap
-            titleY = leadingY + leadingHeight + gapFor(gapAfterLeading, leadingHeight)
-        } else if (leadingBeside) {
-            leadingX = gutterPx
-            leadingY = 0
-            titleX = gutterPx + leadingWidth + gapRowPx
-            titleY = 0
-        } else if (hasLeading) {
-            leadingX = if (centered) (available - leadingWidth) / 2 else gutterPx
-            titleY = mediaHeight + leadingHeight + gapFor(gapAfterLeading, leadingHeight)
-        } else {
-            titleY = mediaHeight + gapFor(gapAfterMedia, mediaHeight)
-        }
+            val mediaHeight = mediaPlaceable.height
+            val leadingWidth = leadingPlaceable.width
+            val leadingHeight = leadingPlaceable.height
+            // A gap is never taller than what it belongs to, so a slot that opens or closes brings its gap along smoothly.
+            fun gapFor(gap: Dp, slot: Int) = minOf(gap.roundToPx(), slot)
+            val leadingOverlap = minOf(leadingHeight / 2, mediaHeight)
+            var leadingX = gutterPx
+            var leadingY = mediaHeight
+            var titleX = gutterPx
+            var titleY: Int
+            if (hasMedia && hasLeading) {
+                leadingX = if (centered) (available - leadingWidth) / 2 else gutterPx
+                leadingY = mediaHeight - leadingOverlap
+                titleY = leadingY + leadingHeight + gapFor(gapAfterLeading, leadingHeight)
+            } else if (leadingBeside) {
+                leadingX = gutterPx
+                leadingY = 0
+                titleX = gutterPx + leadingWidth + gapRowPx
+                titleY = 0
+            } else if (hasLeading) {
+                leadingX = if (centered) (available - leadingWidth) / 2 else gutterPx
+                titleY = mediaHeight + leadingHeight + gapFor(gapAfterLeading, leadingHeight)
+            } else {
+                titleY = mediaHeight + gapFor(gapAfterMedia, mediaHeight)
+            }
 
-        var bottom = 0
-        val placements = mutableListOf<Triple<Placeable, Int, Int>>()
-        fun place(placeable: Placeable, x: Int, y: Int) {
-            placements += Triple(placeable, x, y)
-            bottom = maxOf(bottom, y + placeable.height)
-        }
-        place(mediaPlaceable, 0, 0)
-        if (hasLeading) place(leadingPlaceable, leadingX, leadingY)
+            var bottom = 0
+            val placements = mutableListOf<Triple<Placeable, Int, Int>>()
+            fun place(placeable: Placeable, x: Int, y: Int) {
+                placements += Triple(placeable, x, y)
+                bottom = maxOf(bottom, y + placeable.height)
+            }
+            place(mediaPlaceable, 0, 0)
+            if (hasLeading) place(leadingPlaceable, leadingX, leadingY)
 
-        cut.active = hasMedia && hasLeading
-        if (cut.active) {
-            cut.x = (if (layoutDirection == LayoutDirection.Rtl) available - leadingX - leadingWidth else leadingX).toFloat()
-            cut.y = leadingY.toFloat()
-            cut.gap = cutGap.roundToPx().toFloat()
-        }
+            cut.active = hasMedia && hasLeading
+            if (cut.active) {
+                cut.x = (if (layoutDirection == LayoutDirection.Rtl) available - leadingX - leadingWidth else leadingX).toFloat()
+                cut.y = leadingY.toFloat()
+                cut.gap = cutGap.roundToPx().toFloat()
+            }
 
-        place(titlePlaceable, titleX, titleY)
-        val titleBottom = titleY + titlePlaceable.height
-        val besideBottom = if (leadingBeside) maxOf(titleBottom, leadingHeight) else titleBottom
+            place(titlePlaceable, titleX, titleY)
+            val titleBottom = titleY + titlePlaceable.height
+            val besideBottom = if (leadingBeside) maxOf(titleBottom, leadingHeight) else titleBottom
 
-        val statsX: Int
-        val statsY: Int
-        if (statsBeside) {
-            statsX = available - gutterPx - statsPlaceable.width
-            statsY = titleY
-        } else {
-            statsX = gutterPx
-            statsY = besideBottom + gapFor(gapBeforeStats, statsPlaceable.height)
-        }
-        if (statsPlaceable.height > 0) place(statsPlaceable, statsX, statsY)
-        val statsBottom = if (statsPlaceable.height > 0) statsY + statsPlaceable.height else besideBottom
+            val statsX: Int
+            val statsY: Int
+            if (statsBeside) {
+                statsX = available - gutterPx - statsPlaceable.width
+                statsY = titleY
+            } else {
+                statsX = gutterPx
+                statsY = besideBottom + gapFor(gapBeforeStats, statsPlaceable.height)
+            }
+            if (statsPlaceable.height > 0) place(statsPlaceable, statsX, statsY)
+            val statsBottom = if (statsPlaceable.height > 0) statsY + statsPlaceable.height else besideBottom
 
-        if (actionsPlaceable.height > 0) {
-            val base = if (statsPlaceable.height > 0) statsBottom else besideBottom
-            place(actionsPlaceable, gutterPx, base + gapFor(gapBeforeActions, actionsPlaceable.height))
-        }
+            if (actionsPlaceable.height > 0) {
+                val base = if (statsPlaceable.height > 0) statsBottom else besideBottom
+                place(actionsPlaceable, gutterPx, base + gapFor(gapBeforeActions, actionsPlaceable.height))
+            }
 
-        val width = available.coerceIn(constraints.minWidth, if (constraints.maxWidth == Constraints.Infinity) available else constraints.maxWidth)
-        val height = bottom.coerceIn(constraints.minHeight, if (constraints.maxHeight == Constraints.Infinity) bottom else constraints.maxHeight)
-        layout(width, height) {
-            for ((placeable, x, y) in placements) placeable.placeRelative(x, y)
+            val width = available.coerceIn(constraints.minWidth, if (constraints.maxWidth == Constraints.Infinity) available else constraints.maxWidth)
+            val height = bottom.coerceIn(constraints.minHeight, if (constraints.maxHeight == Constraints.Infinity) bottom else constraints.maxHeight)
+            layout(width, height) {
+                for ((placeable, x, y) in placements) placeable.placeRelative(x, y)
+            }
         }
     }
 }
