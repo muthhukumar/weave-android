@@ -92,6 +92,7 @@ internal val demos: List<Demo> = listOf(
     Demo("Create task", "Full-screen sheet with a form: keyboard, menu, pickers, validation, saving", true) { FormRecipe(it) },
     Demo("Settings", "Grouped rows, switches, option sheet, slider, destructive dialog", true) { SettingsRecipe(it) },
     Demo("States", "Loading skeletons, empty, error with retry, content", true) { StatesRecipe(it) },
+    Demo("Loading to content", "List, detail and profile skeletons settling into the same layout", false) { TemplateLoadingDemo(it) },
     Demo("Tabs + sheets", "Tabs on the X axis, sort sheet, filter sheet with a sub-page", true) { TabsSheetsRecipe(it) },
 )
 

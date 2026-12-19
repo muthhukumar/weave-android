@@ -32,7 +32,7 @@ internal const val WEAVE_SUCCESS_TILE_TAG = "weave-success-tile"
  * A completed task or finished flow: a check in a raised tile, a heading, a line of confirmation and optional
  * actions ("Task created" · "View task").
  *
- * The layout is the shared state-view anatomy: a centred column capped at `Weave.size.contentMaxWidth` with
+ * The layout is the shared state-view anatomy: a column centred horizontally, capped at `Weave.size.contentMaxWidth` with
  * `space8` padding, one 56dp `surfaceRaised` tile with `container` corners and a 24dp check drawn from the
  * theme's check icon at [Weave.stroke.tick], the same path and trim as [WeaveCheckbox], a heading title, a
  * `callout` message, and the actions below it. Given a tall container (for example `Modifier.fillMaxSize()`)
@@ -40,11 +40,13 @@ internal const val WEAVE_SUCCESS_TILE_TAG = "weave-success-tile"
  * item when the window is short.
  *
  * On first appearance the tile's fill scales from 0.8 on `bouncy`, the check draws on `enter`, and the title and
- * message rise 8dp into place; the whole entrance plays once in about 500ms. With [celebrate] true a one-shot
- * ring burst expands from the tile without being clipped and without taking any layout room; with [celebrate]
- * false the check still draws, but there is no burst. Reduce motion shows the whole check at once and no burst,
- * and still plays the `confirm()` haptic. The haptic is played once on the first composition; coming back after a
- * rotation, from a covered screen or after scrolling out of and back into a lazy list (the "seen" flag is saved)
+ * message fade in from nothing while rising 8dp on `snappy`; all of it starts together and plays once in about
+ * 500 ms. The title and message are in the accessibility tree from the first frame, so a screen reader hears them
+ * at once. With [celebrate] true a one-shot ring burst expands from the tile without being clipped and without
+ * taking any layout room; with [celebrate] false the check still draws, but there is no burst. Reduce motion shows
+ * the whole check at once and no burst, and still plays the `confirm()` haptic. The haptic is played once on the
+ * first composition; coming back after a rotation, from a covered screen or after scrolling out of and back into a
+ * lazy list (the "seen" flag is saved)
  * shows the settled check with no second draw, burst or haptic. A blank message is ignored and actions appear only
  * when both their text is not blank and their callback is given.
  *
@@ -90,8 +92,8 @@ public fun WeaveSuccessState(
         if (animated) {
             launch { tileScale.animateTo(1f, motion.bouncy()) }
             if (burstOn) launch { burst.animateTo(1f, motion.gentle()) }
-            check.animateTo(1f, motion.enter<Float>())
-            rise.animateTo(1f, motion.snappy<Float>())
+            launch { check.animateTo(1f, motion.enter<Float>()) }
+            launch { rise.animateTo(1f, motion.snappy<Float>()) }
         }
     }
     val action = if (actionText != null && onAction != null && actionText.isNotBlank()) actionText to onAction else null

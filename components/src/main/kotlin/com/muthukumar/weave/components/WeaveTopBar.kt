@@ -69,6 +69,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveChanged
@@ -82,6 +83,7 @@ import com.muthukumar.weave.animateWeaveColor
 import com.muthukumar.weave.weaveHeading
 import com.muthukumar.weave.weaveHidden
 import com.muthukumar.weave.weaveLiveRegion
+import com.muthukumar.weave.rememberWeaveScrollBehavior
 import com.muthukumar.weave.rememberWhileOpen
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -458,9 +460,9 @@ private fun LargeTitleRow(
     leading: (@Composable () -> Unit)?,
     titleLeading: (@Composable () -> Unit)?,
     alpha: (() -> Float)? = null,
-    endPadding: androidx.compose.ui.unit.Dp = Weave.space.space4,
-    topPadding: androidx.compose.ui.unit.Dp = Weave.space.space0,
-    bottomPadding: androidx.compose.ui.unit.Dp = Weave.space.space2,
+    endPadding: Dp = Weave.space.space4,
+    topPadding: Dp = Weave.space.space0,
+    bottomPadding: Dp = Weave.space.space2,
 ) {
     Row(
         Modifier
@@ -902,7 +904,7 @@ private fun WeaveTopBarSelectionPreview() {
 @Composable
 private fun WeaveTopBarCollapsingPreview() {
     WeavePreview {
-        val behavior = com.muthukumar.weave.rememberWeaveScrollBehavior()
+        val behavior = rememberWeaveScrollBehavior()
         WeaveTopBar("Inbox", subtitle = "12 tasks", largeTitle = true, scrollBehavior = behavior, onBack = {})
     }
 }

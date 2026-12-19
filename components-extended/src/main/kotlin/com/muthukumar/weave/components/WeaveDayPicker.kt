@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,7 +43,7 @@ public fun WeaveDayPicker(
     val c = Weave.colors
     val haptics = Weave.haptics
     val days = remember(firstDay) { (0L until 7L).map { firstDay.plus(it) } }
-    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val locale = LocalConfiguration.current.locales[0]
     WeaveEqualWidthRow(modifier.fillMaxWidth()) {
         WeaveForEach(days, key = { it }) { day ->
             val on = day in selected

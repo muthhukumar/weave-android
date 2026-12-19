@@ -1033,17 +1033,13 @@ private fun StatePage(
     fabClearance: Dp,
     content: @Composable () -> Unit,
 ) {
-    LazyColumn(
+    WeaveStatePage(
         modifier = modifier,
         contentPadding = PaddingValues(
             top = Weave.space.space2,
             bottom = safeBottom + fabClearance + Weave.space.space2,
         ),
-    ) {
-        item(key = "weave-list-state", contentType = "state") {
-            Box(Modifier.fillParentMaxSize()) { content() }
-        }
-    }
+    ) { content() }
 }
 
 @Composable

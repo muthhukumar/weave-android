@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
@@ -309,7 +310,7 @@ private const val TICK_DELAY_FRAMES = 3
  * Draws [mark] trimmed to [fraction] inside a square or rectangular icon box, scaled from the icon's viewport,
  * with [stroke] width. Shared by the checkbox and the success state so the mark has one drawing path.
  */
-internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWeaveCheckMark(
+internal fun DrawScope.drawWeaveCheckMark(
     mark: CheckPath,
     icon: ImageVector,
     fraction: Float,

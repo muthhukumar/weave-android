@@ -468,8 +468,8 @@ public final class com/muthukumar/weave/components/WeaveSheetPagesKt {
 public final class com/muthukumar/weave/components/WeaveSkeletonKt {
 	public static final fun WeaveSkeleton (ZLandroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveSkeletonGroup (Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
-	public static final fun WeaveSkeletonHeader (Landroidx/compose/ui/Modifier;ZZIILandroidx/compose/runtime/Composer;II)V
-	public static final fun WeaveSkeletonRow (Landroidx/compose/ui/Modifier;IZZLandroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveSkeletonHeader-PfoAEA0 (Landroidx/compose/ui/Modifier;ZZIIFZLandroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveSkeletonRow (Landroidx/compose/ui/Modifier;IZZZLandroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveSkeletonText (Landroidx/compose/ui/Modifier;ILandroidx/compose/runtime/Composer;II)V
 }
 

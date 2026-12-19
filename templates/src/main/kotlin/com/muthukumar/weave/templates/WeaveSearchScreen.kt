@@ -658,14 +658,10 @@ private fun LoadingHere() {
 /** A full-page state that scrolls in a short window and centres in a tall one. */
 @Composable
 private fun StateHere(safeBottom: Dp, content: @Composable () -> Unit) {
-    LazyColumn(
+    WeaveStatePage(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = Weave.space.space2, bottom = safeBottom + Weave.space.space2),
-    ) {
-        item(key = "weave-search-state", contentType = "state") {
-            Box(Modifier.fillParentMaxSize()) { content() }
-        }
-    }
+    ) { content() }
 }
 
 /** A failed search offers to try again. */

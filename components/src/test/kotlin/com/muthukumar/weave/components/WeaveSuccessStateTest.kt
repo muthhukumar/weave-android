@@ -529,6 +529,88 @@ class WeaveSuccessStateTest {
         assertEquals(plain, row)
     }
 
+    /**
+     * The title and message fade in from nothing while they rise, starting with the check rather than after it,
+     * so the entrance is one movement; a screen reader can read the title from the first frame.
+     */
+    @Test
+    fun titleAndMessageFadeInWhileRisingAsTheCheckDraws() {
+        var background = Color.Unspecified
+        var text = Color.Unspecified
+        var secondary = Color.Unspecified
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent {
+            background = Weave.colors.background
+            text = Weave.colors.text
+            secondary = Weave.colors.textSecondary
+            WeaveSuccessState("Task created", Modifier.testTag("state"), message = "Saved.")
+        }
+        // The words are in the semantics tree at once, even before their fade has made them visible.
+        compose.onNodeWithText("Task created").assertExists()
+        compose.onNodeWithText("Saved.").assertExists()
+
+        fun peakBlend(map: androidx.compose.ui.graphics.PixelMap, state: androidx.compose.ui.geometry.Rect, node: androidx.compose.ui.geometry.Rect, ink: Color): Float {
+            val left = (node.left - state.left).toInt().coerceIn(0, map.width - 1)
+            val right = (node.right - state.left).toInt().coerceIn(left + 1, map.width)
+            val top = (node.top - state.top).toInt().coerceIn(0, map.height - 1)
+            val bottom = (node.bottom - state.top).toInt().coerceIn(top + 1, map.height)
+            val dr = ink.red - background.red
+            val dg = ink.green - background.green
+            val db = ink.blue - background.blue
+            val channel = listOf(dr, dg, db).maxByOrNull { abs(it) }!!
+            var peak = 0f
+            for (y in top until bottom) for (x in left until right) {
+                val p = map[x, y]
+                val diff = when (channel) {
+                    dr -> p.red - background.red
+                    dg -> p.green - background.green
+                    else -> p.blue - background.blue
+                }
+                peak = maxOf(peak, diff / channel)
+            }
+            return peak
+        }
+
+        val tops = mutableListOf<Float>()
+        val titleAlphas = mutableListOf<Float>()
+        val messageAlphas = mutableListOf<Float>()
+        val checks = mutableListOf<Int>()
+        repeat(40) {
+            compose.mainClock.advanceTimeByFrame()
+            val stateNode = compose.onNodeWithTag("state").fetchSemanticsNode()
+            val state = stateNode.boundsInRoot
+            val titleNode = compose.onNodeWithText("Task created", useUnmergedTree = true).fetchSemanticsNode()
+            val messageNode = compose.onNodeWithText("Saved.", useUnmergedTree = true).fetchSemanticsNode()
+            val map = compose.onNodeWithTag("state").captureToImage().toPixelMap()
+            tops += titleNode.boundsInRoot.top
+            titleAlphas += peakBlend(map, state, titleNode.boundsInRoot, text)
+            messageAlphas += peakBlend(map, state, messageNode.boundsInRoot, secondary)
+            val tile = compose.onNodeWithTag(WEAVE_SUCCESS_TILE_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
+            var green = 0
+            for (y in (tile.height * 0.2f).toInt() until (tile.height * 0.8f).toInt()) {
+                for (x in (tile.width * 0.2f).toInt() until (tile.width * 0.8f).toInt()) {
+                    val p = tile[x, y]
+                    if (p.green > p.red + 0.05f && p.green > p.blue + 0.03f) green++
+                }
+            }
+            checks += green
+        }
+        val settledCheck = checks.last()
+        assertTrue("the check is fully drawn by the end: $settledCheck", settledCheck > 10)
+        val checkDone = checks.indexOfFirst { i -> checks.drop(i).all { it >= settledCheck * 0.95f } }
+        val startTop = tops.first()
+        val firstMove = tops.indexOfFirst { it < startTop - 0.2f }
+        val firstTitleInk = titleAlphas.indexOfFirst { it > 0.04f }
+        val titleVisible = firstTitleInk >= 0 && titleAlphas.drop(firstTitleInk).max() > 0.85f
+        assertTrue("the title and message fade in from 0: title $titleAlphas", titleAlphas.any { it in 0.05f..0.78f })
+        assertTrue("the message fades in with the title: $messageAlphas", messageAlphas.any { it in 0.05f..0.78f })
+        assertTrue("the title is opaque at rest", titleVisible)
+        assertTrue("the words start moving early: firstMove=$firstMove, checkDone=$checkDone", firstMove in 0..3)
+        assertTrue("the words rise while the check is still being drawn: firstMove=$firstMove, checkDone=$checkDone checks=$checks tops=$tops alphas=$titleAlphas", firstMove < checkDone)
+        assertTrue("the check is not yet done when the words start: ${checks.getOrNull(firstMove)} vs $settledCheck", (checks.getOrNull(firstMove) ?: settledCheck) < settledCheck * 0.9f)
+        compose.mainClock.autoAdvance = true
+    }
+
     private fun tileBytes(): IntArray =
         compose.onNodeWithTag(WEAVE_SUCCESS_TILE_TAG, useUnmergedTree = true).captureToImage().toPixelMap().buffer.copyOf()
 

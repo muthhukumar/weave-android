@@ -46,13 +46,12 @@ import kotlin.math.roundToInt
  * The message shown where a list or screen has nothing yet: an icon or illustration, a title, a line of help and
  * up to two actions ("No tasks yet · Add a task").
  *
- * The blocking uses the shared state anatomy: a 56 dp `surfaceRaised` tile with `container` corners holding a
+ * The block uses the shared state anatomy: a 56 dp `surfaceRaised` tile with `container` corners holding a
  * 24 dp icon or your illustration, a `title` heading, a `callout` message at most 280 dp wide and the actions
- * below it, centred at about 40% of the free height in a tall container and capped at `Weave.size.contentMaxWidth`
- * with `space8` padding. It is centred vertically when the container is exactly the block's height. It does not
- * scroll itself: in a short window (a landscape phone, the keyboard up, 200 % text or a 320 dp screen) put it in a
- * scrollable container or a lazy item, which lets all of its actions be reached. Inside a `LazyColumn` item its
- * height is unbounded and it lays out in full.
+ * below it, capped at `Weave.size.contentMaxWidth` with `space8` padding. In a tall container it starts at about
+ * 40% of the free height. It does not scroll itself: in a short window (a landscape phone, the keyboard up, 200 % text
+ * or a 320 dp screen) put it in a scrollable container or a lazy item, which lets all of its actions be reached.
+ * Inside a `LazyColumn` item its height is unbounded and it lays out in full.
  *
  * When both [icon] and [illustration] are given, [illustration] wins and [icon] is not drawn; an icon and an
  * illustration replace each other with motion. A blank [message] is ignored, and an action (primary or secondary)
@@ -120,7 +119,7 @@ public fun WeaveEmptyState(
 }
 
 /**
- * The shared anatomy of the state views: a centred column, at most `Weave.size.contentMaxWidth` wide, with
+ * The shared anatomy of the state views: a column centred horizontally, at most `Weave.size.contentMaxWidth` wide, with
  * `space8` padding; an optional leading drawing, a heading title, an optional message, optional details and optional
  * primary and secondary actions (primary first, and the buttons stack so long labels stay whole). In a container
  * taller than the block (for example with `Modifier.fillMaxSize()`) it starts at about 40% of the free height, and
@@ -159,6 +158,7 @@ internal fun WeaveStateLayout(
                     Modifier.fillMaxWidth().then(
                         if (textReveal == null) Modifier else Modifier.graphicsLayer {
                             val r = textReveal().coerceIn(0f, 1f)
+                            alpha = r
                             translationY = (1f - r) * risePx
                         },
                     ),
@@ -187,7 +187,7 @@ internal fun WeaveStateLayout(
             }
         },
         measurePolicy = object : MeasurePolicy {
-            override fun MeasureScope.measure(measurables: List<androidx.compose.ui.layout.Measurable>, constraints: Constraints): MeasureResult {
+            override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
                 val childWidth = if (constraints.hasBoundedWidth) minOf(constraints.maxWidth, contentMaxPx) else Constraints.Infinity
                 val child = measurables.first().measure(
                     if (childWidth == Constraints.Infinity) Constraints()
@@ -202,16 +202,16 @@ internal fun WeaveStateLayout(
                 return layout(width, height) { child.placeRelative(x, y) }
             }
 
-            override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<androidx.compose.ui.layout.IntrinsicMeasurable>, height: Int): Int =
+            override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
                 measurables.first().minIntrinsicWidth(height)
 
-            override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<androidx.compose.ui.layout.IntrinsicMeasurable>, height: Int): Int =
+            override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
                 measurables.first().maxIntrinsicWidth(height)
 
-            override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<androidx.compose.ui.layout.IntrinsicMeasurable>, width: Int): Int =
+            override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
                 measurables.first().minIntrinsicHeight(width)
 
-            override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<androidx.compose.ui.layout.IntrinsicMeasurable>, width: Int): Int =
+            override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
                 measurables.first().maxIntrinsicHeight(width)
         },
     )

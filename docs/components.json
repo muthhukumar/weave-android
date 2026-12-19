@@ -2423,7 +2423,7 @@
         "category": "Feedback",
         "kind": null,
         "since": "0.1.0",
-        "summary": "The message shown where a list or screen has nothing yet: an icon or illustration, a title, a line of help and\nup to two actions (\"No tasks yet · Add a task\").\n\nThe blocking uses the shared state anatomy: a 56 dp `surfaceRaised` tile with `container` corners holding a\n24 dp icon or your illustration, a `title` heading, a `callout` message at most 280 dp wide and the actions\nbelow it, centred at about 40% of the free height in a tall container and capped at `Weave.size.contentMaxWidth`\nwith `space8` padding. It is centred vertically when the container is exactly the block's height. It does not\nscroll itself: in a short window (a landscape phone, the keyboard up, 200 % text or a 320 dp screen) put it in a\nscrollable container or a lazy item, which lets all of its actions be reached. Inside a `LazyColumn` item its\nheight is unbounded and it lays out in full.\n\nWhen both [icon] and [illustration] are given, [illustration] wins and [icon] is not drawn; an icon and an\nillustration replace each other with motion. A blank [message] is ignored, and an action (primary or secondary)\nis shown only when its text is not blank and its callback is given, so half-given parameters never leave an\nempty gap or a dead button.",
+        "summary": "The message shown where a list or screen has nothing yet: an icon or illustration, a title, a line of help and\nup to two actions (\"No tasks yet · Add a task\").\n\nThe block uses the shared state anatomy: a 56 dp `surfaceRaised` tile with `container` corners holding a\n24 dp icon or your illustration, a `title` heading, a `callout` message at most 280 dp wide and the actions\nbelow it, capped at `Weave.size.contentMaxWidth` with `space8` padding. In a tall container it starts at about\n40% of the free height. It does not scroll itself: in a short window (a landscape phone, the keyboard up, 200 % text\nor a 320 dp screen) put it in a scrollable container or a lazy item, which lets all of its actions be reached.\nInside a `LazyColumn` item its height is unbounded and it lays out in full.\n\nWhen both [icon] and [illustration] are given, [illustration] wins and [icon] is not drawn; an icon and an\nillustration replace each other with motion. A blank [message] is ignored, and an action (primary or secondary)\nis shown only when its text is not blank and its callback is given, so half-given parameters never leave an\nempty gap or a dead button.",
         "keywords": [
             "empty",
             "no results",
@@ -2495,7 +2495,7 @@
         "category": "Feedback",
         "kind": null,
         "since": "0.2.0",
-        "summary": "A full-page failure with a way forward: a 24dp alert icon in a 56dp raised `container` tile, a heading, a\n`callout` message (at most 280dp wide), a retry action, an optional secondary action and expandable details\n(\"Couldn't load your tasks\" · \"Try again\"). The block sits at 40% of the free height in a tall container.\n\nThe layout is the shared state-view anatomy: a centred column capped at `Weave.size.contentMaxWidth` with\n`space8` padding, one 56dp `surfaceRaised` tile with `container` corners and a 24dp icon tinted by [tone], a\n`title` heading, a `callout` message and the actions below it in order: primary, secondary, then details. Given\na tall container (for example `Modifier.fillMaxSize()`) it sits at about 40% of the free height. It does not\nscroll itself: in a short window put it in a scrollable container or a lazy item so every action can be reached.\n\nThe title is a polite live region, so a screen reader hears it when the error appears or its title changes, not\non every recomposition or when details open. Details sit behind a \"Show details\" / \"Hide details\" text button\nthat is an expandable node for TalkBack; the details text is selectable monospace in a box of limited height\nthat scrolls on its own and hands the scroll on to the page at its ends. The open state survives rotation and\nnew details do not close it.\n\nA second tap on Retry inside the system double-tap window is treated as part of the first press, so [onRetry]\nis called once while the caller swaps the state; after that window the button is ready again even if a caller\nnever answered. A blank message or details text is ignored, and [retryText], [secondaryText] are shown only\nwhen their text is not blank and their callback is given, so no blank gaps or dead buttons appear.",
+        "summary": "A full-page failure with a way forward: a 24dp alert icon in a 56dp raised `container` tile, a heading, a\n`callout` message (at most 280dp wide), a retry action, an optional secondary action and expandable details\n(\"Couldn't load your tasks\" · \"Try again\").\n\nThe layout is the shared state-view anatomy: a column centred horizontally, capped at `Weave.size.contentMaxWidth`\nwith `space8` padding, one 56dp `surfaceRaised` tile with `container` corners and a 24dp icon tinted by [tone], a\n`title` heading, a `callout` message and the actions below it in order: primary, secondary, then details. In a\ntall container (for example `Modifier.fillMaxSize()`) it starts at about 40% of the free height. It does not\nscroll itself: in a short window put it in a scrollable container or a lazy item so every action can be reached.\n\nThe title is a polite live region, so a screen reader hears it when the error appears or its title changes, not\non every recomposition or when details open. Details sit behind a \"Show details\" / \"Hide details\" text button\nthat is an expandable node for TalkBack; the details text is selectable monospace in a box of limited height\nthat scrolls on its own and hands the scroll on to the page at its ends. The open state survives rotation and\nnew details do not close it.\n\nA second tap on Retry inside the system double-tap window is treated as part of the first press, so [onRetry]\nis called once while the caller swaps the state; after that window the button is ready again even if a caller\nnever answered. A blank message or details text is ignored, and [retryText], [secondaryText] are shown only\nwhen their text is not blank and their callback is given, so no blank gaps or dead buttons appear.",
         "keywords": [
             "error",
             "failed",
@@ -6913,7 +6913,7 @@
         "category": "Feedback",
         "kind": null,
         "since": "0.5.0",
-        "summary": "The loading shape of a hero or profile header: an optional cover band, a leading avatar block with title and\nsubtitle bars, an optional row of stats and an optional row of action buttons. Sizes follow the real hero header\nroles (the cover's [-mediaRatio][com.muthukumar.weave.WeaveMetrics.mediaRatio], a 56dp leading avatar, the\n44dp button height), so the screen that follows settles into the same frame.",
+        "summary": "The loading shape of a [WeaveHeroHeader]: an optional cover band at `Weave.metrics.mediaRatio`, an optional 56dp\navatar, a title and subtitle block, optional stat columns and optional action buttons, placed with the hero\nheader's own layout, sizes and insets on Compact and wide windows. With a cover the avatar overlaps the cover's\nbottom edge by half and the title block starts below it; without a cover the avatar stands above the title on\nCompact and beside it on Medium and wider windows, and the stats move to the end of the title block when they fit.\nThe lines use the measured heights of the display, callout, figure and caption roles and the actions the button's\ntouch height, so the screen that follows settles into the same frame.",
         "keywords": [
             "skeleton",
             "loading",
@@ -6940,19 +6940,31 @@
                 "name": "leading",
                 "type": "Boolean",
                 "default": "true",
-                "description": "true draws the 56dp avatar block beside the title bars."
+                "description": "true draws the avatar block in the hero header's leading slot."
             },
             {
                 "name": "stats",
                 "type": "Int",
                 "default": "2",
-                "description": "how many stat blocks to suggest; zero leaves the row out."
+                "description": "how many stat columns to suggest; zero leaves the row out."
             },
             {
                 "name": "actions",
                 "type": "Int",
                 "default": "2",
                 "description": "how many action button blocks to suggest; zero leaves the row out."
+            },
+            {
+                "name": "avatarSize",
+                "type": "Dp",
+                "default": "Weave.size.avatarLg",
+                "description": "the diameter of the leading avatar block, matching the real hero's avatar."
+            },
+            {
+                "name": "meta",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true adds the small meta line between the subtitle and the stats."
             }
         ],
         "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        WeaveSkeletonHeader()\n        WeaveGroup {\n            item { WeaveSkeletonRow(index = 0) }\n            item { WeaveSkeletonRow(index = 1) }\n        }\n        WeaveSkeletonText(lines = 3)\n    }\n}"
@@ -6962,7 +6974,7 @@
         "category": "Feedback",
         "kind": null,
         "since": "0.5.0",
-        "summary": "One loading row shaped like a list row: a leading rounded block, a title bar and a shorter subtitle bar of\ndifferent fixed widths, at the real row height and inset. Put it inside a [WeaveGroup] for the group's card,\noutline and hairlines; the card stays the card and only the shapes inside are grey.",
+        "summary": "One loading row shaped like a list row: a leading rounded block, a title bar and a clearly shorter subtitle bar\nfrom a fixed per-row pair of widths, at the real row height and inset. The bars sit in frames as tall as the\nloaded row's text lines, so the row grows with double text exactly as [WeaveListRow] does. Put it inside a\n[WeaveGroup] for the group's card, outline and hairlines; the card stays the card and only the shapes inside are\ngrey.",
         "keywords": [
             "skeleton",
             "loading",
@@ -6995,6 +7007,12 @@
                 "type": "Boolean",
                 "default": "true",
                 "description": "true uses the two-line row height and draws the shorter second bar."
+            },
+            {
+                "name": "detail",
+                "type": "Boolean",
+                "default": "false",
+                "description": "true draws a stacked detail-group row (a caption label line over a body value line at the detail\nrow's inset and heights) instead of a list row; [leading] and [twoLine] do not apply."
             }
         ],
         "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        WeaveSkeletonHeader()\n        WeaveGroup {\n            item { WeaveSkeletonRow(index = 0) }\n            item { WeaveSkeletonRow(index = 1) }\n        }\n        WeaveSkeletonText(lines = 3)\n    }\n}"
@@ -7004,7 +7022,7 @@
         "category": "Feedback",
         "kind": null,
         "since": "0.5.0",
-        "summary": "A block of text-shaped bars: [lines] rounded bars of the body-text height, each with a fixed natural width; the\nlast line is shorter like a paragraph's. Put it in the loading area's [WeaveSkeletonGroup].",
+        "summary": "A block of text-shaped bars: [lines] rounded bars of the body-text height, each with a fixed natural width from a\ndescending pattern; the last line is shorter like a paragraph's. Put it in the loading area's\n[WeaveSkeletonGroup].",
         "keywords": [
             "skeleton",
             "loading",
@@ -7263,7 +7281,7 @@
         "category": "Feedback",
         "kind": null,
         "since": "0.1.0",
-        "summary": "An indeterminate spinner for work of unknown length: an arc that turns while its tail chases its\nhead, growing and shrinking each turn, over a track in the arc colour at the theme's track opacity.\nPrefer [WeaveSkeleton] for content that is loading into a known layout. Under reduce motion it stops turning\nand fades slowly instead of sitting frozen; it always turns the same clockwise way right to left. Its track uses\nthe theme's track colour and round ends, matching [WeaveProgressRing] and [WeaveProgressBar].\n\nA screen reader hears this as a progress indicator that is in progress, and nothing else: if the\nwork already has a spoken status nearby, this stays silent beside it rather than saying \"Loading\"\na second time.",
+        "summary": "An indeterminate spinner for work of unknown length: an arc that turns while its tail chases its\nhead, growing and shrinking each turn, over a track with round ends. On the default colour the track is the theme's\nneutral track, matching [WeaveProgressRing] and [WeaveProgressBar]; when a caller gives [color] the track is that\ncolour at the theme's track opacity, so the spinner stays legible on a filled button or other coloured ground.\nPrefer [WeaveSkeleton] for content that is loading into a known layout. Under reduce motion it stops turning\nand fades slowly between [Weave.opacity.spinnerMin] and full strength instead of sitting frozen, keeping the arc\nat least 3:1 against its ground; it always turns the same clockwise way right to left.\n\nA screen reader hears this as a progress indicator that is in progress, and nothing else: if the\nwork already has a spoken status nearby, this stays silent beside it rather than saying \"Loading\"\na second time.",
         "keywords": [
             "spinner",
             "loading",
@@ -7282,8 +7300,8 @@
             {
                 "name": "color",
                 "type": "Color",
-                "default": "Weave.colors.accent",
-                "description": "the arc colour."
+                "default": "Color.Unspecified",
+                "description": "the arc colour; [Color.Unspecified] uses the theme's accent and its neutral track."
             },
             {
                 "name": "size",
@@ -7618,7 +7636,7 @@
         "category": "Feedback",
         "kind": null,
         "since": "0.2.0",
-        "summary": "A completed task or finished flow: a check in a raised tile, a heading, a line of confirmation and optional\nactions (\"Task created\" · \"View task\").\n\nThe layout is the shared state-view anatomy: a centred column capped at `Weave.size.contentMaxWidth` with\n`space8` padding, one 56dp `surfaceRaised` tile with `container` corners and a 24dp check drawn from the\ntheme's check icon at [Weave.stroke.tick], the same path and trim as [WeaveCheckbox], a heading title, a\n`callout` message, and the actions below it. Given a tall container (for example `Modifier.fillMaxSize()`)\nit sits at about 40% of the free height. It does not scroll itself: put it in a scrollable container or a lazy\nitem when the window is short.\n\nOn first appearance the tile's fill scales from 0.8 on `bouncy`, the check draws on `enter`, and the title and\nmessage rise 8dp into place; the whole entrance plays once in about 500ms. With [celebrate] true a one-shot\nring burst expands from the tile without being clipped and without taking any layout room; with [celebrate]\nfalse the check still draws, but there is no burst. Reduce motion shows the whole check at once and no burst,\nand still plays the `confirm()` haptic. The haptic is played once on the first composition; coming back after a\nrotation, from a covered screen or after scrolling out of and back into a lazy list (the \"seen\" flag is saved)\nshows the settled check with no second draw, burst or haptic. A blank message is ignored and actions appear only\nwhen both their text is not blank and their callback is given.",
+        "summary": "A completed task or finished flow: a check in a raised tile, a heading, a line of confirmation and optional\nactions (\"Task created\" · \"View task\").\n\nThe layout is the shared state-view anatomy: a column centred horizontally, capped at `Weave.size.contentMaxWidth` with\n`space8` padding, one 56dp `surfaceRaised` tile with `container` corners and a 24dp check drawn from the\ntheme's check icon at [Weave.stroke.tick], the same path and trim as [WeaveCheckbox], a heading title, a\n`callout` message, and the actions below it. Given a tall container (for example `Modifier.fillMaxSize()`)\nit sits at about 40% of the free height. It does not scroll itself: put it in a scrollable container or a lazy\nitem when the window is short.\n\nOn first appearance the tile's fill scales from 0.8 on `bouncy`, the check draws on `enter`, and the title and\nmessage fade in from nothing while rising 8dp on `snappy`; all of it starts together and plays once in about\n500 ms. The title and message are in the accessibility tree from the first frame, so a screen reader hears them\nat once. With [celebrate] true a one-shot ring burst expands from the tile without being clipped and without\ntaking any layout room; with [celebrate] false the check still draws, but there is no burst. Reduce motion shows\nthe whole check at once and no burst, and still plays the `confirm()` haptic. The haptic is played once on the\nfirst composition; coming back after a rotation, from a covered screen or after scrolling out of and back into a\nlazy list (the \"seen\" flag is saved)\nshows the settled check with no second draw, burst or haptic. A blank message is ignored and actions appear only\nwhen both their text is not blank and their callback is given.",
         "keywords": [
             "success",
             "done",

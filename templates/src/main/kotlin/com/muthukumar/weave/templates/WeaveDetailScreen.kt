@@ -291,13 +291,13 @@ private fun DetailLoading(skeleton: (@Composable () -> Unit)?) {
                     ) {
                         WeaveSkeletonText(Modifier.fillMaxWidth(0.32f), lines = 1)
                         WeaveGroup {
-                            item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-0"), index = 0, leading = false) }
-                            item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-1"), index = 1, leading = false) }
-                            item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-2"), index = 2, leading = false) }
+                            item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-0"), index = 0, leading = false, detail = true) }
+                            item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-1"), index = 1, leading = false, detail = true) }
+                            item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-2"), index = 2, leading = false, detail = true) }
                         }
                         WeaveSkeletonText(lines = 3)
                         WeaveGroup {
-                            item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-3"), index = 3, leading = false) }
+                            item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-3"), index = 3, leading = false, detail = true) }
                         }
                     }
                 }
@@ -309,11 +309,7 @@ private fun DetailLoading(skeleton: (@Composable () -> Unit)?) {
 /** Empty and Error sit in a lazy item so they take their full height and scroll in a short window. */
 @Composable
 private fun DetailMessage(content: @Composable () -> Unit) {
-    LazyColumn(Modifier.fillMaxSize()) {
-        item(key = "state", contentType = "state") {
-            Box(Modifier.fillParentMaxSize()) { content() }
-        }
-    }
+    WeaveStatePage(Modifier.fillMaxSize()) { content() }
 }
 
 /** The caller's own keys share the list with this one. */

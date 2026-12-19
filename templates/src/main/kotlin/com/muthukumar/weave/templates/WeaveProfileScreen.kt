@@ -318,7 +318,14 @@ private fun ProfileLoading() {
     ) {
         WeaveSkeletonGroup(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxWidth()) {
-                WeaveSkeletonHeader(cover = true, leading = true, stats = 3, actions = 2)
+                WeaveSkeletonHeader(
+                    cover = true,
+                    leading = true,
+                    stats = 3,
+                    actions = 2,
+                    avatarSize = Weave.size.avatarXl,
+                    meta = true,
+                )
                 Column(
                     Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4),
                     verticalArrangement = Arrangement.spacedBy(Weave.space.space4),
@@ -341,11 +348,7 @@ private fun ProfileLoading() {
 /** Empty and Error sit in a lazy item so they take their full height and scroll in a short window. */
 @Composable
 private fun ProfileMessage(content: @Composable () -> Unit) {
-    LazyColumn(Modifier.fillMaxSize()) {
-        item(key = "state", contentType = "state") {
-            Box(Modifier.fillParentMaxSize()) { content() }
-        }
-    }
+    WeaveStatePage(Modifier.fillMaxSize()) { content() }
 }
 
 @Preview

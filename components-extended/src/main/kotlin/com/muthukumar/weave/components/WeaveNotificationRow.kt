@@ -24,6 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.HorizontalAlignmentLine
+import androidx.compose.ui.layout.Measured
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -169,9 +171,9 @@ public fun WeaveNotificationRow(
                                 with(flow) { this@weight.weight(weight, fill) }
                             override fun Modifier.align(alignment: Alignment.Vertical): Modifier =
                                 with(flow) { this@align.align(alignment) }
-                            override fun Modifier.alignBy(alignmentLine: androidx.compose.ui.layout.HorizontalAlignmentLine): Modifier =
+                            override fun Modifier.alignBy(alignmentLine: HorizontalAlignmentLine): Modifier =
                                 with(flow) { this@alignBy.alignBy(alignmentLine) }
-                            override fun Modifier.alignBy(alignmentLineBlock: (androidx.compose.ui.layout.Measured) -> Int): Modifier =
+                            override fun Modifier.alignBy(alignmentLineBlock: (Measured) -> Int): Modifier =
                                 with(flow) { this@alignBy.alignBy(alignmentLineBlock) }
                             override fun Modifier.alignByBaseline(): Modifier =
                                 with(flow) { this@alignByBaseline.alignByBaseline() }

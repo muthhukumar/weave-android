@@ -27,13 +27,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.Measured
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -230,8 +233,8 @@ public fun WeaveHeroHeader(
         }
 
         var bottom = 0
-        val placements = mutableListOf<Triple<androidx.compose.ui.layout.Placeable, Int, Int>>()
-        fun place(placeable: androidx.compose.ui.layout.Placeable, x: Int, y: Int) {
+        val placements = mutableListOf<Triple<Placeable, Int, Int>>()
+        fun place(placeable: Placeable, x: Int, y: Int) {
             placements += Triple(placeable, x, y)
             bottom = maxOf(bottom, y + placeable.height)
         }
@@ -485,7 +488,7 @@ private fun HeroStats(stats: List<WeaveHeroStat>, centered: Boolean) {
         }
 
         override fun MeasureScope.measure(
-            measurables: List<androidx.compose.ui.layout.Measurable>,
+            measurables: List<Measurable>,
             constraints: Constraints,
         ): MeasureResult {
             val gapXPx = gapX.roundToPx()
@@ -596,9 +599,9 @@ private fun HeroActions(actions: @Composable RowScope.() -> Unit, centered: Bool
         val row = object : RowScope {
             override fun Modifier.weight(weight: Float, fill: Boolean): Modifier = with(flow) { this@weight.weight(weight, fill) }
             override fun Modifier.align(alignment: Alignment.Vertical): Modifier = with(flow) { this@align.align(alignment) }
-            override fun Modifier.alignBy(alignmentLine: androidx.compose.ui.layout.HorizontalAlignmentLine): Modifier =
+            override fun Modifier.alignBy(alignmentLine: HorizontalAlignmentLine): Modifier =
                 with(flow) { this@alignBy.alignBy(alignmentLine) }
-            override fun Modifier.alignBy(alignmentLineBlock: (androidx.compose.ui.layout.Measured) -> Int): Modifier =
+            override fun Modifier.alignBy(alignmentLineBlock: (Measured) -> Int): Modifier =
                 with(flow) { this@alignBy.alignBy(alignmentLineBlock) }
             override fun Modifier.alignByBaseline(): Modifier = with(flow) { this@alignByBaseline.alignByBaseline() }
         }

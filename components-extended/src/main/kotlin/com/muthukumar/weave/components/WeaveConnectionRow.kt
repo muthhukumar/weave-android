@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
@@ -288,7 +289,7 @@ private class ConnectionPolicy(
     private val stackGap: Dp,
     private val open: State<Float>,
 ) : MeasurePolicy {
-    override fun MeasureScope.measure(measurables: List<androidx.compose.ui.layout.Measurable>, constraints: Constraints): MeasureResult {
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         val inlinePx = inlineGap.roundToPx()
         val stackPx = stackGap.roundToPx()
         val progress = open.value.coerceIn(0f, 1f)

@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveBadgeValue
@@ -325,7 +326,7 @@ private fun <T : Any> NavBarCell(
     labels: Boolean,
     pillShape: Shape,
     labelDensity: Density,
-    labelPadding: androidx.compose.ui.unit.Dp,
+    labelPadding: Dp,
     onSelect: (T) -> Unit,
 ) {
     val c = Weave.colors
@@ -500,7 +501,7 @@ private fun NavBarMark(
     count: Int,
     position: () -> Float,
     cellWidth: Density.(Int) -> Int,
-    pillHeight: androidx.compose.ui.unit.Dp,
+    pillHeight: Dp,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {

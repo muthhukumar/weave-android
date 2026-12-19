@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
@@ -51,7 +52,7 @@ public fun WeaveDatePicker(
     val today = weaveToday()
     var picked by remember(initial) { mutableStateOf(initial) }
     var month by remember(initial) { mutableStateOf(YearMonth.from(initial ?: today)) }
-    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val locale = LocalConfiguration.current.locales[0]
     val motion = Weave.motion
     WeaveDialog(
         visible, onDismiss, title, modifier, confirmText = "Done",

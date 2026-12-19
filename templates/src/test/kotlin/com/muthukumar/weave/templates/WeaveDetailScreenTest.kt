@@ -43,6 +43,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.dp
@@ -932,9 +933,9 @@ class WeaveDetailScreenTest {
         val cutoutType = WindowInsets.Type.displayCutout()
     }
 
-    /** The default loading skeleton's rows are the height of the loaded rows that follow. */
+    /** The detail skeleton's stacked rows are the height of the detail group rows that replace them. */
     @Test
-    fun loadingSkeletonRowsMatchLoadedRows() {
+    fun loadingSkeletonRowsMatchDetailRows() {
         var status by mutableStateOf(WeaveScreenStatus.Loading)
         compose.setWeaveContent(reduceMotion = true) {
             WeaveDetailScreen(
@@ -942,12 +943,9 @@ class WeaveDetailScreenTest {
                 status = status,
                 content = {
                     item(key = "loaded") {
-                        WeaveListRow(
-                            "Loaded row",
-                            Modifier.testTag("loaded-row"),
-                            subtitle = "Today",
-                            onClick = {},
-                        )
+                        WeaveDetailGroup(Modifier.padding(horizontal = Weave.space.screenGutter)) {
+                            row("Paid to", "Kumar Traders", modifier = Modifier.testTag("loaded-detail-row"))
+                        }
                     }
                 },
             )
@@ -956,7 +954,35 @@ class WeaveDetailScreenTest {
         val skeleton = compose.onNodeWithTag("weave-detail-skeleton-row-0", useUnmergedTree = true).getBoundsInRoot().height.value
         status = WeaveScreenStatus.Content
         compose.waitForIdle()
-        val loaded = compose.onNodeWithTag("loaded-row").getBoundsInRoot().height.value
-        assertEquals("the skeleton row is the loaded row's height", loaded, skeleton, 0.5f)
+        val loaded = compose.onNodeWithTag("loaded-detail-row").getBoundsInRoot().height.value
+        assertEquals("the skeleton row is the detail row's height", loaded, skeleton, 0.5f)
+    }
+
+    /** At double text the detail skeleton rows grow with the loaded detail rows. */
+    @Test
+    fun loadingSkeletonRowsMatchLoadedRowsAtDoubleText() {
+        var status by mutableStateOf(WeaveScreenStatus.Loading)
+        compose.setWeaveContent(reduceMotion = true) {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                WeaveDetailScreen(
+                    title = "Project",
+                    status = status,
+                    content = {
+                        item(key = "loaded") {
+                            WeaveDetailGroup(Modifier.padding(horizontal = Weave.space.screenGutter)) {
+                                row("Paid to", "Kumar Traders", modifier = Modifier.testTag("loaded-detail-row"))
+                            }
+                        }
+                    },
+                )
+            }
+        }
+        compose.waitForIdle()
+        val skeleton = compose.onNodeWithTag("weave-detail-skeleton-row-0", useUnmergedTree = true).getBoundsInRoot().height.value
+        status = WeaveScreenStatus.Content
+        compose.waitForIdle()
+        val loaded = compose.onNodeWithTag("loaded-detail-row").getBoundsInRoot().height.value
+        assertEquals("the skeleton row is the loaded detail row's height at 200%", loaded, skeleton, 0.5f)
     }
 }

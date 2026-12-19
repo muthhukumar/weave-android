@@ -36,12 +36,12 @@ internal const val WEAVE_ERROR_DETAILS_SCROLL_TAG = "weave-error-details-scroll"
 /**
  * A full-page failure with a way forward: a 24dp alert icon in a 56dp raised `container` tile, a heading, a
  * `callout` message (at most 280dp wide), a retry action, an optional secondary action and expandable details
- * ("Couldn't load your tasks" · "Try again"). The block sits at 40% of the free height in a tall container.
+ * ("Couldn't load your tasks" · "Try again").
  *
- * The layout is the shared state-view anatomy: a centred column capped at `Weave.size.contentMaxWidth` with
- * `space8` padding, one 56dp `surfaceRaised` tile with `container` corners and a 24dp icon tinted by [tone], a
- * `title` heading, a `callout` message and the actions below it in order: primary, secondary, then details. Given
- * a tall container (for example `Modifier.fillMaxSize()`) it sits at about 40% of the free height. It does not
+ * The layout is the shared state-view anatomy: a column centred horizontally, capped at `Weave.size.contentMaxWidth`
+ * with `space8` padding, one 56dp `surfaceRaised` tile with `container` corners and a 24dp icon tinted by [tone], a
+ * `title` heading, a `callout` message and the actions below it in order: primary, secondary, then details. In a
+ * tall container (for example `Modifier.fillMaxSize()`) it starts at about 40% of the free height. It does not
  * scroll itself: in a short window put it in a scrollable container or a lazy item so every action can be reached.
  *
  * The title is a polite live region, so a screen reader hears it when the error appears or its title changes, not

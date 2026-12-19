@@ -24,9 +24,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.onSizeChanged
@@ -193,7 +195,7 @@ private fun SwipeActionsImpl(
                         val atLeft = if (onStart) !rtl else rtl
                         return if (atLeft) gutter else size.width - gutter - s
                     }
-                    fun drawIcon(painter: androidx.compose.ui.graphics.painter.Painter, tint: androidx.compose.ui.graphics.Color, s: Float, alpha: Float) {
+                    fun drawIcon(painter: Painter, tint: Color, s: Float, alpha: Float) {
                         translate(iconLeft(s), (size.height - s) / 2) {
                             with(painter) { draw(Size(s, s), alpha, ColorFilter.tint(tint)) }
                         }

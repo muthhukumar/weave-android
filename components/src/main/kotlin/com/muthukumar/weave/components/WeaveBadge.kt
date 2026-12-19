@@ -3,6 +3,7 @@ package com.muthukumar.weave.components
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
@@ -31,7 +32,7 @@ public fun WeaveBadge(
     val c = Weave.colors
     val ground = if (solid) tone.fill() else tint
     val border = when {
-        solid -> androidx.compose.ui.graphics.Color.Transparent
+        solid -> Color.Transparent
         tone == WeaveTone.Neutral -> c.border
         tone == WeaveTone.Accent -> c.borderStrong.copy(alpha = Weave.opacity.dimmed)
         else -> content.copy(alpha = Weave.opacity.track)
