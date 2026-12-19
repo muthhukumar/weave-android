@@ -41,8 +41,6 @@ import com.muthukumar.weave.WeaveLift
 import com.muthukumar.weave.WeaveOverlayTier
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
-import com.muthukumar.weave.nonOvershootingVelocity
-import kotlin.math.abs
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 
@@ -78,17 +76,6 @@ public fun WeaveDrawer(
     var pendingOpen by remember { mutableStateOf<Boolean?>(null) }
     val scope = rememberCoroutineScope()
     val latestOpen by rememberUpdatedState(onOpenChange)
-    fun springVelocity(target: Float, requested: Float): Float {
-        val from = progress.value
-        val direction = if (target >= from) 1f else -1f
-        val toward = requested * direction
-        val capped = if (toward > 0f) {
-            nonOvershootingVelocity(motion.gentle<Float>(), abs(target - from), toward)
-        } else {
-            toward
-        }
-        return capped * direction
-    }
     LaunchedEffect(open, motion) {
         val allDone = pendingOpen == open
         if (allDone) pendingOpen = null
@@ -104,7 +91,7 @@ public fun WeaveDrawer(
                 fade.snapTo(1f)
                 val velocity = pendingVelocity ?: 0f
                 pendingVelocity = null
-                progress.animateTo(1f, motion.gentle(), initialVelocity = springVelocity(1f, velocity))
+                progress.animateTo(1f, motion.gentle(), initialVelocity = velocity)
             }
         } else if (shown) {
             if (motion.reduced) {
@@ -114,7 +101,7 @@ public fun WeaveDrawer(
             } else {
                 val velocity = pendingVelocity ?: 0f
                 pendingVelocity = null
-                progress.animateTo(0f, motion.gentle(), initialVelocity = springVelocity(0f, velocity))
+                progress.animateTo(0f, motion.gentle(), initialVelocity = velocity)
             }
             shown = false
             fade.snapTo(0f)
@@ -157,7 +144,7 @@ public fun WeaveDrawer(
                 pendingVelocity = null
                 // Without a state change there is no effect to run the spring; start it here, at the finger's speed.
                 scope.launch {
-                    progress.animateTo(target, motion.gentle(), initialVelocity = springVelocity(target, progressVelocity))
+                    progress.animateTo(target, motion.gentle(), initialVelocity = progressVelocity)
                 }
             } else {
                 pendingVelocity = if (!motion.reduced) progressVelocity else null

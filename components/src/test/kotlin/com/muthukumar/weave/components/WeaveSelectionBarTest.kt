@@ -779,6 +779,43 @@ class WeaveSelectionBarTest {
         assertEquals("the screen handles Back", 1, screenBack)
     }
 
+    /** An action tapped while the bar leaves is disabled, has no click action, and does nothing. */
+    @Test
+    fun anActionDoesNothingWhileTheBarLeaves() {
+        var selecting by mutableStateOf(true)
+        var count by mutableIntStateOf(2)
+        var acted = 0
+        compose.mainClock.autoAdvance = false
+        compose.setWeaveContent(reduceMotion = false) {
+            val motion = Weave.motion
+            AnimatedContent(selecting, Modifier.fillMaxSize(), transitionSpec = { motion.fadeThrough() }, label = "bar-exit") { active ->
+                if (active) {
+                    WeaveSelectionBar(
+                        count = count,
+                        onClear = {
+                            count = 0
+                            selecting = false
+                        },
+                        actions = listOf(WeaveIconAction(Weave.icons.archive, "Archive", { acted++ })),
+                    )
+                } else {
+                    Box(Modifier.fillMaxSize())
+                }
+            }
+        }
+        repeat(20) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithTag(SELECTION_BAR_CLOSE_TAG).performTouchInput { click(center) }
+        repeat(2) { compose.mainClock.advanceTimeByFrame() }
+        val action = compose.onNodeWithText("Archive")
+        action.assertIsNotEnabled()
+        action.performTouchInput { click(center) }
+        action.fetchSemanticsNode().config.getOrNull(SemanticsActions.OnClick)?.action?.invoke()
+        compose.mainClock.advanceTimeBy(1_000)
+        assertEquals("the leaving action never ran", 0, acted)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
     @Test
     fun whileLeavingTheLastCountStaysAndEveryControlIgnoresTaps() {
         var count by mutableIntStateOf(3)

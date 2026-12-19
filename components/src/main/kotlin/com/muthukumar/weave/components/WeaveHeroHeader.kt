@@ -135,16 +135,6 @@ public fun WeaveHeroHeader(
     alignment: WeaveHeroAlignment = WeaveHeroAlignment.Start,
 ) {
     val centered = alignment == WeaveHeroAlignment.Center
-    val isMedium = Weave.window.width != WeaveWidthClass.Compact
-    val gutter = Weave.space.screenGutter
-    val gapAfterLeading = Weave.space.space3
-    val gapAfterMedia = Weave.space.space4
-    val gapRow = Weave.space.space4
-    val gapBeforeStats = Weave.space.space4
-    val gapBeforeActions = Weave.space.space4
-    val minTitleWidth = Weave.space.space18 * 3
-    val cutGap = Weave.stroke.emphasis
-    val mediaRatio = Weave.metrics.mediaRatio
 
     // The last slot of each kind stays drawn while it closes, so nothing changes to nothing mid-motion.
     val mediaHolder = remember { SlotHolder() }
@@ -160,7 +150,55 @@ public fun WeaveHeroHeader(
     val leadingDrawing = rememberGraphicsLayer()
     val (enter, exit) = Weave.motion.expandCollapse()
 
-    val policy = MeasurePolicy { measurables, constraints ->
+    Layout(
+        modifier = modifier,
+        measurePolicy = rememberHeroHeaderMeasurePolicy(centered = centered, cut = cut),
+        content = {
+            // Each animated slot sits in its own box, so the layout always has its five children to measure:
+            // a settled-invisible AnimatedVisibility emits no measurable of its own.
+            Box {
+                AnimatedVisibility(media != null, enter = enter, exit = exit, label = "weave-hero-media") {
+                    Box(Modifier.fillMaxSize().heroMediaCut(cut, leadingDrawing)) { mediaHolder.current?.invoke() }
+                }
+            }
+            Box(Modifier.heroLeadingDrawing(leadingDrawing)) {
+                AnimatedVisibility(leading != null, enter = enter, exit = exit, label = "weave-hero-leading") {
+                    leadingHolder.current?.invoke()
+                }
+            }
+            HeroTitleBlock(title, subtitle, meta, centered)
+            Box {
+                AnimatedVisibility(stats.isNotEmpty(), enter = enter, exit = exit, label = "weave-hero-stats") {
+                    HeroStats(statsHolder.current, centered)
+                }
+            }
+            Box {
+                AnimatedVisibility(actions != null, enter = enter, exit = exit, label = "weave-hero-actions") {
+                    actionsHolder.current?.let { HeroActions(it, centered) }
+                }
+            }
+        },
+    )
+}
+
+/**
+ * The one placement layout behind [WeaveHeroHeader] and [WeaveSkeletonHeader]: five slots in order — media,
+ * leading, title block, stats, actions. Fills the available width and gives each slot the hero's insets, gaps
+ * and wrap rules on Compact and wider windows; writes [MediaCut] where the needed cover meets the leading.
+ */
+@Composable
+internal fun rememberHeroHeaderMeasurePolicy(centered: Boolean, cut: MediaCut): MeasurePolicy {
+    val isMedium = Weave.window.width != WeaveWidthClass.Compact
+    val gutter = Weave.space.screenGutter
+    val gapAfterLeading = Weave.space.space3
+    val gapAfterMedia = Weave.space.space4
+    val gapRow = Weave.space.space4
+    val gapBeforeStats = Weave.space.space4
+    val gapBeforeActions = Weave.space.space4
+    val minTitleWidth = Weave.space.space18 * 3
+    val cutGap = Weave.stroke.emphasis
+    val mediaRatio = Weave.metrics.mediaRatio
+    return MeasurePolicy { measurables, constraints ->
         var available = constraints.maxWidth
         if (available == Constraints.Infinity) {
             available = maxOf(measurables[TITLE_BLOCK].maxIntrinsicWidth(Constraints.Infinity), constraints.minWidth)
@@ -275,41 +313,6 @@ public fun WeaveHeroHeader(
             for ((placeable, x, y) in placements) placeable.placeRelative(x, y)
         }
     }
-
-    Layout(
-        modifier = modifier,
-        measurePolicy = policy,
-        content = {
-            // Each animated slot sits in its own box, so the layout always has its five children to measure:
-            // a settled-invisible AnimatedVisibility emits no measurable of its own.
-            Box {
-                AnimatedVisibility(media != null, enter = enter, exit = exit, label = "weave-hero-media") {
-                    Box(Modifier.fillMaxSize().heroMediaCut(cut, leadingDrawing)) { mediaHolder.current?.invoke() }
-                }
-            }
-            Box(
-                Modifier.drawWithContent {
-                    leadingDrawing.record { this@drawWithContent.drawContent() }
-                    drawLayer(leadingDrawing)
-                },
-            ) {
-                AnimatedVisibility(leading != null, enter = enter, exit = exit, label = "weave-hero-leading") {
-                    leadingHolder.current?.invoke()
-                }
-            }
-            HeroTitleBlock(title, subtitle, meta, centered)
-            Box {
-                AnimatedVisibility(stats.isNotEmpty(), enter = enter, exit = exit, label = "weave-hero-stats") {
-                    HeroStats(statsHolder.current, centered)
-                }
-            }
-            Box {
-                AnimatedVisibility(actions != null, enter = enter, exit = exit, label = "weave-hero-actions") {
-                    actionsHolder.current?.let { HeroActions(it, centered) }
-                }
-            }
-        },
-    )
 }
 
 /** The title block: the heading, its subtitle and its meta line, opening and closing with motion. */
@@ -614,7 +617,7 @@ private fun HeroActions(actions: @Composable RowScope.() -> Unit, centered: Bool
  * header rather than a painted ring. The silhouette is the leading's own drawing, moved by the gap in every direction:
  * round for an avatar, square for a tile. Its place is written by the header's layout and read here while drawing.
  */
-private fun Modifier.heroMediaCut(cut: MediaCut, leading: GraphicsLayer): Modifier =
+internal fun Modifier.heroMediaCut(cut: MediaCut, leading: GraphicsLayer): Modifier =
     graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()
@@ -647,8 +650,15 @@ private class StatsHolder(initial: List<WeaveHeroStat>) {
     var current: List<WeaveHeroStat> = initial
 }
 
+/** Records the leading's silhouette into [leadingDrawing] for the cover's cut-out gap. */
+internal fun Modifier.heroLeadingDrawing(leadingDrawing: GraphicsLayer): Modifier =
+    drawWithContent {
+        leadingDrawing.record { this@drawWithContent.drawContent() }
+        drawLayer(leadingDrawing)
+    }
+
 /** Where the leading stands over the cover, written in layout and read while the cover draws. */
-private class MediaCut {
+internal class MediaCut {
     val erase = Paint().apply { blendMode = BlendMode.DstOut }
     var active: Boolean = false
     var x: Float = 0f

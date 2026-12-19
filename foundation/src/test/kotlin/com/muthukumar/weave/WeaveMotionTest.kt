@@ -202,6 +202,20 @@ class WeaveMotionTest {
         assertEquals(1f, frames.last(), 0.01f)
     }
 
+    /** gentle() caps an arriving velocity so even a flung control never crosses its target. */
+    @Test
+    fun gentleCapsAnInitialVelocitySoItNeverCrossesItsTarget() {
+        val spec = motion().gentle<Float>()
+        val vector = spec.vectorize(Float.VectorConverter)
+        val from = Float.VectorConverter.convertToVector(0f)
+        val to = Float.VectorConverter.convertToVector(1f)
+        val initialVelocity = Float.VectorConverter.convertToVector(900f)
+        val duration = vector.getDurationNanos(from, to, initialVelocity)
+        val frames = (0..80).map { vector.getValueFromNanos(duration * it / 80, from, to, initialVelocity).value }
+        assertTrue("the gentle spring crossed its target: max ${frames.max()} in $frames", frames.max() <= 1.0001f)
+        assertEquals(1f, vector.getValueFromNanos(duration * 2, from, to, initialVelocity).value, 0.001f)
+    }
+
     /** drag() is the quickest spatial spring: it settles faster than gentle() and ends on 1. */
     @Test
     fun dragSettlesFasterThanGentle() {

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -48,6 +49,49 @@ class WeavePhase3OverlayTest {
 
     private fun near(a: Color, b: Color, tolerance: Float = 0.02f): Boolean =
         abs(a.red - b.red) < tolerance && abs(a.green - b.green) < tolerance && abs(a.blue - b.blue) < tolerance
+
+    @Test
+    fun sheetContentClipsItsTopCornersAndLeavesTheBottomOpen() {
+        var bleed by mutableStateOf(false)
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                WeaveSheet(true, {}, Modifier.testTag("panel"), title = null) {
+                    Box(
+                        Modifier
+                            .offset(x = (-Weave.space.sheetInset), y = (-Weave.space.space10))
+                            .fillMaxWidth()
+                            .height(Weave.space.space18 * 5)
+                            .background(if (bleed) Color.Red else Color.Transparent)
+                            .testTag("bleed"),
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        val dialog = compose.onNode(isDialog())
+        val root = dialog.getBoundsInRoot()
+        val panel = compose.onNodeWithTag("panel").getBoundsInRoot()
+        fun capture(): PixelMap = dialog.captureToImage().toPixelMap()
+        fun pixel(map: PixelMap, xDp: Float, yDp: Float): Color {
+            val scale = map.width / root.width.value
+            return map[(xDp * scale).toInt().coerceIn(0, map.width - 1), (yDp * scale).toInt().coerceIn(0, map.height - 1)]
+        }
+        val base = capture()
+        bleed = true
+        compose.waitForIdle()
+        val colored = capture()
+        val corner = pixel(colored, panel.left.value + 2f, panel.top.value + 2f)
+        val baseCorner = pixel(base, panel.left.value + 2f, panel.top.value + 2f)
+        assertTrue("the top-left corner shows what is behind the sheet: $corner vs $baseCorner", near(corner, baseCorner, 0.03f))
+        val rightCorner = pixel(colored, panel.right.value - 2f, panel.top.value + 2f)
+        val baseRightCorner = pixel(base, panel.right.value - 2f, panel.top.value + 2f)
+        assertTrue("the top-right corner shows what is behind the sheet: $rightCorner vs $baseRightCorner", near(rightCorner, baseRightCorner, 0.03f))
+        val inside = pixel(colored, panel.left.value + 2f, panel.top.value + 40f)
+        assertTrue("full-bleed content shows inside the side edge: $inside", inside.red > 0.8f && inside.green < 0.25f)
+        val centerX = (panel.left.value + panel.right.value) / 2f
+        val topInside = pixel(colored, centerX, panel.top.value + 2f)
+        assertTrue("full-bleed content reaches the top edge in the middle: $topInside", topInside.red > 0.8f && topInside.green < 0.25f)
+    }
 
     @Test
     fun sheetContentReadsTheOverlayTierInDarkMode() {

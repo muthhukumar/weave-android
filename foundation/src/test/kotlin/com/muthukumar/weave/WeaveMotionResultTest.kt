@@ -90,13 +90,16 @@ class WeaveMotionResultTest {
         assertTrue("too few frames inspected: " + checked, checked > 6)
     }
 
-    /** A swap sequences the old layer out before the new arrives: the two are never both readable, and neither cuts. */
-    private fun assertSwapSequencesWithoutOverlap(name: String, transition: (WeaveMotion) -> ContentTransform) {
+    /**
+     * A swap sequences the old layer out as the new one arrives, with the plan's bounds at every frame:
+     * the two are never both above 25 % opacity and the place is never empty (both below 15 %).
+     */
+    private fun assertSwapStaysWithinThePlan(name: String, reduceMotion: Boolean, transition: (WeaveMotion) -> ContentTransform) {
         var second by mutableStateOf(false)
         val samples = mutableListOf<Pair<Float, Float>>()
         compose.mainClock.autoAdvance = false
         compose.setContent {
-            WeaveTheme(TemplateTheme.definition, reduceMotion = false) {
+            WeaveTheme(TemplateTheme.definition, reduceMotion = reduceMotion) {
                 val motion = Weave.motion
                 Box(Modifier.size(120.dp).background(Color.Black).testTag("stage")) {
                     AnimatedContent(second, Modifier.fillMaxSize(), transitionSpec = { transition(motion) }, label = "swap") { value ->
@@ -118,17 +121,53 @@ class WeaveMotionResultTest {
         }
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
+        val label = name + if (reduceMotion) " (reduce motion)" else ""
         for ((leaving, arriving) in samples) {
-            assertTrue("$name: old and new were both visible at once: old $leaving, new $arriving in $samples", !(leaving > 0.02f && arriving > 0.02f))
+            assertTrue("$label: both layers above 25 %: old $leaving, new $arriving in $samples", !(leaving > 0.25f && arriving > 0.25f))
+            assertTrue("$label: both layers below 15 % (empty frame): old $leaving, new $arriving in $samples", !(leaving < 0.15f && arriving < 0.15f))
         }
-        assertTrue("$name: the old layer never faded out: $samples", samples.first().first > 0.5f && samples.any { it.first in 0.1f..0.8f })
-        assertTrue("$name: the old layer stayed: $samples", samples.last().first < 0.02f)
-        assertTrue("$name: the new layer never faded in: $samples", samples.any { it.second in 0.1f..0.8f } && samples.last().second > 0.98f)
+        assertTrue("$label: the old layer never faded out: $samples", samples.first().first > 0.5f && samples.any { it.first in 0.1f..0.8f })
+        assertTrue("$label: the old layer stayed: $samples", samples.last().first < 0.02f)
+        assertTrue("$label: the new layer never faded in: $samples", samples.any { it.second in 0.1f..0.8f } && samples.last().second > 0.98f)
     }
 
     @Test
-    fun fadeThroughNeverShowsTwoReadableLayersAtOnce() = assertSwapSequencesWithoutOverlap("fadeThrough") { it.fadeThrough() }
+    fun fadeThroughNeverHasTwoReadableLayersOrAnEmptyFrame() =
+        assertSwapStaysWithinThePlan("fadeThrough", reduceMotion = false) { it.fadeThrough() }
 
     @Test
-    fun sharedAxisNeverShowsTwoReadableLayersAtOnce() = assertSwapSequencesWithoutOverlap("sharedAxis") { it.sharedAxis(WeaveAxis.X) }
+    fun sharedAxisXNeverHasTwoReadableLayersOrAnEmptyFrame() =
+        assertSwapStaysWithinThePlan("sharedAxis X", reduceMotion = false) { it.sharedAxis(WeaveAxis.X) }
+
+    @Test
+    fun sharedAxisYNeverHasTwoReadableLayersOrAnEmptyFrame() =
+        assertSwapStaysWithinThePlan("sharedAxis Y", reduceMotion = false) { it.sharedAxis(WeaveAxis.Y) }
+
+    @Test
+    fun sharedAxisZNeverHasTwoReadableLayersOrAnEmptyFrame() =
+        assertSwapStaysWithinThePlan("sharedAxis Z", reduceMotion = false) { it.sharedAxis(WeaveAxis.Z) }
+
+    @Test
+    fun numberRollNeverHasTwoReadableLayersOrAnEmptyFrame() =
+        assertSwapStaysWithinThePlan("numberRoll", reduceMotion = false) { it.numberRoll(increasing = true) }
+
+    @Test
+    fun fadeThroughUnderReduceMotionNeverHasTwoReadableLayersOrAnEmptyFrame() =
+        assertSwapStaysWithinThePlan("fadeThrough", reduceMotion = true) { it.fadeThrough() }
+
+    @Test
+    fun sharedAxisXUnderReduceMotionNeverHasTwoReadableLayersOrAnEmptyFrame() =
+        assertSwapStaysWithinThePlan("sharedAxis X", reduceMotion = true) { it.sharedAxis(WeaveAxis.X) }
+
+    @Test
+    fun sharedAxisYUnderReduceMotionNeverHasTwoReadableLayersOrAnEmptyFrame() =
+        assertSwapStaysWithinThePlan("sharedAxis Y", reduceMotion = true) { it.sharedAxis(WeaveAxis.Y) }
+
+    @Test
+    fun sharedAxisZUnderReduceMotionNeverHasTwoReadableLayersOrAnEmptyFrame() =
+        assertSwapStaysWithinThePlan("sharedAxis Z", reduceMotion = true) { it.sharedAxis(WeaveAxis.Z) }
+
+    @Test
+    fun numberRollUnderReduceMotionNeverHasTwoReadableLayersOrAnEmptyFrame() =
+        assertSwapStaysWithinThePlan("numberRoll", reduceMotion = true) { it.numberRoll(increasing = true) }
 }

@@ -34,6 +34,9 @@ import com.muthukumar.weave.WeavePreview
 /** Test tag of the focusable page wrapper; after a step it is the focused new page. */
 internal const val SHEET_PAGE_TAG = "weave-sheet-page"
 
+/** Far beyond any window height, so the vertical clip edges stay open and only the sides cut a page in or out. */
+private const val UNBOUNDED_VERTICAL_CLIP = 1_000_000f
+
 /**
  * Drill-in pages inside one sheet: pushing a page slides it in from the side while the sheet stays put;
  * popping slides back. Keep the stack in state and show its last page. Pass the sheet's `onBack` while there is more
@@ -64,7 +67,7 @@ public fun <T : Any> WeaveSheetPages(stack: List<T>, modifier: Modifier = Modifi
         // The sheet follows this container's height, so clip only sideways here: the outgoing page keeps its full
         // height while it slides out, even when the arriving page is shorter.
         modifier = modifier.drawWithContent {
-            clipRect(left = 0f, top = -1_000_000f, right = size.width, bottom = 1_000_000f) {
+            clipRect(left = 0f, top = -UNBOUNDED_VERTICAL_CLIP, right = size.width, bottom = UNBOUNDED_VERTICAL_CLIP) {
                 this@drawWithContent.drawContent()
             }
         },

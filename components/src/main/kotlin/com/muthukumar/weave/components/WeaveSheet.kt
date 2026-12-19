@@ -42,8 +42,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -77,7 +82,6 @@ import com.muthukumar.weave.WeaveScrimAndPanel
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.components.internal.ignoreInputWhen
 import com.muthukumar.weave.components.internal.keepTaps
-import com.muthukumar.weave.nonOvershootingVelocity
 import com.muthukumar.weave.rememberWeaveOverlayTransition
 import com.muthukumar.weave.weaveHeading
 import com.muthukumar.weave.weaveInteractive
@@ -300,6 +304,9 @@ private const val CLOSE_DESCRIPTION = "Close"
 private const val GESTURE_END_VELOCITY = 4f
 private const val HALF_PIXEL = 0.5f
 
+/** Far past any window height, so the content clip leaves the bottom open for a page that is leaving. */
+private const val SHEET_CONTENT_OPEN_BELOW = 1_000_000f
+
 @Composable
 private fun SheetBody(
     transition: WeaveOverlayTransition,
@@ -406,7 +413,7 @@ private fun SheetBody(
                     val motionNow = state.motion ?: motion
                     val spec = motionNow.gentle<Float>()
                     val start = state.visibleHeight.value
-                    val velocity = -nonOvershootingVelocity(spec, start, velocityY)
+                    val velocity = -velocityY
                     val fade = launch {
                         val a = state.scrimAlpha.value
                         if (a > 0f) state.scrimAlpha.animateTo(0f, motionNow.enter<Float>())
@@ -673,7 +680,17 @@ private fun SheetPanel(
                 ground = Weave.colors.sheetGround,
                 lift = WeaveLift.Overlay,
             ) {}
-            Box(Modifier.fillMaxWidth()) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .drawWithCache {
+                        // Round only the top corners and extend the clip far below the box, so scrolled content stays
+                        // inside the sheet's corners while an outgoing page keeps its full height below.
+                        val outline = sheetShape.createOutline(Size(size.width, size.height + SHEET_CONTENT_OPEN_BELOW), layoutDirection, this)
+                        val clip = Path().apply { addOutline(outline) }
+                        onDrawWithContent { clipPath(clip) { this@onDrawWithContent.drawContent() } }
+                    },
+            ) {
                 Column(
                     Modifier
                         .fillMaxWidth()

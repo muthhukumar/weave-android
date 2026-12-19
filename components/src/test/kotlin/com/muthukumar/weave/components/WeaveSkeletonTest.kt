@@ -54,6 +54,7 @@ import com.muthukumar.weave.testing.setWeaveContent
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import kotlin.math.abs
+import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -365,6 +366,42 @@ class WeaveSkeletonTest {
             val subtitle = barWidth(bars.last())
             assertTrue("row $index: subtitle bar ${subtitle}dp is clearly shorter than title bar ${title}dp", subtitle <= title * 0.8f)
         }
+    }
+
+    /** The skeleton cover has the same cut-out gap around its avatar as the real header. */
+    @Test
+    fun headerSkeletonCutsTheAvatarGapOutOfTheCover() {
+        compose.setWeaveContent(reduceMotion = true) {
+            Box(Modifier.background(Color.Blue)) {
+                WeaveSkeletonHeader(
+                    Modifier.testTag("hero"),
+                    cover = true,
+                    leading = true,
+                    stats = 0,
+                    actions = 0,
+                    avatarSize = Weave.size.avatarXl,
+                )
+            }
+        }
+        compose.waitForIdle()
+        val pixels = compose.onNodeWithTag("hero").captureToImage().toPixelMap()
+        val hero = compose.onNodeWithTag("hero").getBoundsInRoot()
+        val avatar = compose.onNodeWithTag(WEAVE_SKELETON_HEADER_AVATAR_TAG, useUnmergedTree = true).getBoundsInRoot()
+        val scale = pixels.width / (hero.right.value - hero.left.value)
+        fun at(x: Float, y: Float): Color {
+            val px = ((x - hero.left.value) * scale).toInt().coerceIn(0, pixels.width - 1)
+            val py = ((y - hero.top.value) * scale).toInt().coerceIn(0, pixels.height - 1)
+            return pixels[px, py]
+        }
+        fun isBlue(color: Color) = color.blue > 0.8f && color.red < 0.25f && color.green < 0.25f
+        val midX = (avatar.left.value + avatar.right.value) / 2f
+        val radius = (avatar.right.value - avatar.left.value) / 2f
+        val sideY = avatar.top.value + 15f
+        val circleInset = radius - sqrt(radius * radius - (radius - 15f) * (radius - 15f))
+        val circleLeft = avatar.left.value + circleInset
+        assertTrue("the gap at the avatar's side shows behind: ${at(circleLeft - 1f, sideY)}", isBlue(at(circleLeft - 1f, sideY)))
+        assertTrue("the gap above the avatar shows behind: ${at(midX, avatar.top.value - 1f)}", isBlue(at(midX, avatar.top.value - 1f)))
+        assertTrue("the cover continues past the gap: ${at(circleLeft - 6f, sideY)}", !isBlue(at(circleLeft - 6f, sideY)))
     }
 
     /** The header skeleton has the real hero header's geometry on Compact and wide windows. */

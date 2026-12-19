@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Row
@@ -41,6 +42,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.Layout
@@ -53,7 +55,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.roundToInt
@@ -73,7 +74,6 @@ import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
-import com.muthukumar.weave.WeaveWidthClass
 import com.muthukumar.weave.weaveHidden
 import com.muthukumar.weave.weaveItemShape
 
@@ -488,27 +488,26 @@ public fun WeaveSkeletonHeader(
     val statIntrinsic = space.space10
     val actionWidth = space.space18 + space.space8
     val actionHeight = maxOf(Weave.size.touchMin, Weave.size.controlMd)
-    val isMedium = Weave.window.width != WeaveWidthClass.Compact
-    val gutter = space.screenGutter
-    val gapAfterLeading = space.space3
-    val gapAfterMedia = space.space4
-    val gapRow = space.space4
-    val gapBeforeStats = space.space4
-    val gapBeforeActions = space.space4
-    val minTitleWidth = space.space18 * 3
     val mediaRatio = Weave.metrics.mediaRatio
     val metaHeight = maxOf(Weave.size.iconSm, captionLineHeight)
     val statCount = stats.coerceAtLeast(0)
     val actionCount = actions.coerceAtLeast(0)
+    val cut = remember { MediaCut() }
+    val leadingDrawing = rememberGraphicsLayer()
     Layout(
         modifier = modifier,
+        measurePolicy = rememberHeroHeaderMeasurePolicy(centered = false, cut = cut),
         content = {
             Box(
-                if (cover) Modifier.fillMaxWidth().aspectRatio(mediaRatio).weaveSkeletonFill(RectangleShape) else Modifier,
-            )
-            Box(
-                if (leading) Modifier.size(avatarSize).testTag(WEAVE_SKELETON_HEADER_AVATAR_TAG).weaveSkeletonFill(Weave.shapes.pill) else Modifier,
-            )
+                if (cover) Modifier.fillMaxWidth().aspectRatio(mediaRatio).heroMediaCut(cut, leadingDrawing) else Modifier,
+            ) {
+                if (cover) Box(Modifier.fillMaxSize().weaveSkeletonFill(RectangleShape))
+            }
+            Box(Modifier.heroLeadingDrawing(leadingDrawing)) {
+                Box(
+                    if (leading) Modifier.size(avatarSize).testTag(WEAVE_SKELETON_HEADER_AVATAR_TAG).weaveSkeletonFill(Weave.shapes.pill) else Modifier,
+                )
+            }
             Column(Modifier.fillMaxWidth()) {
                 Box(
                     Modifier.fillMaxWidth().height(titleLineHeight).testTag(WEAVE_SKELETON_HEADER_TITLE_TAG),
@@ -543,7 +542,7 @@ public fun WeaveSkeletonHeader(
             if (statCount > 0) {
                 Row(
                     Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(gapRow),
+                    horizontalArrangement = Arrangement.spacedBy(space.space4),
                 ) {
                     repeat(statCount) { index ->
                         Column(
@@ -587,104 +586,7 @@ public fun WeaveSkeletonHeader(
                 Box(Modifier)
             }
         },
-    ) { measurables, constraints ->
-        val gutterPx = gutter.roundToPx()
-        val available = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
-        val contentWidth = (available - gutterPx * 2).coerceAtLeast(0)
-        val bandHeight = (available / mediaRatio).roundToInt()
-        val mediaPlaceable = measurables[0].measure(
-            Constraints(minWidth = available, maxWidth = available, minHeight = 0, maxHeight = if (cover) bandHeight else 0),
-        )
-        val leadingPlaceable = measurables[1].measure(
-            Constraints(minWidth = 0, maxWidth = available, minHeight = 0, maxHeight = Constraints.Infinity),
-        )
-        val packedStatsWidth = if (statCount > 0) {
-            statIntrinsic.roundToPx() * statCount + gapRow.roundToPx() * (statCount - 1)
-        } else {
-            0
-        }
-        val hasMedia = cover && mediaPlaceable.height > 0
-        val hasLeading = leading && leadingPlaceable.height > 0
-        val hasStats = statCount > 0
-        val gapRowPx = gapRow.roundToPx()
-        val leadingBeside = isMedium && !hasMedia && hasLeading
-        val statsCandidate = isMedium && hasStats
-        val besideTitleWidth = contentWidth -
-            (if (leadingBeside) leadingPlaceable.width + gapRowPx else 0) -
-            (if (statsCandidate) packedStatsWidth + gapRowPx else 0)
-        val statsBeside = statsCandidate && besideTitleWidth >= minTitleWidth.roundToPx()
-        val titleWidth = when {
-            leadingBeside && statsBeside -> besideTitleWidth
-            leadingBeside -> contentWidth - leadingPlaceable.width - gapRowPx
-            statsBeside -> contentWidth - packedStatsWidth - gapRowPx
-            else -> contentWidth
-        }.coerceAtLeast(0)
-        val titlePlaceable = measurables[2].measure(
-            Constraints(minWidth = 0, maxWidth = titleWidth, minHeight = 0, maxHeight = Constraints.Infinity),
-        )
-        val statsWidth = if (statsBeside) packedStatsWidth else contentWidth
-        val statsPlaceable = measurables[3].measure(
-            Constraints(minWidth = 0, maxWidth = statsWidth, minHeight = 0, maxHeight = Constraints.Infinity),
-        )
-        val actionsPlaceable = measurables[4].measure(
-            Constraints(minWidth = 0, maxWidth = contentWidth, minHeight = 0, maxHeight = Constraints.Infinity),
-        )
-        val mediaHeight = mediaPlaceable.height
-        val leadingWidth = leadingPlaceable.width
-        val leadingHeight = leadingPlaceable.height
-        fun gapFor(gap: Dp, slot: Int) = minOf(gap.roundToPx(), slot)
-        val leadingOverlap = minOf(leadingHeight / 2, mediaHeight)
-        var leadingX = gutterPx
-        var leadingY = mediaHeight
-        var titleX = gutterPx
-        var titleY: Int
-        if (hasMedia && hasLeading) {
-            leadingX = gutterPx
-            leadingY = mediaHeight - leadingOverlap
-            titleY = leadingY + leadingHeight + gapFor(gapAfterLeading, leadingHeight)
-        } else if (leadingBeside) {
-            leadingX = gutterPx
-            leadingY = 0
-            titleX = gutterPx + leadingWidth + gapRowPx
-            titleY = 0
-        } else if (hasLeading) {
-            leadingX = gutterPx
-            titleY = mediaHeight + leadingHeight + gapFor(gapAfterLeading, leadingHeight)
-        } else {
-            titleY = mediaHeight + gapFor(gapAfterMedia, mediaHeight)
-        }
-        var bottom = 0
-        val placements = mutableListOf<Triple<Placeable, Int, Int>>()
-        fun place(placeable: Placeable, x: Int, y: Int) {
-            placements += Triple(placeable, x, y)
-            bottom = maxOf(bottom, y + placeable.height)
-        }
-        place(mediaPlaceable, 0, 0)
-        if (hasLeading) place(leadingPlaceable, leadingX, leadingY)
-        place(titlePlaceable, titleX, titleY)
-        val titleBottom = titleY + titlePlaceable.height
-        val besideBottom = if (leadingBeside) maxOf(titleBottom, leadingHeight) else titleBottom
-        val statsX: Int
-        val statsY: Int
-        if (statsBeside) {
-            statsX = available - gutterPx - statsPlaceable.width
-            statsY = titleY
-        } else {
-            statsX = gutterPx
-            statsY = besideBottom + gapFor(gapBeforeStats, statsPlaceable.height)
-        }
-        if (statsPlaceable.height > 0) place(statsPlaceable, statsX, statsY)
-        val statsBottom = if (statsPlaceable.height > 0) statsY + statsPlaceable.height else besideBottom
-        if (actionsPlaceable.height > 0) {
-            val base = if (statsPlaceable.height > 0) statsBottom else besideBottom
-            place(actionsPlaceable, gutterPx, base + gapFor(gapBeforeActions, actionsPlaceable.height))
-        }
-        val width = available.coerceIn(constraints.minWidth, if (constraints.hasBoundedWidth) constraints.maxWidth else available)
-        val height = bottom.coerceIn(constraints.minHeight, if (constraints.hasBoundedHeight) constraints.maxHeight else bottom)
-        layout(width, height) {
-            for ((placeable, x, y) in placements) placeable.placeRelative(x, y)
-        }
-    }
+    )
 }
 
 @Preview

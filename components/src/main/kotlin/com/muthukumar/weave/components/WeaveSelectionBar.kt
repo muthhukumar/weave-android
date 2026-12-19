@@ -319,7 +319,7 @@ private fun SelectionActionCell(action: WeaveIconAction, active: Boolean, modifi
         action = WeaveAction.Click({ if (active) once.run(action.onClick) }),
         indication = WeaveIndication.TonalRipple,
         modifier = modifier,
-        enabled = enabled,
+        enabled = enabled && active,
         shape = Weave.shapes.control,
         ground = Color.Transparent,
         contentColor = ink,
