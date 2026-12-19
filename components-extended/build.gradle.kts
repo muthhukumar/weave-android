@@ -7,7 +7,7 @@ plugins {
 // Tier 2: opt-in widgets (pickers, accordion, stepper, composer, gestures). Apps opt in by depending on weave-components-extended.
 android { namespace = "com.muthukumar.weave.components.extended" }
 
-// Shares Core's press/ground/selection building blocks until they move to foundation's Layer 0 (PLAN Phase C).
+// Shares Core's press/ground/selection building blocks until they move to foundation's Layer 0.
 
 dependencies {
     api(project(":components"))

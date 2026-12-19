@@ -42,9 +42,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Phase 3 overlays: the raised tier, the moving scrim, rounded moving corners and page sizing. */
+/** Overlay motion: the raised tier, the moving scrim, rounded moving corners and sheet page sizing. */
 @RunWith(RobolectricTestRunner::class)
-class WeavePhase3OverlayTest {
+class WeaveOverlayMotionTest {
     @get:Rule val compose = createComposeRule()
 
     private fun near(a: Color, b: Color, tolerance: Float = 0.02f): Boolean =
