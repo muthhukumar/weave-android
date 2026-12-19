@@ -35,7 +35,7 @@ import com.muthukumar.weave.weaveTrackColor
 
 /** Chasing head/tail indeterminate sweep, matching [WeaveSpinner] so circular loading speaks one motion language. */
 private const val INDETERMINATE_ARC = 270f
-private const val INDETERMINATE_MIN_ARC = 14f
+private const val INDETERMINATE_MIN_ARC = 60f
 
 /** Smooth in-out over 0..1, matching [WeaveSpinner]. */
 private fun easeSweep(t: Float): Float = t * t * (3f - 2f * t)
@@ -58,7 +58,7 @@ private fun easeSweep(t: Float): Float = t * t * (3f - 2f * t)
  * @param color the fill colour; changing it fades to the new colour.
  * @param showNumber false hides the percentage (small rings in rows).
  * @param center shown inside the ring instead of the percentage: an icon, a short count ("3/5"). Keep it well inside
- *   [size]; the ring's line takes a tenth of it.
+ *   [size]; the ring's line takes a ninth of it.
  */
 @WeaveComponent(WeaveCategory.Feedback, since = "0.1.0", keywords = ["progress ring", "circular progress", "loading", "percent", "indeterminate"])
 @WeaveChanged("0.2.0", "Adds an indeterminate spinning arc, floored percentages, and clamped values that never crash")
@@ -108,10 +108,10 @@ public fun WeaveProgressRing(
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(size)) {
-            val stroke = this.size.minDimension / 10f
+            val stroke = this.size.minDimension / 9f
             val inset = stroke / 2
             val arcSize = this.size.copy(width = this.size.width - stroke, height = this.size.height - stroke)
-            drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+            drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
             if (target != null) {
                 val end = if (sweep.wasIndeterminate) (handoverStart ?: shown.value) else shown.value
                 drawArc(fill.value, -90f, 360f * end, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))

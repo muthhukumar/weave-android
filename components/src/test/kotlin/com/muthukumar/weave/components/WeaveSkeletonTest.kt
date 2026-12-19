@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
@@ -20,6 +22,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.unit.height
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -290,5 +294,109 @@ class WeaveSkeletonTest {
     private object KeyboardMode : InputModeManager {
         override val inputMode: InputMode = InputMode.Keyboard
         override fun requestInputMode(inputMode: InputMode): Boolean = true
+    }
+
+    @Test
+    fun skeletonShapesSnapshot() = compose.weaveSnapshot("WeaveSkeleton_shapes", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
+        WeaveSkeletonGroup {
+            Column(Modifier.fillMaxWidth()) {
+                WeaveSkeletonHeader()
+                WeaveGroup {
+                    item { WeaveSkeletonRow(index = 0) }
+                    item { WeaveSkeletonRow(index = 1) }
+                }
+                WeaveSkeletonText(
+                    Modifier.padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4),
+                    lines = 3,
+                )
+            }
+        }
+    }
+
+    /** The row skeleton has exactly the height of the loaded row it stands in for. */
+    @Test
+    fun rowSkeletonHeightMatchesTheLoadedRow() {
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                Column(Modifier.fillMaxWidth()) {
+                    WeaveListRow("Plan the week", Modifier.testTag("loaded"), subtitle = "Today", onClick = {})
+                    WeaveSkeletonGroup {
+                        WeaveSkeletonRow(Modifier.testTag("skeleton"), index = 0)
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val loaded = compose.onNodeWithTag("loaded").getBoundsInRoot().height.value
+        val skeleton = compose.onNodeWithTag("skeleton").getBoundsInRoot().height.value
+        assertEquals("skeleton row is the loaded row's height", loaded, skeleton, 0.5f)
+    }
+
+    /** Every shape in one group shows the highlight at the same screen x. */
+    @Test
+    fun sharedClockPutsTheHighlightAtTheSameXInEveryShape() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                Box(Modifier.background(Weave.colors.background)) {
+                    WeaveSkeletonGroup {
+                        Column(Modifier.fillMaxWidth()) {
+                            WeaveSkeletonRow(Modifier.testTag("sk-row"), index = 0, leading = false)
+                            WeaveSkeletonRow(Modifier.testTag("sk-text"), index = 3, leading = false)
+                        }
+                    }
+                }
+            }
+        }
+        fun peakX(tag: String): Float {
+            val map = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+            var best = 0f
+            for (y in 0 until map.height) for (x in 0 until map.width) best = maxOf(best, map[x, y].luminance())
+            var sum = 0f; var count = 0
+            for (y in 0 until map.height) for (x in 0 until map.width) {
+                if (map[x, y].luminance() >= best - 0.004f) { sum += x; count++ }
+            }
+            return if (count == 0) -1f else sum / count
+        }
+        var text = -1f
+        var row = -1f
+        for (frame in 0 until 80) {
+            compose.mainClock.advanceTimeByFrame()
+            val p = peakX("sk-text")
+            if (p in 150f..210f) {
+                text = p
+                row = peakX("sk-row")
+                break
+            }
+        }
+        assertTrue("a highlight passed through the middle: $text", text in 150f..210f)
+        assertEquals("the highlight sits at the same screen x in both: $row vs $text", text, row, 4f)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    /** Under reduce motion the shapes stay still, with no sweep and no pulse. */
+    @Test
+    fun skeletonShapesHoldStillUnderReduceMotion() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                WeaveSkeletonGroup {
+                    Column(Modifier.fillMaxWidth()) {
+                        WeaveSkeletonRow(Modifier.testTag("sk-still"), index = 0)
+                        WeaveSkeletonText(lines = 2)
+                    }
+                }
+            }
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        fun pixels() = compose.onNodeWithTag("sk-still").captureToImage().toPixelMap().let { m ->
+            List(m.height) { y -> List(m.width) { x -> m[x, y] } }
+        }
+        val first = pixels()
+        repeat(20) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals("the skeleton does not move under reduce motion", first, pixels())
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
     }
 }

@@ -57,11 +57,11 @@ import com.muthukumar.weave.components.WeaveButton
 import com.muthukumar.weave.components.WeaveDetailGroup
 import com.muthukumar.weave.components.WeaveHeroHeader
 import com.muthukumar.weave.components.WeaveIconButton
+import com.muthukumar.weave.components.WeaveListRow
 import com.muthukumar.weave.components.WeaveMarkdown
 import com.muthukumar.weave.components.WeaveMenuItem
 import com.muthukumar.weave.components.WeaveMetaChip
 import com.muthukumar.weave.components.WeaveSectionHeader
-import com.muthukumar.weave.components.WeaveSkeleton
 import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.testing.WeaveTestWidth
 import com.muthukumar.weave.testing.assertWeaveA11y
@@ -846,18 +846,6 @@ class WeaveDetailScreenTest {
                     actions = { WeaveButton("Mark paid", {}) },
                 )
             },
-            skeleton = {
-                WeaveSkeleton(loading = true, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Weave.space.sectionGap)) {
-                        WeaveHeroHeader("Diwali home renovation", subtitle = "Kumar Traders · ₹18,500")
-                        WeaveSectionHeader("Details")
-                        WeaveDetailGroup {
-                            row("Paid to", "Kumar Traders")
-                            row("Amount", "₹18,500", emphasis = true)
-                        }
-                    }
-                }
-            },
             content = {
                 item(key = "meta", contentType = "meta") {
                     FlowRow(
@@ -942,5 +930,33 @@ class WeaveDetailScreenTest {
         val systemBarsType = WindowInsets.Type.systemBars()
         val imeType = WindowInsets.Type.ime()
         val cutoutType = WindowInsets.Type.displayCutout()
+    }
+
+    /** The default loading skeleton's rows are the height of the loaded rows that follow. */
+    @Test
+    fun loadingSkeletonRowsMatchLoadedRows() {
+        var status by mutableStateOf(WeaveScreenStatus.Loading)
+        compose.setWeaveContent(reduceMotion = true) {
+            WeaveDetailScreen(
+                title = "Project",
+                status = status,
+                content = {
+                    item(key = "loaded") {
+                        WeaveListRow(
+                            "Loaded row",
+                            Modifier.testTag("loaded-row"),
+                            subtitle = "Today",
+                            onClick = {},
+                        )
+                    }
+                },
+            )
+        }
+        compose.waitForIdle()
+        val skeleton = compose.onNodeWithTag("weave-detail-skeleton-row-0", useUnmergedTree = true).getBoundsInRoot().height.value
+        status = WeaveScreenStatus.Content
+        compose.waitForIdle()
+        val loaded = compose.onNodeWithTag("loaded-row").getBoundsInRoot().height.value
+        assertEquals("the skeleton row is the loaded row's height", loaded, skeleton, 0.5f)
     }
 }

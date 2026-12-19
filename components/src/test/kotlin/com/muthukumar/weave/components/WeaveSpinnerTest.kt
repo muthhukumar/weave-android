@@ -15,6 +15,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.LayoutDirection
 import com.muthukumar.weave.Weave
+import com.muthukumar.weave.weaveTrackColor
 import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.setWeaveContent
 import com.muthukumar.weave.testing.weaveSnapshot
@@ -67,19 +68,19 @@ class WeaveSpinnerTest {
 
     /** The track is the arc colour at the theme's track opacity, blended over the page. */
     @Test
-    fun trackUsesTheTrackOpacity() {
-        var arc = Color.Unspecified
+    fun trackUsesTheThemeTrackColour() {
+        var track = Color.Unspecified
         var background = Color.Unspecified
-        compose.setWeaveContent(reduceMotion = true) {
-            arc = Weave.colors.accent
+        compose.setWeaveContent(reduceMotion = false) {
+            track = weaveTrackColor()
             background = Weave.colors.background
             WeaveSpinner(Modifier.testTag("spinner"), size = Weave.size.iconXl)
         }
         compose.waitForIdle()
         val pixels = pixels("spinner")
         // At rest the arc is a short dash at the top; the bottom of the ring is track only.
-        val bottom = pixels[pixels.width / 2, pixels.height - 1]
-        val expected = blend(arc, background, Weave.opacity.track)
+        val bottom = pixels[pixels.width / 2, pixels.height - 2]
+        val expected = track
         assertTrue("bottom $bottom, expected track $expected", distance(bottom, expected) < 0.03f)
     }
 
@@ -114,15 +115,20 @@ class WeaveSpinnerTest {
     }
 
     @Test
-    fun reduceMotionHoldsTheSpinnerStill() {
+    fun reduceMotionFadesTheSpinnerInsteadOfTurning() {
         compose.mainClock.autoAdvance = false
         compose.setWeaveContent(reduceMotion = true) {
             WeaveSpinner(Modifier.testTag("spinner"), size = Weave.size.iconXl)
         }
         compose.mainClock.advanceTimeByFrame()
+        fun mask(map: androidx.compose.ui.graphics.PixelMap): Set<Int> = buildSet {
+            for (y in 0 until map.height) for (x in 0 until map.width) if (map[x, y].alpha > 0.05f) add(y * map.width + x)
+        }
         val first = pixels("spinner")
-        repeat(24) { compose.mainClock.advanceTimeByFrame() }
-        assertEquals(0, differing(pixels("spinner"), first))
+        compose.mainClock.advanceTimeBy(120)
+        val mid = pixels("spinner")
+        assertTrue("the alpha fades over time: ${differing(first, mid)} pixels", differing(first, mid) > 5)
+        assertEquals("the arc does not travel while it fades", mask(first), mask(mid))
     }
 
     private fun pixels(tag: String) = compose.onNodeWithTag(tag).captureToImage().toPixelMap()

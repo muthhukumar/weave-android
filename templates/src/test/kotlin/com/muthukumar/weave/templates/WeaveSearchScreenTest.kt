@@ -29,6 +29,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -890,4 +892,23 @@ class WeaveSearchScreenTest {
         compose.onNodeWithTag("weave-suggestion-0").assertIsDisplayed()
     }
 
+
+    /** The loading rows are the height of the result rows that follow. */
+    @Test
+    fun loadingSkeletonRowsMatchLoadedResultRows() {
+        val control = SearchControl().apply {
+            query = "chai"
+            status = WeaveScreenStatus.Loading
+        }
+        compose.setWeaveContent(reduceMotion = true) { Harness(control) }
+        compose.waitForIdle()
+        val skeleton = compose.onNodeWithTag("weave-search-skeleton-row-0", useUnmergedTree = true).getBoundsInRoot().height.value
+        edit(control) {
+            results = sampleHits
+            status = WeaveScreenStatus.Content
+        }
+        compose.waitForIdle()
+        val loaded = compose.onNodeWithTag("hit-${sampleHits.first().id}").getBoundsInRoot().height.value
+        assertEquals("the skeleton row is the loaded result's height", loaded, skeleton, 0.5f)
+    }
 }

@@ -34,6 +34,8 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
@@ -196,7 +198,6 @@ class WeaveListScreenTest {
             onQueryChange = {},
             query = "",
             fab = WeaveFabSpec(Weave.icons.add, "New task", onClick = {}),
-            skeletonItem = { WeaveListRow("Task being loaded", subtitle = "Today") },
             item = { task, selected -> TaskItem(task, selected, null) },
         )
     }
@@ -1327,4 +1328,48 @@ class WeaveListScreenTest {
         compose.onNodeWithText("Other").assertExists()
     }
 
+
+    /** Loading rows have the exact height of the rows that replace them, and every one shares the highlight clock. */
+    @Test
+    fun loadingSkeletonRowsMatchLoadedRowsAndShareHighlight() {
+        var status by mutableStateOf(WeaveScreenStatus.Loading)
+        compose.setWeaveContent(reduceMotion = true) {
+            WeaveListScreen(
+                title = "Tasks",
+                items = listSampleTasks,
+                key = { it.id },
+                status = status,
+                item = { task, selected -> TaskItem(task, selected, null) },
+            )
+        }
+        compose.waitForIdle()
+        fun sk(index: Int) = compose.onNodeWithTag("weave-list-skeleton-row-$index", useUnmergedTree = true)
+            .getBoundsInRoot().height.value
+        val skeletonRows = (0 until 8).map { sk(it) }
+        assertTrue("all eight rows share one height: $skeletonRows", skeletonRows.max() - skeletonRows.min() < 0.5f)
+        status = WeaveScreenStatus.Content
+        compose.waitForIdle()
+        val loaded = compose.onNodeWithTag("task-1").getBoundsInRoot().height.value
+        assertEquals("the skeleton row is the loaded row's height", loaded, skeletonRows.first(), 0.5f)
+    }
+
+    /** The paging footer's message starts where the list rows' text starts. */
+    @Test
+    fun loadMoreErrorLinesUpWithListRows() {
+        compose.setWeaveContent(reduceMotion = true) {
+            WeaveListScreen(
+                title = "Tasks",
+                items = listSampleTasks,
+                key = { it.id },
+                status = WeaveScreenStatus.Content,
+                loadState = WeaveLoadState.Error("Couldn't load more."),
+                onLoadMore = {},
+                item = { task, selected -> TaskItem(task, selected, null) },
+            )
+        }
+        compose.waitForIdle()
+        val rowTitle = compose.onNodeWithText(listSampleTasks.first().title, useUnmergedTree = true).getBoundsInRoot()
+        val footer = compose.onNodeWithText("Couldn't load more.").getBoundsInRoot()
+        assertEquals("load-more message lines up with row titles", rowTitle.left.value, footer.left.value, 1f)
+    }
 }

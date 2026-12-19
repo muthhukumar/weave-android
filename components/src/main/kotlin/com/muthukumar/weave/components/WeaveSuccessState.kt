@@ -13,9 +13,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
@@ -34,18 +33,20 @@ internal const val WEAVE_SUCCESS_TILE_TAG = "weave-success-tile"
  * actions ("Task created" · "View task").
  *
  * The layout is the shared state-view anatomy: a centred column capped at `Weave.size.contentMaxWidth` with
- * `space8` padding, a 64dp round `surfaceRaised` tile with the check in `successText`, a heading title, a
- * `callout` message, the primary action above the secondary one. Given a tall container (for example
- * `Modifier.fillMaxSize()`) it is centred vertically. It does not scroll itself: put it in a scrollable container
- * or a lazy item when the window is short.
+ * `space8` padding, one 56dp `surfaceRaised` tile with `container` corners and a 24dp check drawn from the
+ * theme's check icon at [Weave.stroke.tick], the same path and trim as [WeaveCheckbox], a heading title, a
+ * `callout` message, and the actions below it. Given a tall container (for example `Modifier.fillMaxSize()`)
+ * it sits at about 40% of the free height. It does not scroll itself: put it in a scrollable container or a lazy
+ * item when the window is short.
  *
- * The check draws itself once when the view first appears, in `gentle()`. With [celebrate] true a one-shot ring
- * burst expands from the tile without being clipped and without taking any layout room; with [celebrate] false the
- * check still draws, but there is no burst. Reduce motion shows the whole check at once and no burst, and still
- * plays the `confirm()` haptic. The haptic is played once on the first composition; coming back after a rotation,
- * from a covered screen or after scrolling out of and back into a lazy list (the "seen" flag is saved) shows the
- * settled check with no second draw, burst or haptic. A blank message is ignored and actions appear only when both
- * their text is not blank and their callback is given.
+ * On first appearance the tile's fill scales from 0.8 on `bouncy`, the check draws on `enter`, and the title and
+ * message rise 8dp into place; the whole entrance plays once in about 500ms. With [celebrate] true a one-shot
+ * ring burst expands from the tile without being clipped and without taking any layout room; with [celebrate]
+ * false the check still draws, but there is no burst. Reduce motion shows the whole check at once and no burst,
+ * and still plays the `confirm()` haptic. The haptic is played once on the first composition; coming back after a
+ * rotation, from a covered screen or after scrolling out of and back into a lazy list (the "seen" flag is saved)
+ * shows the settled check with no second draw, burst or haptic. A blank message is ignored and actions appear only
+ * when both their text is not blank and their callback is given.
  *
  * @param title what finished, in a few words; it is the heading of the state.
  * @param modifier applied to the outer layout.
@@ -76,16 +77,21 @@ public fun WeaveSuccessState(
     // Captured once: later recompositions (including the one that saves "appeared") must not restart or skip the
     // first appearance's draw and burst.
     val fresh = remember { !appeared }
+    val animated = fresh && !motion.reduced
     val burstOn = remember { fresh && celebrate && !motion.reduced }
-    val check = remember { Animatable(if (fresh && !motion.reduced) 0f else 1f) }
+    val tileScale = remember { Animatable(if (animated) 0.8f else 1f) }
+    val check = remember { Animatable(if (animated) 0f else 1f) }
+    val rise = remember { Animatable(if (animated) 0f else 1f) }
     val burst = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         if (!fresh) return@LaunchedEffect
         appeared = true
         haptics.confirm()
-        if (!motion.reduced) {
-            launch { check.animateTo(1f, motion.gentle()) }
+        if (animated) {
+            launch { tileScale.animateTo(1f, motion.bouncy()) }
             if (burstOn) launch { burst.animateTo(1f, motion.gentle()) }
+            check.animateTo(1f, motion.enter<Float>())
+            rise.animateTo(1f, motion.snappy<Float>())
         }
     }
     val action = if (actionText != null && onAction != null && actionText.isNotBlank()) actionText to onAction else null
@@ -94,7 +100,12 @@ public fun WeaveSuccessState(
         modifier = modifier,
         title = title,
         leading = {
-            SuccessTile(check = { check.value }, burst = { burst.value }, burstOn = burstOn)
+            SuccessTile(
+                check = { check.value },
+                tileScale = { tileScale.value },
+                burst = { burst.value },
+                burstOn = burstOn,
+            )
         },
         message = message,
         primaryAction = {
@@ -107,12 +118,13 @@ public fun WeaveSuccessState(
                 WeaveStateButton(text, click, kind = WeaveButtonKind.Text)
             }
         },
+        textReveal = { rise.value },
     )
 }
 
 /** The raised tile, the trimmed check and the one-shot burst drawn outwards from behind the tile. */
 @Composable
-private fun SuccessTile(check: () -> Float, burst: () -> Float, burstOn: Boolean) {
+private fun SuccessTile(check: () -> Float, tileScale: () -> Float, burst: () -> Float, burstOn: Boolean) {
     val tile = weaveStateTileSize()
     val ringColor = Weave.colors.success
     val ringWidth = Weave.stroke.emphasis
@@ -139,58 +151,33 @@ private fun SuccessTile(check: () -> Float, burst: () -> Float, burstOn: Boolean
             },
     ) {
         WeaveSurface(
-            Modifier.matchParentSize(),
-            shape = Weave.shapes.round,
+            Modifier
+                .matchParentSize()
+                .graphicsLayer {
+                    val scale = tileScale().coerceIn(0.8f, 1.1f)
+                    scaleX = scale
+                    scaleY = scale
+                },
+            shape = Weave.shapes.container,
             ground = Weave.colors.surfaceRaised,
             contentAlignment = Alignment.Center,
         ) {
-            SuccessCheck(check, Modifier.size(Weave.size.iconXl))
+            WeaveCheckMark(check, Modifier.size(Weave.size.iconMd))
         }
     }
 }
 
-/** The check drawn along its two arms as [progress] goes 0 to 1, with no allocation in the draw phase. */
+/** The check drawn along its icon path with the shared checkbox trim and the tick stroke, read while drawing. */
 @Composable
-private fun SuccessCheck(progress: () -> Float, modifier: Modifier) {
+private fun WeaveCheckMark(progress: () -> Float, modifier: Modifier) {
+    val icon = Weave.icons.check
+    val mark = remember(icon) { CheckPath(icon) }
     val ink = Weave.colors.successText
-    val strokeWidth = Weave.stroke.emphasis
-    val startInset = Weave.space.space2
-    val midInset = Weave.space.space3
+    val strokeWidth = Weave.stroke.tick
     Box(
         modifier.drawWithCache {
-            val width = size.width
-            val height = size.height
-            val start = Offset(startInset.toPx(), height * 0.5f)
-            val mid = Offset(midInset.toPx(), height - startInset.toPx())
-            val end = Offset(width - startInset.toPx(), startInset.toPx())
-            val firstLength = (mid - start).getDistance()
-            val secondLength = (end - mid).getDistance()
-            val total = firstLength + secondLength
-            val strokePx = strokeWidth.toPx()
             onDrawBehind {
-                val fraction = progress().coerceIn(0f, 1f)
-                if (fraction <= 0f || total <= 0f) return@onDrawBehind
-                val drawn = total * fraction
-                if (drawn <= firstLength) {
-                    val t = if (firstLength > 0f) drawn / firstLength else 1f
-                    drawLine(
-                        color = ink,
-                        start = start,
-                        end = Offset(start.x + (mid.x - start.x) * t, start.y + (mid.y - start.y) * t),
-                        strokeWidth = strokePx,
-                        cap = StrokeCap.Round,
-                    )
-                } else {
-                    drawLine(ink, start, mid, strokeWidth = strokePx, cap = StrokeCap.Round)
-                    val t = if (secondLength > 0f) (drawn - firstLength) / secondLength else 1f
-                    drawLine(
-                        color = ink,
-                        start = mid,
-                        end = Offset(mid.x + (end.x - mid.x) * t, mid.y + (end.y - mid.y) * t),
-                        strokeWidth = strokePx,
-                        cap = StrokeCap.Round,
-                    )
-                }
+                drawWeaveCheckMark(mark, icon, progress().coerceIn(0f, 1f), ink, strokeWidth)
             }
         },
     )

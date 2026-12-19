@@ -905,6 +905,7 @@ public final class com/muthukumar/weave/WeaveMotion {
 	public static final field $stable I
 	public final fun ambientLoop ()Landroidx/compose/animation/core/InfiniteRepeatableSpec;
 	public final fun bouncy ()Landroidx/compose/animation/core/FiniteAnimationSpec;
+	public final fun calmFade ()Landroidx/compose/animation/core/InfiniteRepeatableSpec;
 	public final fun color ()Landroidx/compose/animation/core/FiniteAnimationSpec;
 	public final fun countdown (J)Landroidx/compose/animation/core/FiniteAnimationSpec;
 	public final fun crossDissolve ()Landroidx/compose/animation/ContentTransform;

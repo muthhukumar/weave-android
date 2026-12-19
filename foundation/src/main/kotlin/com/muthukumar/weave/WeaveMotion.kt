@@ -549,6 +549,13 @@ public class WeaveMotion internal constructor(
         )
     }
 
+    /**
+     * A slow opacity wave for an indeterminate indicator that would otherwise sit frozen under reduce motion.
+     * It is only for that reduced-motion presentation; an ordinary spinner uses [spin].
+     */
+    public fun calmFade(): InfiniteRepeatableSpec<Float> =
+        infiniteRepeatable(tween(t.deliberateMs * 2, easing = t.standardEasing), RepeatMode.Reverse)
+
     /** Scale of a pressed item (1 under reduced motion). */
     internal val pressScale: Float get() = if (reduced) 1f else t.pressScale
 

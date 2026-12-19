@@ -180,13 +180,27 @@ public fun WeaveProgressBar(
                     val bufferEnd = shownBuffer.value
                     if (bufferEnd > 0f) {
                         val left = minOf(x(0f), x(bufferEnd))
-                        drawRect(buffered.value, topLeft = Offset(left, 0f), size = Size(size.width * bufferEnd, size.height))
+                        val width = size.width * bufferEnd
+                        val radius = minOf(size.height, width) / 2
+                        drawRoundRect(
+                            buffered.value,
+                            topLeft = Offset(left, 0f),
+                            size = Size(width, size.height),
+                            cornerRadius = CornerRadius(radius, radius),
+                        )
                     }
                     val known = target
                     if (known != null) {
                         val end = if (sweep.wasIndeterminate) (handoverStart ?: shown.value) else shown.value
                         val left = minOf(x(0f), x(end))
-                        drawRect(fill.value, topLeft = Offset(left, 0f), size = Size(size.width * end, size.height))
+                        val width = size.width * end
+                        val radius = minOf(size.height, width) / 2
+                        drawRoundRect(
+                            fill.value,
+                            topLeft = Offset(left, 0f),
+                            size = Size(width, size.height),
+                            cornerRadius = CornerRadius(radius, radius),
+                        )
                     } else if (reduced) {
                         // Still, in the middle (the owner's choice): a capsule of the segment's width, rounded at both
                         // ends where a fill's far end is square, so it never reads as a share done.

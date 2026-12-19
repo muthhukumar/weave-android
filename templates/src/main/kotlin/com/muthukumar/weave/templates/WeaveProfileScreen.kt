@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
@@ -28,6 +29,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -48,8 +52,12 @@ import com.muthukumar.weave.WeaveTemplateKind
 import com.muthukumar.weave.components.WeaveBanner
 import com.muthukumar.weave.components.WeaveEmptyState
 import com.muthukumar.weave.components.WeaveErrorState
+import com.muthukumar.weave.components.WeaveGroup
 import com.muthukumar.weave.components.WeaveScaffold
-import com.muthukumar.weave.components.WeaveSkeleton
+import com.muthukumar.weave.components.WeaveSkeletonGroup
+import com.muthukumar.weave.components.WeaveSkeletonHeader
+import com.muthukumar.weave.components.WeaveSkeletonRow
+import com.muthukumar.weave.components.WeaveSkeletonText
 import com.muthukumar.weave.components.WeaveTab
 import com.muthukumar.weave.components.WeaveTabPager
 import com.muthukumar.weave.components.WeaveText
@@ -87,7 +95,7 @@ import kotlin.math.roundToInt
  *   nothing and shows the first page; an empty list leaves the header alone. Nothing crashes.
  *
  * Without content (Loading, Empty, Error) the header, tabs and pages are not shown: Loading shimmers over [header]
- * as its skeleton and announces "Loading" once; Empty shows "Nothing here yet"; Error shows "Couldn't load this
+ * with built-in skeleton shapes and announces "Loading" once; Empty shows "Nothing here yet"; Error shows "Couldn't load this
  * profile" with [onRetry]. Offline keeps [header], the tabs and the pages with a warning banner above them and keeps
  * the page scroll position across Content, Offline, Content. The top bar, its name and Back stay the same node in
  * every status. Safe-drawing horizontal and bottom insets (including the keyboard) are applied once around the body,
@@ -152,7 +160,7 @@ public fun <T> WeaveProfileScreen(
             ) { shown ->
                 Box(Modifier.fillMaxSize().weaveHidden(shown != bodyStatus)) {
                     when (shown) {
-                        WeaveScreenStatus.Loading -> ProfileLoading(header)
+                        WeaveScreenStatus.Loading -> ProfileLoading()
                         WeaveScreenStatus.Empty -> ProfileMessage {
                             WeaveEmptyState(
                                 "Nothing here yet",
@@ -299,11 +307,34 @@ private fun <T> ProfileTabPager(
     )
 }
 
-/** While loading, the header's shape is covered by a shimmer and announced once. */
+/** While loading, built-in skeleton shapes follow the profile layout and share one highlight clock. */
 @Composable
-private fun ProfileLoading(header: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        WeaveSkeleton(loading = true, modifier = Modifier.fillMaxWidth()) { header() }
+private fun ProfileLoading() {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .clearAndSetSemantics { contentDescription = "Loading" }
+            .verticalScroll(rememberScrollState()),
+    ) {
+        WeaveSkeletonGroup(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxWidth()) {
+                WeaveSkeletonHeader(cover = true, leading = true, stats = 3, actions = 2)
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4),
+                    verticalArrangement = Arrangement.spacedBy(Weave.space.space4),
+                ) {
+                    WeaveGroup {
+                        item { WeaveSkeletonRow(Modifier.testTag("weave-profile-skeleton-row-0"), index = 0) }
+                        item { WeaveSkeletonRow(Modifier.testTag("weave-profile-skeleton-row-1"), index = 1) }
+                    }
+                    WeaveSkeletonText(lines = 3)
+                    WeaveGroup {
+                        item { WeaveSkeletonRow(Modifier.testTag("weave-profile-skeleton-row-2"), index = 2) }
+                        item { WeaveSkeletonRow(Modifier.testTag("weave-profile-skeleton-row-3"), index = 3) }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -311,7 +342,9 @@ private fun ProfileLoading(header: @Composable () -> Unit) {
 @Composable
 private fun ProfileMessage(content: @Composable () -> Unit) {
     LazyColumn(Modifier.fillMaxSize()) {
-        item(key = "state", contentType = "state") { content() }
+        item(key = "state", contentType = "state") {
+            Box(Modifier.fillParentMaxSize()) { content() }
+        }
     }
 }
 

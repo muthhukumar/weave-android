@@ -145,7 +145,7 @@ public final class com/muthukumar/weave/components/WeaveEmptyStateKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveErrorStateKt {
-	public static final fun WeaveErrorState (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveErrorState (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/graphics/vector/ImageVector;Lcom/muthukumar/weave/components/WeaveTone;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveErrorSummaryKt {
@@ -467,6 +467,10 @@ public final class com/muthukumar/weave/components/WeaveSheetPagesKt {
 
 public final class com/muthukumar/weave/components/WeaveSkeletonKt {
 	public static final fun WeaveSkeleton (ZLandroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveSkeletonGroup (Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveSkeletonHeader (Landroidx/compose/ui/Modifier;ZZIILandroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveSkeletonRow (Landroidx/compose/ui/Modifier;IZZLandroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveSkeletonText (Landroidx/compose/ui/Modifier;ILandroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveSnackbarDuration : java/lang/Enum {

@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
@@ -305,6 +306,30 @@ private class CheckboxMotion(initial: ToggleableState) {
 private const val TICK_DELAY_FRAMES = 3
 
 /**
+ * Draws [mark] trimmed to [fraction] inside a square or rectangular icon box, scaled from the icon's viewport,
+ * with [stroke] width. Shared by the checkbox and the success state so the mark has one drawing path.
+ */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWeaveCheckMark(
+    mark: CheckPath,
+    icon: ImageVector,
+    fraction: Float,
+    color: Color,
+    strokeWidth: Dp,
+) {
+    if (fraction <= 0f) return
+    val scale = minOf(size.width / icon.viewportWidth, size.height / icon.viewportHeight)
+    if (scale <= 0f) return
+    val tickStroke = Stroke(width = strokeWidth.toPx() / scale, cap = mark.cap, join = mark.join)
+    val dx = (size.width - icon.viewportWidth * scale) / 2f
+    val dy = (size.height - icon.viewportHeight * scale) / 2f
+    translate(dx, dy) {
+        scale(scale, scale, pivot = Offset.Zero) {
+            drawPath(mark.pathAt(fraction), color, style = tickStroke)
+        }
+    }
+}
+
+/**
  * The tick or the indeterminate bar, drawn from the theme's check icon at [WeaveIcons.check], scaled into
  * the box's icon area. The tick is trimmed from the end of its original path (the short leg) at
  * [Weave.stroke.tick] width; both are read in draw.
@@ -319,17 +344,8 @@ private fun CheckboxMark(motion: CheckboxMotion, modifier: Modifier) {
     val barWidth = Weave.stroke.emphasis
     Box(
         modifier.drawWithCache {
-            val scale = minOf(size.width / icon.viewportWidth, size.height / icon.viewportHeight)
-            val dx = (size.width - icon.viewportWidth * scale) / 2f
-            val dy = (size.height - icon.viewportHeight * scale) / 2f
             val lengthPx = barLength.toPx()
             val widthPx = barWidth.toPx()
-            // Drawn inside the icon's scale, so convert the token width back into viewport units once here.
-            val tickStroke = Stroke(
-                width = if (scale > 0f) tickWidth.toPx() / scale else 0f,
-                cap = mark.cap,
-                join = mark.join,
-            )
             onDrawBehind {
                 val barFraction = motion.bar.value.coerceIn(0f, 1f)
                 if (barFraction > 0f) {
@@ -343,13 +359,7 @@ private fun CheckboxMark(motion: CheckboxMotion, modifier: Modifier) {
                     )
                 }
                 val checkFraction = motion.check.value.coerceIn(0f, 1f)
-                if (checkFraction > 0f) {
-                    translate(dx, dy) {
-                        scale(scale, scale, pivot = Offset.Zero) {
-                            drawPath(mark.pathAt(checkFraction), markColor, style = tickStroke)
-                        }
-                    }
-                }
+                drawWeaveCheckMark(mark, icon, checkFraction, markColor, tickWidth)
             }
         },
     )
@@ -360,7 +370,7 @@ private fun CheckboxMark(motion: CheckboxMotion, modifier: Modifier) {
  * is the theme's icon and a theme that swaps the glyph keeps it. It is trimmed from the path's end (the short
  * leg) with [PathMeasure.getSegment], so no reversed copy is built.
  */
-private class CheckPath(icon: ImageVector) {
+internal class CheckPath(icon: ImageVector) {
     val path: Path
     val measure: PathMeasure
     val length: Float

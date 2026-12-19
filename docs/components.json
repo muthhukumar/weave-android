@@ -1934,9 +1934,9 @@
             },
             {
                 "name": "skeletonItem",
-                "type": "@Composable () -> Unit",
-                "default": "{}",
-                "description": "the content of one of the eight loading skeleton rows; an empty slot still shows the row's shimmer at row height."
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "an optional custom row shape for the eight loading rows; null draws [WeaveSkeletonRow]s that\nmatch the rows and share one highlight clock."
             },
             {
                 "name": "item",
@@ -2134,9 +2134,9 @@
             },
             {
                 "name": "skeleton",
-                "type": "@Composable () -> Unit",
-                "default": "{}",
-                "description": "the content's shape shown while Loading, usually a `WeaveSkeleton`; empty shows a blank body."
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "an optional custom shape shown while Loading; null shows the built-in skeleton shapes that\nfollow the detail layout and share one highlight clock."
             },
             {
                 "name": "content",
@@ -2423,7 +2423,7 @@
         "category": "Feedback",
         "kind": null,
         "since": "0.1.0",
-        "summary": "The message shown where a list or screen has nothing yet: an icon or illustration, a title, a line of help and\nup to two actions (\"No tasks yet · Add a task\").\n\nThe block is a centred column capped at `Weave.size.contentMaxWidth` with `space8` padding. Given a tall\ncontainer (for example `Modifier.fillMaxSize()`) it is centred vertically. It does not scroll itself: in a short\nwindow (a landscape phone, the keyboard up, 200 % text or a 320 dp screen) put it in a scrollable container or a\nlazy item, which lets all of its actions be reached. Inside a `LazyColumn` item its height is unbounded and it\nlays out in full.\n\nWhen both [icon] and [illustration] are given, [illustration] wins and [icon] is not drawn; an icon and an\nillustration replace each other with motion. A blank [message] is ignored, and an action (primary or secondary)\nis shown only when its text is not blank and its callback is given, so half-given parameters never leave an\nempty gap or a dead button.",
+        "summary": "The message shown where a list or screen has nothing yet: an icon or illustration, a title, a line of help and\nup to two actions (\"No tasks yet · Add a task\").\n\nThe blocking uses the shared state anatomy: a 56 dp `surfaceRaised` tile with `container` corners holding a\n24 dp icon or your illustration, a `title` heading, a `callout` message at most 280 dp wide and the actions\nbelow it, centred at about 40% of the free height in a tall container and capped at `Weave.size.contentMaxWidth`\nwith `space8` padding. It is centred vertically when the container is exactly the block's height. It does not\nscroll itself: in a short window (a landscape phone, the keyboard up, 200 % text or a 320 dp screen) put it in a\nscrollable container or a lazy item, which lets all of its actions be reached. Inside a `LazyColumn` item its\nheight is unbounded and it lays out in full.\n\nWhen both [icon] and [illustration] are given, [illustration] wins and [icon] is not drawn; an icon and an\nillustration replace each other with motion. A blank [message] is ignored, and an action (primary or secondary)\nis shown only when its text is not blank and its callback is given, so half-given parameters never leave an\nempty gap or a dead button.",
         "keywords": [
             "empty",
             "no results",
@@ -2495,7 +2495,7 @@
         "category": "Feedback",
         "kind": null,
         "since": "0.2.0",
-        "summary": "A full-page failure with a way forward: an alert icon in a raised tile, a heading, a line saying what happened,\noptional expandable details and a retry action (\"Couldn't load your tasks\" · \"Try again\").\n\nThe layout is the shared state-view anatomy: a centred column capped at `Weave.size.contentMaxWidth` with\n`space8` padding, a 64dp round `surfaceRaised` tile with the icon in `dangerText`, a heading title, a\n`callout` message and the primary action above the secondary one. Given a tall container (for example\n`Modifier.fillMaxSize()`) it is centred vertically. It does not scroll itself: in a short window put it in a\nscrollable container or a lazy item so every action can be reached.\n\nThe title is a polite live region, so a screen reader hears it when the error appears or its title changes, not\non every recomposition or when details open. Details sit behind a \"Show details\" / \"Hide details\" text button\nthat is an expandable node for TalkBack; the details text is selectable monospace in a box of limited height\nthat scrolls on its own and hands the scroll on to the page at its ends. The open state survives rotation and\nnew details do not close it.\n\nA second tap on Retry inside the system double-tap window is treated as part of the first press, so [onRetry]\nis called once while the caller swaps the state; after that window the button is ready again even if a caller\nnever answered. A blank message or details text is ignored, and [retryText], [secondaryText] are shown only\nwhen their text is not blank and their callback is given, so no blank gaps or dead buttons appear.",
+        "summary": "A full-page failure with a way forward: a 24dp alert icon in a 56dp raised `container` tile, a heading, a\n`callout` message (at most 280dp wide), a retry action, an optional secondary action and expandable details\n(\"Couldn't load your tasks\" · \"Try again\"). The block sits at 40% of the free height in a tall container.\n\nThe layout is the shared state-view anatomy: a centred column capped at `Weave.size.contentMaxWidth` with\n`space8` padding, one 56dp `surfaceRaised` tile with `container` corners and a 24dp icon tinted by [tone], a\n`title` heading, a `callout` message and the actions below it in order: primary, secondary, then details. Given\na tall container (for example `Modifier.fillMaxSize()`) it sits at about 40% of the free height. It does not\nscroll itself: in a short window put it in a scrollable container or a lazy item so every action can be reached.\n\nThe title is a polite live region, so a screen reader hears it when the error appears or its title changes, not\non every recomposition or when details open. Details sit behind a \"Show details\" / \"Hide details\" text button\nthat is an expandable node for TalkBack; the details text is selectable monospace in a box of limited height\nthat scrolls on its own and hands the scroll on to the page at its ends. The open state survives rotation and\nnew details do not close it.\n\nA second tap on Retry inside the system double-tap window is treated as part of the first press, so [onRetry]\nis called once while the caller swaps the state; after that window the button is ready again even if a caller\nnever answered. A blank message or details text is ignored, and [retryText], [secondaryText] are shown only\nwhen their text is not blank and their callback is given, so no blank gaps or dead buttons appear.",
         "keywords": [
             "error",
             "failed",
@@ -2558,7 +2558,13 @@
                 "name": "icon",
                 "type": "ImageVector",
                 "default": "Weave.icons.alert",
-                "description": "the icon in the raised tile, tinted `dangerText`; defaults to `Weave.icons.alert`."
+                "description": "the icon in the raised tile; defaults to `Weave.icons.alert`."
+            },
+            {
+                "name": "tone",
+                "type": "WeaveTone",
+                "default": "WeaveTone.Danger",
+                "description": "the tone of the icon: [WeaveTone.Danger] by default for a real failure, [WeaveTone.Neutral] for\nnot-found, rate-limited or maintenance, and [WeaveTone.Warning] for offline."
             }
         ],
         "example": "WeavePreview {\n    WeaveErrorState(\n        \"Couldn't load your tasks\",\n        message = \"Check your connection and try again.\",\n        details = \"java.net.UnknownHostException: api.example.com\",\n        onRetry = {},\n        secondaryText = \"Work offline\",\n        onSecondary = {},\n    )\n}"
@@ -4244,9 +4250,9 @@
             },
             {
                 "name": "skeletonItem",
-                "type": "@Composable () -> Unit",
-                "default": "{}",
-                "description": "the content of one of the eight loading skeleton rows; an empty slot still shows the row's shimmer at row height."
+                "type": "(@Composable () -> Unit)?",
+                "default": "null",
+                "description": "an optional custom row shape for the eight loading rows; null draws [WeaveSkeletonRow]s that\nmatch the list's rows and share one highlight clock."
             },
             {
                 "name": "item",
@@ -5307,7 +5313,7 @@
         "category": "Templates",
         "kind": "Detail",
         "since": "0.2.0",
-        "summary": "A profile screen: a top bar with the person's name, a hero header the person's app fills, a pinned tab row over\nswipeable pages, and Loading, Empty, Error, Content and Offline states.\n\nThe bar shows [name] only once the header's own heading (a `WeaveHeroHeader`'s title) has scrolled under\nit, so the name is on screen once. Without such a heading, and without content, the bar always shows it.\n\nThe header scrolls away with the selected page, then the tab row stays under the top bar and the page scrolls on.\nOne finger movement drives it without a stop: the header collapses first and the rest of the scroll goes to the\npage; scrolling back reaches the top of the page and then brings the header back. A finger\nmay start on the header or the tabs too; once the header is gone such a movement ends there. A header taller than\nthe window scrolls like the rest. Each tab keeps its own scroll position,\nand switching tabs leaves the header where it is. Horizontal swipes switch tabs, horizontal content in a page\nscrolls itself, and the system Back edge gesture is untouched because the template only consumes vertical scroll.\n\n[tabs] are found by value; each tab's label, icon and badge come from [tab]. The tab row is the one\n`WeaveTabPager` brings, pinned under the header because the pager sits under the collapsing header in the same\ncolumn. What shows in the awkward cases:\n- `tabs` empty: no tab row and no page is shown; [header] fills the body in a vertical scroll, and [page] is not\ncalled.\n- one tab: the row shows one tab and its page; swiping cannot move away from it.\n- [selectedTab] null, or not in [tabs]: no tab is marked and the pager shows its first page; a tap still reports\n[onTabSelect].\n- `tabs` changing while shown: the pager re-finds the selected value's page; a removed selected value marks\nnothing and shows the first page; an empty list leaves the header alone. Nothing crashes.\n\nWithout content (Loading, Empty, Error) the header, tabs and pages are not shown: Loading shimmers over [header]\nas its skeleton and announces \"Loading\" once; Empty shows \"Nothing here yet\"; Error shows \"Couldn't load this\nprofile\" with [onRetry]. Offline keeps [header], the tabs and the pages with a warning banner above them and keeps\nthe page scroll position across Content, Offline, Content. The top bar, its name and Back stay the same node in\nevery status. Safe-drawing horizontal and bottom insets (including the keyboard) are applied once around the body,\nand the content is capped at `Weave.size.contentMaxWidth` and centred on wide windows while the ground fills the\nwindow.",
+        "summary": "A profile screen: a top bar with the person's name, a hero header the person's app fills, a pinned tab row over\nswipeable pages, and Loading, Empty, Error, Content and Offline states.\n\nThe bar shows [name] only once the header's own heading (a `WeaveHeroHeader`'s title) has scrolled under\nit, so the name is on screen once. Without such a heading, and without content, the bar always shows it.\n\nThe header scrolls away with the selected page, then the tab row stays under the top bar and the page scrolls on.\nOne finger movement drives it without a stop: the header collapses first and the rest of the scroll goes to the\npage; scrolling back reaches the top of the page and then brings the header back. A finger\nmay start on the header or the tabs too; once the header is gone such a movement ends there. A header taller than\nthe window scrolls like the rest. Each tab keeps its own scroll position,\nand switching tabs leaves the header where it is. Horizontal swipes switch tabs, horizontal content in a page\nscrolls itself, and the system Back edge gesture is untouched because the template only consumes vertical scroll.\n\n[tabs] are found by value; each tab's label, icon and badge come from [tab]. The tab row is the one\n`WeaveTabPager` brings, pinned under the header because the pager sits under the collapsing header in the same\ncolumn. What shows in the awkward cases:\n- `tabs` empty: no tab row and no page is shown; [header] fills the body in a vertical scroll, and [page] is not\ncalled.\n- one tab: the row shows one tab and its page; swiping cannot move away from it.\n- [selectedTab] null, or not in [tabs]: no tab is marked and the pager shows its first page; a tap still reports\n[onTabSelect].\n- `tabs` changing while shown: the pager re-finds the selected value's page; a removed selected value marks\nnothing and shows the first page; an empty list leaves the header alone. Nothing crashes.\n\nWithout content (Loading, Empty, Error) the header, tabs and pages are not shown: Loading shimmers over [header]\nwith built-in skeleton shapes and announces \"Loading\" once; Empty shows \"Nothing here yet\"; Error shows \"Couldn't load this\nprofile\" with [onRetry]. Offline keeps [header], the tabs and the pages with a warning banner above them and keeps\nthe page scroll position across Content, Offline, Content. The top bar, its name and Back stay the same node in\nevery status. Safe-drawing horizontal and bottom insets (including the keyboard) are applied once around the body,\nand the content is capped at `Weave.size.contentMaxWidth` and centred on wide windows while the ground fills the\nwindow.",
         "keywords": [
             "profile",
             "person",
@@ -5500,7 +5506,7 @@
                 "name": "center",
                 "type": "(@Composable () -> Unit)?",
                 "default": "null",
-                "description": "shown inside the ring instead of the percentage: an icon, a short count (\"3/5\"). Keep it well inside\n[size]; the ring's line takes a tenth of it."
+                "description": "shown inside the ring instead of the percentage: an icon, a short count (\"3/5\"). Keep it well inside\n[size]; the ring's line takes a ninth of it."
             }
         ],
         "example": "WeavePreview { WeaveProgressRing(0.42f) }"
@@ -6867,6 +6873,163 @@
         "example": "WeavePreview { WeaveSkeleton(loading = true) { WeaveText(\"Loading title\") } }"
     },
     {
+        "name": "WeaveSkeletonGroup",
+        "category": "Feedback",
+        "kind": null,
+        "since": "0.5.0",
+        "summary": "One shared clock and highlight position for the skeleton shapes on a screen. Put the loading area in one group\nso the highlight sweeps across the whole screen at the same x in every shape; under reduce motion the shapes stay\nstill. Shapes show at once: a loading flag carries no start time, so an app that knows loading began just now can\ndelay mounting the group about 200 ms and show it only if loading lasts.",
+        "keywords": [
+            "skeleton",
+            "loading",
+            "shimmer",
+            "placeholder",
+            "group"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveSkeleton.kt",
+        "parameters": [
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the group."
+            },
+            {
+                "name": "loadingLabel",
+                "type": "String?",
+                "default": "\"Loading\"",
+                "description": "what a screen reader hears once for the whole group; null adds no announcement (for a parent\nthat already sets one)."
+            },
+            {
+                "name": "content",
+                "type": "@Composable () -> Unit",
+                "default": null,
+                "description": "the skeleton shapes: [WeaveSkeletonRow]s, [WeaveSkeletonText] blocks or a [WeaveSkeletonHeader]."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        WeaveSkeletonHeader()\n        WeaveGroup {\n            item { WeaveSkeletonRow(index = 0) }\n            item { WeaveSkeletonRow(index = 1) }\n        }\n        WeaveSkeletonText(lines = 3)\n    }\n}"
+    },
+    {
+        "name": "WeaveSkeletonHeader",
+        "category": "Feedback",
+        "kind": null,
+        "since": "0.5.0",
+        "summary": "The loading shape of a hero or profile header: an optional cover band, a leading avatar block with title and\nsubtitle bars, an optional row of stats and an optional row of action buttons. Sizes follow the real hero header\nroles (the cover's [-mediaRatio][com.muthukumar.weave.WeaveMetrics.mediaRatio], a 56dp leading avatar, the\n44dp button height), so the screen that follows settles into the same frame.",
+        "keywords": [
+            "skeleton",
+            "loading",
+            "header",
+            "hero",
+            "profile",
+            "placeholder"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveSkeleton.kt",
+        "parameters": [
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the header."
+            },
+            {
+                "name": "cover",
+                "type": "Boolean",
+                "default": "true",
+                "description": "true draws the cover band across the full width at the media ratio."
+            },
+            {
+                "name": "leading",
+                "type": "Boolean",
+                "default": "true",
+                "description": "true draws the 56dp avatar block beside the title bars."
+            },
+            {
+                "name": "stats",
+                "type": "Int",
+                "default": "2",
+                "description": "how many stat blocks to suggest; zero leaves the row out."
+            },
+            {
+                "name": "actions",
+                "type": "Int",
+                "default": "2",
+                "description": "how many action button blocks to suggest; zero leaves the row out."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        WeaveSkeletonHeader()\n        WeaveGroup {\n            item { WeaveSkeletonRow(index = 0) }\n            item { WeaveSkeletonRow(index = 1) }\n        }\n        WeaveSkeletonText(lines = 3)\n    }\n}"
+    },
+    {
+        "name": "WeaveSkeletonRow",
+        "category": "Feedback",
+        "kind": null,
+        "since": "0.5.0",
+        "summary": "One loading row shaped like a list row: a leading rounded block, a title bar and a shorter subtitle bar of\ndifferent fixed widths, at the real row height and inset. Put it inside a [WeaveGroup] for the group's card,\noutline and hairlines; the card stays the card and only the shapes inside are grey.",
+        "keywords": [
+            "skeleton",
+            "loading",
+            "row",
+            "placeholder",
+            "list"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveSkeleton.kt",
+        "parameters": [
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the row."
+            },
+            {
+                "name": "index",
+                "type": "Int",
+                "default": "0",
+                "description": "which fixed width pattern this row uses ([index] mod 8), so neighbouring rows differ consistently."
+            },
+            {
+                "name": "leading",
+                "type": "Boolean",
+                "default": "true",
+                "description": "true shows the 40dp leading block."
+            },
+            {
+                "name": "twoLine",
+                "type": "Boolean",
+                "default": "true",
+                "description": "true uses the two-line row height and draws the shorter second bar."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        WeaveSkeletonHeader()\n        WeaveGroup {\n            item { WeaveSkeletonRow(index = 0) }\n            item { WeaveSkeletonRow(index = 1) }\n        }\n        WeaveSkeletonText(lines = 3)\n    }\n}"
+    },
+    {
+        "name": "WeaveSkeletonText",
+        "category": "Feedback",
+        "kind": null,
+        "since": "0.5.0",
+        "summary": "A block of text-shaped bars: [lines] rounded bars of the body-text height, each with a fixed natural width; the\nlast line is shorter like a paragraph's. Put it in the loading area's [WeaveSkeletonGroup].",
+        "keywords": [
+            "skeleton",
+            "loading",
+            "text",
+            "paragraph",
+            "placeholder"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveSkeleton.kt",
+        "parameters": [
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the block."
+            },
+            {
+                "name": "lines",
+                "type": "Int",
+                "default": "3",
+                "description": "how many text lines to suggest; at least one."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        WeaveSkeletonHeader()\n        WeaveGroup {\n            item { WeaveSkeletonRow(index = 0) }\n            item { WeaveSkeletonRow(index = 1) }\n        }\n        WeaveSkeletonText(lines = 3)\n    }\n}"
+    },
+    {
         "name": "WeaveSlider",
         "category": "Inputs",
         "kind": null,
@@ -7100,7 +7263,7 @@
         "category": "Feedback",
         "kind": null,
         "since": "0.1.0",
-        "summary": "An indeterminate spinner for work of unknown length: an arc that turns while its tail chases its\nhead, growing and shrinking each turn, over a track in the arc colour at the theme's track opacity.\nPrefer [WeaveSkeleton] for content that is loading into a known layout. Holds still under reduce\nmotion, and turns the same clockwise way right to left.\n\nA screen reader hears this as a progress indicator that is in progress, and nothing else: if the\nwork already has a spoken status nearby, this stays silent beside it rather than saying \"Loading\"\na second time.",
+        "summary": "An indeterminate spinner for work of unknown length: an arc that turns while its tail chases its\nhead, growing and shrinking each turn, over a track in the arc colour at the theme's track opacity.\nPrefer [WeaveSkeleton] for content that is loading into a known layout. Under reduce motion it stops turning\nand fades slowly instead of sitting frozen; it always turns the same clockwise way right to left. Its track uses\nthe theme's track colour and round ends, matching [WeaveProgressRing] and [WeaveProgressBar].\n\nA screen reader hears this as a progress indicator that is in progress, and nothing else: if the\nwork already has a spoken status nearby, this stays silent beside it rather than saying \"Loading\"\na second time.",
         "keywords": [
             "spinner",
             "loading",
@@ -7455,7 +7618,7 @@
         "category": "Feedback",
         "kind": null,
         "since": "0.2.0",
-        "summary": "A completed task or finished flow: a check in a raised tile, a heading, a line of confirmation and optional\nactions (\"Task created\" · \"View task\").\n\nThe layout is the shared state-view anatomy: a centred column capped at `Weave.size.contentMaxWidth` with\n`space8` padding, a 64dp round `surfaceRaised` tile with the check in `successText`, a heading title, a\n`callout` message, the primary action above the secondary one. Given a tall container (for example\n`Modifier.fillMaxSize()`) it is centred vertically. It does not scroll itself: put it in a scrollable container\nor a lazy item when the window is short.\n\nThe check draws itself once when the view first appears, in `gentle()`. With [celebrate] true a one-shot ring\nburst expands from the tile without being clipped and without taking any layout room; with [celebrate] false the\ncheck still draws, but there is no burst. Reduce motion shows the whole check at once and no burst, and still\nplays the `confirm()` haptic. The haptic is played once on the first composition; coming back after a rotation,\nfrom a covered screen or after scrolling out of and back into a lazy list (the \"seen\" flag is saved) shows the\nsettled check with no second draw, burst or haptic. A blank message is ignored and actions appear only when both\ntheir text is not blank and their callback is given.",
+        "summary": "A completed task or finished flow: a check in a raised tile, a heading, a line of confirmation and optional\nactions (\"Task created\" · \"View task\").\n\nThe layout is the shared state-view anatomy: a centred column capped at `Weave.size.contentMaxWidth` with\n`space8` padding, one 56dp `surfaceRaised` tile with `container` corners and a 24dp check drawn from the\ntheme's check icon at [Weave.stroke.tick], the same path and trim as [WeaveCheckbox], a heading title, a\n`callout` message, and the actions below it. Given a tall container (for example `Modifier.fillMaxSize()`)\nit sits at about 40% of the free height. It does not scroll itself: put it in a scrollable container or a lazy\nitem when the window is short.\n\nOn first appearance the tile's fill scales from 0.8 on `bouncy`, the check draws on `enter`, and the title and\nmessage rise 8dp into place; the whole entrance plays once in about 500ms. With [celebrate] true a one-shot\nring burst expands from the tile without being clipped and without taking any layout room; with [celebrate]\nfalse the check still draws, but there is no burst. Reduce motion shows the whole check at once and no burst,\nand still plays the `confirm()` haptic. The haptic is played once on the first composition; coming back after a\nrotation, from a covered screen or after scrolling out of and back into a lazy list (the \"seen\" flag is saved)\nshows the settled check with no second draw, burst or haptic. A blank message is ignored and actions appear only\nwhen both their text is not blank and their callback is given.",
         "keywords": [
             "success",
             "done",

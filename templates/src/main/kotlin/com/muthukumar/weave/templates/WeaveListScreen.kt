@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -41,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
@@ -75,7 +75,9 @@ import com.muthukumar.weave.components.WeavePullToRefresh
 import com.muthukumar.weave.components.WeaveScaffold
 import com.muthukumar.weave.components.WeaveSearchField
 import com.muthukumar.weave.components.WeaveSelectionBar
-import com.muthukumar.weave.components.WeaveSkeleton
+import com.muthukumar.weave.components.WeaveSkeletonGroup
+import com.muthukumar.weave.components.WeaveSkeletonRow
+import com.muthukumar.weave.components.WeaveSkeletonText
 import com.muthukumar.weave.components.WeaveTone
 import com.muthukumar.weave.components.WeaveTopBar
 import com.muthukumar.weave.components.WeaveTopBarSelection
@@ -180,7 +182,8 @@ public data class WeaveFabSpec(
  * @param grouped true puts rows in grouped cards; false shows plain rows.
  * @param empty the slot shown when loaded and empty without an active query or filter; empty by default.
  * @param noResults the slot shown when a query or filter is active and nothing matches; empty by default.
- * @param skeletonItem the content of one of the eight loading skeleton rows; an empty slot still shows the row's shimmer at row height.
+ * @param skeletonItem an optional custom row shape for the eight loading rows; null draws [WeaveSkeletonRow]s that
+ *   match the list's rows and share one highlight clock.
  * @param item one row, given the item and whether it is selected; the app wires the row's look and gestures through [selection].
  */
 @WeaveTemplate(
@@ -216,7 +219,7 @@ public fun <T : Any> WeaveListScreen(
     grouped: Boolean = true,
     empty: @Composable () -> Unit = {},
     noResults: @Composable () -> Unit = {},
-    skeletonItem: @Composable () -> Unit = {},
+    skeletonItem: (@Composable () -> Unit)? = null,
     item: @Composable LazyItemScope.(item: T, selected: Boolean) -> Unit,
 ) {
     // Derived, so a list the app changes in place (a SnapshotStateList) is grouped again too.
@@ -419,7 +422,7 @@ internal fun <T : Any> WeaveListScreenEngine(
     grouped: Boolean,
     empty: @Composable () -> Unit,
     noResults: @Composable () -> Unit,
-    skeletonItem: @Composable () -> Unit,
+    skeletonItem: (@Composable () -> Unit)?,
     item: @Composable LazyItemScope.(item: T, selected: Boolean) -> Unit,
 ) {
     val motion = Weave.motion
@@ -584,6 +587,7 @@ internal fun <T : Any> WeaveListScreenEngine(
                         ListPage.Loading -> LoadingPage(
                             skeletonItem = skeletonItem,
                             grouped = grouped,
+                            dated = dated,
                             modifier = Modifier.fillMaxHeight().weaveContentWidth(),
                             horizontalGutter = gutter,
                             bottomPadding = bottomPadding,
@@ -961,8 +965,9 @@ private fun Refreshable(refreshing: Boolean, onRefresh: (() -> Unit)?, modifier:
 /** The eight loading rows under one "Loading" announcement. */
 @Composable
 private fun LoadingPage(
-    skeletonItem: @Composable () -> Unit,
+    skeletonItem: (@Composable () -> Unit)?,
     grouped: Boolean,
+    dated: Boolean = false,
     modifier: Modifier,
     horizontalGutter: Dp,
     bottomPadding: Dp,
@@ -980,27 +985,35 @@ private fun LoadingPage(
                     bottom = bottomPadding,
                 ),
         ) {
-            if (grouped) {
-                WeaveGroup {
-                    repeat(SKELETON_ROWS) { index ->
-                        item(index) {
-                            WeaveSkeleton(
-                                loading = true,
-                                modifier = Modifier.fillMaxWidth().heightIn(min = Weave.size.rowHeight),
-                            ) {
-                                skeletonItem()
+            WeaveSkeletonGroup {
+                Column(Modifier.fillMaxWidth()) {
+                    if (dated) {
+                        WeaveSkeletonText(
+                            Modifier.fillMaxWidth(0.32f).padding(vertical = Weave.space.space2),
+                            lines = 1,
+                        )
+                    }
+                    if (grouped) {
+                        WeaveGroup {
+                            repeat(SKELETON_ROWS) { index ->
+                                item(index) {
+                                    if (skeletonItem != null) {
+                                        skeletonItem()
+                                    } else {
+                                        WeaveSkeletonRow(Modifier.testTag("weave-list-skeleton-row-$index"), index = index)
+                                    }
+                                }
                             }
                         }
-                    }
-                }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(Weave.space.rowGap)) {
-                    repeat(SKELETON_ROWS) {
-                        WeaveSkeleton(
-                            loading = true,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = Weave.size.rowHeight),
-                        ) {
-                            skeletonItem()
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(Weave.space.rowGap)) {
+                            repeat(SKELETON_ROWS) { index ->
+                                if (skeletonItem != null) {
+                                    skeletonItem()
+                                } else {
+                                    WeaveSkeletonRow(Modifier.testTag("weave-list-skeleton-row-$index"), index = index)
+                                }
+                            }
                         }
                     }
                 }
@@ -1023,10 +1036,10 @@ private fun StatePage(
             top = Weave.space.space2,
             bottom = safeBottom + fabClearance + Weave.space.space2,
         ),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        item(key = "weave-list-state", contentType = "state") { content() }
+        item(key = "weave-list-state", contentType = "state") {
+            Box(Modifier.fillParentMaxSize()) { content() }
+        }
     }
 }
 
@@ -1054,6 +1067,7 @@ private fun OfflineErrorContent(
         message = message,
         onRetry = onRetry,
         icon = Weave.icons.cloudOff,
+        tone = WeaveTone.Warning,
     )
 }
 

@@ -576,4 +576,41 @@ class WeaveSuccessStateTest {
         val second = ground.luminance()
         return (maxOf(first, second) + 0.05f) / (minOf(first, second) + 0.05f)
     }
+
+    /** The whole entrance plays once in about half a second, with the words rising 8dp into place. */
+    @Test
+    fun playsOnceInAboutHalfASecondAndTheWordsRiseIntoPlace() {
+        var risePx = 0f
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                risePx = with(LocalDensity.current) { Weave.space.space2.toPx() }
+                WeaveSuccessState("Task created", Modifier.testTag("state"), message = "Saved.")
+            }
+        }
+        fun hash(): Int {
+            val map = compose.onNodeWithTag("state").captureToImage().toPixelMap()
+            var h = 1
+            for (y in 0 until map.height step 6) for (x in 0 until map.width step 6) h = 31 * h + map[x, y].hashCode()
+            return h
+        }
+        fun titleTop(): Float = compose.onNodeWithText("Task created", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
+        val hashes = mutableListOf<Int>()
+        val tops = mutableListOf<Float>()
+        repeat(45) {
+            compose.mainClock.advanceTimeByFrame()
+            hashes += hash()
+            tops += titleTop()
+        }
+        val settled = hashes.last()
+        val lastChange = hashes.indexOfLast { it != settled }
+        val frames = lastChange + 2
+        assertTrue("the whole motion settles in about half a second: $frames frames", frames in 12..36)
+        assertEquals("then it stays still", settled, hash())
+        val finalTop = tops.last()
+        val startTop = tops.first()
+        assertEquals("the words rise 8dp into place", risePx, startTop - finalTop, 1.5f)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
 }

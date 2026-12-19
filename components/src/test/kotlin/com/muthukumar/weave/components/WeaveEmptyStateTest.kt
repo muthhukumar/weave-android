@@ -394,8 +394,10 @@ class WeaveEmptyStateTest {
     @Test
     fun centresVerticallyInATallContainer() {
         var full by mutableStateOf(true)
+        var padding = 0f
         compose.setContent {
             NorthstarTheme(reduceMotion = true) {
+                padding = with(LocalDensity.current) { Weave.space.space8.toPx() }
                 if (full) {
                     WeaveEmptyState(
                         "No tasks yet",
@@ -426,7 +428,11 @@ class WeaveEmptyStateTest {
         val soloTitle = compose.onNodeWithText("No tasks yet").fetchSemanticsNode().boundsInRoot
         val soloMessage = compose.onNodeWithText("Tasks you add show up here.").fetchSemanticsNode().boundsInRoot
         val blockCentre = (soloTitle.top + soloMessage.bottom) / 2f
-        assertEquals("the block's centre matches the container's", soloRoot.center.y, blockCentre, 1.5f)
+        val blockHeight = soloMessage.bottom - soloTitle.top
+        // The block sits at 40% of the free height: its centre is 0.4H + 0.1B from the top.
+        val free = soloRoot.height - 2 * padding - blockHeight
+        val expectedCentre = soloRoot.top + padding + free * 0.4f + blockHeight / 2f
+        assertEquals("the block sits at 40% of the free height", expectedCentre, blockCentre, 1.5f)
         compose.assertWeaveA11y()
     }
 
@@ -483,7 +489,7 @@ class WeaveEmptyStateTest {
                 icon = Weave.icons.image,
                 illustration = if (illustrated) ({
                     WeaveSurface(
-                        Modifier.height(Weave.space.space14).width(Weave.space.space14),
+                        Modifier.height(Weave.space.space18).width(Weave.space.space18),
                         shape = Weave.shapes.round,
                         ground = Weave.colors.accentSubtle,
                     ) {}
