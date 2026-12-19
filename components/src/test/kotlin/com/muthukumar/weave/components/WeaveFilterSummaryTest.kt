@@ -534,7 +534,7 @@ class WeaveFilterSummaryTest {
     /** "Clear" is one tap, two quick taps clear once, and taps during the exit do nothing. */
     @Test
     fun clearActsOnceAndDoesNothingDuringTheExit() {
-        var filters by mutableStateOf(active("Due today"))
+        var filters by mutableStateOf(active("Due today", "High priority"))
         var clears = 0
         compose.mainClock.autoAdvance = false
         compose.setWeaveContent(reduceMotion = false) {

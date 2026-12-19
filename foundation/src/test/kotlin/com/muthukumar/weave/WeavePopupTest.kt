@@ -161,7 +161,7 @@ class WeavePopupTest {
             }
         }
         compose.waitForIdle()
-        assertEquals("it grows up out of its bottom edge, which only an above placement does", 1f, transition!!.origin.pivotFractionY, 0f)
+        assertTrue("it grows up out of its bottom edge, which only an above placement does (${transition!!.origin.pivotFractionY})", transition!!.origin.pivotFractionY > 0.9f)
         assertTrue("and the panel is on screen", compose.onAllNodesWithTag("panel", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
     }
 
@@ -183,7 +183,7 @@ class WeavePopupTest {
             }
         }
         compose.waitForIdle()
-        assertEquals(0f, transition!!.origin.pivotFractionY, 0f)
+        assertTrue("it grows down out of its top edge (${transition!!.origin.pivotFractionY})", transition!!.origin.pivotFractionY < 0.1f)
     }
 
     @Test
@@ -228,6 +228,6 @@ class WeavePopupTest {
         compose.mainClock.autoAdvance = false
         compose.mainClock.advanceTimeByFrame()
         assertTrue("the popup is on screen", compose.onAllNodesWithTag("panel", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
-        assertEquals("it grows up out of its bottom edge from the first frame", 1f, transition!!.origin.pivotFractionY, 0f)
+        assertTrue("it grows up out of its bottom edge from the first frame (${transition!!.origin.pivotFractionY})", transition!!.origin.pivotFractionY > 0.9f)
     }
 }

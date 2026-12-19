@@ -12,6 +12,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -107,7 +108,7 @@ public data class WeaveTopBarSelection(
 /**
  * The top of a screen: a flat back button, the title (with an optional subtitle) and an action cluster of flat
  * icon buttons.
- * With [largeTitle] the title is set large for a screen's top level. With no [onBack] and no [leading] it shares the
+ * With [largeTitle] the title is set in the display style for a screen's top level and collapses to titleSmall. With no [onBack] and no [leading] it shares the
  * top band with trailing [actions], the way a top-level home screen does; with either slot it sits under the compact
  * row instead. An optional [search] slot sits under the title.
  *
@@ -210,7 +211,7 @@ private fun StillTopBar(
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             WeaveVisible(titleLeading, Modifier.padding(end = Weave.space.space2)) { it() }
-                            WeaveText(title, Modifier.semantics { heading() }, style = Weave.type.headline, maxLines = 2)
+                            WeaveText(title, Modifier.semantics { heading() }, style = Weave.type.display, maxLines = 2)
                         }
                         WeaveVisible(subtitle, Modifier.padding(top = Weave.space.space05)) { sub -> WeaveText(sub, style = Weave.type.callout, color = Weave.colors.textSecondary, maxLines = 1) }
                     }
@@ -339,7 +340,7 @@ private fun CollapsingTopBar(
                             titleLeading = titleLeading,
                             alpha = { inlineTitleAlpha(maxOf(scrollBehavior.collapsedFraction, close.value)) },
                             endPadding = actionsEnd,
-                            topPadding = Weave.space.space4,
+                            topPadding = Weave.space.space2 + Weave.space.space05,
                             bottomPadding = Weave.space.space4,
                         )
                     },
@@ -473,7 +474,7 @@ private fun LargeTitleRow(
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 WeaveVisible(titleLeading, Modifier.padding(end = Weave.space.space2)) { it() }
-                WeaveText(title, Modifier.semantics { heading() }, style = Weave.type.headline, maxLines = 2)
+                WeaveText(title, Modifier.semantics { heading() }, style = Weave.type.display, maxLines = 2)
             }
             WeaveVisible(subtitle, Modifier.padding(top = Weave.space.space05)) { sub -> WeaveText(sub, style = Weave.type.callout, color = Weave.colors.textSecondary, maxLines = 1) }
         }
@@ -586,7 +587,13 @@ private fun SelectionRow(
             var open by remember { mutableStateOf(false) }
             Box {
                 WeaveIconButton(Weave.icons.more, "More actions", { open = true }, enabled = active, tint = c.accentText)
-                WeaveMenu(open, { open = false }) {
+                val iconInset = (Weave.size.touchMin - Weave.size.controlMd) / 2
+                WeaveMenu(
+                    open,
+                    { open = false },
+                    anchorInset = PaddingValues(iconInset),
+                    alignment = Alignment.End,
+                ) {
                     if (all != null && !allInline) {
                         WeaveMenuItem(
                             SELECT_ALL,

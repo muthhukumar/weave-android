@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.tooling.preview.Preview
@@ -159,7 +160,13 @@ public fun WeaveDetailScreen(
                     if (menu != null) {
                         Box {
                             WeaveIconButton(Weave.icons.more, "More actions", { menuOpen = true })
-                            WeaveMenu(expanded = menuOpen, onDismiss = { menuOpen = false }) { menu { menuOpen = false } }
+                            val iconInset = (Weave.size.touchMin - Weave.size.controlMd) / 2
+                            WeaveMenu(
+                                expanded = menuOpen,
+                                onDismiss = { menuOpen = false },
+                                anchorInset = PaddingValues(iconInset),
+                                alignment = Alignment.End,
+                            ) { menu { menuOpen = false } }
                         }
                     }
                 },

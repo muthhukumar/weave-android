@@ -1143,7 +1143,7 @@ class WeaveListScreenTest {
         compose.setWeaveContent(reduceMotion = true) {
             density = LocalDensity.current.density
             val gap = Weave.space.space4
-            val fabSize = Weave.size.controlLg
+            val fabSize = Weave.space.space14
             rowGutterPx = with(LocalDensity.current) { gap.toPx() }
             fabClearance = with(LocalDensity.current) { (gap + gap + fabSize).toPx() }
             val many = (1..30).map { ListTask(it, "Task number $it", "Today") }

@@ -39,7 +39,9 @@ import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
+import com.muthukumar.weave.WeaveElevation
 import com.muthukumar.weave.WeaveLift
+import com.muthukumar.weave.WeaveOverlayTier
 import com.muthukumar.weave.WeaveOverlayWindow
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveScrimAndPanel
@@ -48,6 +50,7 @@ import com.muthukumar.weave.WeaveWidthClass
 import com.muthukumar.weave.components.internal.ignoreInputWhen
 import com.muthukumar.weave.components.internal.keepTaps
 import com.muthukumar.weave.weaveHeading
+import com.muthukumar.weave.weaveMovingTopCorners
 import com.muthukumar.weave.weaveOverlayImePadding
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -176,72 +179,90 @@ public fun WeaveFullScreenSheet(
                 alignment = alignment,
                 spec = if (expanded) motion.dialog() else motion.modalSheet(),
                 // The wide panel floats clear of the bars; the phone's runs under them and keeps its content clear.
-                modifier = if (expanded) Modifier.windowInsetsPadding(bars) else Modifier,
+                modifier = Modifier,
             ) {
-                WeaveSurface(
-                    panelModifier.keepTaps().ignoreInputWhen(visible) { !visible },
-                    shape = shape,
-                    ground = ground,
-                    lift = if (expanded) WeaveLift.Overlay else WeaveLift.None,
-                    contentColor = Weave.colors.text,
-                    propagateMinConstraints = true,
-                ) {
-                    Column(
-                        Modifier
-                            .fillMaxSize()
-                            .windowInsetsPadding(bars),
-                    ) {
-                        BoxWithConstraints(
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = Weave.size.touchMin + Weave.space.space2)
-                                .padding(start = Weave.space.space2, end = Weave.space.screenGutter),
-                            contentAlignment = Alignment.CenterStart,
+                WeaveOverlayTier {
+                    val panel: @Composable () -> Unit = {
+                        WeaveSurface(
+                            panelModifier.keepTaps().ignoreInputWhen(visible) { !visible },
+                            shape = shape,
+                            ground = Weave.colors.sheetGround,
+                            lift = if (expanded) WeaveLift.Overlay else WeaveLift.None,
+                            contentColor = Weave.colors.text,
+                            propagateMinConstraints = true,
                         ) {
-                            val actionCap = ((maxWidth - Weave.size.touchMin - Weave.space.space4) * 0.5f)
-                                .coerceAtLeast(Weave.size.touchMin)
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(Weave.space.space2),
+                            Column(
+                                Modifier
+                                    .fillMaxSize()
+                                    .windowInsetsPadding(bars),
                             ) {
-                                WeaveIconButton(Weave.icons.close, "Close", requestClose, ground = false)
-                                WeaveText(
-                                    title,
-                                    Modifier.weight(1f).weaveHeading(),
-                                    style = Weave.type.titleSmall,
-                                    maxLines = 1,
-                                )
-                                WeaveVisible(actionText) { label ->
-                                    Box(Modifier.widthIn(max = actionCap)) {
-                                        WeaveButton(
-                                            label,
-                                            requestAction,
-                                            enabled = actionEnabled,
-                                            loading = actionLoading,
-                                            size = WeaveButtonSize.Small,
+                                BoxWithConstraints(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = Weave.size.touchMin + Weave.space.space2)
+                                        .padding(start = Weave.space.space2, end = Weave.space.screenGutter),
+                                    contentAlignment = Alignment.CenterStart,
+                                ) {
+                                    val actionCap = ((maxWidth - Weave.size.touchMin - Weave.space.space4) * 0.5f)
+                                        .coerceAtLeast(Weave.size.touchMin)
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(Weave.space.space2),
+                                    ) {
+                                        WeaveIconButton(Weave.icons.close, "Close", requestClose, ground = false)
+                                        WeaveText(
+                                            title,
+                                            Modifier.weight(1f).weaveHeading(),
+                                            style = Weave.type.titleSmall,
+                                            maxLines = 1,
                                         )
+                                        WeaveVisible(actionText) { label ->
+                                            Box(Modifier.widthIn(max = actionCap)) {
+                                                WeaveButton(
+                                                    label,
+                                                    requestAction,
+                                                    enabled = actionEnabled,
+                                                    loading = actionLoading,
+                                                    size = WeaveButtonSize.Small,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                Column(
+                                    Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth()
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(horizontal = contentInset)
+                                        .padding(top = Weave.space.space2, bottom = Weave.space.space6),
+                                    verticalArrangement = Arrangement.spacedBy(Weave.space.space4),
+                                    content = content,
+                                )
+                                WeaveVisible(bottomBar) { bar ->
+                                    Column {
+                                        WeaveDivider()
+                                        Box(Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space2)) { bar() }
                                     }
                                 }
                             }
                         }
-                        Column(
-                            Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                                .verticalScroll(rememberScrollState())
-                                .padding(horizontal = contentInset)
-                                .padding(top = Weave.space.space2, bottom = Weave.space.space6),
-                            verticalArrangement = Arrangement.spacedBy(Weave.space.space4),
-                            content = content,
-                        )
-                        WeaveVisible(bottomBar) { bar ->
-                            Column {
-                                WeaveDivider()
-                                Box(Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space2)) { bar() }
-                            }
-                        }
                     }
+                    val hairline = if (Weave.style.elevation == WeaveElevation.Borders) Weave.colors.border else null
+                    Box(
+                        Modifier.then(
+                            if (expanded) {
+                                Modifier.windowInsetsPadding(bars)
+                            } else {
+                                Modifier.fillMaxSize().weaveMovingTopCorners(
+                                    progress = { if (motion.reduced) 1f else transition.progress },
+                                    shape = Weave.shapes.sheet,
+                                    hairline = hairline,
+                                )
+                            },
+                        ),
+                    ) { panel() }
                 }
             }
         }

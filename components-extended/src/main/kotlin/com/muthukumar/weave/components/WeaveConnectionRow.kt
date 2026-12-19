@@ -133,6 +133,14 @@ public fun WeaveConnectionRow(
             withStyle(SpanStyle(color = c.textTertiary)) { append(detailText) }
         }
     }
+    val tone = when (state) {
+        WeaveConnectionState.Connected -> WeaveTone.Success
+        WeaveConnectionState.Disconnected -> WeaveTone.Neutral
+        WeaveConnectionState.Connecting -> WeaveTone.Info
+        WeaveConnectionState.Error -> WeaveTone.Danger
+        WeaveConnectionState.NeedsAttention -> WeaveTone.Warning
+    }
+    val toneColors = tone.colors()
     val dotColor = when (state) {
         WeaveConnectionState.Connected -> c.success
         WeaveConnectionState.Disconnected -> c.borderStrong
@@ -212,6 +220,7 @@ public fun WeaveConnectionRow(
             WeaveIndication.TonalRipple,
             rowModifier,
             shape = shape,
+            ground = toneColors.ground,
             contentColor = c.text,
             contentAlignment = Alignment.CenterStart,
         ) { row() }
@@ -219,6 +228,7 @@ public fun WeaveConnectionRow(
         WeaveSurface(
             rowModifier,
             shape = shape,
+            ground = toneColors.ground,
             contentColor = c.text,
             contentAlignment = Alignment.CenterStart,
         ) { row() }

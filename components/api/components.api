@@ -314,7 +314,7 @@ public final class com/muthukumar/weave/components/WeaveMenuItemKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveMenuKt {
-	public static final fun WeaveMenu (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLcom/muthukumar/weave/WeavePopupPosition;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveMenu (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLcom/muthukumar/weave/WeavePopupPosition;Landroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/ui/Alignment$Horizontal;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/muthukumar/weave/components/WeaveMenuSectionKt {

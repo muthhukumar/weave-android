@@ -21,6 +21,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalView
@@ -42,6 +43,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.up
+import androidx.compose.ui.unit.Density
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.weaveKeyboardFocusSnapshot
@@ -516,6 +518,7 @@ class WeaveCheckboxTest {
         }
         val danger = TestThemes.fixture.defaultLight.colors.danger
         val strong = TestThemes.fixture.defaultLight.colors.borderStrong
+        val border = TestThemes.fixture.defaultLight.colors.border
         val accent = TestThemes.fixture.defaultLight.colors.accent
         // The left edge of each 20dp box, halfway down its 48dp row.
         fun edge(tag: String): Color {
@@ -526,8 +529,73 @@ class WeaveCheckboxTest {
         assertTrue("a plain unchecked box keeps borderStrong: ${edge("plain")}", edge("plain").near(strong, 0.08f))
         assertTrue("a ticked error box stays filled accent: ${edge("checkedError")}", edge("checkedError").near(accent, 0.08f))
         assertTrue("a mixed error box stays filled accent: ${edge("mixedError")}", edge("mixedError").near(accent, 0.08f))
-        assertTrue("disabled wins over error: ${edge("disabledError")}", edge("disabledError").near(strong, 0.08f))
+        assertTrue("disabled wins over error and uses the quiet border: ${edge("disabledError")}", edge("disabledError").near(border, 0.08f))
         assertFalse("a filled error box draws no danger", edge("checkedError").near(danger, 0.08f))
+    }
+
+    /** Fill starts first, the tick follows about 50 ms later, and the whole change finishes in about 220 ms. */
+    @Test
+    fun theFillLeadsTheTickAndTheWholeChangeIsAbout220ms() {
+        var checked by mutableStateOf(false)
+        compose.mainClock.autoAdvance = false
+        showFixture(reduceMotion = false) { WeaveCheckbox(checked, { checked = it }, Modifier.testTag("box")) }
+        compose.mainClock.advanceTimeBy(200)
+        compose.runOnIdle { checked = true }
+        Snapshot.sendApplyNotifications()
+        val fills = mutableListOf<Float>()
+        val marks = mutableListOf<Int>()
+        repeat(20) {
+            compose.mainClock.advanceTimeByFrame()
+            val map = pixels()
+            fills += fillAmount(map)
+            marks += markPixels(map)
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        val settled = markPixels(pixels())
+        assertTrue("the tick settles: $settled", settled > 10)
+        val fillStart = fills.indexOfFirst { it > 0.03f }
+        val tickStart = marks.indexOfFirst { it > 0 }
+        assertTrue("the fill starts ($fills)", fillStart >= 0)
+        assertTrue("the tick starts ($marks)", tickStart >= 0)
+        val gap = tickStart - fillStart
+        assertTrue("the tick starts about 50 ms (3 frames) after the fill: fill=$fillStart tick=$tickStart marks=$marks", gap in 2..5)
+        val full = marks.indexOfFirst { it >= settled - 1 }
+        assertTrue("the tick is whole within about 220 ms: full frame $full, marks=$marks", full in 1..14)
+    }
+
+    /** The tick is drawn at the new tick stroke width, not the thin icon stroke scaled down. */
+    @Test
+    fun theTickUsesTheTickStrokeWidth() {
+        compose.setContent {
+            FixtureTheme(reduceMotion = true) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                    Box(Modifier.testTag("page").background(Weave.colors.background).padding(Weave.space.space4)) {
+                        WeaveCheckbox(true, {}, Modifier.testTag("box"))
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val map = pixels()
+        val mask = markMask(map)
+        var longestRow = 0
+        for (y in 0 until map.height) {
+            var run = 0
+            for (x in 0 until map.width) {
+                run = if (mask.contains(y * map.width + x)) run + 1 else 0
+                if (run > longestRow) longestRow = run
+            }
+        }
+        var longestColumn = 0
+        for (x in 0 until map.width) {
+            var run = 0
+            for (y in 0 until map.height) {
+                run = if (mask.contains(y * map.width + x)) run + 1 else 0
+                if (run > longestColumn) longestColumn = run
+            }
+        }
+        assertTrue("the tick stroke is near 2.5dp thick at density 2 (row=$longestRow col=$longestColumn, marks=${mask.size})", maxOf(longestRow, longestColumn) >= 4)
     }
 
     @Test

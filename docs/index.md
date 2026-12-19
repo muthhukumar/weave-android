@@ -167,7 +167,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | I need… | Use |
 |---|---|
 | bottom action bar, bottom bar, action bar, sticky bar, checkout, footer | [`WeaveBottomActionBar`](components.md#weavebottomactionbar) |
-| A push drawer: opening slides the drawer in from the start and pushes the screen aside under a scrim | [`WeaveDrawer`](components.md#weavedrawer) |
+| A push drawer: opening slides the drawer in from the start and pushes the screen aside under a scrim, and a horizontal drag moves both the panel and the scrim… | [`WeaveDrawer`](components.md#weavedrawer) |
 | navigation bar, bottom navigation, tabs, tab bar, destinations, bottom bar | [`WeaveNavBar`](components.md#weavenavbar) |
 | navigation rail, side navigation, rail, navigation, tabs, destinations, tablet | [`WeaveNavRail`](components.md#weavenavrail) |
 | scaffold, screen frame, app shell, layout, top bar, bottom bar, navigation rail, insets | [`WeaveScaffold`](components.md#weavescaffold) |

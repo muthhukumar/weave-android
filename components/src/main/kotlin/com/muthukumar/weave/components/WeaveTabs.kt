@@ -1,6 +1,7 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -203,7 +204,7 @@ internal class WeaveMarkState(initialIndex: Int) {
         blend.snapTo(0f)
     }
 
-    internal suspend fun animateMove(spec: androidx.compose.animation.core.FiniteAnimationSpec<Float>) {
+    internal suspend fun animateMove(spec: FiniteAnimationSpec<Float>) {
         blend.animateTo(1f, spec)
     }
 }

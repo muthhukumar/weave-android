@@ -67,7 +67,7 @@ import kotlinx.coroutines.launch
  *   a theme change, reduce motion or a new density while the screen is open is used.
  *
  * **The distances** are pixels. A bar following this behaviour sets [collapseDistance] (its large title's travel)
- * and [hideDistance] (its own height) from its layout; until it does, both default to `Weave.size.controlLg`.
+ * and [hideDistance] (its own height) from its layout; until it does, both default to `Weave.space.space14`.
  *
  * The state survives recomposition and rotation; the distances are measured again by the bar afterwards.
  */
@@ -287,7 +287,7 @@ public fun rememberWeaveScrollBehavior(
     atTop: (() -> Boolean)? = null,
 ): WeaveScrollBehavior {
     val motion = Weave.motion
-    val distance = with(LocalDensity.current) { Weave.size.controlLg.toPx() }
+    val distance = with(LocalDensity.current) { Weave.space.space14.toPx() }
     val scope = rememberCoroutineScope()
     val saver = remember(collapsible, hideOnScroll, motion, distance, scope) {
         scrollBehaviorSaver(collapsible, hideOnScroll, motion, distance, scope)

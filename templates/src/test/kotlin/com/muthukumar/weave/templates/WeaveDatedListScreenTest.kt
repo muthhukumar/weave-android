@@ -706,7 +706,7 @@ class WeaveDatedListScreenTest {
         compose.setWeaveContent(reduceMotion = true) {
             density = LocalDensity.current.density
             val gap = Weave.space.space4
-            val fabSize = Weave.size.controlLg
+            val fabSize = Weave.space.space14
             gutterPx = with(LocalDensity.current) { gap.toPx() }
             fabClearance = with(LocalDensity.current) { (gap + gap + fabSize).toPx() }
             val entries = (1..40).map { index ->

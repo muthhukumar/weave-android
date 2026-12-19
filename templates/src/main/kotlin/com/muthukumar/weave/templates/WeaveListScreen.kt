@@ -450,7 +450,7 @@ internal fun <T : Any> WeaveListScreenEngine(
     val compact = Weave.window.width == WeaveWidthClass.Compact
     val gutter = if (dated || grouped) Weave.space.screenGutter else Weave.space.space0
     val fabClearance = if (fab != null) {
-        Weave.space.space4 + Weave.size.controlLg + Weave.space.space4
+        Weave.space.space4 + Weave.space.space14 + Weave.space.space4
     } else {
         Weave.space.space2
     }

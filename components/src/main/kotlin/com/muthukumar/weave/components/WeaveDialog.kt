@@ -29,9 +29,9 @@ import com.muthukumar.weave.rememberWhileOpen
 import com.muthukumar.weave.weaveHeading
 
 /**
- * A centred dialog over a scrim: an optional icon, a title, body text or custom content, an optional "don't ask
- * again" checkbox, and two buttons (dismiss outlined, confirm filled). It settles up from just under full size as
- * it fades in, and leaves the same way.
+ * A centred dialog over a scrim: an optional icon, a title in the title style, body text in callout (or custom
+ * content), an optional "don't ask again" checkbox, and two buttons (dismiss outlined, confirm filled) of equal width
+ * that stack when a label does not fit. It settles up from just under full size as it fades in, and leaves the same way.
  *
  * For short confirmations and destructive alerts with one or two actions, never for typing: forms go in a
  * [WeaveFullScreenSheet], light choices in a [WeaveSheet].
@@ -125,7 +125,7 @@ public fun WeaveDialog(
                     }
                     // Under an icon the words are centred like it; without one they start at the edge.
                     val align = if (shown.icon != null) TextAlign.Center else TextAlign.Start
-                    WeaveText(shown.title, Modifier.fillMaxWidth().weaveHeading(), style = Weave.type.titleSmall, textAlign = align)
+                    WeaveText(shown.title, Modifier.fillMaxWidth().weaveHeading(), style = Weave.type.title, textAlign = align)
                     // What may outgrow the window scrolls; the title above and the buttons below stay where they are.
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                         WeaveVisible(shown.text) { body ->

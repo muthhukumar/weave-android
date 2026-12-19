@@ -75,10 +75,10 @@ public data class WeaveSize(
     val avatarXl: Dp = 80.dp,
     /** A small button, chip or small icon-button circle; its touch target stays [touchMin]. */
     val controlSm: Dp = 32.dp,
-    /** An icon-button circle or a segment; its touch target stays [touchMin]. */
+    /** A medium button or an icon-button circle; its touch target stays [touchMin]. */
     val controlMd: Dp = 44.dp,
-    /** A large button, or the minimum height of a FAB. */
-    val controlLg: Dp = 56.dp,
+    /** A large button. The FAB has its own 56dp height (space14) and is not part of the button scale. */
+    val controlLg: Dp = 52.dp,
     /** The width of a navigation rail. */
     val railWidth: Dp = 80.dp,
     /** The width of a list pane beside a detail pane. */
