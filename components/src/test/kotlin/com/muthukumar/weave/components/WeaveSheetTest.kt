@@ -23,13 +23,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -38,6 +38,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
@@ -57,6 +58,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
@@ -67,6 +69,7 @@ import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
 import com.muthukumar.weave.testing.weaveWindowSnapshot
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
@@ -1001,5 +1004,170 @@ class WeaveSheetTest {
         val frames = (0 until 5).map { compose.mainClock.advanceTimeByFrame(); visibleHeight() }
         assertEquals(320f, frames.last(), 1f)
         assertTrue("no animated heights under reduce motion: " + frames, frames.distinct().size <= 2)
+    }
+
+    /** Catching a falling sheet: the finger takes over where it is, and releasing up settles open with a full scrim. */
+    @Test
+    fun catchingAFallingSheetHoldsAndReleasingUpSettlesOpen() {
+        compose.mainClock.autoAdvance = false
+        var dismissals = 0
+        var open by mutableStateOf(true)
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveSheet(
+                    open,
+                    { dismissals++; open = false },
+                    Modifier.testTag("panel"),
+                    title = "Sheet",
+                    detents = setOf(WeaveSheetDetent.Half, WeaveSheetDetent.Full),
+                ) { Box(Modifier.fillMaxWidth().height(400.dp)) }
+            }
+        }
+        repeat(60) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals(320f, visibleHeight(), 2f)
+        fun scrimAlpha() = compose.onNode(isDialog()).captureToImage().toPixelMap()[4, 4].alpha
+        val fullScrim = scrimAlpha()
+        val panel = compose.onNodeWithTag("panel")
+        val width = panel.fetchSemanticsNode().boundsInRoot.width
+        panel.performTouchInput {
+            down(Offset(width / 2f, 100f))
+            moveBy(Offset(0f, 30f), 25)
+            moveBy(Offset(0f, 30f), 25)
+            up()
+        }
+        var mid = 0f
+        var guard = 0
+        while (guard++ < 80) {
+            compose.mainClock.advanceTimeByFrame()
+            val h = visibleHeight()
+            if (h in 215f..270f) {
+                mid = h
+                break
+            }
+            if (h <= 1f) break
+        }
+        assertTrue("caught while falling: $mid", mid in 215f..270f)
+        panel.performTouchInput {
+            down(Offset(width / 2f, 40f))
+            moveBy(Offset(0f, 24f), 16)
+        }
+        compose.mainClock.advanceTimeByFrame()
+        val heldStart = visibleHeight()
+        assertTrue("the finger takes the sheet from where it was: " + mid + " -> " + heldStart, heldStart > 40f && heldStart < mid + 10f)
+        val held = List(8) {
+            compose.mainClock.advanceTimeByFrame()
+            visibleHeight()
+        }
+        assertTrue("held frames follow the finger without a jump: $held", held.all { abs(it - heldStart) <= 2f })
+        panel.performTouchInput {
+            moveBy(Offset(0f, -50f), 20)
+            up()
+        }
+        repeat(100) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals("released upwards it does not dismiss", 0, dismissals)
+        assertTrue("it settles open at a stop: " + visibleHeight(), visibleHeight() >= 300f)
+        assertEquals("with the full scrim", fullScrim, scrimAlpha(), 0.02f)
+        compose.mainClock.autoAdvance = true
+    }
+
+    /** Catching a falling sheet and releasing down dismisses it exactly once. */
+    @Test
+    fun catchingAFallingSheetAndReleasingDownDismissesOnce() {
+        compose.mainClock.autoAdvance = false
+        var dismissals = 0
+        var open by mutableStateOf(true)
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveSheet(
+                    open,
+                    { dismissals++; open = false },
+                    Modifier.testTag("panel"),
+                    title = "Sheet",
+                    detents = setOf(WeaveSheetDetent.Half, WeaveSheetDetent.Full),
+                ) { Box(Modifier.fillMaxWidth().height(400.dp)) }
+            }
+        }
+        repeat(60) { compose.mainClock.advanceTimeByFrame() }
+        val panel = compose.onNodeWithTag("panel")
+        val width = panel.fetchSemanticsNode().boundsInRoot.width
+        panel.performTouchInput {
+            down(Offset(width / 2f, 100f))
+            repeat(4) { moveBy(Offset(0f, 30f), 25) }
+            up()
+        }
+        var mid = 0f
+        var guard = 0
+        while (guard++ < 80) {
+            compose.mainClock.advanceTimeByFrame()
+            val h = visibleHeight()
+            if (h in 110f..200f) {
+                mid = h
+                break
+            }
+            if (h <= 1f) break
+        }
+        assertTrue("caught while falling: $mid", mid in 110f..200f)
+        panel.performTouchInput {
+            down(Offset(width / 2f, 40f))
+            moveBy(Offset(0f, 24f), 16)
+        }
+        compose.mainClock.advanceTimeByFrame()
+        val heldStart = visibleHeight()
+        assertTrue("the finger holds the sheet where it was: $mid -> $heldStart", heldStart > 40f)
+        val held = List(6) {
+            compose.mainClock.advanceTimeByFrame()
+            visibleHeight()
+        }
+        assertTrue("held frames stay put: $held", held.all { abs(it - heldStart) <= 2f })
+        panel.performTouchInput {
+            moveBy(Offset(0f, 60f), 10)
+            up()
+        }
+        repeat(120) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals("released downwards it dismisses once", 1, dismissals)
+        assertEquals("the sheet window is gone", 0, compose.onAllNodes(isDialog()).fetchSemanticsNodes().size)
+        compose.mainClock.autoAdvance = true
+    }
+
+    /** Dragging from Full down to Half leaves the scrim untouched; only below the lowest stop may it lighten. */
+    @Test
+    fun draggingFromFullToHalfLeavesTheScrimUnchanged() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveSheet(
+                    true,
+                    {},
+                    Modifier.testTag("panel"),
+                    title = "Sheet",
+                    detents = setOf(WeaveSheetDetent.Half, WeaveSheetDetent.Full),
+                ) { Box(Modifier.fillMaxWidth().height(400.dp)) }
+            }
+        }
+        repeat(60) { compose.mainClock.advanceTimeByFrame() }
+        handle().performSemanticsAction(SemanticsActions.Expand) { it() }
+        Snapshot.sendApplyNotifications()
+        compose.waitForIdle()
+        repeat(60) { compose.mainClock.advanceTimeByFrame(); visibleHeight() }
+        assertEquals(589f, visibleHeight(), 2f)
+        fun scrimAlpha() = compose.onNode(isDialog()).captureToImage().toPixelMap()[4, 4].alpha
+        val full = scrimAlpha()
+        val panel = compose.onNodeWithTag("panel")
+        val width = panel.fetchSemanticsNode().boundsInRoot.width
+        panel.performTouchInput {
+            down(Offset(width / 2f, 100f))
+            moveBy(Offset(0f, 40f), 30)
+        }
+        val moved = visibleHeight()
+        panel.performTouchInput {
+            moveBy(Offset(0f, moved - 320f), 120)
+        }
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals("the sheet reached Half", 320f, visibleHeight(), 3f)
+        val dragged = scrimAlpha()
+        assertEquals("the scrim does not lighten from Full to Half", full, dragged, 0.01f)
+        panel.performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
     }
 }

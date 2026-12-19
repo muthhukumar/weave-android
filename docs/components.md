@@ -2518,12 +2518,15 @@ WeavePreview { WeaveVisible("Shown while the value is set") { WeaveText(it) } }
 A short message across the top of a screen or section ("You're offline"). Tinted by [tone], with an optional
 action and close button.
 
-The tone sets the subtle ground and the icon's ink; the title is drawn in `text` and the message in `textSecondary`,
-so the words read easily and the tone is a signal; the message is a polite live region, so a screen reader says it once when the banner appears or its words
-change, and never just because the screen recomposed. The leading icon sits on the message's first line, so a
-wrapped message still starts beside it; an action or a close button opening or closing opens its place sideways
-instead of jumping. When an action would leave the words a column narrower than about 60% of the banner, or make the message need
-more than three lines, the action moves under the message, where it keeps the banner's whole width.
+The tone sets the subtle ground and the icon's ink; the title is drawn in `text` and the message in
+`textSecondary`, so the words read easily and the tone is a signal. The message is a polite live region, so a
+screen reader says it once when the banner appears or its words change, and never just because the screen
+recomposed. The leading icon sits on the message's first line, so a wrapped message still starts beside it; an
+action or a close button opening or closing opens its place sideways instead of jumping. The choice between
+placing the action beside or under the words uses the action's full label width and the close button's full
+width, so it never flips halfway as a slot opens or closes. When an action would leave the words a column
+narrower than about 60% of the banner, or make the message need more than three lines, the action moves under
+the message, where it keeps the banner's whole width.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveBanner.kt`
 
@@ -3028,11 +3031,11 @@ grouped in the current locale, or "Pending" when [pendingCount] is zero or less.
 calls [onRetry] once until [state] changes. Without [onRetry] the pill takes no tap and has no button role.
 
 In [WeaveSyncStyle.Inline] the words keep the tone's ink because there is no ground or icon to carry it; Synced
-and Offline stay quiet in `textSecondary`. The words and icon cross-fade with the theme's motion and the pill's width moves with them; a fast Syncing that
-starts and ends again never leaves a gap. Offline and Failed are polite live regions, announced once when they
-begin; the minute tick, Syncing and Synced are silent. In [WeaveSyncStyle.Icon] the description carries the whole
-state ("Sync failed, tap to retry" only when [onRetry] is given). Right-to-left mirrors the order; the turning
-glyph always turns clockwise.
+and Offline stay quiet in `textSecondary`. The words and icon cross-fade with the theme's motion and the pill's
+width moves with them; a fast Syncing that starts and ends again never leaves a gap. Offline and Failed are
+polite live regions, announced once when they begin; the minute tick, Syncing and Synced are silent. In
+[WeaveSyncStyle.Icon] the description carries the whole state ("Sync failed, tap to retry" only when [onRetry]
+is given). Right-to-left mirrors the order; the turning glyph always turns clockwise.
 
 Since 0.2.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveSyncIndicator.kt`
 
@@ -3197,7 +3200,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `modifier` | `Modifier` | `Modifier` | applied to the menu card. |
 | `matchAnchorWidth` | `Boolean` | `false` | true makes the card exactly as wide as its anchor: for the choices of a field (`WeaveDropdownField`), which should read as one control. False: as wide as its widest item. |
 | `position` | `WeavePopupPosition` | `WeavePopupPosition.Auto` | where it sits beside its anchor: below or above it, or at a point inside it for a context menu. |
-| `anchor` | `WeaveMenuAnchor` | `WeaveMenuAnchor.Bounds` | which visible part of the trigger the card lines up with: [WeaveMenuAnchor.Bounds] for a row or field, or [WeaveMenuAnchor.FlatIconButton] for a flat icon button whose visible control circle sits inside its touch target. |
+| `anchor` | `WeaveMenuAnchor` | `WeaveMenuAnchor.Bounds` | which visible part of the trigger the card lines up with: [WeaveMenuAnchor.Bounds] for a row or field, [WeaveMenuAnchor.Button] for a Medium [WeaveButton] whose visible ground is `controlMd` high inside the touch target, or [WeaveMenuAnchor.FlatIconButton] for a flat icon button whose visible control circle sits inside its touch target. For a Small or Large [WeaveButton], use [WeaveMenuAnchor.Bounds]. |
 | `alignment` | `Alignment.Horizontal` | `Alignment.Start` | which of the anchor's horizontal edges the card lines up with (Start by default; End for a trailing edge). |
 | `content` | `@Composable ColumnScope.() -> Unit` | — | the items. |
 

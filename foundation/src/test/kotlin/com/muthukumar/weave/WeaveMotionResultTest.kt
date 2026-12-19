@@ -2,6 +2,7 @@ package com.muthukumar.weave
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,8 +90,8 @@ class WeaveMotionResultTest {
         assertTrue("too few frames inspected: " + checked, checked > 6)
     }
 
-    @Test
-    fun fadeThroughNeverHasBothLayersReadableOrBothGone() {
+    /** A swap sequences the old layer out before the new arrives: the two are never both readable, and neither cuts. */
+    private fun assertSwapSequencesWithoutOverlap(name: String, transition: (WeaveMotion) -> ContentTransform) {
         var second by mutableStateOf(false)
         val samples = mutableListOf<Pair<Float, Float>>()
         compose.mainClock.autoAdvance = false
@@ -98,7 +99,7 @@ class WeaveMotionResultTest {
             WeaveTheme(TemplateTheme.definition, reduceMotion = false) {
                 val motion = Weave.motion
                 Box(Modifier.size(120.dp).background(Color.Black).testTag("stage")) {
-                    AnimatedContent(second, Modifier.fillMaxSize(), transitionSpec = { motion.fadeThrough() }, label = "swap") { value ->
+                    AnimatedContent(second, Modifier.fillMaxSize(), transitionSpec = { transition(motion) }, label = "swap") { value ->
                         Box(Modifier.fillMaxSize().background(if (value) Color(0f, 1f, 0f) else Color(1f, 0f, 0f)))
                     }
                 }
@@ -107,7 +108,7 @@ class WeaveMotionResultTest {
         compose.mainClock.advanceTimeBy(32)
         second = true
         Snapshot.sendApplyNotifications()
-        repeat(20) {
+        repeat(40) {
             compose.mainClock.advanceTimeBy(16)
             val px = compose.onNodeWithTag("stage").captureToImage().toPixelMap()[60, 60]
             // Target green draws over the departing red over black: green = arriving alpha, red = leaving * (1 - arriving).
@@ -118,10 +119,16 @@ class WeaveMotionResultTest {
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         for ((leaving, arriving) in samples) {
-            assertTrue("both layers were above 25%: old $leaving, new $arriving in $samples", !(leaving > 0.25f && arriving > 0.25f))
-            assertTrue("both layers fell below 15%: old $leaving, new $arriving in $samples", !(leaving < 0.15f && arriving < 0.15f))
+            assertTrue("$name: old and new were both visible at once: old $leaving, new $arriving in $samples", !(leaving > 0.02f && arriving > 0.02f))
         }
-        assertTrue("the old layer never left: $samples", samples.last().first < 0.02f)
-        assertTrue("the new layer never arrived: $samples", samples.last().second > 0.98f)
+        assertTrue("$name: the old layer never faded out: $samples", samples.first().first > 0.5f && samples.any { it.first in 0.1f..0.8f })
+        assertTrue("$name: the old layer stayed: $samples", samples.last().first < 0.02f)
+        assertTrue("$name: the new layer never faded in: $samples", samples.any { it.second in 0.1f..0.8f } && samples.last().second > 0.98f)
     }
+
+    @Test
+    fun fadeThroughNeverShowsTwoReadableLayersAtOnce() = assertSwapSequencesWithoutOverlap("fadeThrough") { it.fadeThrough() }
+
+    @Test
+    fun sharedAxisNeverShowsTwoReadableLayersAtOnce() = assertSwapSequencesWithoutOverlap("sharedAxis") { it.sharedAxis(WeaveAxis.X) }
 }

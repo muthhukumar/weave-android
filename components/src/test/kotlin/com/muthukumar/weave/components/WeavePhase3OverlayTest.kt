@@ -14,16 +14,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.down
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.down
 import androidx.compose.ui.test.up
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -33,13 +33,13 @@ import com.muthukumar.weave.WeaveColors
 import com.muthukumar.weave.WeaveElevation
 import com.muthukumar.weave.theme.northstar.NorthstarMode
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.math.abs
 
 /** Phase 3 overlays: the raised tier, the moving scrim, rounded moving corners and page sizing. */
 @RunWith(RobolectricTestRunner::class)
@@ -119,7 +119,7 @@ class WeavePhase3OverlayTest {
 
 
     @Test
-    fun draggingFromTheExpandedStopDimsTheScrimAtOnce() {
+    fun draggingBelowTheLowestStopDimsTheScrimAndSpringsBackFull() {
         compose.setContent {
             NorthstarTheme(reduceMotion = false) {
                 WeaveSheet(
@@ -143,13 +143,16 @@ class WeavePhase3OverlayTest {
         val width = panel.fetchSemanticsNode().boundsInRoot.width
         panel.performTouchInput {
             down(Offset(width / 2f, 40f))
-            moveBy(Offset(0f, 120f), 100)
+            moveBy(Offset(0f, 340f), 100)
         }
         compose.mainClock.advanceTimeByFrame()
         val draggedHeight = visibleHeight()
         val draggedScrim = scrimAlpha()
-        assertTrue("the sheet is still above Half: $expandedHeight -> $draggedHeight", draggedHeight > 330f && draggedHeight < expandedHeight - 80f)
-        assertTrue("the scrim dims as soon as the expanded sheet leaves its stop: $restScrim -> $draggedScrim", draggedScrim < restScrim * 0.9f)
+        assertTrue("the sheet is dragged below Half: $expandedHeight -> $draggedHeight", draggedHeight < 280f)
+        assertTrue("the scrim dims below the lowest stop: $restScrim -> $draggedScrim", draggedScrim < restScrim * 0.9f)
+        panel.performTouchInput { moveBy(Offset(0f, -220f), 100) }
+        compose.mainClock.advanceTimeByFrame()
+        assertTrue("the scrim is full again above the lowest stop: " + scrimAlpha(), scrimAlpha() >= restScrim * 0.98f)
         panel.performTouchInput { up() }
         repeat(60) { compose.mainClock.advanceTimeByFrame() }
         assertTrue("it springs back to Full", abs(visibleHeight() - expandedHeight) <= 2f)
@@ -259,11 +262,18 @@ class WeavePhase3OverlayTest {
 
     @Test
     fun sheetPagesNeverLookEmptyAndTheHeightFollowsOnGentle() {
-        // Real sheet + real pages: the content change starts the one gentle height animation in the same beat.
+        // Real sheet + real pages: the content change starts the one gentle height animation in the same beat,
+        // measured from the stack change rather than from when the container happens to change height.
         var stack by mutableStateOf(listOf("One"))
+        var accent = Color.Unspecified
+        var danger = Color.Unspecified
+        var sheetGround = Color.Unspecified
         compose.mainClock.autoAdvance = false
         compose.setContent {
             NorthstarTheme(reduceMotion = false) {
+                accent = Weave.colors.accent
+                danger = Weave.colors.danger
+                sheetGround = Weave.colors.sheetGround
                 WeaveSheet(
                     true,
                     {},
@@ -287,8 +297,8 @@ class WeavePhase3OverlayTest {
         val background = NorthstarTheme.definition.defaultLight.colors.background
         fun top() = compose.onNodeWithTag("panel").getBoundsInRoot().top.value
         fun pagesHeight() = compose.onNodeWithTag("pages").getBoundsInRoot().height.value
-        fun inkOnScreen(): Int {
-            val map: PixelMap = compose.onNode(isDialog()).captureToImage().toPixelMap()
+        fun capture(): PixelMap = compose.onNode(isDialog()).captureToImage().toPixelMap()
+        fun inkCount(map: PixelMap): Int {
             var count = 0
             for (y in 0 until map.height step 4) for (x in 0 until map.width step 4) {
                 if (!near(map[x, y].copy(alpha = 1f), background, 0.08f) && map[x, y].alpha > 0.1f) count++
@@ -298,28 +308,47 @@ class WeavePhase3OverlayTest {
         fun pageExists(page: String) = compose.onAllNodesWithTag("block-$page").fetchSemanticsNodes().isNotEmpty()
 
         fun step(newStack: List<String>, arriving: String, shrinking: Boolean) {
+            val oldTag = "block-" + stack.last()
+            val oldHeightBefore = compose.onNodeWithTag(oldTag).getBoundsInRoot().height.value
             val beforeTop = top()
-            val beforePages = pagesHeight()
             stack = newStack
             Snapshot.sendApplyNotifications()
-            var contentStart = -1
             var firstMove = -1
             val tops = mutableListOf<Float>()
             val pageHeights = mutableListOf<Float>()
             val inks = mutableListOf<Int>()
+            var leavingHeightsKept = 0
+            var leavingTops = 0
+            var checkedLeavingPixels = 0
+            var clippedLeaving = 0
             repeat(50) { frame ->
                 compose.mainClock.advanceTimeByFrame()
                 val nowTop = top()
-                val nowPages = pagesHeight()
-                if (contentStart < 0 && nowPages != beforePages) contentStart = frame
                 if (firstMove < 0 && abs(nowTop - beforeTop) > 0.5f) firstMove = frame
                 tops += nowTop
-                pageHeights += nowPages
-                inks += inkOnScreen()
+                pageHeights += pagesHeight()
+                val map = capture()
+                inks += inkCount(map)
+                val oldNodes = compose.onAllNodesWithTag(oldTag).fetchSemanticsNodes()
+                if (frame < 4 && oldNodes.isNotEmpty()) {
+                    val bounds = oldNodes.first().boundsInRoot
+                    val dialog = compose.onNode(isDialog()).getBoundsInRoot()
+                    val scale = map.width / dialog.width.value
+                    val h = bounds.height / scale
+                    if (abs(h - oldHeightBefore) <= 1f) leavingHeightsKept++
+                    val cx = ((bounds.left + bounds.right) / 2f).toInt()
+                    val lowY = (bounds.bottom - 6f * scale).toInt()
+                    if (cx in 0 until map.width && lowY in 0 until map.height) {
+                        val p = map[cx, lowY].copy(alpha = 1f)
+                        if (near(p, sheetGround, 0.04f)) clippedLeaving++
+                        checkedLeavingPixels++
+                    }
+                    leavingTops++
+                }
             }
             assertTrue("no frame of the step is empty: $inks", inks.all { it > 20 })
-            assertTrue("the new content started (arriving=" + arriving + ", exists=" + pageExists(arriving) + ")", contentStart >= 0)
-            assertTrue("the top edge moved within 2 frames of the content: content $contentStart, move $firstMove", firstMove in contentStart..(contentStart + 2))
+            assertTrue("the new content started (arriving=" + arriving + ", exists=" + pageExists(arriving) + ")", pageExists(arriving))
+            assertTrue("the top edge moved within 3 frames of the stack change: move $firstMove", firstMove in 0..2)
             val moving = tops.distinct().size
             assertTrue("the sheet height moves over several frames: $tops", moving > 4)
             val end = tops.last()
@@ -329,6 +358,10 @@ class WeavePhase3OverlayTest {
                 assertTrue("it only moves towards the taller page: $tops", tops.all { it <= beforeTop + 0.5f && it >= end - 1f })
             }
             assertTrue("the page container snaps to one new height: $pageHeights", pageHeights.distinct().size <= 2)
+            assertTrue("the leaving page was seen: $leavingTops", leavingTops > 0)
+            assertTrue("the leaving page keeps its height while it leaves: kept $leavingHeightsKept of $leavingTops", leavingHeightsKept == leavingTops)
+            assertTrue("the leaving page's lower part was checked: $checkedLeavingPixels", checkedLeavingPixels > 0)
+            assertEquals("the leaving page is not cut off at the new height: $clippedLeaving", 0, clippedLeaving)
             assertTrue("settled", abs(tops.last() - tops[tops.lastIndex]) < 0.5f)
         }
 
@@ -340,7 +373,6 @@ class WeavePhase3OverlayTest {
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
     }
-
     @Test
     fun sheetScrimNeverFlashesOnPageChangesExpandCollapseOrDragUp() {
         var stack by mutableStateOf(listOf("One"))

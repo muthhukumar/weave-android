@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -18,8 +19,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.down
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.up
@@ -29,13 +31,13 @@ import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveColors
 import com.muthukumar.weave.theme.northstar.NorthstarMode
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.math.abs
 
 /** Phase 3 extended surfaces: drawer tier and drag, and quiet tone colours for sync rows. */
 @RunWith(RobolectricTestRunner::class)
@@ -399,5 +401,113 @@ class WeavePhase3ExtendedTest {
         assertTrue("a quick flick to the end closes in RTL too", !open)
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
+    }
+
+    /** An owner that refuses the drag's request leaves the drawer open; it springs back and forgets the release. */
+    @Test
+    fun aRefusedDragSpringsBackToTheOwnersState() {
+        compose.mainClock.autoAdvance = false
+        var open by mutableStateOf(true)
+        var accept by mutableStateOf(false)
+        var ground = Color.Unspecified
+        val requested = mutableListOf<Boolean>()
+        compose.setContent {
+            NorthstarTheme(mode = NorthstarMode.GeistDark, reduceMotion = false) {
+                ground = Weave.colors.sheetGround
+                Box(Modifier.fillMaxSize().background(Weave.colors.background).testTag("page")) {
+                    WeaveDrawer(
+                        open = open,
+                        onOpenChange = { requested += it; if (accept) open = it },
+                        drawerContent = { WeaveText("Menu") },
+                    ) { Box(Modifier.fillMaxSize().background(Weave.colors.background)) }
+                }
+            }
+        }
+        repeat(40) { compose.mainClock.advanceTimeByFrame() }
+        val page = compose.onNodeWithTag("page")
+        val pageHeight = page.fetchSemanticsNode().boundsInRoot.height
+        val width = compose.onNodeWithTag(DRAWER_PANEL_TAG).fetchSemanticsNode().boundsInRoot.width
+        val openedLeft = panelEdge("page", ground, fromRight = false)
+        assertTrue("the drawer is open at the start edge: $openedLeft", openedLeft in 0..1)
+        page.performTouchInput {
+            down(Offset(width * 0.4f, pageHeight / 2f))
+            moveBy(Offset(-width * 0.15f, 0f), 30)
+            moveBy(Offset(-width * 0.15f, 0f), 30)
+            up()
+        }
+        repeat(4) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals("it asks once to close", listOf(false), requested)
+        repeat(120) { compose.mainClock.advanceTimeByFrame() }
+        val restoredLeft = panelEdge("page", ground, fromRight = false)
+        val restoredRight = panelEdge("page", ground, fromRight = true)
+        assertTrue("the refused drawer springs back open: left $restoredLeft", restoredLeft in 0..1)
+        assertTrue("and reaches its full width: right $restoredRight vs $width", restoredRight >= width - 2f)
+        assertTrue("the owner kept it open", open)
+        // A later accepted change closes normally, without the refused release's velocity.
+        accept = true
+        compose.runOnIdle { open = false; Snapshot.sendApplyNotifications() }
+        repeat(120) { compose.mainClock.advanceTimeByFrame() }
+        assertTrue("the closed drawer leaves no panel", compose.onAllNodesWithTag(DRAWER_PANEL_TAG).fetchSemanticsNodes().isEmpty())
+        compose.runOnIdle { open = true; Snapshot.sendApplyNotifications() }
+        repeat(120) { compose.mainClock.advanceTimeByFrame() }
+        val laterLeft = panelEdge("page", ground, fromRight = false)
+        assertTrue("a later opening still lands at the window edge: $laterLeft", laterLeft in 0..1)
+        compose.mainClock.autoAdvance = true
+    }
+
+    /** Flicking back open before the drawer finishes closing never crosses full progress or leaves a gap at the edge. */
+    @Test
+    fun aFastFlickBackOpenNeverLeavesAGapAtTheWindowEdge() {
+        compose.mainClock.autoAdvance = false
+        var open by mutableStateOf(true)
+        var ground = Color.Unspecified
+        compose.setContent {
+            NorthstarTheme(mode = NorthstarMode.GeistDark, reduceMotion = false) {
+                ground = Weave.colors.sheetGround
+                Box(Modifier.fillMaxSize().background(Weave.colors.background).testTag("page")) {
+                    WeaveDrawer(
+                        open = open,
+                        onOpenChange = { open = it },
+                        drawerContent = { WeaveText("Menu") },
+                    ) { Box(Modifier.fillMaxSize().background(Weave.colors.background)) }
+                }
+            }
+        }
+        repeat(40) { compose.mainClock.advanceTimeByFrame() }
+        val page = compose.onNodeWithTag("page")
+        val pageHeight = page.fetchSemanticsNode().boundsInRoot.height
+        val width = compose.onNodeWithTag(DRAWER_PANEL_TAG).fetchSemanticsNode().boundsInRoot.width
+        // Flick the open drawer closed.
+        page.performTouchInput {
+            down(Offset(width * 0.5f, pageHeight / 2f))
+            moveBy(Offset(-width * 0.15f, 0f), 30)
+            moveBy(Offset(-width * 0.15f, 0f), 30)
+            up()
+        }
+        var rightEdge = width.toInt()
+        var frames = 0
+        while (frames++ < 80) {
+            compose.mainClock.advanceTimeByFrame()
+            rightEdge = panelEdge("page", ground, fromRight = true)
+            if (rightEdge < 0 || rightEdge <= (width * 0.45f).toInt()) break
+        }
+        assertTrue("the drawer is on its way closed: right edge $rightEdge of $width", rightEdge in 1..(width * 0.45f).toInt())
+        // Flick it back open quickly while it is still leaving.
+        page.performTouchInput {
+            down(Offset(maxOf(8f, rightEdge * 0.4f), pageHeight / 2f))
+            moveBy(Offset(width * 0.35f, 0f), 12)
+            up()
+        }
+        val leftEdges = mutableListOf<Int>()
+        repeat(120) {
+            compose.mainClock.advanceTimeByFrame()
+            val left = panelEdge("page", ground, fromRight = false)
+            if (left >= 0) leftEdges += left
+        }
+        assertTrue("the flick reopened the drawer", open)
+        assertTrue("no frame leaves a gap at the window's start edge: $leftEdges", leftEdges.isNotEmpty() && leftEdges.all { it <= 1 })
+        val finalLeft = panelEdge("page", ground, fromRight = false)
+        assertTrue("and it settles docked: $finalLeft", finalLeft in 0..1)
+        compose.mainClock.autoAdvance = true
     }
 }

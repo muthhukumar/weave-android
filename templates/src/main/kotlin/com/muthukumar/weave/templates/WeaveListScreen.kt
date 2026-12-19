@@ -40,13 +40,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
@@ -676,7 +676,7 @@ private fun ListTopBar(
 
 /**
  * The bottom selection bar on Compact; it swaps with the empty slot through a fade-through, so the bar and the
- * navigation chrome it stands in for never show readable over each other.
+ * navigation chrome it stands in for never show readable over each other, and it ignores taps while leaving.
  */
 @Composable
 private fun SelectionBottomBar(
@@ -691,9 +691,12 @@ private fun SelectionBottomBar(
         label = "weave-list-selection-bar-swap",
     ) { active ->
         if (active) {
+            // While this old copy leaves, the live selection is already empty: keep the count at zero so the bar
+            // only draws its last count and its actions and close button do nothing.
+            val live = selection.active
             WeaveSelectionBar(
-                count = selection.count,
-                onClear = { selection.clear() },
+                count = if (live) selection.count else 0,
+                onClear = { if (live) selection.clear() },
                 actions = actions,
             )
         } else {

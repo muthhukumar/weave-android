@@ -11,16 +11,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,11 +44,11 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveAxis
@@ -99,8 +99,9 @@ public enum class WeaveMenuAnchor {
  *   (`WeaveDropdownField`), which should read as one control. False: as wide as its widest item.
  * @param position where it sits beside its anchor: below or above it, or at a point inside it for a context menu.
  * @param anchor which visible part of the trigger the card lines up with: [WeaveMenuAnchor.Bounds] for a row or
- *   field, or [WeaveMenuAnchor.FlatIconButton] for a flat icon button whose visible control circle sits inside its
- *   touch target.
+ *   field, [WeaveMenuAnchor.Button] for a Medium [WeaveButton] whose visible ground is `controlMd` high inside the
+ *   touch target, or [WeaveMenuAnchor.FlatIconButton] for a flat icon button whose visible control circle sits
+ *   inside its touch target. For a Small or Large [WeaveButton], use [WeaveMenuAnchor.Bounds].
  * @param alignment which of the anchor's horizontal edges the card lines up with (Start by default; End for a
  *   trailing edge).
  * @param content the items.

@@ -12,47 +12,44 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
-import androidx.compose.ui.layout.IntrinsicMeasureScope
-import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getTextLayoutResult
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.getTextLayoutResult
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.LayoutDirection
-import kotlin.math.roundToInt
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.geometry.toRect
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.animateWeaveColor
 import com.muthukumar.weave.WeaveAction
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
@@ -60,7 +57,12 @@ import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.WeaveWidthClass
+import com.muthukumar.weave.animateWeaveColor
 import com.muthukumar.weave.weaveHeading
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** How a [WeaveHeroHeader] lines its title block up. */
 public enum class WeaveHeroAlignment {
@@ -341,18 +343,20 @@ private fun HeroTitleBlock(
 }
 
 /**
- * The title in display when one line fits the measured width, otherwise headline. A [TextMeasurer] lays it out once
- * per width and style, so the style choice and the first frame agree and intrinsic sizes never subcompose.
+ * The title in display when one line fits the measured width, otherwise headline. A [TextMeasurer] lays it out into
+ * snapshot state, so a new title or width redraws at once, and the full available width aligns it for centre and
+ * right-to-left text. Intrinsic sizes are measured without subcomposing.
  */
 @Composable
 private fun HeroTitleText(title: String, textAlign: TextAlign?) {
     val display = Weave.type.display
     val headline = Weave.type.headline
     val measurer = rememberTextMeasurer()
+    val direction = LocalLayoutDirection.current
     val color = animateWeaveColor(Weave.contentColor)
-    val last = remember { arrayOfNulls<TextLayoutResult>(1) }
-    val displayFit = remember(title, display, measurer) {
-        val measured = measurer.measure(AnnotatedString(title), style = display, softWrap = false)
+    val last = remember { mutableStateOf<TextLayoutResult?>(null) }
+    val displayFit = remember(title, display, measurer, direction) {
+        val measured = measurer.measure(AnnotatedString(title), style = display, softWrap = false, layoutDirection = direction)
         (measured.lineCount == 1) to measured.size.width
     }
     Layout(
@@ -362,11 +366,11 @@ private fun HeroTitleText(title: String, textAlign: TextAlign?) {
             .semantics {
                 this[SemanticsProperties.Text] = listOf(AnnotatedString(title))
                 getTextLayoutResult { out ->
-                    last[0]?.let { out += it }
+                    last.value?.let { out += it }
                     true
                 }
             }
-            .drawBehind { last[0]?.let { drawText(it, color = color.value) } },
+            .drawBehind { last.value?.let { drawText(it, color = color.value) } },
         content = {},
         measurePolicy = object : MeasurePolicy {
             override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
@@ -377,21 +381,27 @@ private fun HeroTitleText(title: String, textAlign: TextAlign?) {
                     style = style,
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 3,
-                    constraints = if (constraints.hasBoundedWidth) Constraints(maxWidth = constraints.maxWidth) else Constraints(),
+                    // Lay the text out across the full width so its alignment (centre, or start in right-to-left) lines the ink up.
+                    constraints = if (constraints.hasBoundedWidth) {
+                        Constraints(minWidth = constraints.maxWidth, maxWidth = constraints.maxWidth)
+                    } else {
+                        Constraints()
+                    },
+                    layoutDirection = direction,
                 )
-                last[0] = result
-                val width = result.size.width.coerceIn(constraints.minWidth, if (constraints.maxWidth == Constraints.Infinity) result.size.width else constraints.maxWidth)
+                if (last.value?.layoutInput != result.layoutInput || last.value?.size != result.size) last.value = result
+                val width = if (constraints.hasBoundedWidth) constraints.maxWidth else result.size.width
                 val height = result.size.height.coerceIn(constraints.minHeight, if (constraints.maxHeight == Constraints.Infinity) result.size.height else constraints.maxHeight)
                 return layout(width, height) {}
             }
 
             override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int {
-                val measured = measurer.measure(AnnotatedString(title), style = headline)
+                val measured = measurer.measure(AnnotatedString(title), style = headline, layoutDirection = direction)
                 return measured.size.width
             }
 
             override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int {
-                val measured = measurer.measure(AnnotatedString(title), style = display, maxLines = 1, softWrap = false)
+                val measured = measurer.measure(AnnotatedString(title), style = display, maxLines = 1, softWrap = false, layoutDirection = direction)
                 return measured.size.width
             }
 
@@ -403,6 +413,7 @@ private fun HeroTitleText(title: String, textAlign: TextAlign?) {
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 3,
                     constraints = if (width == Constraints.Infinity) Constraints() else Constraints(maxWidth = width),
+                    layoutDirection = direction,
                 )
                 return measured.size.height
             }

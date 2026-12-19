@@ -2,6 +2,7 @@ package com.muthukumar.weave.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +14,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -21,10 +23,14 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveTheme
 import com.muthukumar.weave.testing.assertWeaveA11y
@@ -39,6 +45,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** The banner: its tone ink, its live-region message, its first-line icon and its slots that open rather than jump. */
+private data class BannerCase(val label: String, val width: Dp, val action: String?, val close: Boolean)
+
 @RunWith(RobolectricTestRunner::class)
 class WeaveBannerTest {
     @get:Rule val compose = createComposeRule()
@@ -402,4 +410,98 @@ class WeaveBannerTest {
 
     /** The left edge of the text column: past the icon, its gap and the banner's inset. */
     private fun compress(width: Int): Int = width / 8
+
+    /** Opening or closing never flips the action's place halfway: the final width decides from the first frame. */
+    @Test
+    fun actionPlaceDecisionDoesNotFlipHalfwayOnASteppedClock() {
+        compose.mainClock.autoAdvance = false
+        var open by mutableStateOf(false)
+        compose.setContent {
+            NorthstarTheme(reduceMotion = false) {
+                WeaveBanner(
+                    message = wrapped,
+                    modifier = Modifier.testTag("banner"),
+                    tone = WeaveTone.Warning,
+                    actionText = if (open) "Try again" else null,
+                    onAction = if (open) ({}) else null,
+                    onDismiss = {},
+                )
+            }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        fun actionUnderMessage(): Boolean? {
+            val actions = compose.onAllNodesWithText("Try again", useUnmergedTree = true).fetchSemanticsNodes()
+                .filter { it.boundsInRoot.width > 0.5f }
+            if (actions.isEmpty()) return null
+            val message = compose.onNodeWithText(wrapped, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val action = actions.single().boundsInRoot
+            return action.top >= message.bottom - 1f
+        }
+        open = true
+        Snapshot.sendApplyNotifications()
+        val opening = mutableListOf<Boolean>()
+        repeat(40) {
+            compose.mainClock.advanceTimeByFrame()
+            actionUnderMessage()?.let { opening += it }
+        }
+        assertTrue("the action opened", opening.isNotEmpty())
+        assertTrue("opening ends under the message", opening.last())
+        assertEquals("opening stays under once decided: $opening", 1, opening.distinct().size)
+        open = false
+        Snapshot.sendApplyNotifications()
+        val closing = mutableListOf<Boolean>()
+        repeat(40) {
+            compose.mainClock.advanceTimeByFrame()
+            actionUnderMessage()?.let { closing += it }
+        }
+        assertTrue("the closing slot was seen", closing.isNotEmpty())
+        assertTrue("closing stays under until the slot is gone: $closing", closing.all { it })
+        assertTrue("and the slot leaves", actionUnderMessage() == null)
+        compose.mainClock.autoAdvance = true
+    }
+
+    /** The height a parent asks for before measuring equals the height the banner measures. */
+    @Test
+    fun intrinsicHeightsEqualMeasuredHeightsWithAndWithoutActionAndClose() {
+        val widths = listOf(240.dp, 320.dp, 480.dp)
+        val cases = widths.flatMap { width ->
+            listOf(
+                BannerCase("plain", width, null, false),
+                BannerCase("action", width, "Retry", false),
+                BannerCase("close", width, null, true),
+                BannerCase("both", width, "Try again", true),
+            )
+        }
+        val results = mutableMapOf<String, Pair<Int, Int>>()
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                Column {
+                    for (case in cases) {
+                        Layout(
+                            content = {
+                                WeaveBanner(
+                                    message = wrapped,
+                                    tone = WeaveTone.Warning,
+                                    actionText = case.action,
+                                    onAction = if (case.action != null) ({}) else null,
+                                    onDismiss = if (case.close) ({}) else null,
+                                )
+                            },
+                            modifier = Modifier.width(case.width),
+                        ) { measurables, constraints ->
+                            val child = measurables.first()
+                            val widthPx = constraints.maxWidth
+                            val asked = child.maxIntrinsicHeight(widthPx)
+                            val placeable = child.measure(Constraints(0, widthPx, 0, Constraints.Infinity))
+                            results[case.label + " " + case.width] = asked to placeable.height
+                            layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals("every case measured", cases.size, results.size)
+        for ((label, pair) in results) assertEquals(label + ": intrinsic " + pair.first + " vs measured " + pair.second, pair.second, pair.first)
+    }
 }

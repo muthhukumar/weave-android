@@ -934,6 +934,10 @@ public final class com/muthukumar/weave/WeaveMotion {
 	public final fun themeReveal ()Landroidx/compose/animation/core/FiniteAnimationSpec;
 }
 
+public final class com/muthukumar/weave/WeaveMotionKt {
+	public static final fun nonOvershootingVelocity (Landroidx/compose/animation/core/FiniteAnimationSpec;FF)F
+}
+
 public final class com/muthukumar/weave/WeaveMotionModifiersKt {
 	public static final fun animateWeaveItem (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/lazy/LazyItemScope;Lcom/muthukumar/weave/WeaveMotion;)Landroidx/compose/ui/Modifier;
 	public static final fun animateWeaveItem (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/lazy/grid/LazyGridItemScope;Lcom/muthukumar/weave/WeaveMotion;)Landroidx/compose/ui/Modifier;
