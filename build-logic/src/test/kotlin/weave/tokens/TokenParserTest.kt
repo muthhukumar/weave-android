@@ -384,7 +384,7 @@ class TokenParserTest {
     @Test
     fun figureIsTheKpiRoleOfEveryTheme() {
         val expected = mapOf(
-            "northstar" to TypeStyle("sans", 24.0, 30.0, 600, -0.4, false, true),
+            "northstar" to TypeStyle("sans", 20.0, 26.0, 600, -0.3, false, true),
             "tide" to TypeStyle("serif", 28.0, 32.0, 400, 0.0, false, true),
             "template" to TypeStyle("sans", 24.0, 30.0, 600, 0.0, false, true),
         )
