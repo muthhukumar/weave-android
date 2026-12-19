@@ -1,7 +1,6 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,10 +21,10 @@ import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.components.internal.ChartValues
 import com.muthukumar.weave.components.internal.heatmapSummary
 import com.muthukumar.weave.components.internal.rememberChartReveal
 import com.muthukumar.weave.weaveTrackColor
-import kotlinx.coroutines.launch
 import kotlin.math.ceil
 
 /** How many visible shades a heatmap has from just above zero to full. Any positive value is at least the first. */
@@ -87,20 +86,16 @@ public fun WeaveHeatmap(
     ) { (shown, shownColumns) ->
         val cols = shownColumns.coerceAtLeast(1)
         val rows = ceil(shown.size / cols.toFloat()).toInt().coerceAtLeast(1)
-        val shades = remember(shown.size) { List(shown.size) { i -> Animatable(heatShade(shown.getOrElse(i) { 0f })) } }
-        LaunchedEffect(shown) {
-            shown.forEachIndexed { i, v ->
-                val anim = shades.getOrNull(i) ?: return@forEachIndexed
-                launch { anim.animateTo(heatShade(v), motion.gentle()) }
-            }
-        }
+        val target = shown.map { heatShade(it) }
+        val shades = remember(shown.size) { ChartValues(target) }
+        LaunchedEffect(target) { shades.moveTo(target, motion.gentle()) }
         Canvas(Modifier.fillMaxSize()) {
             val cell = size.width / cols
             val gap = cell * gapRatio
             val radius = CornerRadius(gap, gap)
             val maxDiag = (rows + cols - 2).coerceAtLeast(1).toFloat()
             val progress = reveal.value.coerceIn(0f, 1f)
-            shades.forEachIndexed { i, anim ->
+            for (i in 0 until shades.size) {
                 val col = i % cols
                 val row = i / cols
                 val x = col * cell
@@ -108,7 +103,7 @@ public fun WeaveHeatmap(
                 val offset = if (rows + cols > 2) (col + row) / maxDiag * HEATMAP_WAVE_SPREAD else 0f
                 val cellReveal = if (offset <= 0f) progress else ((progress - offset) / (1f - offset)).coerceIn(0f, 1f)
                 drawRoundRect(empty, Offset(x + gap / 2, y + gap / 2), Size(cell - gap, cell - gap), radius)
-                val shade = anim.value
+                val shade = shades.valueAt(i)
                 if (shade > 0f && cellReveal > 0f) {
                     drawRoundRect(
                         color.copy(alpha = color.alpha * shade * cellReveal),

@@ -27,17 +27,23 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.LayoutDirection
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveMode
 import com.muthukumar.weave.WeaveTheme
+import com.muthukumar.weave.components.internal.barChartSummary
 import com.muthukumar.weave.components.internal.chartY
 import com.muthukumar.weave.components.internal.domainMax
 import com.muthukumar.weave.components.internal.domainMin
+import com.muthukumar.weave.components.internal.heatmapSummary
+import com.muthukumar.weave.components.internal.lineChartSummary
 import com.muthukumar.weave.components.internal.dotArrival
 import com.muthukumar.weave.components.internal.labelStep
 import com.muthukumar.weave.components.internal.monotoneSegments
+import com.muthukumar.weave.components.internal.stackedBarSummary
 import com.muthukumar.weave.components.internal.stackedSegmentWidths
+import com.muthukumar.weave.components.internal.withTabularFigures
 import com.muthukumar.weave.testing.assertWeaveA11y
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
@@ -107,6 +113,12 @@ class WeaveChartsBehaviorTest {
                 assertTrue("incoming slope at point $i is flat", abs(segments[i - 1].c2y - segments[i - 1].y1) > 0.001f)
                 assertTrue("outgoing slope at point $i is flat", abs(segments[i].c1y - segments[i].y0) > 0.001f)
             }
+        }
+        // The slope just before and just after every inner point is the same (no kink).
+        for (i in 1 until segments.size) {
+            val before = 3f * (segments[i - 1].y1 - segments[i - 1].c2y)
+            val after = 3f * (segments[i].c1y - segments[i].y0)
+            assertTrue("kink at inner point $i: before=$before after=$after", abs(before - after) < 0.02f)
         }
         assertTrue(dotArrival(0.8f) == 0f && dotArrival(0.9f) in 0.01f..0.99f && dotArrival(1f) == 1f)
     }
@@ -746,6 +758,53 @@ class WeaveChartsBehaviorTest {
         }
         assertTrue("an interrupted morph resumes from the height on screen (mid=$mid resumed=$resumed)",
             abs(resumed.first() - mid) < full * 0.15f && resumed.max() > mid + 10 && resumed.min() > mid - 20)
+    }
+
+    @Test
+    fun longChartSummariesSayRangeHighestAndLast() {
+        val bars = List(30) { if (it == 12) 99f else (it % 7 + 1).toFloat() }
+        val barLabels = List(30) { "Day " + (it + 1) }
+        assertEquals(
+            "Bar chart of 30 bars: range 1 to 99, highest 99 at Day 13, last 2.",
+            barChartSummary(bars, barLabels),
+        )
+        assertEquals(
+            "Bar chart of 30 bars: range 1 to 99, highest 99 at bar 13, last 2.",
+            barChartSummary(bars, emptyList()),
+        )
+        val segments = List(12) { i ->
+            WeaveSegment(
+                if (i == 5) "Rent" else "Part " + (i + 1),
+                when (i) {
+                    0 -> 1f
+                    5 -> 50f
+                    11 -> 7f
+                    else -> 2f
+                },
+            )
+        }
+        assertEquals(
+            "Stacked bar of 12 parts: range 1 to 50, highest 50 at Rent, last 7.",
+            stackedBarSummary(segments) { "%.0f".format(it) },
+        )
+        val line = listOf(WeaveSeries("Done", List(12) { if (it == 4) 50f else if (it == 11) 12f else 1f }))
+        assertEquals(
+            "Line chart, 1 series over 12 points: Done range 1 to 50, highest 50 at point 5, last 12.",
+            lineChartSummary(line),
+        )
+        val cells = List(12) { if (it == 4) 1f else if (it == 11) 0.5f else 0f }
+        assertEquals(
+            "Heatmap of 12 cells: range 0 to 1, highest 1 at cell 5, last 0.5.",
+            heatmapSummary(cells, 4),
+        )
+    }
+
+    @Test
+    fun tabularFiguresKeepExistingFeatures() {
+        val styled = TextStyle(fontFeatureSettings = "'ss01' 1")
+        assertEquals("'ss01' 1, tnum", styled.withTabularFigures().fontFeatureSettings)
+        assertEquals("tnum", TextStyle.Default.withTabularFigures().fontFeatureSettings)
+        assertEquals("tnum", TextStyle(fontFeatureSettings = "tnum").withTabularFigures().fontFeatureSettings)
     }
 
     @Test

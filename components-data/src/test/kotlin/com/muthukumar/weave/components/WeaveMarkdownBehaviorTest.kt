@@ -350,4 +350,148 @@ class WeaveMarkdownBehaviorTest {
         assertTrue("a nested item starts further in than its parent (${child.boundsInRoot.left} vs ${parent.boundsInRoot.left})",
             child.boundsInRoot.left > parent.boundsInRoot.left + 8f * density)
     }
+
+    private fun groundGroups(map: androidx.compose.ui.graphics.PixelMap, ground: Color): List<IntRange> {
+        val cols = (0 until map.width).filter { x ->
+            var count = 0
+            for (y in 0 until map.height) if (map[x, y].dist(ground) < 0.015f) count++
+            count >= 4
+        }
+        val groups = mutableListOf<IntRange>()
+        var start = -1
+        var prev = -1
+        for (x in cols) {
+            if (start < 0) start = x else if (x > prev + 1) {
+                groups += start..prev
+                start = x
+            }
+            prev = x
+        }
+        if (start >= 0) groups += start..prev
+        return groups
+    }
+
+    @Test
+    fun inlineCodeKeepsAGapFromNeighbouringWordsAndPunctuation() {
+        var bg = Color.Unspecified
+        var ground = Color.Unspecified
+        setDefault {
+            bg = Weave.colors.background
+            ground = Weave.colors.codeInlineGround
+            Box(Modifier.fillMaxSize().background(bg)) {
+                Box(Modifier.padding(Weave.space.space4).testTag("frame")) {
+                    WeaveMarkdown("with `weave`, `green` and `next`.")
+                }
+            }
+        }
+        assertTrue("the spoken/copied text has no added spaces", nodesWithText { it == "with weave, green and next." }.isNotEmpty())
+        val map = compose.onNodeWithTag("frame").captureToImage().toPixelMap()
+        val density = compose.onNodeWithTag("frame").fetchSemanticsNode().layoutInfo.density.density
+        val groups = groundGroups(map, ground)
+        assertEquals("three inline code grounds", 3, groups.size)
+        val report = mutableListOf<String>()
+        for ((index, rawGroup) in groups.withIndex()) {
+            val yValues = (0 until map.height).filter { y -> (rawGroup.first..rawGroup.last).any { x -> map[x, y].dist(ground) < 0.03f } }
+            val y0 = yValues.min()
+            val y1 = yValues.max()
+            val midY = (y0 + y1) / 2
+            var left = rawGroup.first
+            while (left > 0 && map[left - 1, midY].dist(ground) < 0.04f) left--
+            var right = rawGroup.last
+            while (right < map.width - 1 && map[right + 1, midY].dist(ground) < 0.04f) right++
+            val group = left..right
+            fun maxContrast(x: Int, from: Color): Float {
+                var max = 0f
+                for (y in y0..y1) {
+                    val d = map[x, y].dist(from)
+                    if (d > max) max = d
+                }
+                return max
+            }
+            val inkX = (group).filter { x -> maxContrast(x, ground) > 0.25f }
+            val leftPad = inkX.first() - group.first
+            val rightPad = group.last - inkX.last()
+            var before = group.first - 1
+            while (before >= 0 && maxContrast(before, bg) <= 0.25f) before--
+            val gapLeft = group.first - before - 1
+            var after = group.last + 1
+            while (after < map.width && maxContrast(after, bg) <= 0.25f) after++
+            val gapRight = after - group.last - 1
+            val ok = leftPad.toFloat() in (3f * density)..(5.2f * density) &&
+                rightPad.toFloat() in (3f * density)..(5.2f * density) &&
+                gapLeft.toFloat() in (3f * density)..(5.2f * density) &&
+                gapRight.toFloat() in (3f * density)..(5.2f * density)
+            report += "code $index: pad L$leftPad R$rightPad gap L$gapLeft R$gapRight ok=$ok"
+        }
+        assertTrue(report.joinToString("; "), report.none { it.endsWith("ok=false") })
+    }
+
+    @Test
+    fun inlineCodeAtLineStartKeepsItsLeftPadding() {
+        var bg = Color.Unspecified
+        var ground = Color.Unspecified
+        setDefault {
+            bg = Weave.colors.background
+            ground = Weave.colors.codeInlineGround
+            Box(Modifier.fillMaxSize().background(bg)) {
+                Box(Modifier.testTag("frame")) {
+                    Box(Modifier.padding(Weave.space.space4)) {
+                        Box(Modifier.width(Weave.space.space18 * 3)) {
+                            WeaveMarkdown("`./gradlew weaveCheck` then")
+                        }
+                    }
+                }
+            }
+        }
+        val map = compose.onNodeWithTag("frame").captureToImage().toPixelMap()
+        val density = compose.onNodeWithTag("frame").fetchSemanticsNode().layoutInfo.density.density
+        val frameLeft = compose.onNodeWithTag("frame").fetchSemanticsNode().boundsInRoot.left
+        val textNode = nodesWithText { it == "./gradlew weaveCheck then" }.first()
+        val groups = groundGroups(map, ground)
+        assertEquals("one code ground", 1, groups.size)
+        val group = groups.single()
+        val yValues = (0 until map.height).filter { y -> (group.first..group.last).any { x -> map[x, y].dist(ground) < 0.05f } }
+        val y0 = yValues.min()
+        val y1 = yValues.max()
+        val inkX = (group.first..group.last).filter { x -> (y0..y1).any { y -> map[x, y].dist(ground) > 0.25f } }
+        val leftPad = inkX.first() - group.first
+        val rightPad = group.last - inkX.last()
+        val textStart = textNode.boundsInRoot.left - frameLeft
+        assertTrue("code at line start keeps left padding ($leftPad px at $density)", leftPad.toFloat() in (3f * density)..(5.2f * density))
+        assertTrue("code at line start keeps right padding ($rightPad px at $density)", rightPad.toFloat() in (3f * density)..(5.2f * density))
+        assertTrue("ground extends left of the text column (${group.first} vs $textStart)", group.first < textStart - 1f * density)
+    }
+
+    @Test
+    fun listColumnsAreMeasuredPerListAndNestedMarkersStartAtParentText() {
+        val doc = "- first bullet\n- second bullet\n\n9. ninth\n10. tenth\n  - nested one\n  - nested two\n\n- fresh bullet\n- last bullet"
+        setDefault { WeaveMarkdown(doc) }
+        val first = nodeWithText("first bullet")
+        val second = nodeWithText("second bullet")
+        val ninth = nodeWithText("ninth")
+        val tenth = nodeWithText("tenth")
+        val nestedOne = nodeWithText("nested one")
+        val nestedTwo = nodeWithText("nested two")
+        val fresh = nodeWithText("fresh bullet")
+        val last = nodeWithText("last bullet")
+        val density = first.layoutInfo.density.density
+        assertTrue("a bullet list is not shifted by a numbered list elsewhere (${first.boundsInRoot.left} vs ${fresh.boundsInRoot.left})",
+            abs(first.boundsInRoot.left - fresh.boundsInRoot.left) < 0.6f * density)
+        assertTrue("all bullets in a list share a text column",
+            abs(second.boundsInRoot.left - first.boundsInRoot.left) < 0.6f * density &&
+                abs(last.boundsInRoot.left - fresh.boundsInRoot.left) < 0.6f * density)
+        assertTrue("the numbered list column is wider than the bullet column", tenth.boundsInRoot.left > first.boundsInRoot.left + 2f * density)
+        assertTrue("9 and 10 put their text in the same column", abs(ninth.boundsInRoot.left - tenth.boundsInRoot.left) < 0.6f * density)
+        val nestedMarkers = nodesWithText { it == "◦" }.sortedBy { it.boundsInRoot.top }
+        assertEquals("two nested markers", 2, nestedMarkers.size)
+        for (marker in nestedMarkers) {
+            assertTrue("a nested marker starts where its parent's text starts (${marker.boundsInRoot.left} vs ${tenth.boundsInRoot.left})",
+                abs(marker.boundsInRoot.left - tenth.boundsInRoot.left) <= 1.5f * density)
+        }
+        assertTrue("nested text starts right of its marker", nestedOne.boundsInRoot.left > nestedMarkers[0].boundsInRoot.right + 2f * density)
+        assertTrue("nested items share a text column", abs(nestedOne.boundsInRoot.left - nestedTwo.boundsInRoot.left) < 0.6f * density)
+        val nineMarker = nodeWithText("9.")
+        val tenMarker = nodeWithText("10.")
+        assertTrue("numbered markers are end-aligned", abs(nineMarker.boundsInRoot.right - tenMarker.boundsInRoot.right) < 0.8f * density)
+    }
 }

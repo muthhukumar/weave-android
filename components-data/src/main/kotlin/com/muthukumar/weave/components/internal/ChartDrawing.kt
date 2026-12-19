@@ -2,6 +2,7 @@ package com.muthukumar.weave.components.internal
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +36,51 @@ internal fun rememberChartReveal(): Animatable<Float, AnimationVector1D> {
 @Composable
 internal fun paletteColor(i: Int, given: Color?): Color =
     given ?: Weave.colors.palette.let { p -> if (p.isEmpty()) Weave.colors.accent else p[i % p.size] }
+
+/**
+ * The values a chart draws: the values on screen and the new values, with one progress on gentle. Nothing runs
+ * when new data equals the target; an interrupted change starts from the values on screen. Read [valueAt] in draw
+ * only, and allocate only when the shape changes (charts remember one instance per shape).
+ */
+internal class ChartValues(initial: List<Float>) {
+    private val from = FloatArray(initial.size) { safe(initial[it]) }
+    private val to = FloatArray(initial.size) { safe(initial[it]) }
+    private val progress = Animatable(1f)
+
+    /** The number of values the chart draws. */
+    val size: Int get() = to.size
+
+    /** The value on screen at [index], read while drawing. */
+    fun valueAt(index: Int): Float {
+        if (index !in from.indices) return 0f
+        val t = progress.value.coerceIn(0f, 1f)
+        return if (t >= 1f) to[index] else from[index] + (to[index] - from[index]) * t
+    }
+
+    /** Moves from the values on screen to [next] with one progress; does nothing if they already match. */
+    suspend fun moveTo(next: List<Float>, spec: FiniteAnimationSpec<Float>) {
+        if (next.size != to.size) return
+        var same = true
+        for (i in to.indices) {
+            if (safe(next[i]) != to[i]) {
+                same = false
+                break
+            }
+        }
+        if (same && progress.value >= 1f) return
+        val t = progress.value.coerceIn(0f, 1f)
+        for (i in from.indices) {
+            from[i] = if (t >= 1f) to[i] else from[i] + (to[i] - from[i]) * t
+        }
+        if (!same) {
+            for (i in to.indices) to[i] = safe(next[i])
+        }
+        progress.snapTo(0f)
+        progress.animateTo(1f, spec)
+    }
+
+    private fun safe(v: Float): Float = if (v.isFinite()) v else 0f
+}
 
 /** Headroom above the highest data point so a line or dot never touches the plot's top edge. */
 internal const val CHART_HEADROOM: Float = 0.08f
@@ -72,50 +118,78 @@ internal fun chartY(value: Float, min: Float, max: Float, top: Float, bottom: Fl
 }
 
 /**
- * Builds a monotone cubic (PCHIP) path through [count] values read from [valueAt] into a reused [path].
- * Every segment stays between its two end values, so the curve never overshoots a neighbour or leaves the data range.
- * Slopes at the ends are one-sided; interior slopes are the weighted harmonic mean of the neighbouring slopes, and
- * zero at a local peak or valley. Uniform x spacing over [x0]..[x1].
+ * Walks a monotone cubic (PCHIP) through points 0..[count]-1, calling [emit] for each segment with its two control
+ * points. Every segment stays between its two end values, so the curve never overshoots a neighbour; interior
+ * tangents are the weighted harmonic mean of neighbouring slopes and zero at a local peak or valley; the slope is
+ * continuous at every inner point. One implementation is shared by the drawing path and the tests.
  */
+internal inline fun forEachMonotoneSegment(
+    count: Int,
+    crossinline xAt: (Int) -> Float,
+    crossinline yAt: (Int) -> Float,
+    crossinline emit: (x0: Float, y0: Float, c1x: Float, c1y: Float, c2x: Float, c2y: Float, x1: Float, y1: Float) -> Unit,
+) {
+    if (count < 2) return
+    var xI = xAt(0)
+    var yI = yAt(0)
+    var xJ = xAt(1)
+    var yJ = yAt(1)
+    var hI = xJ - xI
+    var deltaI = if (hI > 0f) (yJ - yI) / hI else 0f
+    var mI = deltaI
+    for (i in 0 until count - 1) {
+        val hasNext = i + 2 < count
+        var mJ: Float
+        var xK = xJ
+        var yK = yJ
+        var hJ = 0f
+        var deltaJ = 0f
+        if (!hasNext) {
+            mJ = deltaI
+        } else {
+            xK = xAt(i + 2)
+            yK = yAt(i + 2)
+            hJ = xK - xJ
+            deltaJ = if (hJ > 0f) (yK - yJ) / hJ else 0f
+            mJ = if (hI <= 0f || hJ <= 0f || deltaI == 0f || deltaJ == 0f || deltaI * deltaJ <= 0f) {
+                0f
+            } else {
+                val w1 = 2f * hJ + hI
+                val w2 = hJ + 2f * hI
+                (w1 + w2) / (w1 / deltaI + w2 / deltaJ)
+            }
+        }
+        val third = hI / 3f
+        emit(xI, yI, xI + third, yI + mI * third, xJ - third, yJ - mJ * third, xJ, yJ)
+        if (hasNext) {
+            xI = xJ
+            yI = yJ
+            xJ = xK
+            yJ = yK
+            hI = hJ
+            deltaI = deltaJ
+            mI = mJ
+        }
+    }
+}
+
+/** Builds a monotone cubic path through [count] values into a reused [path], with uniform x over [x0]..[x1]. */
 internal inline fun buildMonotonePath(
     path: Path,
     count: Int,
     x0: Float,
     x1: Float,
-    valueAt: (Int) -> Float,
-    yOf: (Float) -> Float,
+    crossinline valueAt: (Int) -> Float,
+    crossinline yOf: (Float) -> Float,
 ) {
     path.reset()
     if (count <= 0) return
-    val startY = yOf(valueAt(0))
-    path.moveTo(x0, startY)
-    if (count == 1) return
-    val h = (x1 - x0) / (count - 1)
-    if (h <= 0f) {
-        path.lineTo(x1, startY)
-        return
-    }
-    var yA = startY
-    var yB = yOf(valueAt(1))
-    var deltaPrev = (yB - yA) / h
-    var mPrev = deltaPrev
-    for (i in 0 until count - 1) {
-        val hasNext = i + 2 < count
-        val yC = if (hasNext) yOf(valueAt(i + 2)) else yB
-        val deltaNext = if (hasNext) (yC - yB) / h else 0f
-        val mNext = when {
-            !hasNext -> deltaPrev
-            deltaPrev == 0f || deltaNext == 0f || deltaPrev * deltaNext <= 0f -> 0f
-            else -> 2f * deltaPrev * deltaNext / (deltaPrev + deltaNext)
-        }
-        val xA = x0 + h * i
-        val xB = xA + h
-        val third = h / 3f
-        path.cubicTo(xA + third, yA + mPrev * third, xB - third, yB + mNext * third, xB, yB)
-        yA = yB
-        yB = yC
-        mPrev = mNext
-        deltaPrev = deltaNext
+    val xAt: (Int) -> Float = { i -> if (count <= 1) x0 else x0 + (x1 - x0) * i / (count - 1) }
+    val yAt: (Int) -> Float = { i -> yOf(valueAt(i)) }
+    path.moveTo(xAt(0), yAt(0))
+    if (count <= 1) return
+    forEachMonotoneSegment(count, xAt, yAt) { _, _, c1x, c1y, c2x, c2y, x1p, y1p ->
+        path.cubicTo(c1x, c1y, c2x, c2y, x1p, y1p)
     }
 }
 
@@ -142,37 +216,11 @@ internal data class CubicSegment(
     }
 }
 
-/** The monotone cubic segments through [points] (PCHIP, non-uniform x supported), pure so tests can sample it. */
+/** Samples [forEachMonotoneSegment] for a test: the same implementation the charts draw with. */
 internal fun monotoneSegments(points: List<Offset>): List<CubicSegment> {
-    if (points.size < 2) return emptyList()
-    val n = points.size
-    val h = FloatArray(n - 1) { points[it + 1].x - points[it].x }
-    val d = FloatArray(n - 1) { i -> if (h[i] == 0f) 0f else (points[i + 1].y - points[i].y) / h[i] }
-    val m = FloatArray(n)
-    m[0] = d[0]
-    m[n - 1] = d[n - 2]
-    for (i in 1 until n - 1) {
-        val a = d[i - 1]
-        val b = d[i]
-        m[i] = if (a == 0f || b == 0f || a * b <= 0f) 0f else {
-            val w1 = 2f * h[i] + h[i - 1]
-            val w2 = h[i] + 2f * h[i - 1]
-            (w1 + w2) / (w1 / a + w2 / b)
-        }
+    val out = ArrayList<CubicSegment>(maxOf(0, points.size - 1))
+    forEachMonotoneSegment(points.size, { points[it].x }, { points[it].y }) { x0, y0, c1x, c1y, c2x, c2y, x1, y1 ->
+        out += CubicSegment(x0, y0, c1x, c1y, c2x, c2y, x1, y1)
     }
-    return List(n - 1) { i ->
-        val hi = h[i]
-        val x0 = points[i].x
-        val x1 = points[i + 1].x
-        CubicSegment(
-            x0 = x0,
-            y0 = points[i].y,
-            c1x = x0 + hi / 3f,
-            c1y = points[i].y + m[i] * hi / 3f,
-            c2x = x1 - hi / 3f,
-            c2y = points[i + 1].y - m[i + 1] * hi / 3f,
-            x1 = x1,
-            y1 = points[i + 1].y,
-        )
-    }
+    return out
 }

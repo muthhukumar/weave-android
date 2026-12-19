@@ -1,7 +1,6 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,12 +27,12 @@ import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.components.internal.ChartValues
 import com.muthukumar.weave.components.internal.buildMonotonePath
 import com.muthukumar.weave.components.internal.chartY
 import com.muthukumar.weave.components.internal.dotArrival
 import com.muthukumar.weave.components.internal.rememberChartReveal
 import com.muthukumar.weave.weaveHidden
-import kotlinx.coroutines.launch
 
 /**
  * A tiny trend line with no axes, for rows and stat tiles. Draws in once from the left with a smooth monotone curve
@@ -82,17 +81,11 @@ public fun WeaveSparkline(
             contentAlignment = Alignment.Center,
             label = "weave-sparkline",
         ) { shown ->
-            val anims = remember(shown.size) {
-                List(shown.size) { i -> Animatable(shown.getOrElse(i) { 0f }.let { if (it.isFinite()) it else 0f }) }
-            }
-            LaunchedEffect(shown) {
-                shown.forEachIndexed { i, v ->
-                    val anim = anims.getOrNull(i) ?: return@forEachIndexed
-                    launch { anim.animateTo(if (v.isFinite()) v else 0f, motion.gentle()) }
-                }
-            }
-            val line = remember(anims) { Path() }
-            val area = remember(anims) { Path() }
+            val target = shown.map { if (it.isFinite()) it else 0f }
+            val anims = remember(shown.size) { ChartValues(target) }
+            LaunchedEffect(target) { anims.moveTo(target, motion.gentle()) }
+            val line = remember(shown.size) { Path() }
+            val area = remember(shown.size) { Path() }
             Box(
                 Modifier.fillMaxSize().drawBehind {
                     val count = anims.size
@@ -100,8 +93,8 @@ public fun WeaveSparkline(
                     var dMin = Float.POSITIVE_INFINITY
                     var dMax = Float.NEGATIVE_INFINITY
                     var any = false
-                    for (anim in anims) {
-                        val v = anim.value
+                    for (i in 0 until anims.size) {
+                        val v = anims.valueAt(i)
                         if (v.isFinite()) {
                             any = true
                             if (v < dMin) dMin = v
@@ -121,10 +114,10 @@ public fun WeaveSparkline(
                     if (count == 1) {
                         lastX = singleX
                         line.reset()
-                        line.moveTo(singleX, chartY(anims[0].value, lo, hi, top, bottom))
+                        line.moveTo(singleX, chartY(anims.valueAt(0), lo, hi, top, bottom))
                     } else {
                         lastX = xEnd
-                        buildMonotonePath(line, count, x0, xEnd, { p -> anims[p].value }, { v -> chartY(v, lo, hi, top, bottom) })
+                        buildMonotonePath(line, count, x0, xEnd, { p -> anims.valueAt(p) }, { v -> chartY(v, lo, hi, top, bottom) })
                     }
                     area.reset()
                     area.addPath(line)
@@ -141,7 +134,7 @@ public fun WeaveSparkline(
                         val eased = progress * progress * (3f - 2f * progress)
                         val scale = 0.4f + 0.6f * eased
                         val x = lastX
-                        val y = chartY(anims.last().value, lo, hi, top, bottom)
+                        val y = chartY(anims.valueAt(anims.size - 1), lo, hi, top, bottom)
                         drawCircle(color.copy(alpha = color.alpha * eased), dotR * scale, Offset(x, y))
                     }
                 },

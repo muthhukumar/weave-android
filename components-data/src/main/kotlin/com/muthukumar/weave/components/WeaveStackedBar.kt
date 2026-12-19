@@ -1,7 +1,6 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,12 +31,13 @@ import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveForEach
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.components.internal.ChartValues
 import com.muthukumar.weave.components.internal.paletteColor
 import com.muthukumar.weave.components.internal.rememberChartReveal
 import com.muthukumar.weave.components.internal.stackedBarSummary
 import com.muthukumar.weave.components.internal.stackedWidthsInto
+import com.muthukumar.weave.components.internal.withTabularFigures
 import com.muthukumar.weave.weaveTrackColor
-import kotlinx.coroutines.launch
 
 /** One part of a [WeaveStackedBar]. A null colour takes the next theme palette colour. */
 @Immutable
@@ -74,7 +74,7 @@ public fun WeaveStackedBar(
     val gap = Weave.space.space05
     val minPart = Weave.space.space1
     val barHeight = Weave.space.space3
-    val valueStyle = Weave.type.caption.copy(fontFeatureSettings = "tnum")
+    val valueStyle = Weave.type.callout.withTabularFigures()
     Column(
         modifier
             .fillMaxWidth()
@@ -89,22 +89,16 @@ public fun WeaveStackedBar(
             label = "weave-stackedbar",
         ) { shown ->
             val shape = remember(shown) { shown.map { it.label } }
-            val anims = remember(shape) {
-                shown.map { s -> Animatable(if (s.value.isFinite()) s.value else 0f) }
-            }
-            LaunchedEffect(shown) {
-                shown.forEachIndexed { i, s ->
-                    val anim = anims.getOrNull(i) ?: return@forEachIndexed
-                    launch { anim.animateTo(if (s.value.isFinite()) s.value else 0f, motion.gentle()) }
-                }
-            }
+            val target = shown.map { s -> if (s.value.isFinite()) s.value else 0f }
+            val anims = remember(shape) { ChartValues(target) }
+            LaunchedEffect(target) { anims.moveTo(target, motion.gentle()) }
             val colors = shown.mapIndexed { i, s -> paletteColor(i, s.color) }
             val valuesScratch = remember(anims.size) { FloatArray(anims.size) }
             val widthsScratch = remember(anims.size) { FloatArray(anims.size) }
             Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
                 Canvas(Modifier.fillMaxWidth().height(barHeight).clip(Weave.shapes.pill)) {
                     val r = reveal.value.coerceIn(0f, 1f)
-                    anims.forEachIndexed { i, anim -> valuesScratch[i] = anim.value }
+                    for (i in 0 until anims.size) valuesScratch[i] = anims.valueAt(i)
                     stackedWidthsInto(valuesScratch, size.width, gap.toPx(), minPart.toPx(), widthsScratch)
                     var anyPositive = false
                     for (w in widthsScratch) {
@@ -120,7 +114,7 @@ public fun WeaveStackedBar(
                         clipRect(right = size.width * r) {
                             var x = 0f
                             var drawn = 0
-                            for (i in anims.indices) {
+                            for (i in 0 until anims.size) {
                                 val w = widthsScratch[i]
                                 if (w <= 0f) continue
                                 if (drawn > 0) x += gapPx
@@ -142,7 +136,7 @@ public fun WeaveStackedBar(
                             shape = Weave.shapes.pill,
                             ground = colors.getOrElse(i) { Color.Transparent },
                         ) {}
-                        WeaveText(s.label, Modifier.weight(1f), style = Weave.type.caption)
+                        WeaveText(s.label, Modifier.weight(1f), style = Weave.type.callout)
                         WeaveText(
                             format(s.value),
                             style = valueStyle,

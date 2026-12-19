@@ -2,6 +2,7 @@ package com.muthukumar.weave.components.internal
 
 import com.muthukumar.weave.components.WeaveSegment
 import com.muthukumar.weave.components.WeaveSeries
+import androidx.compose.ui.text.TextStyle
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.round
@@ -26,17 +27,32 @@ internal fun lineChartSummary(series: List<WeaveSeries>): String {
     val points = withValues.maxOf { it.values.count { v -> v.isFinite() } }
     val parts = withValues.mapIndexed { index, s ->
         val finite = s.values.filter { it.isFinite() }
-        val name = s.label.ifBlank { "Series " + (index + 1) }
-        val low = chartNumber(finite.min())
-        val high = chartNumber(finite.max())
+        val name = trimmedLabel(s.label.ifBlank { "Series " + (index + 1) })
+        val lowValue = finite.min()
+        val highValue = finite.max()
         val last = chartNumber(finite.last())
-        trimmedLabel(name) + " " + low + " to " + high + ", last " + last
+        if (finite.size > 10) {
+            val high = chartNumber(highValue)
+            val at = finite.indexOf(highValue) + 1
+            name + " range " + chartNumber(lowValue) + " to " + high + ", highest " + high + " at point " + at + ", last " + last
+        } else {
+            name + " " + chartNumber(lowValue) + " to " + chartNumber(highValue) + ", last " + last
+        }
     }
     return "Line chart, " + series.size + " series over " + points + " " + plural(points, "point", "points") + ": " + parts.joinToString("; ") + "."
 }
 
 internal fun barChartSummary(values: List<Float>, labels: List<String>): String {
     if (values.isEmpty()) return "Bar chart, no data."
+    val clean = values.map { if (it.isFinite()) it else 0f }
+    if (clean.size > 10) {
+        val low = clean.min()
+        val high = clean.max()
+        val highest = clean.indexOf(high)
+        val label = labels.getOrNull(highest)?.takeIf { it.isNotBlank() }?.let { trimmedLabel(it) } ?: ("bar " + (highest + 1))
+        return "Bar chart of " + clean.size + " " + plural(clean.size, "bar", "bars") + ": range " + chartNumber(low) +
+            " to " + chartNumber(high) + ", highest " + chartNumber(high) + " at " + label + ", last " + chartNumber(clean.last()) + "."
+    }
     val parts = values.mapIndexed { i, v ->
         val name = labels.getOrNull(i)?.takeIf { it.isNotBlank() }?.let { trimmedLabel(it) } ?: ("bar " + (i + 1))
         val value = chartNumber(if (v.isFinite()) v else 0f)
@@ -47,6 +63,15 @@ internal fun barChartSummary(values: List<Float>, labels: List<String>): String 
 
 internal fun stackedBarSummary(segments: List<WeaveSegment>, format: (Float) -> String): String {
     if (segments.isEmpty()) return "Stacked bar, no data."
+    if (segments.size > 10) {
+        val clean = segments.map { if (it.value.isFinite()) it.value else 0f }
+        val low = clean.min()
+        val high = clean.max()
+        val highest = clean.indexOf(high)
+        val label = segments.getOrNull(highest)?.label?.takeIf { it.isNotBlank() }?.let { trimmedLabel(it) } ?: ("part " + (highest + 1))
+        return "Stacked bar of " + segments.size + " parts: range " + format(low) + " to " + format(high) +
+            ", highest " + format(high) + " at " + label + ", last " + format(clean.last()) + "."
+    }
     val parts = segments.mapIndexed { i, s ->
         val name = s.label.ifBlank { "Part " + (i + 1) }
         trimmedLabel(name) + " " + format(if (s.value.isFinite()) s.value else 0f)
@@ -57,8 +82,15 @@ internal fun stackedBarSummary(segments: List<WeaveSegment>, format: (Float) -> 
 internal fun heatmapSummary(values: List<Float>, columns: Int): String {
     if (values.isEmpty()) return "Heatmap, no data."
     val clean = values.map { if (it.isFinite()) it.coerceIn(0f, 1f) else 0f }
-    val shaded = clean.filter { it > 0f }
     val cells = values.size.toString() + " " + plural(values.size, "cell", "cells")
+    if (clean.size > 10) {
+        val low = clean.min()
+        val high = clean.max()
+        val highest = clean.indexOf(high) + 1
+        return "Heatmap of " + cells + ": range " + chartNumber(low) + " to " + chartNumber(high) +
+            ", highest " + chartNumber(high) + " at cell " + highest + ", last " + chartNumber(clean.last()) + "."
+    }
+    val shaded = clean.filter { it > 0f }
     if (shaded.isEmpty()) return "Heatmap, " + cells + ", all empty."
     return "Heatmap, " + cells + ", " + shaded.size + " shaded, " + chartNumber(shaded.min()) + " to " + chartNumber(shaded.max()) + "."
 }
@@ -150,4 +182,14 @@ internal fun stackedSegmentWidths(values: List<Float>, totalWidth: Float, gap: F
     val out = FloatArray(values.size)
     stackedWidthsInto(values.toFloatArray(), totalWidth, gap, minWidth, out)
     return out.toList()
+}
+
+/** [this] style with tabular figures (tnum), keeping any features the style already asks for. */
+internal fun TextStyle.withTabularFigures(): TextStyle {
+    val features = fontFeatureSettings
+    return when {
+        features.isNullOrBlank() -> copy(fontFeatureSettings = "tnum")
+        "tnum" in features -> this
+        else -> copy(fontFeatureSettings = "$features, tnum")
+    }
 }

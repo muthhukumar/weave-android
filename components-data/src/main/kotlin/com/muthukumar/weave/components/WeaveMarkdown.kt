@@ -4,12 +4,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -27,6 +30,8 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -81,18 +86,26 @@ public fun WeaveMarkdown(markdown: String, modifier: Modifier = Modifier, onLink
         highlight = Weave.colors.highlight,
         mono = Weave.type.mono.fontFamily,
         monoWeight = Weave.type.mono.fontWeight,
+        whitespaceGap = Weave.space.space05,
+        punctGap = Weave.space.space1 + Weave.space.space05 / 2,
     )
     val markerStyle = Weave.type.prose
     val markerColor = Weave.colors.textSecondary
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val zeroWidth = Weave.space.space0
-    val markerWidth = remember(blocks, markerStyle, density) {
-        val markers = blocks.filter { it.kind == MarkdownBlocks.Kind.Item }.map { it.marker }
-        if (markers.isEmpty()) zeroWidth else with(density) {
-            val widest = markers.maxOf { measurer.measure(text = it, style = markerStyle, softWrap = false, maxLines = 1).size.width }
-            ceil(widest.toDouble()).toFloat().toDp()
+    val listGap = Weave.space.space2
+    val markerWidths = remember(blocks, markerStyle, density) {
+        val widest = HashMap<Int, Float>()
+        for (block in blocks) {
+            if (block.kind != MarkdownBlocks.Kind.Item) continue
+            val key = block.list * 2 + block.level
+            val px = measurer.measure(text = block.marker, style = markerStyle, softWrap = false, maxLines = 1).size.width.toFloat()
+            if (px > (widest[key] ?: 0f)) widest[key] = px
         }
+        val out = HashMap<Int, Dp>(widest.size)
+        for ((key, px) in widest) out[key] = with(density) { ceil(px.toDouble()).toFloat().toDp() }
+        out
     }
     val zeroSpace = Weave.space.space0
     Column(modifier) {
@@ -112,7 +125,8 @@ public fun WeaveMarkdown(markdown: String, modifier: Modifier = Modifier, onLink
                 }
                 MarkdownBlocks.Kind.Item -> MarkdownListItem(
                     block = block,
-                    markerWidth = markerWidth,
+                    markerWidth = markerWidths[block.list * 2 + block.level] ?: zeroWidth,
+                    nestedStart = if (block.level > 0) (markerWidths[block.list * 2] ?: zeroWidth) + listGap else zeroWidth,
                     markerStyle = markerStyle,
                     markerColor = markerColor,
                     inline = inline,
@@ -131,6 +145,7 @@ public fun WeaveMarkdown(markdown: String, modifier: Modifier = Modifier, onLink
 private fun MarkdownListItem(
     block: MarkdownBlocks.Block,
     markerWidth: Dp,
+    nestedStart: Dp,
     markerStyle: TextStyle,
     markerColor: Color,
     inline: InlineStyles,
@@ -138,7 +153,7 @@ private fun MarkdownListItem(
     modifier: Modifier,
 ) {
     Row(modifier, verticalAlignment = Alignment.Top) {
-        if (block.level > 0) Spacer(Modifier.width(Weave.space.space3))
+        if (block.level > 0) Spacer(Modifier.width(nestedStart))
         Box(Modifier.width(markerWidth), contentAlignment = Alignment.TopEnd) {
             BasicText(
                 block.marker,
@@ -201,15 +216,40 @@ private fun CodeTextBlock(text: StyledText, style: TextStyle, modifier: Modifier
     val layout = remember { androidx.compose.runtime.mutableStateOf<TextLayoutResult?>(null) }
     val codeGround = Weave.colors.codeInlineGround
     val indicator = Weave.shapes.indicator
-    val padX = Weave.space.space1
+    val padX = inlineCodeSide()
     val padY = Weave.space.space05
     val ink = Weave.colors.text
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val inlineContent = remember(text.gaps, style, ink, density) {
+        val textStyle = style.copy(color = ink)
+        val lineHeight = if (style.lineHeight.isSp) style.lineHeight else {
+            val unit = if (style.fontSize.isSp) style.fontSize else return@remember emptyMap()
+            with(density) { unit.toDp().toSp() }
+        }
+        text.gaps.associate { gap ->
+            val widthPx = measurer.measure(text = gap.char.toString(), style = textStyle).size.width.toFloat()
+            val width = with(density) { (widthPx.toDp() + gap.extra).toSp() }
+            gap.id to InlineTextContent(
+                Placeholder(width = width, height = lineHeight, placeholderVerticalAlign = PlaceholderVerticalAlign.Center),
+            ) { alt ->
+                if (!gap.char.isWhitespace()) {
+                    Box(
+                        Modifier.fillMaxSize(),
+                        contentAlignment = if (gap.alignEnd) Alignment.CenterEnd else Alignment.CenterStart,
+                    ) {
+                        WeaveText(alt, Modifier.weaveHidden(), style = textStyle, color = ink, maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
     val drawModifier = modifier
         .then(if (heading) Modifier.weaveHeading() else Modifier)
         .drawWithCache {
             val result = layout.value
             if (result == null || text.codeRanges.isEmpty()) return@drawWithCache onDrawBehind {}
-            val rects = inlineCodeRects(result, text.codeRanges, padX.toPx(), padY.toPx(), size.width, size.height)
+            val rects = inlineCodeRects(result, text.codeRanges, padX.toPx(), padY.toPx(), size.height)
             if (rects.isEmpty()) return@drawWithCache onDrawBehind {}
             val radius = indicator.topStart.toPx(Size(size.width, size.height), this)
             onDrawBehind {
@@ -236,6 +276,7 @@ private fun CodeTextBlock(text: StyledText, style: TextStyle, modifier: Modifier
         modifier = drawModifier,
         style = style.copy(color = ink),
         onTextLayout = { next -> if (layout.value !== next) layout.value = next },
+        inlineContent = inlineContent,
     )
 }
 
@@ -245,7 +286,6 @@ private fun inlineCodeRects(
     ranges: List<IntRange>,
     padX: Float,
     padY: Float,
-    width: Float,
     height: Float,
 ): FloatArray {
     val out = ArrayList<Float>(ranges.size * 4)
@@ -263,10 +303,20 @@ private fun inlineCodeRects(
             val segStart = max(start, lineStart)
             val segEnd = minOf(endExclusive, lineEnd)
             if (segEnd <= segStart) continue
-            val firstBox = layout.getBoundingBox(segStart)
-            val lastBox = layout.getBoundingBox((segEnd - 1).coerceAtLeast(segStart))
-            val left = (minOf(firstBox.left, lastBox.left) - padX).coerceAtLeast(0f)
-            val right = (maxOf(firstBox.right, lastBox.right) + padX).coerceAtMost(width)
+            val ink = layout.getPathForRange(segStart, segEnd).getBounds()
+            val leftInk: Float
+            val rightInk: Float
+            if (ink.width > 0f) {
+                leftInk = ink.left
+                rightInk = ink.right
+            } else {
+                val firstBox = layout.getBoundingBox(segStart)
+                val lastBox = layout.getBoundingBox((segEnd - 1).coerceAtLeast(segStart))
+                leftInk = minOf(firstBox.left, lastBox.left)
+                rightInk = maxOf(firstBox.right, lastBox.right)
+            }
+            val left = leftInk - padX
+            val right = rightInk + padX
             val top = (layout.getLineTop(line) + padY).coerceAtLeast(0f)
             val bottom = (layout.getLineBottom(line) - padY).coerceAtMost(height)
             if (right > left && bottom > top) {
@@ -281,7 +331,10 @@ private fun inlineCodeRects(
 }
 
 @Immutable
-private data class StyledText(val annotated: AnnotatedString, val codeRanges: List<IntRange>)
+private data class InlineGap(val id: String, val index: Int, val char: Char, val alignEnd: Boolean, val extra: Dp)
+
+@Immutable
+private data class StyledText(val annotated: AnnotatedString, val codeRanges: List<IntRange>, val gaps: List<InlineGap>)
 
 @Immutable
 private class InlineStyles(
@@ -291,14 +344,14 @@ private class InlineStyles(
     val highlight: Color,
     val mono: FontFamily?,
     val monoWeight: FontWeight?,
+    val whitespaceGap: Dp,
+    val punctGap: Dp,
 ) {
-    private val token = Regex("""\*\*(.+?)\*\*|\*(.+?)\*|`(.+?)`|\[(.+?)]\((.+?)\)""")
-
     fun annotate(source: String, onLinkClick: (String) -> Unit): StyledText {
         val ranges = mutableListOf<IntRange>()
-        val annotated = buildAnnotatedString {
+        val base = buildAnnotatedString {
             var at = 0
-            for (m in token.findAll(source)) {
+            for (m in INLINE_TOKEN.findAll(source)) {
                 append(source.substring(at, m.range.first))
                 val (bold, italic, code, linkText, url) = m.destructured
                 when {
@@ -331,12 +384,33 @@ private class InlineStyles(
             }
             append(source.substring(at))
         }
-        return StyledText(annotated, ranges)
+        val text = base.text
+        val gaps = mutableListOf<InlineGap>()
+        val gapAt = HashMap<Int, Int>()
+        fun addGap(index: Int, char: Char, alignEnd: Boolean) {
+            if (gapAt.containsKey(index)) return
+            val id = "inline-gap-" + index
+            gapAt[index] = gaps.size
+            gaps += InlineGap(id, index, char, alignEnd, if (char.isWhitespace()) whitespaceGap else punctGap)
+        }
+        fun isGapNeighbor(c: Char): Boolean = c.isWhitespace() || !c.isLetterOrDigit()
+        for (range in ranges) {
+            val start = range.first
+            val end = range.last
+            if (start > 0 && isGapNeighbor(text[start - 1])) addGap(start - 1, text[start - 1], alignEnd = false)
+            if (end + 1 < text.length && isGapNeighbor(text[end + 1])) addGap(end + 1, text[end + 1], alignEnd = true)
+        }
+        val annotated = buildAnnotatedString {
+            append(base)
+            for (gap in gaps) addStringAnnotation("androidx.compose.foundation.text.inlineContent", gap.id, gap.index, gap.index + 1)
+        }
+        return StyledText(annotated, ranges, gaps)
     }
 
     override fun equals(other: Any?): Boolean = other is InlineStyles &&
         other.codeInk == codeInk && other.codeGround == codeGround && other.link == link &&
-        other.highlight == highlight && other.mono == mono && other.monoWeight == monoWeight
+        other.highlight == highlight && other.mono == mono && other.monoWeight == monoWeight &&
+        other.whitespaceGap == whitespaceGap && other.punctGap == punctGap
 
     override fun hashCode(): Int {
         var result = codeInk.hashCode()
@@ -345,9 +419,17 @@ private class InlineStyles(
         result = 31 * result + highlight.hashCode()
         result = 31 * result + (mono?.hashCode() ?: 0)
         result = 31 * result + (monoWeight?.hashCode() ?: 0)
+        result = 31 * result + whitespaceGap.hashCode()
+        result = 31 * result + punctGap.hashCode()
         return result
     }
 }
+
+@Composable
+@ReadOnlyComposable
+private fun inlineCodeSide(): Dp = Weave.space.space05 + Weave.space.space05 / 2
+
+private val INLINE_TOKEN = Regex("""\*\*(.+?)\*\*|\*(.+?)\*|`(.+?)`|\[(.+?)]\((.+?)\)""")
 
 /** Splits Markdown into blocks. Internal so the parser can be unit-tested. */
 internal object MarkdownBlocks {
@@ -364,6 +446,7 @@ internal object MarkdownBlocks {
         val ordered: Boolean = false,
         val level: Int = 0,
         val language: String? = null,
+        val list: Int = 0,
     )
 
     private val ORDERED_ITEM = Regex("""^(\d+)\.\s+(.*)$""")
@@ -390,6 +473,8 @@ internal object MarkdownBlocks {
         }
         val lines = md.lines()
         var i = 0
+        var listRun = 0
+        var inList = false
         while (i < lines.size) {
             val raw = lines[i]
             val trimmed = raw.trim()
@@ -399,6 +484,7 @@ internal object MarkdownBlocks {
             when {
                 trimmed.startsWith("```") -> {
                     flush()
+                    inList = false
                     val language = trimmed.removePrefix("```").trim().substringBefore(' ').takeIf { it.isNotEmpty() }
                     val code = StringBuilder()
                     i++
@@ -410,28 +496,40 @@ internal object MarkdownBlocks {
                 }
                 content.startsWith("### ") -> {
                     flush()
+                    inList = false
                     out += Block(Kind.H3, content.removePrefix("### ").trim())
                 }
                 content.startsWith("## ") -> {
                     flush()
+                    inList = false
                     out += Block(Kind.H2, content.removePrefix("## ").trim())
                 }
                 content.startsWith("# ") -> {
                     flush()
+                    inList = false
                     out += Block(Kind.H1, content.removePrefix("# ").trim())
                 }
                 content.startsWith("- ") || content.startsWith("* ") -> {
                     flush()
+                    if (!inList) {
+                        listRun++
+                        inList = true
+                    }
                     val level = if (indent >= NESTED_INDENT) 1 else 0
                     out += Block(
                         Kind.Item,
                         content.drop(2).trim(),
                         marker = if (level == 0) "•" else "◦",
                         level = level,
+                        list = listRun,
                     )
                 }
                 ordered != null -> {
                     flush()
+                    if (!inList) {
+                        listRun++
+                        inList = true
+                    }
                     val level = if (indent >= NESTED_INDENT) 1 else 0
                     out += Block(
                         Kind.Item,
@@ -439,10 +537,17 @@ internal object MarkdownBlocks {
                         marker = ordered.groupValues[1] + ".",
                         ordered = true,
                         level = level,
+                        list = listRun,
                     )
                 }
-                trimmed.isEmpty() -> flush()
-                else -> para.append(content.trim()).append(' ')
+                trimmed.isEmpty() -> {
+                    flush()
+                    inList = false
+                }
+                else -> {
+                    inList = false
+                    para.append(content.trim()).append(' ')
+                }
             }
             i++
         }

@@ -1,7 +1,6 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,12 +40,12 @@ import com.muthukumar.weave.components.internal.CHART_HEADROOM
 import com.muthukumar.weave.components.internal.buildMonotonePath
 import com.muthukumar.weave.components.internal.domainMax
 import com.muthukumar.weave.components.internal.domainMin
+import com.muthukumar.weave.components.internal.ChartValues
 import com.muthukumar.weave.components.internal.chartY
 import com.muthukumar.weave.components.internal.dotArrival
 import com.muthukumar.weave.components.internal.lineChartSummary
 import com.muthukumar.weave.components.internal.paletteColor
 import com.muthukumar.weave.components.internal.rememberChartReveal
-import kotlinx.coroutines.launch
 
 /** One line of a [WeaveLineChart]. A null colour takes the next theme palette colour. */
 @Immutable
@@ -124,20 +123,21 @@ public fun WeaveLineChart(
         ) { shown ->
             val shownColors = shown.mapIndexed { i, s -> paletteColor(i, s.color) }
             val shape = remember(shown) { seriesShape(shown) }
-            val values = remember(shape) {
-                shown.map { s -> s.values.map { v -> Animatable(if (v.isFinite()) v else 0f) } }
-            }
-            LaunchedEffect(shown) {
-                shown.forEachIndexed { s, line ->
-                    val target = values.getOrNull(s) ?: return@forEachIndexed
-                    line.values.forEachIndexed { p, v ->
-                        val anim = target.getOrNull(p) ?: return@forEachIndexed
-                        launch { anim.animateTo(if (v.isFinite()) v else 0f, motion.gentle()) }
+            val target = shown.flatMap { s -> s.values.map { if (it.isFinite()) it else 0f } }
+            val values = remember(shape) { ChartValues(target) }
+            LaunchedEffect(target) { values.moveTo(target, motion.gentle()) }
+            val counts = remember(shape) { IntArray(shown.size) { shown[it].values.size } }
+            val offsets = remember(shape) {
+                IntArray(shown.size).also { out ->
+                    var at = 0
+                    for (s in shown.indices) {
+                        out[s] = at
+                        at += shown[s].values.size
                     }
                 }
             }
-            val linePaths = remember(values) { List(values.size) { Path() } }
-            val areaPath = remember(values) { Path() }
+            val linePaths = remember(shape) { List(shown.size) { Path() } }
+            val areaPath = remember(shape) { Path() }
             val washes = remember(shownColors, washAlpha) {
                 shownColors.map { c ->
                     Brush.verticalGradient(listOf(c.copy(alpha = c.alpha * washAlpha), c.copy(alpha = 0f)))
@@ -148,8 +148,8 @@ public fun WeaveLineChart(
                     var dMin = Float.POSITIVE_INFINITY
                     var dMax = Float.NEGATIVE_INFINITY
                     var any = false
-                    for (line in values) for (anim in line) {
-                        val v = anim.value
+                    for (i in 0 until values.size) {
+                        val v = values.valueAt(i)
                         if (v.isFinite()) {
                             any = true
                             if (v < dMin) dMin = v
@@ -172,20 +172,21 @@ public fun WeaveLineChart(
                     val zeroY = chartY(0f, dLo, dHi, top, bottom)
                     drawLine(axis, Offset(0f, zeroY), Offset(size.width, zeroY), strokeWidth = gridPx)
                     clipRect(right = size.width * r) {
-                        values.forEachIndexed { s, line ->
-                            val count = line.size
-                            if (count == 0) return@forEachIndexed
+                        for (s in counts.indices) {
+                            val count = counts[s]
+                            if (count == 0) continue
+                            val offset = offsets[s]
                             val path = linePaths[s]
                             val lastX: Float
                             if (count == 1) {
                                 path.reset()
                                 lastX = singleX
-                                path.moveTo(lastX, chartY(line[0].value, dLo, dHi, top, bottom))
+                                path.moveTo(lastX, chartY(values.valueAt(offset), dLo, dHi, top, bottom))
                             } else {
                                 lastX = xEnd
-                                buildMonotonePath(path, count, x0, xEnd, { p -> line[p].value }, { v -> chartY(v, dLo, dHi, top, bottom) })
+                                buildMonotonePath(path, count, x0, xEnd, { p -> values.valueAt(offset + p) }, { v -> chartY(v, dLo, dHi, top, bottom) })
                             }
-                            if (values.size == 1) {
+                            if (counts.size == 1) {
                                 areaPath.reset()
                                 areaPath.addPath(path)
                                 areaPath.lineTo(lastX, zeroY)
@@ -200,11 +201,12 @@ public fun WeaveLineChart(
                     if (progress > 0f) {
                         val eased = progress * progress * (3f - 2f * progress)
                         val scale = 0.4f + 0.6f * eased
-                        values.forEachIndexed { s, line ->
-                            val last = line.lastOrNull() ?: return@forEachIndexed
-                            val color = shownColors.getOrNull(s) ?: return@forEachIndexed
-                            val x = if (line.size == 1) singleX else xEnd
-                            val y = chartY(last.value, dLo, dHi, top, bottom)
+                        for (s in counts.indices) {
+                            val count = counts[s]
+                            if (count <= 0) continue
+                            val color = shownColors.getOrNull(s) ?: continue
+                            val x = if (count == 1) singleX else xEnd
+                            val y = chartY(values.valueAt(offsets[s] + count - 1), dLo, dHi, top, bottom)
                             drawCircle(haloColor.copy(alpha = haloColor.alpha * eased), haloR * scale, Offset(x, y))
                             drawCircle(color.copy(alpha = color.alpha * eased), dotR * scale, Offset(x, y))
                         }

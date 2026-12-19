@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,13 +26,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import com.muthukumar.weave.Weave
@@ -96,7 +99,12 @@ public fun WeaveCodeBlock(code: String, modifier: Modifier = Modifier, language:
             }
         } else {
             Box(Modifier.fillMaxWidth()) {
-                CodeText(code, Modifier.fillMaxWidth().padding(end = Weave.size.touchMin))
+                Box(
+                    Modifier.fillMaxWidth().padding(end = Weave.size.touchMin).heightIn(min = Weave.size.touchMin),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    CodeText(code, Modifier.fillMaxWidth())
+                }
                 CopyAction(code, Modifier.align(Alignment.TopEnd))
             }
         }
@@ -108,40 +116,53 @@ private fun CodeText(code: String, modifier: Modifier) {
     val scroll = rememberScrollState()
     val ground = Weave.colors.surfaceRaised
     val fadeLength = Weave.space.space6
+    val scrollable by remember { derivedStateOf { scroll.maxValue > 0 } }
+    val canStart = remember { derivedStateOf { scroll.value > 0 } }
+    val canEnd = remember { derivedStateOf { scroll.maxValue > 0 && scroll.value < scroll.maxValue } }
+    val fadeModifier = if (scrollable) {
+        Modifier
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithCache {
+                val fadePx = fadeLength.toPx().coerceIn(0f, size.width / 2f)
+                val opaque = ground.copy(alpha = 1f)
+                val clear = opaque.copy(alpha = 0f)
+                val fromStart = Brush.horizontalGradient(0f to clear, 1f to opaque, startX = 0f, endX = fadePx)
+                val fromEnd = Brush.horizontalGradient(0f to opaque, 1f to clear, startX = size.width - fadePx, endX = size.width)
+                onDrawWithContent {
+                    drawContent()
+                    if (canEnd.value) {
+                        drawRect(
+                            brush = fromEnd,
+                            topLeft = Offset(size.width - fadePx, 0f),
+                            size = Size(fadePx, size.height),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }
+                    if (canStart.value) {
+                        drawRect(
+                            brush = fromStart,
+                            topLeft = Offset(0f, 0f),
+                            size = Size(fadePx, size.height),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }
+                }
+            }
+    } else {
+        Modifier
+    }
     Box(modifier) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Box(
                 Modifier
+                    .padding(horizontal = Weave.space.space3, vertical = Weave.space.space3)
                     .fillMaxWidth()
-                    .horizontalScroll(scroll)
-                    .padding(horizontal = Weave.space.space3, vertical = Weave.space.space3),
+                    .then(fadeModifier)
+                    .horizontalScroll(scroll),
             ) {
                 WeaveText(code, style = Weave.type.mono)
             }
         }
-        Box(
-            Modifier.matchParentSize().drawWithCache {
-                val fadePx = fadeLength.toPx()
-                val startBrush = Brush.horizontalGradient(
-                    listOf(ground, ground.copy(alpha = 0f)),
-                    startX = 0f,
-                    endX = fadePx,
-                )
-                val endBrush = Brush.horizontalGradient(
-                    listOf(ground.copy(alpha = 0f), ground),
-                    startX = size.width - fadePx,
-                    endX = size.width,
-                )
-                onDrawBehind {
-                    if (scroll.maxValue > 0 && scroll.value < scroll.maxValue) {
-                        drawRect(endBrush, Offset(size.width - fadePx, 0f), Size(fadePx, size.height))
-                    }
-                    if (scroll.value > 0) {
-                        drawRect(startBrush, Offset(0f, 0f), Size(fadePx, size.height))
-                    }
-                }
-            },
-        )
     }
 }
 
@@ -169,7 +190,6 @@ private fun CopyAction(code: String, modifier: Modifier = Modifier) {
     Box(
         modifier
             .size(Weave.size.touchMin)
-            .semantics { contentDescription = label }
             .weaveInteractive(WeaveAction.Click(copy, label = label), source),
         contentAlignment = Alignment.Center,
     ) {
@@ -191,7 +211,7 @@ private fun CopyAction(code: String, modifier: Modifier = Modifier) {
             ) { done ->
                 WeaveIcon(
                     if (done) Weave.icons.check else Weave.icons.copy,
-                    contentDescription = null,
+                    contentDescription = label,
                     size = Weave.size.iconSm,
                     tint = Weave.colors.textSecondary,
                 )

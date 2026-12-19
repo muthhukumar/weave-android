@@ -1,7 +1,6 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,13 +29,13 @@ import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
+import com.muthukumar.weave.components.internal.ChartValues
 import com.muthukumar.weave.components.internal.barChartSummary
 import com.muthukumar.weave.components.internal.domainMax
 import com.muthukumar.weave.components.internal.domainMin
 import com.muthukumar.weave.components.internal.chartY
 import com.muthukumar.weave.components.internal.labelStep
 import com.muthukumar.weave.components.internal.rememberChartReveal
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
@@ -91,15 +90,9 @@ public fun WeaveBarChart(
             contentKey = { it.size },
             label = "weave-barchart",
         ) { shown ->
-            val anims = remember(shown.size) {
-                List(shown.size) { i -> Animatable(shown.getOrElse(i) { 0f }.let { if (it.isFinite()) it else 0f }) }
-            }
-            LaunchedEffect(shown) {
-                shown.forEachIndexed { i, v ->
-                    val anim = anims.getOrNull(i) ?: return@forEachIndexed
-                    launch { anim.animateTo(if (v.isFinite()) v else 0f, motion.gentle()) }
-                }
-            }
+            val target = shown.map { if (it.isFinite()) it else 0f }
+            val anims = remember(shown.size) { ChartValues(target) }
+            LaunchedEffect(target) { anims.moveTo(target, motion.gentle()) }
             val shownLabels = remember(shown.size, labels) { List(shown.size) { i -> labels.getOrNull(i).orEmpty() } }
             val barPath = remember { Path() }
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -111,8 +104,8 @@ public fun WeaveBarChart(
                         var dMin = Float.POSITIVE_INFINITY
                         var dMax = Float.NEGATIVE_INFINITY
                         var any = false
-                        for (anim in anims) {
-                            val v = anim.value
+                        for (i in 0 until anims.size) {
+                            val v = anims.valueAt(i)
                             if (v.isFinite()) {
                                 any = true
                                 if (v < dMin) dMin = v
@@ -134,15 +127,15 @@ public fun WeaveBarChart(
                         if (bar <= 0f) return@Canvas
                         val maxCorner = bar * cornerRatio
                         val r = reveal.value.coerceIn(0f, 1f)
-                        anims.forEachIndexed { i, anim ->
-                            val v = anim.value
-                            if (!v.isFinite() || v == 0f) return@forEachIndexed
+                        for (i in 0 until n) {
+                            val v = anims.valueAt(i)
+                            if (!v.isFinite() || v == 0f) continue
                             val yValue = chartY(v, dLo, dHi, top, bottom)
                             val yNow = zeroY + (yValue - zeroY) * r
                             val barTop = minOf(zeroY, yNow)
                             val barBottom = maxOf(zeroY, yNow)
                             val h = barBottom - barTop
-                            if (h <= 0.01f) return@forEachIndexed
+                            if (h <= 0.01f) continue
                             val x = i * slot + (slot - bar) / 2f
                             val radius = minOf(maxCorner, bar / 2f, h / 2f)
                             barPath.reset()
