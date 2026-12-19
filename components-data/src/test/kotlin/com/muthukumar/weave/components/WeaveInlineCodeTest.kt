@@ -1,7 +1,7 @@
 package com.muthukumar.weave.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.testing.weaveSnapshot
@@ -11,16 +11,18 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Inline code and the link beside it. */
+/** Inline code and the link beside text it should line up with. */
 @RunWith(RobolectricTestRunner::class)
 class WeaveInlineCodeTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun inlineCodeAndLink() = compose.weaveSnapshot("WeaveInlineCode", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
-            WeaveInlineCode("weaveCheck")
-            WeaveLink("Learn more", {}, external = true)
+    fun inlineCodeAndLink() = compose.weaveSnapshot("WeaveInlineCode", weaveVariants(TestThemes.all)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
+            WeaveText("Run the checks before every commit:", style = Weave.type.body)
+            WeaveInlineCode("./gradlew weaveCheck")
+            WeaveText("The link below starts at the same edge as this text.", style = Weave.type.body)
+            WeaveLink("Read the review guide", {}, external = true)
         }
     }
 }

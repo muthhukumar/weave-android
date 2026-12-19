@@ -1,0 +1,353 @@
+package com.muthukumar.weave.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.LayoutDirection
+import com.muthukumar.weave.Weave
+import com.muthukumar.weave.WeaveTheme
+import com.muthukumar.weave.testing.assertWeaveA11y
+import com.muthukumar.weave.WeaveMode
+import kotlin.math.abs
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** Measured behaviour of Markdown: list hanging indents, rhythm, code, headings and links. */
+@RunWith(RobolectricTestRunner::class)
+class WeaveMarkdownBehaviorTest {
+    @get:Rule val compose = createComposeRule()
+    private val light: WeaveMode = TestThemes.default.modes.first { !it.isDark }
+
+    private fun setDefault(content: @androidx.compose.runtime.Composable () -> Unit) {
+        compose.setContent {
+            WeaveTheme(TestThemes.default, mode = light, reduceMotion = true) {
+                Box(Modifier.fillMaxSize().background(Weave.colors.background)) { content() }
+            }
+        }
+    }
+
+    private fun Color.dist(other: Color): Float =
+        abs(red - other.red) + abs(green - other.green) + abs(blue - other.blue)
+
+    private fun nodesWithText(predicate: (String) -> Boolean): List<SemanticsNode> =
+        compose.onAllNodes(
+            SemanticsMatcher("text matches") { node ->
+                node.config.getOrNull(SemanticsProperties.Text)?.any { predicate(it.text) } == true
+            },
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes()
+
+    private fun nodeWithText(exact: String): SemanticsNode =
+        nodesWithText { it == exact }.firstOrNull() ?: error("no node with text '$exact'")
+
+    private fun layoutOf(node: SemanticsNode): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+        return results.lastOrNull() ?: error("node has no text layout")
+    }
+
+    @Test
+    fun wrappedListItemSecondLineStartsUnderItsText() {
+        val item = "A wrapped list item with enough words that it has to continue onto a second line under its own text, not under the bullet marker."
+        setDefault {
+            Box(Modifier.fillMaxSize().background(Weave.colors.background)) {
+                WeaveMarkdown("- $item")
+            }
+        }
+        val marker = nodeWithText("•")
+        val textNode = nodesWithText { it == item }.firstOrNull() ?: error("no item text node")
+        val layout = layoutOf(textNode)
+        assertTrue("the item wraps onto at least two lines (lines=${layout.lineCount})", layout.lineCount >= 2)
+        val density = textNode.layoutInfo.density.density
+        val textLeft = textNode.boundsInRoot.left
+        val markerRight = marker.boundsInRoot.right
+        assertTrue("the text starts to the right of the marker (text $textLeft, marker $markerRight)", textLeft > markerRight + 2f * density)
+        val secondLineX = textLeft + layout.getLineLeft(1)
+        assertTrue("line 1 starts under the item text, not the marker (x=$secondLineX, text=$textLeft, marker=$markerRight)",
+            abs(secondLineX - textLeft) < 1.5f * density && secondLineX > markerRight + 1f * density)
+        assertEquals("line 0 text also starts at the column", textLeft, textLeft + layout.getLineLeft(0), 0.5f)
+    }
+
+    @Test
+    fun orderedNumbersAreEndAligned() {
+        setDefault {
+            WeaveMarkdown("9. Nine\n10. Ten")
+        }
+        val nine = nodeWithText("9.")
+        val ten = nodeWithText("10.")
+        val textNine = nodeWithText("Nine")
+        val textTen = nodeWithText("Ten")
+        assertTrue("9. and 10. end at the same x (${nine.boundsInRoot.right} vs ${ten.boundsInRoot.right})",
+            abs(nine.boundsInRoot.right - ten.boundsInRoot.right) < 0.8f)
+        assertTrue("10. is wider than 9.", ten.boundsInRoot.left < nine.boundsInRoot.left)
+        assertTrue("item texts start at the same x", abs(textNine.boundsInRoot.left - textTen.boundsInRoot.left) < 0.8f)
+    }
+
+    @Test
+    fun blockRhythmIsTwelveWithCloserItemsAndMoreAboveHeadings() {
+        setDefault {
+            WeaveMarkdown("First paragraph.\n\n## Middle heading\n\nSecond paragraph.\n\n- one\n- two")
+        }
+        val first = nodeWithText("First paragraph.")
+        val heading = nodeWithText("Middle heading")
+        val second = nodeWithText("Second paragraph.")
+        val one = nodeWithText("one")
+        val two = nodeWithText("two")
+        val density = first.layoutInfo.density.density
+        val aboveHeading = heading.boundsInRoot.top - first.boundsInRoot.bottom
+        val belowHeading = second.boundsInRoot.top - heading.boundsInRoot.bottom
+        val blockGap = second.boundsInRoot.top - heading.boundsInRoot.bottom
+        val listGap = two.boundsInRoot.top - one.boundsInRoot.bottom
+        val beforeList = one.boundsInRoot.top - second.boundsInRoot.bottom
+        assertTrue("heading space above ($aboveHeading) is more than below ($belowHeading)", aboveHeading > belowHeading + 4f * density)
+        assertEquals("heading space above is space5", 20f * density, aboveHeading, 1.5f * density)
+        assertEquals("heading space below is space2", 8f * density, belowHeading, 1.5f * density)
+        assertEquals("list items are space2 apart", 8f * density, listGap, 1.5f * density)
+        assertEquals("a paragraph before a list is space3 away", 12f * density, beforeList, 1.5f * density)
+        assertTrue("list items are closer than ordinary blocks", listGap < 12f * density)
+        assertTrue("block gap is positive", blockGap > 0f)
+    }
+
+    @Test
+    fun firstHeadingHasNoSpaceAbove() {
+        setDefault {
+            Box(Modifier.testTag("root")) { WeaveMarkdown("## Top heading\n\nBody.") }
+        }
+        val heading = nodeWithText("Top heading")
+        val density = heading.layoutInfo.density.density
+        val rootTop = compose.onNodeWithTag("root").fetchSemanticsNode().boundsInRoot.top
+        assertTrue("a heading first has no extra space above (gap ${heading.boundsInRoot.top - rootTop})",
+            heading.boundsInRoot.top - rootTop < 1f * density)
+    }
+
+    @Test
+    fun fencedCodeBlockUsesCodeBlockWithLanguage() {
+        setDefault {
+            WeaveMarkdown("```kotlin\nfun main() = println(\"hi\")\n```")
+        }
+        compose.assertWeaveA11y()
+        assertTrue("the fence language is shown", compose.onAllNodesWithText("kotlin", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        assertTrue("a copy button is offered", compose.onAllNodes(
+            SemanticsMatcher("copy button") { it.config.getOrNull(SemanticsProperties.ContentDescription)?.any { d -> d == "Copy code" } == true },
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes().isNotEmpty())
+        assertTrue("the code is drawn", nodesWithText { it.contains("fun main()") }.isNotEmpty())
+    }
+
+    @Test
+    fun headingsAreMarkedForScreenReaders() {
+        setDefault {
+            WeaveMarkdown("# Title\n\nBody text")
+        }
+        val title = nodeWithText("Title")
+        val body = nodeWithText("Body text")
+        assertNotNull("heading semantics is on the title", title.config.getOrNull(SemanticsProperties.Heading))
+        assertNull("body text is not a heading", body.config.getOrNull(SemanticsProperties.Heading))
+    }
+
+    @Test
+    fun inlineCodeUsesThemeRolesWithRoundedWrappingBackground() {
+        val text = "Before `alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron` after"
+        var bg = Color.Unspecified
+        var ground = Color.Unspecified
+        var ink = Color.Unspecified
+        var density = 1f
+        setDefault {
+            bg = Weave.colors.background
+            ground = Weave.colors.codeInlineGround
+            ink = Weave.colors.codeInline
+            density = LocalDensity.current.density
+            Box(Modifier.fillMaxSize().background(bg)) {
+                Box(Modifier.width(Weave.space.space18 * 3).testTag("md")) {
+                    WeaveMarkdown(text)
+                }
+            }
+        }
+        val map = compose.onNodeWithTag("md").captureToImage().toPixelMap()
+        val rows = IntArray(map.height) { y ->
+            var count = 0
+            for (x in 0 until map.width) if (map[x, y].dist(ground) < 0.04f) count++
+            count
+        }
+        val bands = mutableListOf<IntRange>()
+        var start = -1
+        for (y in rows.indices) {
+            if (rows[y] > 0 && start < 0) start = y
+            if (rows[y] == 0 && start >= 0) {
+                bands += start until y
+                start = -1
+            }
+        }
+        if (start >= 0) bands += start until map.height
+        assertTrue("inline code background is drawn on the wrapped paragraph (bands=${bands.map { it.count() }})", bands.size >= 2)
+        val top = bands.first().first
+        val bottom = bands.first().last
+        var left = map.width
+        var right = -1
+        for (y in top..bottom) for (x in 0 until map.width) {
+            if (map[x, y].dist(ground) < 0.04f) {
+                if (x < left) left = x
+                if (x > right) right = x
+            }
+        }
+        val midRow = (top + bottom) / 2
+        assertTrue("the ground is painted inside the code span", map[(left + right) / 2, top + 1].dist(ground) < 0.12f || map[left + 3, midRow].dist(ground) < 0.12f)
+        assertTrue("the corners are rounded, not a square box", map[left, top].dist(ground) > 0.1f)
+        var inkCount = 0
+        for (y in top..bottom) for (x in left..right) if (map[x, y].dist(ink) < 0.12f) inkCount++
+        assertTrue("the code is drawn in the codeInline ink ($inkCount pixels)", inkCount > 5)
+        assertTrue("a little side space: the glyphs start after the ground's edge", left + (2f * density) <= right)
+    }
+
+    @Test
+    fun inlineCodeUsesTheSameRolesAsWeaveInlineCode() {
+        var ground = Color.Unspecified
+        setDefault {
+            ground = Weave.colors.codeInlineGround
+            Column {
+                Box(Modifier.testTag("chip")) { WeaveInlineCode("code") }
+                Box(Modifier.testTag("md")) { WeaveMarkdown("`code`") }
+            }
+        }
+        val chip = compose.onNodeWithTag("chip").captureToImage().toPixelMap()
+        val md = compose.onNodeWithTag("md").captureToImage().toPixelMap()
+        fun hasGround(map: androidx.compose.ui.graphics.PixelMap): Boolean {
+            for (y in 0 until map.height) for (x in 0 until map.width) if (map[x, y].dist(ground) < 0.03f) return true
+            return false
+        }
+        assertTrue("WeaveInlineCode paints codeInlineGround", hasGround(chip))
+        assertTrue("Markdown inline code paints codeInlineGround", hasGround(md))
+    }
+
+    @Test
+    fun markdownLinksShowAPressedGround() {
+        var bg = Color.Unspecified
+        var highlight = Color.Unspecified
+        var clicked = 0
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            WeaveTheme(TestThemes.default, mode = light, reduceMotion = true) {
+                bg = Weave.colors.background
+                highlight = Weave.colors.highlight
+                Box(Modifier.fillMaxSize().background(bg)) {
+                    Box(Modifier.padding(Weave.space.space4).testTag("frame")) {
+                        WeaveMarkdown("[Read the guide](https://example.com)", Modifier.testTag("md"), onLinkClick = { clicked++ })
+                    }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(100)
+        val before = compose.onNodeWithTag("md").captureToImage().toPixelMap()
+        compose.onNodeWithTag("md").performTouchInput { down(Offset(10f, center.y)) }
+        compose.mainClock.advanceTimeByFrame()
+        var changed = 0
+        var highlighted = 0
+        var pressed = before
+        repeat(12) {
+            compose.mainClock.advanceTimeByFrame()
+            pressed = compose.onNodeWithTag("md").captureToImage().toPixelMap()
+            for (y in 0 until before.height) for (x in 0 until before.width) {
+                if (before[x, y].dist(pressed[x, y]) > 0.004f) changed++
+                if (pressed[x, y].dist(highlight) < 0.05f && before[x, y].dist(highlight) > 0.05f) highlighted++
+            }
+        }
+        compose.onNodeWithTag("md").performTouchInput { up() }
+        compose.mainClock.advanceTimeByFrame()
+        assertTrue("pressing a Markdown link paints a pressed ground (size=${before.width}x${before.height} changed=$changed highlighted=$highlighted clicked=$clicked)", (changed > 0 || highlighted > 0) && clicked > 0)
+    }
+
+    @Test
+    fun markdownAndCodeFlowRightToLeftInsideBounds() {
+        var bg = Color.Unspecified
+        var active by mutableStateOf(0)
+        val cases = listOf<@androidx.compose.runtime.Composable () -> Unit>(
+            {
+                WeaveMarkdown(
+                    "## عنوان\n\n- فقرة طويلة جدا تحتاج إلى سطر ثانٍ حتى لا تخرج عن العرض\n  - تفصيل\n\n```kotlin\nfun main() = println(\"a long line that must stay inside the block and fade at the edge\")\n```",
+                )
+            },
+            {
+                Column {
+                    WeaveCodeBlock("fun main() = println(\"a long line that must stay inside the block and fade at the edge\")", Modifier.testTag("code"), language = "kotlin")
+                    WeaveCodeBlock("compact code line that stays inside", Modifier.padding(top = Weave.space.space2))
+                }
+            },
+            { WeaveLink("اقرأ الدليل", {}, external = true) },
+            { WeaveInlineCode("weaveCheck") },
+        )
+        compose.setContent {
+            WeaveTheme(TestThemes.default, mode = light, reduceMotion = true) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Box(Modifier.fillMaxSize().background(Weave.colors.background)) {
+                        bg = Weave.colors.background
+                        Box(Modifier.testTag("outer")) {
+                            Box(Modifier.padding(Weave.space.space6)) {
+                                Box(Modifier.testTag("frame").width(Weave.space.space18 * 4)) { cases[active]() }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for (i in cases.indices) {
+            active = i
+            compose.waitForIdle()
+            val outer = compose.onNodeWithTag("outer").captureToImage().toPixelMap()
+            val frameBounds = compose.onNodeWithTag("frame").fetchSemanticsNode().boundsInRoot
+            val outerBounds = compose.onNodeWithTag("outer").fetchSemanticsNode().boundsInRoot
+            val left = (frameBounds.left - outerBounds.left).toInt() - 1
+            val top = (frameBounds.top - outerBounds.top).toInt() - 1
+            val right = (frameBounds.right - outerBounds.left).toInt() + 1
+            val bottom = (frameBounds.bottom - outerBounds.top).toInt() + 1
+            var outside = 0
+            for (y in 0 until outer.height) for (x in 0 until outer.width) {
+                if (x in left..right && y in top..bottom) continue
+                if (outer[x, y].dist(bg) > 0.06f) outside++
+            }
+            assertTrue("RTL case $i paints outside its bounds ($outside pixels)", outside == 0)
+        }
+    }
+
+    @Test
+    fun nestedListItemIndentsUnderItsParent() {
+        setDefault {
+            WeaveMarkdown("- parent item\n  - nested detail")
+        }
+        val parent = nodeWithText("parent item")
+        val child = nodeWithText("nested detail")
+        val density = parent.layoutInfo.density.density
+        assertTrue("a nested item starts further in than its parent (${child.boundsInRoot.left} vs ${parent.boundsInRoot.left})",
+            child.boundsInRoot.left > parent.boundsInRoot.left + 8f * density)
+    }
+}
