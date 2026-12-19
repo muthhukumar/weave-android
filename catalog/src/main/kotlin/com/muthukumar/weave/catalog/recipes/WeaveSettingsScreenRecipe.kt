@@ -236,7 +236,6 @@ internal fun WeaveSettingsScreenRecipe(
     WeaveDialog(
         visible = deleteOpen,
         onDismiss = {
-            // The typed word stays until the dialog is opened again: clearing it here would show while the dialog leaves.
             deleteOpen = false
         },
         title = "Delete account?",

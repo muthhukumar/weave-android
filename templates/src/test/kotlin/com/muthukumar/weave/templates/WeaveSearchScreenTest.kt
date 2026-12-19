@@ -167,7 +167,6 @@ private fun StaticScreen(keyboardMode: Boolean = false, init: SearchControl.() -
 class WeaveSearchScreenTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    // region snapshots
 
     @Test
     fun recentsSnapshot() = compose.weaveSnapshot("WeaveSearchScreen", weaveVariants(TestThemes.all)) {
@@ -243,7 +242,6 @@ class WeaveSearchScreenTest {
         StaticScreen { }
     }
 
-    // endregion
 
     private fun field(): SemanticsNodeInteraction = compose.onNode(hasSetTextAction(), useUnmergedTree = true)
 

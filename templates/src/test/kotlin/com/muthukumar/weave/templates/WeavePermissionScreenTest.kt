@@ -77,7 +77,6 @@ class WeavePermissionScreenTest {
         override val lifecycle: Lifecycle get() = registry
     }
 
-    // region snapshots
 
     @Test
     fun default() = compose.weaveSnapshot("WeavePermissionScreen", weaveVariants(TestThemes.all)) {
@@ -140,9 +139,7 @@ class WeavePermissionScreenTest {
         PermissionVisual(WeavePermissionState.NotAsked)
     }
 
-    // endregion
 
-    // region states and callbacks
 
     @Test
     fun eachStateShowsItsOwnWordsActionsAndCallsTheRightCallback() {
@@ -291,9 +288,7 @@ class WeavePermissionScreenTest {
         compose.assertWeaveA11y()
     }
 
-    // endregion
 
-    // region state changes and motion
 
     @Test
     fun stateChangeFadesOutTheOldCopyHidesItAnnouncesTheNewMessageOnceAndKeepsButtonsInPlace() {
@@ -397,9 +392,7 @@ class WeavePermissionScreenTest {
         compose.assertWeaveA11y()
     }
 
-    // endregion
 
-    // region double taps, resume and skip
 
     @Test
     fun allowDoubleTapCallsOnceUntilStateChangesAndResumeUnlocksADismissedDialog() {
@@ -554,9 +547,7 @@ class WeavePermissionScreenTest {
         compose.assertWeaveA11y()
     }
 
-    // endregion
 
-    // region layout, accessibility and motion
 
     @Test
     fun insetsKeepContentAndButtonsClearOfBarsCutoutAndKeyboard() {
@@ -817,7 +808,6 @@ class WeavePermissionScreenTest {
         compose.assertWeaveA11y()
     }
 
-    // endregion
 
     private fun dispatchInsets(insets: WindowInsets) {
         compose.runOnUiThread { compose.activity.window.decorView.dispatchApplyWindowInsets(insets) }

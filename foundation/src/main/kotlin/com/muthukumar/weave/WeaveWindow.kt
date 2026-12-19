@@ -199,7 +199,6 @@ private fun Modifier.observePointer(pointer: MutableState<Boolean>): Modifier = 
         while (true) {
             val event = awaitPointerEvent(PointerEventPass.Initial)
             val change = event.changes.firstOrNull() ?: continue
-            // A lift reports `pressed = false` too; only the event before it tells a lifted stylus from a hovering one.
             val next = pointerPresence(change.type, change.pressed || change.previousPressed) ?: continue
             if (pointer.value != next) pointer.value = next
         }

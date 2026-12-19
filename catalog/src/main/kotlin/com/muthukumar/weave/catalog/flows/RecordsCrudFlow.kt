@@ -104,16 +104,12 @@ internal fun RecordsCrudFlow(
     val snackbar = remember { WeaveSnackbarHostState() }
     val selection = rememberWeaveSelectionState<Any>()
     val shortMillis = Weave.timing.snackbarShort
-    // A save interrupted by a finger or a rotation: the effect is cancelled and, because the saver kept the
-    // save's captured words, starts again and lands the same save — never a newer one typed in meanwhile.
     LaunchedEffect(state.saving) {
         if (state.saving) {
             delay(saveDelayMillis)
             state.finishSave()
         }
     }
-    // One Undo at a time, held by the state: a second delete replaces it (the first bill stays deleted), and a
-    // rotation re-shows the same Undo with the time it had left.
     LaunchedEffect(state.pendingUndo?.token) {
         val pending = state.pendingUndo ?: return@LaunchedEffect
         val remaining = pending.expiresAtMillis - state.nowMillis()
@@ -147,7 +143,6 @@ internal fun RecordsCrudFlow(
                     onExit = onExit,
                 )
                 is RecordsRoute.BillDetail -> {
-                    // A bill that is deleted or archived stays on its screen until that has left.
                     val shown = remember { arrayOfNulls<Bill>(1) }
                     state.bills.firstOrNull { it.id == route.id }?.let { shown[0] = it }
                     shown[0]?.let { BillDetail(state, it, undoWindowMillis) }
@@ -365,7 +360,6 @@ private fun BillEdit(state: RecordsCrudState, bill: Bill) {
     val titleField = form.field("title") { if (it.isBlank()) "Give the bill a title" else null }
     val payeeField = form.field("payee") { null }
     val noteField = form.field("note") { null }
-    // Filled once per opening: not again after a rotation, and not while it closes.
     var filled by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.editing) {
         if (state.editing && !filled) {
@@ -376,7 +370,6 @@ private fun BillEdit(state: RecordsCrudState, bill: Bill) {
         }
         filled = state.editing
     }
-    // The form asks by itself before unsaved words are dropped, for its X and for system Back.
     WeaveFormScreen(
         visible = state.editing,
         title = "Edit bill",

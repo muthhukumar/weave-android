@@ -83,7 +83,7 @@ public fun WeaveKeypad(
     leftKey: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
 ) {
-    val desired = Weave.size.controlLg + Weave.space.space2 // 56 + 8 = 64 dp
+    val desired = Weave.size.controlLg + Weave.space.space2
     val gap = Weave.space.space2
     val min = Weave.size.touchMin
     val policy = remember(desired, gap, min) { KeypadPolicy(desired, gap, min) }

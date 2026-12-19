@@ -23,7 +23,6 @@ import com.muthukumar.weave.WeaveSurface
 @WeaveComponent(WeaveCategory.Layout, since = "0.1.0")
 @Composable
 public fun WeaveCanvas(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    // The sheet's large radius on all four corners (the sheet shape itself rounds only the top).
     val sheet = Weave.shapes.sheet
     val shape = sheet.copy(bottomStart = sheet.topStart, bottomEnd = sheet.topEnd)
     WeaveSurface(modifier.fillMaxWidth(), shape = shape, ground = Weave.colors.surface, propagateMinConstraints = true) {

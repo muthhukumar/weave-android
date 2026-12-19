@@ -91,7 +91,7 @@ private fun androidSays(node: SemanticsNode): String {
     val root: RootForTest = node.root ?: return ""
     val info = (root as? ViewRootForTest)?.view?.accessibilityNodeProvider?.createAccessibilityNodeInfo(node.id) ?: return ""
     val says = listOfNotNull(
-        "NOT OFFERED".takeIf { !info.isVisibleToUser }, // hidden, see-through or outside the screen: TalkBack skips it
+        "NOT OFFERED".takeIf { !info.isVisibleToUser },
         info.text?.let { "text=$it" },
         info.contentDescription?.let { "description=$it" },
         (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) info.stateDescription else null)?.let { "state=$it" },

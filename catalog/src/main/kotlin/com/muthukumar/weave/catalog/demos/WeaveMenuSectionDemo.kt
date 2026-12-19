@@ -19,7 +19,6 @@ internal fun WeaveMenuSectionDemo() {
             WeaveMenuItem("Grid", {}, icon = Weave.icons.grid)
         }
         WeaveMenuSection("Nothing to show") {
-            // An empty section draws neither its title nor a gap.
         }
     }
 }

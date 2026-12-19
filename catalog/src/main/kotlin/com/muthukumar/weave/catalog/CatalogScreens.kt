@@ -47,7 +47,6 @@ internal fun modeDisplayName(mode: WeaveMode): String = when (mode.key) {
 @Composable
 internal fun SettingsSheet(visible: Boolean, onDismiss: () -> Unit, settings: CatalogSettings, changer: CatalogChanger) {
     WeaveSheet(visible, onDismiss, title = "Display") {
-        // Every heading and control shares the sheet's left inset edge.
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(top = Weave.space.space2, bottom = Weave.space.space4),
             verticalArrangement = Arrangement.spacedBy(Weave.space.space5),
@@ -124,7 +123,6 @@ internal fun ComponentPage(name: String, settings: CatalogSettings, onBack: () -
                 color = Weave.colors.textSecondary,
             )
             WeaveForEach(settings.theme.modes, key = { it.key }) { mode ->
-                // The label stays in the page's mode; only the canvas switches to the shown one.
                 Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
                         WeaveIcon(if (mode.isDark) Weave.icons.moon else Weave.icons.sun, null, tint = Weave.colors.textSecondary, size = Weave.size.iconSm)

@@ -142,7 +142,6 @@ class TokenParserTest {
         assertTrue(fast.joinToString(), fast.any { "motion.springs.enter" in it })
     }
 
-    // region adjacent surfaces
 
     private fun MutableMap<String, Any?>.color(role: String, mode: String, hex: String) {
         val c = obj("color")
@@ -226,9 +225,7 @@ class TokenParserTest {
         assertEquals(expected, c.getValue("skeleton").getValue("light"))
     }
 
-    // endregion
 
-    // region colour roles
 
     /** Weave's own themes, and Tide: no longer a theme of Weave, kept as a fixture with named modes and extra colours. */
     private fun theme(name: String): ThemeModel {
@@ -377,9 +374,7 @@ class TokenParserTest {
         }
     }
 
-    // endregion
 
-    // region type and space additions (P0-05)
 
     @Test
     fun figureIsTheKpiRoleOfEveryTheme() {
@@ -428,7 +423,6 @@ class TokenParserTest {
         }
     }
 
-    // endregion
 
     @Test
     fun instantDurationCannotBeACut() {

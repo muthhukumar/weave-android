@@ -279,7 +279,6 @@ private fun PinStatusLine(subtitle: String?, error: String?) {
     ) {
         WeaveText(
             text = text,
-            // The dots only say "error"; what went wrong ("2 tries left") is in these words.
             modifier = Modifier.fillMaxWidth().semantics {
                 if (error == null) return@semantics
                 liveRegion = LiveRegionMode.Polite

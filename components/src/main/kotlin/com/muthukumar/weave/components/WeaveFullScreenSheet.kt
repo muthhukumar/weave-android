@@ -61,7 +61,8 @@ import kotlinx.coroutines.launch
  * [WeaveDialog]s, [WeaveSheet]s and pickers open over it: put them in [content], or beside the sheet.
  *
  * On an Expanded window the same task is a centred panel [Weave.size.contentMaxWidth] wide and 92% of the available
- * height with the dialog shape, over the scrim; status-bar icons are chosen for the scrim behind it, not the panel.
+ * height with the dialog shape, over the scrim, and arrives and leaves with the dialog motion (scale + fade) rather
+ * than the bottom sheet's rise; status-bar icons are chosen for the scrim behind it, not the panel.
  * Unfolding or resizing across the width while it is open keeps the typed text and scroll position, because the
  * content is never rebuilt. The keyboard does not jump the panel: its height follows the keyboard smoothly and the
  * focused field scrolls into view. A tap on the scrim is deliberately inert — it never calls [onDismiss], so typed

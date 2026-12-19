@@ -150,7 +150,6 @@ private fun <T : Any> ScreenStack(
                 val scope = rememberCoroutineScope()
                 val stackNow by rememberUpdatedState(stack)
                 val onBackNow by rememberUpdatedState(onBack)
-                // The stack a gesture is previewing, until it is popped or the top screen is back.
                 var preview by remember { mutableStateOf<List<T>?>(null) }
                 var gestureActive by remember { mutableStateOf(false) }
                 // A gesture whose stack was changed from outside stops listening at once.
@@ -204,7 +203,6 @@ private fun <T : Any> ScreenStack(
                     when {
                         target == null -> seekable.animateTo(stack)
                         stack == target -> {
-                            // The pop arrived, now or late: finish the picture the finger left...
                             if (animatePreview(1f, target)) {
                                 // ...and snap the transition there, which lets the popped screen leave.
                                 preview = null
@@ -212,7 +210,6 @@ private fun <T : Any> ScreenStack(
                             }
                         }
                         else -> {
-                            // A push or a new root while a gesture was previewing: drop the preview and move to the new stack from rest.
                             previewAnimation.next()
                             gestureToken++
                             gestureActive = false
@@ -226,7 +223,6 @@ private fun <T : Any> ScreenStack(
                 PredictiveBackHandler(enabled = onBack != null && stack.size > 1) { events ->
                     val token = gestureToken
                     val start = live()
-                    // A gesture after an unfinished one starts from the stack at rest, not from the old picture.
                     val next = start.dropLast(1)
                     previewAnimation.next()
                     if (preview != null && preview != next) {
@@ -240,7 +236,6 @@ private fun <T : Any> ScreenStack(
                             if (token != gestureToken) return@collect
                             if (!sawProgress) {
                                 sawProgress = true
-                                // The preview is the stack below the top, exactly the picture screenPush(forward = false) draws.
                                 preview = next
                             }
                             seekable.seekTo(event.progress, next)

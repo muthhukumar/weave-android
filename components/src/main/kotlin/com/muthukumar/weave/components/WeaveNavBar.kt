@@ -198,7 +198,6 @@ private fun <T : Any> DockedNavBar(
     val barHeight = if (labels) Weave.space.space14 + Weave.space.space2 else Weave.space.space14
     val markTop = if (labels) Weave.space.space2 else Weave.space.space0
     val markAlign = if (labels) Alignment.TopStart else Alignment.CenterStart
-    // The bar has a fixed height and shares its width: its labels stop growing where the content goes on.
     val labelDensity = navLabelDensity()
     val imeMotion = motion.expandCollapse()
     AnimatedVisibility(!WindowInsets.isImeVisible, modifier = modifier, enter = imeMotion.enter, exit = imeMotion.exit, label = "weave-navbar") {
@@ -273,7 +272,6 @@ private fun <T : Any> FloatingNavBar(
             Layout(
                 modifier = Modifier.testTag(NAV_FLOATING_BAR_TAG),
                 content = {
-                    // The pill: same cells and mark as the docked bar, on a raised surface.
                     WeaveSurface(
                         Modifier.fillMaxWidth(),
                         shape = Weave.shapes.pill,
@@ -368,7 +366,6 @@ private fun <T : Any> NavBarCell(
         ) {
             WeaveIcon(if (isSelected) item.selectedIcon else item.icon, contentDescription = null, tint = ink)
             CompositionLocalProvider(LocalDensity provides labelDensity) {
-                // The bar's own badge: accent on background, announced by the state description above.
                 WeaveContentBadge(item.badge, ground = c.accentText, contentColor = c.background, announce = false)
             }
         }
@@ -446,7 +443,6 @@ private fun Modifier.weaveHideOnScroll(scrollBehavior: WeaveScrollBehavior?, rev
     layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)
         val hidden = ((scrollBehavior?.hiddenFraction ?: 0f) * reveal()).coerceIn(0f, 1f)
-        // The part that has slid out takes no room: at the bottom of a scaffold the content gets it.
         layout(placeable.width, placeable.height - (hidden * placeable.height).roundToInt()) { placeable.placeRelative(0, 0) }
     }.onSizeChanged { size ->
         if (scrollBehavior != null && size.height > 0) scrollBehavior.hideDistance = size.height.toFloat()

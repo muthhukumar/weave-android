@@ -81,7 +81,6 @@ import org.robolectric.annotation.Config
 class WeaveOnboardingFlowTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    // region snapshots
 
     @Test
     fun default() = compose.weaveSnapshot("WeaveOnboardingFlow", weaveVariants(TestThemes.all)) {
@@ -156,9 +155,7 @@ class WeaveOnboardingFlowTest {
         OnboardingVisual()
     }
 
-    // endregion
 
-    // region navigation and actions
 
     @Test
     fun buttonGoesByHeadingPageKeepsItsWidthAndFinishesOnTheLastPage() {
@@ -438,9 +435,7 @@ class WeaveOnboardingFlowTest {
         compose.assertWeaveA11y()
     }
 
-    // endregion
 
-    // region back, state and steps
 
     @Test
     fun backGoesToPreviousPageAndTheFirstPageLeavesBackToTheApp() {
@@ -570,9 +565,7 @@ class WeaveOnboardingFlowTest {
         compose.assertWeaveA11y()
     }
 
-    // endregion
 
-    // region accessibility, motion and layout
 
     @Test
     fun titleIsHeadingLiveRegionAnnouncesThePageAndNeighbourPagesAreHiddenAndNotFocusable() {
@@ -883,7 +876,6 @@ class WeaveOnboardingFlowTest {
         compose.assertWeaveA11y()
     }
 
-    // endregion
 
     private fun dispatchInsets(insets: WindowInsets) {
         compose.runOnUiThread { compose.activity.window.decorView.dispatchApplyWindowInsets(insets) }

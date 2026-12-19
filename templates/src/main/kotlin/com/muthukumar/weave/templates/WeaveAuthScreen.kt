@@ -301,7 +301,6 @@ private fun AuthModeContent(
     }
     val message = error?.takeIf { it.isNotBlank() }
     val banner = remember { BringIntoViewRequester() }
-    // The button is under the fields: in a low window or with large text the banner opens above what is on screen.
     LaunchedEffect(message) { if (message != null) banner.bringIntoView() }
     Column(Modifier.fillMaxWidth()) {
         WeaveText(

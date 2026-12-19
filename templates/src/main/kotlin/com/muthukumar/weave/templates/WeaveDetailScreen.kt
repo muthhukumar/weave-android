@@ -147,7 +147,7 @@ public fun WeaveDetailScreen(
         WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
     }
     WeaveScaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0), // the list runs behind the navigation bar and pads itself
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         modifier = modifier,
         topBar = {
             WeaveTopBar(

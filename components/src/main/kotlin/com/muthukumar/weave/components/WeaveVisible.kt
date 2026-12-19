@@ -32,7 +32,6 @@ public fun <T : Any> WeaveVisible(
     if (value != null) {
         last.value = value
     } else if (last.value == null) {
-        // An optional slot nobody has filled yet (most of a list row's) costs nothing.
         last.startedEmpty = true
         return
     }

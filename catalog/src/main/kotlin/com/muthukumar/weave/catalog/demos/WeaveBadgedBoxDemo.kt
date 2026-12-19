@@ -27,7 +27,6 @@ internal fun WeaveBadgedBoxDemo() {
     DemoColumn {
         DemoSection("Variants") {
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space6), verticalAlignment = Alignment.CenterVertically) {
-                // The content names itself; the badge says how many, so the two never repeat it.
                 WeaveBadgedBox(null) { WeaveIcon(Weave.icons.bell, "Alerts") }
                 WeaveBadgedBox(WeaveBadgeValue.Dot) { WeaveIcon(Weave.icons.bell, "Alerts") }
                 WeaveBadgedBox(WeaveBadgeValue.Count(1)) { WeaveIcon(Weave.icons.bell, "Alerts") }
@@ -45,7 +44,6 @@ internal fun WeaveBadgedBoxDemo() {
         DemoSection("States") {
             var count by remember { mutableIntStateOf(3) }
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space4), verticalAlignment = Alignment.CenterVertically) {
-                // Zero draws nothing at all: the icon is bare and the screen reader says so.
                 WeaveBadgedBox(WeaveBadgeValue.Count(0)) { WeaveIcon(Weave.icons.bookmark, "Saved") }
                 WeaveBadgedBox(WeaveBadgeValue.Count(count)) { WeaveIcon(Weave.icons.mail, "Messages") }
                 WeaveButton("Add one", { count++ }, kind = WeaveButtonKind.Secondary)

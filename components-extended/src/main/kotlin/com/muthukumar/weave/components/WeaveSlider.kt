@@ -60,7 +60,6 @@ public fun WeaveSlider(
     val motion = Weave.motion
     val span = (valueRange.endInclusive - valueRange.start).takeIf { it > 0f } ?: 1f
     val fraction = ((value - valueRange.start) / span).coerceIn(0f, 1f)
-    // The thumb follows the finger directly while dragging; a tap or a value set from outside settles on snappy.
     var dragging by remember { mutableStateOf(false) }
     val thumb = remember { Animatable(fraction) }
     LaunchedEffect(fraction, dragging) { if (dragging) thumb.snapTo(fraction) else thumb.animateTo(fraction, motion.snappy()) }
@@ -68,7 +67,6 @@ public fun WeaveSlider(
     val haloAlpha = animateFloatAsState(if (dragging) 1f else 0f, motion.enter(), label = "weave-slider-halo")
     val onChange by rememberUpdatedState(onValueChange)
     val haptics by rememberUpdatedState(Weave.haptics)
-    // The stop the thumb is at: a finger dragging across moves calls in before the new value comes back.
     val stop = remember { intArrayOf(0) }
     SideEffect { if (!dragging) stop[0] = (fraction * (steps + 1)).roundToInt() }
     fun pick(x: Float, width: Int) {

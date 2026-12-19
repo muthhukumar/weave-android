@@ -34,7 +34,6 @@ internal fun WeaveTabPagerDemo() {
     val pages = listOf("Today", "Tomorrow", "This week", "Later")
     DemoColumn {
         DemoSection("Four pages") {
-            // The pages take the room the box gives them; swipe them, or tap a tab three pages away.
             Box(Modifier.fillMaxWidth().height(Weave.space.space18 * 3)) {
                 WeaveTabPager(
                     pages,
@@ -51,7 +50,6 @@ internal fun WeaveTabPagerDemo() {
                         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Weave.space.space4),
                         verticalArrangement = Arrangement.spacedBy(Weave.space.space2),
                     ) {
-                        // A row that scrolls sideways takes the swipe first; the pages keep the rest.
                         WeaveChipRow {
                             for (option in listOf("All", "Work", "Home", "Errands", "Waiting")) {
                                 WeaveChip(option, option == filter, { filter = option })

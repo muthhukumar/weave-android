@@ -49,7 +49,6 @@ public fun WeaveMetaChip(
     val shown = remember { LastIcon() }
     if (icon != null) shown.value = icon
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        // The icon opens and closes across as well as down: a row has to give up the width it took.
         AnimatedVisibility(
             visible = icon != null,
             enter = fadeIn(Weave.motion.enter()) + expandHorizontally(Weave.motion.snappy()),

@@ -59,7 +59,6 @@ public fun WeaveDatePicker(
     ) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                // The chevron turned around, so previous and next mirror each other.
                 WeaveIconButton(Weave.icons.chevron, "Previous month", onClick = { month = month.minusMonths(1) }, Modifier.graphicsLayer { rotationZ = 180f }, ground = false)
                 AnimatedContent(month, Modifier.weight(1f), transitionSpec = { motion.sharedAxis(WeaveAxis.X, forward = targetState > initialState) }, label = "weave-date-month") { m ->
                     WeaveText(

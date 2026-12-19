@@ -110,7 +110,6 @@ internal fun PatternsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) {
             )
         },
     ) {
-        // One flat lazy list (a lazy row per demo): nothing inside a row is composed or animated while scrolling.
         val motion = Weave.motion
         val inset = Weave.space.space4
         LazyColumn(
@@ -178,20 +177,16 @@ private fun AppShellDemo(onBack: () -> Unit) {
 
 @Composable
 private fun TransitionsDemo(onBack: () -> Unit) {
-    // A real screen stack: system Back pops the detail first, then leaves the demo.
     val screens = rememberWeaveScreensState("list")
     var switched by rememberSaveable { mutableStateOf(false) }
     var origin by remember { mutableStateOf(Offset.Zero) }
     val reveal = rememberWeaveThemeRevealState()
     val scope = rememberCoroutineScope()
     val theme = Weave.theme
-    // Opens in the mode the app is in; the globe switches to the opposite one and back.
     val appMode = Weave.mode
     val mode = if (!switched) appMode else if (appMode.isDark) theme.defaultLight else theme.defaultDark
     WeaveThemeReveal(reveal, Modifier.fillMaxSize()) {
-        // The reveal circle shows the switch: colours change at once under it, with no cross-fade.
         WeaveTheme(theme, mode, animateColors = false) {
-            // The demo's own mode decides the system bar icons while it is open.
             SystemBarsFollowMode()
             WeaveScaffold(
                 topBar = {
@@ -292,7 +287,6 @@ private fun OverlaysDemo(onBack: () -> Unit) {
             }
         }
     }
-    // Typing belongs in a full-screen sheet, however short the form is.
     WeaveFullScreenSheet(full, { full = false }, "New project", "Create", { full = false }, actionEnabled = name.isNotBlank()) {
         WeaveTextField(name, { name = it }, label = "Name", placeholder = "Garden")
     }

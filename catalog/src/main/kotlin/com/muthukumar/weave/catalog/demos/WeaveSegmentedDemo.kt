@@ -41,7 +41,6 @@ internal fun WeaveSegmentedDemo() {
             )
         }
         DemoSection("States") {
-            // The control is off as a whole: the pill stays where the choice is, the ink goes quiet.
             WeaveSegmented(listOf("Day", "Week", "Month"), off, { off = it }, label = { it }, enabled = false)
         }
     }

@@ -47,10 +47,11 @@ import com.muthukumar.weave.weaveInteractive
 
 
 /**
- * A chip: one filter or tag the person can turn on and off. Selected it takes the accent's soft fill; a tap gives a
- * haptic tick and the pill scales to 0.94 on the bouncy spring. With [onRemove] it becomes an input chip — a value
- * that is in a field or a list and can be taken away — and grows a × at its end with its own target and its own
- * name ("Remove Design").
+ * A chip: one filter or tag the person can turn on and off. Selected it fills with the accent colour and
+ * `onAccent` ink on a matching border; unselected it sits on `surface` with a hairline border. A tap
+ * gives a haptic tick and the pill scales to 0.94 on the bouncy spring. With [onRemove] it becomes an input chip —
+ * a value that is in a field or a list and can be taken away — and grows a × at its end with its own target and its
+ * own name ("Remove Design").
  *
  * Use it for a filter row ([WeaveChipRow] with `singleChoice`) or for the values that were chosen. Don't use it for a
  * setting (that is [WeaveSwitch]) or for a label nobody can tap (that is [WeaveBadge]).
@@ -68,7 +69,7 @@ import com.muthukumar.weave.weaveInteractive
  * @param leading an optional slot before the label for something with its own colour: a project's dot, a small
  *   avatar. For a plain icon use [icon], which follows the selection.
  * @param enabled false greys it out and ignores taps, on the chip and on its ×. A disabled chip that is selected
- *   still shows the selected fill.
+ *   keeps a muted selected fill.
  * @param onRemove called when the × is tapped, or when a focused chip gets Backspace or Delete; null for a chip that
  *   stays.
  * @param count a number after the label, e.g. how many results a filter has: "Tasks 12". Null shows none, 0 is shown. A
@@ -120,7 +121,6 @@ public fun WeaveChip(
     }
     val keyboard = Modifier.focusRequester(member.requester).onKeyEvent { event ->
         if (event.type != KeyEventType.KeyDown || (event.key != Key.Backspace && event.key != Key.Delete)) return@onKeyEvent false
-        // A held key repeats, and the focus moves on: only the press itself counts, or one long press empties the row.
         if (event.nativeKeyEvent.repeatCount == 0) {
             // The chip after this one takes the focus before this one goes, so a row can be emptied from the keyboard;
             // the last chip hands it back to the one before it.
@@ -160,7 +160,6 @@ public fun WeaveChip(
         val height = maxOf(face.height, reach)
         layout(maxOf(face.width, reach), height) {
             face.placeRelative(0, (height - face.height) / 2)
-            // Its middle on the glyph. 4dp of it hangs past the pill: half of what the row leaves between two chips.
             cross.placeRelative(face.width - (glyphMiddle + touch / 2).roundToPx(), (height - reach) / 2)
         }
     }
@@ -187,7 +186,6 @@ private fun ChipPill(
 ) {
     val shape = Weave.shapes.pill
     val c = Weave.colors
-    // The × is drawn here, in the label's ink and on its line; the target over it is the chip's.
     val cross = Weave.size.iconSm + Weave.space.space1
     val label = @Composable {
         Box(contentAlignment = Alignment.CenterStart) {
@@ -236,7 +234,6 @@ private fun ChipPill(
             content,
             border = border,
             contentAlignment = Alignment.CenterStart,
-            // The ring and the pointer's layer belong to the pill, which is the shape a person sees lit.
             interaction = WeaveInteraction(interaction, WeaveIndication.NoRipple, pressScale = CHIP_PRESS_SCALE),
         ) { label() }
     }
@@ -252,7 +249,6 @@ private fun ChipCount(text: String, number: String, ink: ColorProducer?) {
         modifier = Modifier.clearAndSetSemantics { },
         content = {
             ChipWords(text, ink)
-            // A space and not a dp gap: it grows with the text.
             ChipWords("\u00A0$number", ink)
         },
     ) { measurables, constraints ->

@@ -168,7 +168,6 @@ private fun MotionCard(entry: MotionEntry, modifier: Modifier = Modifier) {
             }
             WeaveText(entry.purpose, style = Weave.type.caption, color = Weave.colors.textSecondary)
             WeaveSurface(
-                // Tagged so a test can look at what a demo drew before and after Play.
                 Modifier.fillMaxWidth().height(Weave.space.space18 + Weave.space.space8).testTag(entry.name),
                 shape = Weave.shapes.control,
                 ground = Weave.colors.background,
@@ -262,7 +261,6 @@ private fun SpecDemo(name: String, played: Boolean) {
                 val endX = size.width - r
                 val midY = size.height / 2f
                 val midX = (startX + endX) / 2f
-                // Precision rail with start, midpoint, and destination markers.
                 drawLine(track, Offset(startX, midY), Offset(endX, midY), strokeWidth = 2f, cap = StrokeCap.Round)
                 drawLine(tick, Offset(midX, midY - r * 0.35f), Offset(midX, midY + r * 0.35f), strokeWidth = 1.5f)
                 drawCircle(tick, r * 0.32f, Offset(startX, midY), style = Stroke(width = 1.5f))

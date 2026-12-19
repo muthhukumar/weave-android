@@ -79,7 +79,6 @@ public fun WeaveSwitch(
             // As wide as it looks, so it lines up with the content edge of its row; Compose extends the touch
             // target sideways to the minimum on its own.
             .size(trackW, Weave.size.touchMin)
-            // NoRipple: the thumb sliding across is the feedback.
             .weaveInteractive(WeaveAction.Toggle(checked, { haptics.toggle(it); onCheckedChange(it) }, Role.Switch), source, enabled),
         contentAlignment = Alignment.Center,
     ) {

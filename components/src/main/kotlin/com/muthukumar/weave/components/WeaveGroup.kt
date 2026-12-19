@@ -15,6 +15,8 @@ import com.muthukumar.weave.WeavePreview
  * A grouped stack of rows on the theme's surface: only the outer corners are rounded, and the rows are
  * separated by a hairline gap (each row its own card, iOS-style settings groups) or by dividers. Declare
  * each row with `item { }`; conditional items are fine. Rows inside know their position and draw square.
+ * Under a Borders elevation theme the group draws one hairline outline: around the whole group for dividers, or
+ * around each card for gaps.
  *
  * ```
  * WeaveGroup {

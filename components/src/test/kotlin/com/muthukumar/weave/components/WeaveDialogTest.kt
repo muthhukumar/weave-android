@@ -238,7 +238,6 @@ class WeaveDialogTest {
         assertTrue(confirmed)
     }
 
-    // ---- while the confirm is working ----------------------------------------------------------------
 
     /** Back does nothing at all while the work runs, and is not queued for the moment it finishes. */
     @Test
@@ -394,7 +393,6 @@ class WeaveDialogTest {
         compose.onNodeWithText("Delete").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Loading"))
     }
 
-    // ---- closing keeps what it showed ----------------------------------------------------------------
 
     /**
      * Callers clear the title, the text, the icon and the loading state in the same frame as `visible = false`.
@@ -470,7 +468,6 @@ class WeaveDialogTest {
         assertEquals(listOf(HapticFeedbackType.Reject), played)
     }
 
-    // ---- long content and long labels ----------------------------------------------------------------
 
     /** A body taller than the screen scrolls; the title above it and the buttons under it stay where they are. */
     @Test
@@ -576,7 +573,6 @@ class WeaveDialogTest {
         assertEquals(dismiss.width, confirm.width, 0.5f)
     }
 
-    // ---- what a screen reader gets -------------------------------------------------------------------
 
     /** The title is the dialog's heading and its pane title, read once; the icon beside it says nothing. */
     @Test
@@ -676,7 +672,6 @@ class WeaveDialogTest {
         compose.assertWeaveA11y()
     }
 
-    // ---- motion --------------------------------------------------------------------------------------
 
     /** Turning the confirm's work on while the dialog is still arriving settles where it would have anyway. */
     @Test

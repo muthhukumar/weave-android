@@ -491,10 +491,11 @@ WeavePreview { WeaveCheckbox(checked = true, onCheckedChange = {}, label = "Don'
 
 ### WeaveChip
 
-A chip: one filter or tag the person can turn on and off. Selected it takes the accent's soft fill; a tap gives a
-haptic tick and the pill scales to 0.94 on the bouncy spring. With [onRemove] it becomes an input chip — a value
-that is in a field or a list and can be taken away — and grows a × at its end with its own target and its own
-name ("Remove Design").
+A chip: one filter or tag the person can turn on and off. Selected it fills with the accent colour and
+`onAccent` ink on a matching border; unselected it sits on `surface` with a hairline border. A tap
+gives a haptic tick and the pill scales to 0.94 on the bouncy spring. With [onRemove] it becomes an input chip —
+a value that is in a field or a list and can be taken away — and grows a × at its end with its own target and its
+own name ("Remove Design").
 
 Use it for a filter row ([WeaveChipRow] with `singleChoice`) or for the values that were chosen. Don't use it for a
 setting (that is [WeaveSwitch]) or for a label nobody can tap (that is [WeaveBadge]).
@@ -514,7 +515,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `modifier` | `Modifier` | `Modifier` | applied to the chip. |
 | `icon` | `ImageVector?` | `null` | an optional leading icon, in the label's colour. |
 | `leading` | `(@Composable () -> Unit)?` | `null` | an optional slot before the label for something with its own colour: a project's dot, a small avatar. For a plain icon use [icon], which follows the selection. |
-| `enabled` | `Boolean` | `true` | false greys it out and ignores taps, on the chip and on its ×. A disabled chip that is selected still shows the selected fill. |
+| `enabled` | `Boolean` | `true` | false greys it out and ignores taps, on the chip and on its ×. A disabled chip that is selected keeps a muted selected fill. |
 | `onRemove` | `(() -> Unit)?` | `null` | called when the × is tapped, or when a focused chip gets Backspace or Delete; null for a chip that stays. |
 | `count` | `Int?` | `null` | a number after the label, e.g. how many results a filter has: "Tasks 12". Null shows none, 0 is shown. A label too long for the chip ends in dots before it. A screen reader says "Tasks, 12". |
 
@@ -1750,8 +1751,8 @@ WeavePreview {
 
 ### WeaveLineChart
 
-A line chart for one or more series over the same steps, on a dashed grid, with a legend. Lines draw
-in from the left; a new data set fades through.
+A line chart for one or more series over the same steps, on a dashed grid and baseline, with a legend. Smooth
+lines with a soft wash and an end dot draw in from the left; a new data set fades through.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveLineChart.kt`
 
@@ -2156,6 +2157,8 @@ WeavePreview { WeaveFootnote("Notifications are delivered at most once an hour."
 A grouped stack of rows on the theme's surface: only the outer corners are rounded, and the rows are
 separated by a hairline gap (each row its own card, iOS-style settings groups) or by dividers. Declare
 each row with `item { }`; conditional items are fine. Rows inside know their position and draw square.
+Under a Borders elevation theme the group draws one hairline outline: around the whole group for dividers, or
+around each card for gaps.
 
 ```
 WeaveGroup {
@@ -2713,12 +2716,12 @@ WeavePreview { WeaveProgressBar(0.6f) }
 A progress ring with the percentage, or a [center] of your own, inside. The ring fills from empty when it first appears; the number
 rolls when it changes.
 
-A `null` [progress] is indeterminate: a three-quarter arc turns clockwise over the track and the
-centre number is hidden (a [center] of your own still shows). Passing between known and unknown
-hands over at the arc's end without a jump. Values outside 0–1 clamp and `NaN` counts as
-unknown, so no value a calculation can produce crashes the ring. The percentage says 100% only
-at the very end — 99.4% reads "99%" — and a screen reader hears it once, from the ring's own
-progress node; the printed number beside it is not read again.
+A `null` [progress] is indeterminate: a chasing arc sweeps clockwise around the track, its head and tail
+easing out to a three-quarter span and back like [WeaveSpinner], and the centre number is hidden (a [center] of
+your own still shows). Passing between known and unknown hands over at the arc's head without a jump. Values
+outside 0–1 clamp and `NaN` counts as unknown, so no value a calculation can produce crashes the ring. The
+percentage says 100% only at the very end — 99.4% reads "99%" — and a screen reader hears it once, from the
+ring's own progress node; the printed number beside it is not read again.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveProgressRing.kt`
 
@@ -3005,7 +3008,8 @@ The body scrolls, stays clear of the keyboard and the system bars, and brings th
 [WeaveDialog]s, [WeaveSheet]s and pickers open over it: put them in [content], or beside the sheet.
 
 On an Expanded window the same task is a centred panel [Weave.size.contentMaxWidth] wide and 92% of the available
-height with the dialog shape, over the scrim; status-bar icons are chosen for the scrim behind it, not the panel.
+height with the dialog shape, over the scrim, and arrives and leaves with the dialog motion (scale + fade) rather
+than the bottom sheet's rise; status-bar icons are chosen for the scrim behind it, not the panel.
 Unfolding or resizing across the width while it is open keeps the typed text and scroll position, because the
 content is never rebuilt. The keyboard does not jump the panel: its height follows the keyboard smoothly and the
 focused field scrolls into view. A tap on the scrim is deliberately inert — it never calls [onDismiss], so typed
@@ -3754,13 +3758,14 @@ WeavePreview { WeaveTabs(listOf("Open", "Done"), "Open", {}, tab = { WeaveTab(it
 
 The top of a screen: a flat back button, the title (with an optional subtitle) and an action cluster of flat
 icon buttons.
-With [largeTitle] the title is set large under the bar instead, for a screen's top level. An optional
-[search] slot sits under it.
+With [largeTitle] the title is set large for a screen's top level. With no [onBack] and no [leading] it shares the
+top band with trailing [actions], the way a top-level home screen does; with either slot it sits under the compact
+row instead. An optional [search] slot sits under the title.
 
-With a [scrollBehavior] the large title collapses into the compact one as the content scrolls: it travels
-up under the compact row and fades while the small title fades in, and the bar's ground changes once
-content is under it. With a [selection] the bar swaps to the selection's count, actions and a close
-button, and the large title closes with it.
+With a [scrollBehavior] the large title collapses into the compact one as the content scrolls: it travels up (or
+fades in place when it is inline) while the small title fades in, and the bar's ground changes once content is under
+it. With a [selection] the bar swaps to the selection's count, actions and a close button, and the large title closes
+with it.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveTopBar.kt`
 
@@ -3770,7 +3775,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `modifier` | `Modifier` | `Modifier` | applied to the bar. |
 | `subtitle` | `String?` | `null` | a line under the title. |
 | `onBack` | `(() -> Unit)?` | `null` | shows a back button. |
-| `largeTitle` | `Boolean` | `false` | shows the title large under the bar; with a [scrollBehavior] it collapses on scroll. |
+| `largeTitle` | `Boolean` | `false` | shows the title large; inline with actions when there is no [onBack] or [leading], otherwise under the compact row. With a [scrollBehavior] it collapses on scroll. |
 | `actions` | `@Composable RowScope.() -> Unit` | `{}` | icon buttons at the end. |
 | `search` | `(@Composable () -> Unit)?` | `null` | a slot under the title, usually a [WeaveSearchField]; it closes with a collapsing title unless it is focused or has text. |
 | `leading` | `(@Composable () -> Unit)?` | `null` | a slot before the title and subtitle, centred on both: a progress ring, an avatar. |

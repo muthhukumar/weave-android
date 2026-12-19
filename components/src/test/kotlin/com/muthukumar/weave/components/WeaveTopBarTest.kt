@@ -110,7 +110,6 @@ class WeaveTopBarTest {
         }
     }
 
-    // region collapsing
 
     /**
      * A bar wired to a scroll behaviour and driven to [fraction] before the picture is taken: the same nested
@@ -219,8 +218,6 @@ class WeaveTopBarTest {
         WeaveTopBar("Inbox", selection = WeaveTopBarSelection(3, {}, actions = listOf(archive)))
     }
 
-    // endregion
-    // region behaviour
 
     private lateinit var behavior: WeaveScrollBehavior
 
@@ -348,8 +345,6 @@ class WeaveTopBarTest {
         assertTrue("the content is away from its top", compose.runOnIdle { behavior.scrolledUnder })
     }
 
-    // endregion
-    // region selection
 
     @Test
     fun theCountIsAnnouncedAsOnePoliteSentence() {
@@ -595,7 +590,6 @@ class WeaveTopBarTest {
     }
 
     /** One title is heard at every fraction: the large one is decorative, the compact one is the heading. */
-    // region what a person meets
 
     /** The titles a reader can land on: Android leaves out a node that is drawn with no opacity. */
     private fun titlesForAReader(view: android.view.View): List<String> {
@@ -737,7 +731,6 @@ class WeaveTopBarTest {
         assertEquals("pixels that differ from the bar that stands still", 0, changed)
     }
 
-    // endregion
 
     @Test
     fun theSearchStaysOpenWhileItIsFocused() {
@@ -810,7 +803,6 @@ class WeaveTopBarTest {
         compose.onNode(androidx.compose.ui.test.hasSetTextAction()).assertIsNotFocused()
     }
 
-    // endregion
     /** True when the node or one of its ancestors hides itself from accessibility. */
     private fun hiddenFromA11y(hidden: Boolean) = SemanticsMatcher("hides from accessibility: $hidden") { node ->
         var at: androidx.compose.ui.semantics.SemanticsNode? = node

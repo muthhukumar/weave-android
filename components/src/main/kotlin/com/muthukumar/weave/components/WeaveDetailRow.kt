@@ -47,7 +47,6 @@ public fun WeaveDetailRow(
     emphasis: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    // Only a row outside a group has no divider above it already; the first row of a group gets none.
     if (emphasis && LocalGroupPosition.current == null) {
         Column(modifier) {
             WeaveDivider(Modifier.padding(horizontal = Weave.space.space4))

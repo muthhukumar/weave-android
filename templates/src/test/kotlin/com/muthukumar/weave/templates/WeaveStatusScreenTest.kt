@@ -134,7 +134,6 @@ class WeaveStatusScreenTest {
         )
     }
 
-    // region snapshots
 
     @Test
     fun errorWithDetailsSnapshot() = compose.weaveSnapshot("WeaveStatusScreen", weaveVariants(TestThemes.all)) {
@@ -206,7 +205,6 @@ class WeaveStatusScreenTest {
         weaveVariants(listOf(TestThemes.default), fontScales = listOf(1f)),
     ) { Visual(kind = WeaveStatusKind.Empty, onBack = null) }
 
-    // endregion
 
     private data class Defaults(val title: String, val message: String, val primary: String)
 

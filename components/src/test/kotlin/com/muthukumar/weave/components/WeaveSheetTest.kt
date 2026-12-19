@@ -262,7 +262,6 @@ class WeaveSheetTest {
         compose.onNodeWithText("Project").assertExists()
     }
 
-    // ---- detents and the handle --------------------------------------------------------------------
 
     private fun rootHeight(): Float = compose.onNode(isDialog()).fetchSemanticsNode().boundsInRoot.height
 
@@ -678,7 +677,6 @@ class WeaveSheetTest {
         }
     }
 
-    // ---- non-modal, wide windows, insets, keyboard -------------------------------------------------
 
     @Test
     fun nonModalPanelLeavesThePageClickableFocusedAndBackFree() {
@@ -895,7 +893,6 @@ class WeaveSheetTest {
         assertEquals("Half follows the available height above the keyboard", 170f, sheetTop(), 2f)
     }
 
-    // ---- tests, accessibility, reduce motion -------------------------------------------------------
 
     @Test
     fun titleHeadingPaneTitleAndHandleActions() {

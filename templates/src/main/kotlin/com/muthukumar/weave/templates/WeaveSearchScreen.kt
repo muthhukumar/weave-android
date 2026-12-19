@@ -231,12 +231,12 @@ public fun <S, T : Any> WeaveSearchScreen(
             submit(suggestion.text)
             onQueryChange(suggestion.text)
             fieldFocus.requestFocus()
-            keyboard?.hide() // the results need the room
+            keyboard?.hide()
         }
         onSuggestion(suggestion)
     }
     val submitSearch: (String) -> Unit = { text ->
-        if (text.isNotBlank()) submit(text) // nothing typed is no search: the recents stay
+        if (text.isNotBlank()) submit(text)
         onSearch(text)
     }
 
@@ -275,7 +275,6 @@ public fun <S, T : Any> WeaveSearchScreen(
         }
     }
 
-    // Scrolling the results hides the keyboard.
     LaunchedEffect(listState) {
         snapshotFlow { listState.isScrollInProgress }.distinctUntilChanged().collect { scrolling ->
             if (scrolling) keyboard?.hide()
@@ -362,7 +361,7 @@ public fun <S, T : Any> WeaveSearchScreen(
     val safeBottom = with(density) { WindowInsets.safeDrawing.getBottom(density).toDp() }
 
     WeaveScaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0), // the screen pads its own lists for the bars
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         modifier = modifier,
         topBar = {
             Row(
@@ -619,7 +618,7 @@ private fun SuggestionsHere(
             .weaveContentWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space2)
-            .padding(bottom = safeBottom), // the keyboard stands over this page: its last row scrolls clear of it
+            .padding(bottom = safeBottom),
     ) {
         WeaveSearchSuggestions(
             query = query,

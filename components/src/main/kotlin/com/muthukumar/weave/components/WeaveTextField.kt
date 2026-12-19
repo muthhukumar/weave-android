@@ -980,7 +980,6 @@ private fun breaksBetween(points: List<Int>, at: Int): Boolean {
         while (j >= 0 && gcb(points[j]) == GCB_EXTEND) j--
         if (j >= 0 && UCharacter.hasBinaryProperty(points[j], UProperty.EXTENDED_PICTOGRAPHIC)) return false
     }
-    // Flags: pairs of regional indicators.
     if (a == GCB_REGIONAL_INDICATOR && b == GCB_REGIONAL_INDICATOR) {
         var count = 0
         var j = at - 1

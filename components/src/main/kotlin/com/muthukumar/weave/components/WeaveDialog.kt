@@ -231,7 +231,6 @@ private fun DialogButtons(
             }
             else -> {
                 val height = if (constraints.maxHeight == Constraints.Infinity) 0 else constraints.maxHeight
-                // Each gets half: the longer label decides for both.
                 val natural = measurables.maxOf { it.maxIntrinsicWidth(height) } * 2 + gapPx
                 if (natural <= width) {
                     val cell = (width - gapPx) / 2
@@ -244,7 +243,6 @@ private fun DialogButtons(
                     val both = measurables.map { it.measure(Constraints.fixedWidth(width)) }
                     val total = both[0].height + gapPx + both[1].height
                     layout(width, total) {
-                        // The confirm action is the one in reach: it goes on top, the dismissal under it.
                         both[1].placeRelative(0, 0)
                         both[0].placeRelative(0, both[1].height + gapPx)
                     }

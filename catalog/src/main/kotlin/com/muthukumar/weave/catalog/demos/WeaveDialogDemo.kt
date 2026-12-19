@@ -102,7 +102,6 @@ internal fun WeaveDialogDemo() {
             }
             OverlayDemo("Confirm loading") { open, close ->
                 var deleting by remember { mutableStateOf(false) }
-                // The work finishes on its own, as a real save would; until then nothing can close the dialog.
                 LaunchedEffect(deleting) {
                     if (deleting) {
                         delay(REFRESH_DEMO_MS)

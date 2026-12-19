@@ -78,7 +78,6 @@ internal fun FormRecipe(onBack: () -> Unit) {
 
 @Composable
 private fun CreateTaskSheet(open: Boolean, onClose: () -> Unit, onCreate: (title: String, due: String) -> Unit) {
-    // A fresh form every time the sheet opens; while it closes it keeps what it shows.
     var draft by remember { mutableStateOf(TaskDraft()) }
     LaunchedEffect(open) { if (open) draft = TaskDraft() }
     val form = draft

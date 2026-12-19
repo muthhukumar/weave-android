@@ -15,7 +15,6 @@ import com.muthukumar.weave.components.WeaveTone
 internal fun WeaveBadgeDemo() {
     DemoColumn {
         DemoSection("Soft") {
-            // Two to a row: at a 2.0 text size every label still fits whole.
             for (row in WeaveTone.entries.chunked(2)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space2), verticalAlignment = Alignment.CenterVertically) {
                     for (tone in row) WeaveBadge(tone.name, tone = tone)

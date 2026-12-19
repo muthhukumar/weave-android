@@ -208,7 +208,6 @@ private fun rememberActOnce(): ActOnce {
     return gate
 }
 
-// region Chips
 
 @Composable
 private fun ChipsSummary(
@@ -374,7 +373,6 @@ private fun ActiveFilterChip(
                 if (event.type != KeyEventType.KeyDown || (event.key != Key.Backspace && event.key != Key.Delete)) {
                     return@onKeyEvent false
                 }
-                // A held key repeats, and the focus moves on: only the press itself counts.
                 if (event.nativeKeyEvent.repeatCount == 0) remove()
                 true
             },
@@ -481,7 +479,6 @@ private class FilterRowGlide {
         val width = lerp(widthFrom, widthTo, p)
         val ends = cells.mapIndexed { i, cell -> cell to targets[i] }.toMap()
         if (!started) {
-            // The row appears settled: nothing slides or opens on arrival.
             started = true
             from = ends
             to = ends
@@ -538,9 +535,7 @@ private class FilterScrollFollow {
     }
 }
 
-// endregion
 
-// region Link
 
 @Composable
 private fun LinkSummary(
@@ -598,7 +593,6 @@ private fun LinkTarget(text: String, onClick: () -> Unit, modifier: Modifier = M
     }
 }
 
-// endregion
 
 @Preview
 @Composable

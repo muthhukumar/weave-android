@@ -91,7 +91,6 @@ public fun WeaveIconButton(
     val source = remember { MutableInteractionSource() }
     val diameter = iconButtonCircle(size)
     val glyph = iconButtonGlyph(size)
-    // The whole touch target takes the tap; the press and ripple stay inside the visible circle.
     Box(
         modifier
             .size(Weave.size.touchMin)

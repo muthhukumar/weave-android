@@ -31,7 +31,6 @@ internal fun WeaveStatusDotDemo() {
         }
         DemoSection("Pulse") {
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space4), verticalAlignment = Alignment.CenterVertically) {
-                // Running pulses by default; a live sync and a finished one should not look alike.
                 WeaveStatusDot(WeaveStatus.Running, label = "Syncing")
                 WeaveStatusDot(WeaveStatus.Running, label = "Indexing notes", pulse = false)
                 WeaveStatusDot(WeaveStatus.Success, label = "Backed up")
@@ -43,7 +42,6 @@ internal fun WeaveStatusDotDemo() {
                 for (index in projects.indices) {
                     WeaveStatusDot(Weave.colors.paletteColor(index), label = projects[index])
                 }
-                // A colour dot with no word is decoration only: the meaning has to be somewhere else.
                 WeaveStatusDot(Weave.colors.paletteColor(3))
             }
         }

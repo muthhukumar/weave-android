@@ -80,7 +80,6 @@ class DocSamplesTest {
 
     @get:Rule val compose = createComposeRule()
 
-    // ---- The pages and the code ----
 
     @Test
     fun everySampleOnThePagesIsCompiledHere() {
@@ -124,7 +123,6 @@ class DocSamplesTest {
         assertTrue("not linked from any page: ${missing.joinToString()}", missing.isEmpty())
     }
 
-    // ---- Every sample is rendered ----
 
     @Test fun appShellSampleRenders() = renders("Plan the week") { AppShellSample() }
 
@@ -192,7 +190,6 @@ class DocSamplesTest {
 
     @Test fun firstScreenSampleRenders() = renders("Pay the electricity bill") { FirstScreenSample() }
 
-    // ---- The stateful samples, used twice like a person would ----
 
     @Test
     fun pullToRefreshAddsARowOnEveryRefresh() {
@@ -311,7 +308,6 @@ class DocSamplesTest {
         }
     }
 
-    // ---- Test helpers ----
 
     private fun renders(visible: String, sample: @Composable () -> Unit) {
         compose.setWeaveContent(reduceMotion = true) { sample() }
@@ -414,7 +410,6 @@ private fun repoFile(path: String): File =
     listOf(File(path), File("../$path")).firstOrNull { it.exists() }
         ?: error("$path not found from ${File(".").absolutePath}")
 
-// ---- The samples. One private composable per page; the page holds the same code. ----
 
 /** docs/patterns/app-shell.md */
 @Composable

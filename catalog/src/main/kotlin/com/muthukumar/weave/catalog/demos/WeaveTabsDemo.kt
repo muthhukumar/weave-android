@@ -28,7 +28,6 @@ internal fun WeaveTabsDemo() {
             WeaveTabs(listOf("Overview", "Tasks", "Notes", "Files"), four, { four = it }, tab = { WeaveTab(it) })
         }
         DemoSection("Scrollable") {
-            // Eight sections, one of them closed for good, a badge on another, and the row scrolls to what is chosen.
             WeaveTabs(
                 sections,
                 many,

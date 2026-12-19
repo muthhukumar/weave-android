@@ -241,7 +241,6 @@ class WeaveDatedListScreenTest {
         compose.waitForIdle()
     }
 
-    // region snapshots
 
     @Test
     fun contentSnapshot() = compose.weaveSnapshot("WeaveDatedListScreen", weaveVariants(TestThemes.all)) {
@@ -311,9 +310,7 @@ class WeaveDatedListScreenTest {
         }
     }
 
-    // endregion
 
-    // region states
 
     @Test
     fun allStatesPassAccessibilityRules() {
@@ -412,9 +409,7 @@ class WeaveDatedListScreenTest {
         compose.assertWeaveA11y()
     }
 
-    // endregion
 
-    // region grouping and days
 
     @Test
     fun daysKeepArrivalOrderAndNonAdjacentEqualDaysDoNotCrash() {
@@ -600,9 +595,7 @@ class WeaveDatedListScreenTest {
         }
     }
 
-    // endregion
 
-    // region chrome, insets, selection and focus
 
     @Test
     fun searchKeepsFocusAndFiltersUseNoResults() {
@@ -948,5 +941,4 @@ class WeaveDatedListScreenTest {
         assertEquals(3, calls)
     }
 
-    // endregion
 }

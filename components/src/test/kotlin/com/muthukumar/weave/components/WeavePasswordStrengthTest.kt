@@ -64,7 +64,6 @@ class WeavePasswordStrengthTest {
 
     private val sampleHints = listOf("Use 8 or more characters", "Add a number")
 
-    // region snapshots
 
     @Test
     fun none() = compose.weaveSnapshot("WeavePasswordStrength", weaveVariants(TestThemes.all)) {
@@ -115,9 +114,7 @@ class WeavePasswordStrengthTest {
     fun strongWithHints() = compose.weaveSnapshot("WeavePasswordStrength_strong_hints", weaveVariants(TestThemes.all)) {
         WeavePasswordStrength(WeaveStrength.Strong, hints = sampleHints)
     }
-    // endregion
 
-    // region meter layout and colour
 
     @Test
     fun oneNodeSaysTheStrengthPolitelyAndHintsStayReachableAsTexts() {
@@ -246,9 +243,7 @@ class WeavePasswordStrengthTest {
         val seen = compose.weaveFrames(60) { firstBarPixel() }.distinct()
         assertTrue("the bar colour passes through more than four values: " + seen.size, seen.size > 4)
     }
-    // endregion
 
-    // region hints
 
     @Test
     fun aHintThatAppearsLaterOpensWithMotionAndOneThatLeavesKeepsItsWordsWhileClosing() {
@@ -411,9 +406,7 @@ class WeavePasswordStrengthTest {
         }
         compose.assertWeaveA11y()
     }
-    // endregion
 
-    // region estimate
 
     @Test
     fun emptyOrOnlySpacesIsNone() {
@@ -576,7 +569,6 @@ class WeavePasswordStrengthTest {
         val sweepMs = (System.nanoTime() - started) / 1_000_000
         assertTrue("every starting character over 100,000 letters takes under 5 s: " + sweepMs + " ms", sweepMs < 5_000)
     }
-    // endregion
 
     private fun pixelAt(bitmap: Bitmap, x: Float, y: Float): Int {
         val px = x.roundToInt().coerceIn(0, bitmap.width - 1)

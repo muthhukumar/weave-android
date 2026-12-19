@@ -190,7 +190,6 @@ internal class SettingsSafetyState {
                         SettingsThemeChoice.entries.firstOrNull { it.name == name }
                     } ?: SettingsThemeChoice.System
                     appLockOn = parts.getOrNull(3) as? Boolean ?: false
-                    // A restored lock screen must not look unlocked: keep the latch held while it is on top.
                     lockLatch = current == SettingsRoute.Lock
                 }
             },

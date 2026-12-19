@@ -244,7 +244,6 @@ class WeaveListRowTest {
         assertEquals(textBounds("Plain").center.y - bounds("plain").top, textBounds("Control").center.y - bounds("control").top, 1f)
     }
 
-    // region a long press
 
     /** The long-press haptic and what it opens, recorded so a row cannot play it twice. */
     private val played = mutableListOf<HapticFeedbackType>()
@@ -329,9 +328,7 @@ class WeaveListRowTest {
         assertEquals(0, clicks)
     }
 
-    // endregion
 
-    // region selection mode
 
     @Test
     fun selectionModeMakesTheWholeRowOneCheckbox() {
@@ -450,9 +447,7 @@ class WeaveListRowTest {
         assertTrue("and fully open", atOnce > 30f)
     }
 
-    // endregion
 
-    // region emphasis and the meta line
 
     @Test
     fun anUnreadRowSaysUnreadFirstAndKeepsEveryTitleInPlace() {
@@ -518,9 +513,7 @@ class WeaveListRowTest {
         assertEquals("and gone, the row back to two lines", bounds("plain").height, bounds("meta").height, 0f)
     }
 
-    // endregion
 
-    // region long text, actions and states
 
     @Test
     fun theSubtitleTakesTwoLinesByDefaultAndOneWhenAsked() {
@@ -742,9 +735,7 @@ class WeaveListRowTest {
         assertTrue("the leading slot sits at the right", bounds("leading").left > textBounds("Notifications").right)
     }
 
-    // endregion
 
-    // region cost
 
     @Test
     fun scrollingALongListRecomposesNoVisibleRow() {
@@ -794,7 +785,6 @@ class WeaveListRowTest {
         assertEquals("only the row whose switch moved", listOf(1, 2, 1), composed.toList())
     }
 
-    // endregion
 
     /** The theme's accent, read once the theme is up: what a ticked box is painted in. */
     private var accent = Color.Unspecified

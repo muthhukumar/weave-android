@@ -132,7 +132,7 @@ private class A11yChecker {
 
     private fun checkTouchTarget(node: SemanticsNode) {
         val size = node.size
-        if (size.width <= 0 || size.height <= 0) return // not laid out on screen (a list item off the viewport)
+        if (size.width <= 0 || size.height <= 0) return
         val density = node.layoutInfo.density.density
         val min = TOUCH_MIN.value * density
         if (size.width >= min - PIXEL_SLACK && size.height >= min - PIXEL_SLACK) return

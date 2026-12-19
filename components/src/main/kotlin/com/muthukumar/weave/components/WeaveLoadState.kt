@@ -69,7 +69,6 @@ private fun LoadStateFooter(state: WeaveLoadState, onRetry: () -> Unit, endText:
             val motion = Weave.motion
             AnimatedContent(
                 targetState = target,
-                // The height travels too: an error of two lines is taller than the spinner's row.
                 transitionSpec = { motion.crossDissolve().using(SizeTransform(clip = false) { _, _ -> motion.gentle() }) },
                 contentAlignment = Alignment.Center,
                 label = "weave-load-state",

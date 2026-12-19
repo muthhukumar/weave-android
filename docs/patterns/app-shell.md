@@ -38,7 +38,7 @@ On a tablet the bottom bar becomes a rail on the start edge:
 | Piece | What for |
 |---|---|
 | `WeaveScaffold` | The frame: top bar, content, bottom bar, rail, floating action, snackbar host. |
-| `WeaveTopBar` | Title, subtitle, Back, actions, search, a large collapsing title. |
+| `WeaveTopBar` | Title, subtitle, Back, actions, search, a large collapsing title (inline with actions when there is no Back or leading slot). |
 | `WeaveNavBar` | The phone's bottom navigation, 3 to 5 destinations. |
 | `WeaveNavRail` | The same destinations as a rail on a tablet or wide window. |
 | `WeaveBottomActionBar` | A sticky bar for a screen's main actions (checkout, save). |

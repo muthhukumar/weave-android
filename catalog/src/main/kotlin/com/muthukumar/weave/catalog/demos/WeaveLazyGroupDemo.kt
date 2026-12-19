@@ -41,7 +41,6 @@ private val sections: List<DemoTasks> = listOf(
 /** The catalog demo of [WeaveLazyGroup] and the two lazy list sections. */
 @Composable
 internal fun WeaveLazyGroupDemo() {
-    // The caller owns the state: rememberSaveable keeps a closed section closed across a rebuild.
     var closed by rememberSaveable { mutableStateOf(false) }
     DemoColumn {
         DemoSection("200 rows in 10 sticky sections") {
@@ -51,7 +50,6 @@ internal fun WeaveLazyGroupDemo() {
                         key = section.section,
                         title = section.section,
                         sticky = true,
-                        // Only the first section closes here; the rest show their counts and stay open.
                         collapsed = if (index == 0) closed else null,
                         onCollapsedChange = if (index == 0) ({ collapsedNow: Boolean -> closed = collapsedNow }) else null,
                         count = section.rows.size * 10,
@@ -78,7 +76,6 @@ internal fun WeaveLazyGroupDemo() {
             WeaveListRow("Clear the added rows", value = "${rows.size} rows", onClick = { rows = rows.take(3) })
         }
         DemoSection("Divider group") {
-            // Tokens come from the composable around the list: a LazyListScope is not a composition.
             val inset = Weave.space.space4
             LazyColumn(Modifier.fillMaxWidth().height(Weave.space.space18)) {
                 weaveGroup(

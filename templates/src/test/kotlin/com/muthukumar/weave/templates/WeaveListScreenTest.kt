@@ -180,7 +180,6 @@ class WeaveListScreenTest {
         compose.waitForIdle()
     }
 
-    // region snapshots
 
     @Test
     fun contentSnapshot() = compose.weaveSnapshot("WeaveListScreen", weaveVariants(TestThemes.all)) {
@@ -269,9 +268,7 @@ class WeaveListScreenTest {
         SampleListScreen(showSearch = false)
     }
 
-    // endregion
 
-    // region accessibility and semantics
 
     @Test
     fun allStatesPassAccessibilityRules() {
@@ -387,9 +384,7 @@ class WeaveListScreenTest {
         compose.onNodeWithText("You're offline").assertExists()
     }
 
-    // endregion
 
-    // region status and scroll
 
     @Test
     fun statusChangesKeepScrollPositionAndTheSameTopBar() {
@@ -478,9 +473,7 @@ class WeaveListScreenTest {
         compose.mainClock.autoAdvance = true
     }
 
-    // endregion
 
-    // region search, filters and empty states
 
     @Test
     fun searchKeepsFocusAcrossResultsAndClearsBeforeBack() {
@@ -623,9 +616,7 @@ class WeaveListScreenTest {
         compose.assertWeaveA11y()
     }
 
-    // endregion
 
-    // region paging
 
     @Test
     fun pagingCallsOncePerApproachAndReArmsOnlyAfterLoadingToIdle() {
@@ -863,9 +854,7 @@ class WeaveListScreenTest {
         assertEquals("after the answer a new pull asks again", 2, calls)
     }
 
-    // endregion
 
-    // region selection and back
 
     @Test
     fun longPressEntersSelectionTapTogglesAndBackLeavesSelectionFirst() {
@@ -1022,9 +1011,7 @@ class WeaveListScreenTest {
         )
     }
 
-    // endregion
 
-    // region grouping, widths, insets, RTL, big lists
 
     @Test
     fun sectionsKeepArrivalOrderAndNonAdjacentDuplicateNamesDoNotCrash() {
@@ -1263,9 +1250,7 @@ class WeaveListScreenTest {
         compose.assertWeaveA11y()
     }
 
-    // endregion
 
-    // region keyboard focus and motion
 
     @Test
     fun keyboardFocusReachesRowsAndIsNotCoveredByStickyHeaders() {
@@ -1342,5 +1327,4 @@ class WeaveListScreenTest {
         compose.onNodeWithText("Other").assertExists()
     }
 
-    // endregion
 }

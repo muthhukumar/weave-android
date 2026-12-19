@@ -135,7 +135,6 @@ class WeaveSearchBarTest {
         compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().config
             .getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.value?.invoke() ?: -1f
 
-    // ---- pictures ---------------------------------------------------------------------------------
 
     @Test
     fun searchBar() = compose.weaveSnapshot("WeaveSearchBar", weaveVariants(TestThemes.all)) {
@@ -210,7 +209,6 @@ class WeaveSearchBarTest {
         )
     }
 
-    // ---- the trigger and who decides ---------------------------------------------------------------
 
     @Test
     fun theTriggerOnlyAsksForExpandedAndTwoQuickTapsAskOnce() {
@@ -261,7 +259,6 @@ class WeaveSearchBarTest {
         compose.onNodeWithTag(SEARCH_FIELD_TAG).assertExists()
     }
 
-    // ---- the field ---------------------------------------------------------------------------------
 
     @Test
     fun theFieldTakesFocusAndShowsTheKeyboardOncePerOpening() {
@@ -390,7 +387,6 @@ class WeaveSearchBarTest {
         compose.onNodeWithTag(SEARCH_FIELD_TAG).assertExists()
     }
 
-    // ---- what changes while it is open --------------------------------------------------------------
 
     @Test
     fun rotationKeepsExpandedTheQueryAndTheCursor() {
@@ -472,7 +468,6 @@ class WeaveSearchBarTest {
         )
     }
 
-    // ---- motion ------------------------------------------------------------------------------------
 
     @Test
     fun theFieldGrowsFromTheTriggerAndGoesBackToIt() {
@@ -574,7 +569,6 @@ class WeaveSearchBarTest {
         assertEquals(slot.height, field.height, 0.5f)
     }
 
-    // ---- content -----------------------------------------------------------------------------------
 
     @Test
     fun theScopesStayWhileTheContentScrolls() {
@@ -716,7 +710,6 @@ class WeaveSearchBarTest {
         assertTrue("the trigger has the focus again", focused())
     }
 
-    // ---- what a screen reader gets -----------------------------------------------------------------
 
     @Test
     fun theLayerIsAPaneTitledByThePlaceholderAndTheTriggerIsNotOfferedWhileOpen() {

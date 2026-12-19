@@ -148,15 +148,12 @@ public fun WeaveOverlayWindow(
     val below by rememberUpdatedState(LocalFocusManager.current)
     LaunchedEffect(visible) {
         if (visible && leavesFieldBelow) {
-            // The caller may sit beside the window it opens over, not in it: every Weave window underneath lets go.
             openWindows.forEach { if (it !== own) it.focus?.clearFocus(force = true) }
             below.clearFocus(force = true)
         }
     }
-    // A window takes its density from the system: hand it the caller's, so an app-level font scale reaches it.
     val density = LocalDensity.current
     if (!transition.isIdleClosed) {
-        // While it leaves, Back has nothing left to do here.
         Dialog(
             { if (visible && dismissOnBack) onDismissRequest() },
             DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -166,7 +163,6 @@ public fun WeaveOverlayWindow(
             SideEffect {
                 window?.setDimAmount(0f)
                 window?.setWindowAnimations(0)
-                // Black beats white on anything lighter than this luminance.
                 if (window != null) WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = behindStatusBar.luminance() > 0.18f
             }
             val focus = LocalFocusManager.current

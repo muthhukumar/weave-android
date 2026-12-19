@@ -135,7 +135,6 @@ class WeaveFormTest {
         return requireNotNull(provider.createAccessibilityNodeInfo(node.id)) { "the node is not in the tree" }
     }
 
-    // region snapshots
 
     @Composable
     private fun FormSnapshot() {
@@ -238,9 +237,7 @@ class WeaveFormTest {
         }
     }
 
-    // endregion
 
-    // region saving, reset and blur rules
 
     @Test
     fun noErrorBeforeFirstBlurThenValidationRunsOnEveryChangeAfterBlur() {
@@ -435,9 +432,7 @@ class WeaveFormTest {
         compose.assertWeaveA11y()
     }
 
-    // endregion
 
-    // region focus wiring
 
     @Test
     fun focusInsideAFieldIsNotABlurAndRequestingFocusLandsOnTheTextInputWithTheKeyboard() {
@@ -541,9 +536,7 @@ class WeaveFormTest {
         assertFalse(switchField.touched && checkField.touched.not())
     }
 
-    // endregion
 
-    // region order, newest validate, conditional fields
 
     @Test
     fun fieldsAndErrorsFollowScreenOrderIncludingALateConditionalFieldThatComesAndGoes() {
@@ -704,9 +697,7 @@ class WeaveFormTest {
         compose.waitForIdle()
     }
 
-    // endregion
 
-    // region validateAll, scroll, focus, haptics
 
     @Test
     fun summaryIsAnnouncedOnceAssertivelyWithHeadingThenErrorButtons() {
@@ -965,9 +956,7 @@ class WeaveFormTest {
         compose.assertWeaveA11y()
     }
 
-    // endregion
 
-    // region summary motion, shrinking, clicks and focus
 
     @Test
     fun summaryShrinksAndClosesWithoutMovingFocusThenReopensOnlyOnTheNextFailedSubmit() {
@@ -1064,9 +1053,7 @@ class WeaveFormTest {
         assertTrue("its error is visible", error.top >= scrollBounds.top - 1f && error.bottom <= scrollBounds.bottom + 1f)
     }
 
-    // endregion
 
-    // region motion, reduce motion, i18n, RTL, parent sizes
 
     @Test
     fun reduceMotionShowsTheSummaryWithoutAnimationFrames() {
@@ -1188,5 +1175,4 @@ class WeaveFormTest {
         }
     }
 
-    // endregion
 }

@@ -1098,7 +1098,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A chip: one filter or tag the person can turn on and off. Selected it takes the accent's soft fill; a tap gives a\nhaptic tick and the pill scales to 0.94 on the bouncy spring. With [onRemove] it becomes an input chip — a value\nthat is in a field or a list and can be taken away — and grows a × at its end with its own target and its own\nname (\"Remove Design\").\n\nUse it for a filter row ([WeaveChipRow] with `singleChoice`) or for the values that were chosen. Don't use it for a\nsetting (that is [WeaveSwitch]) or for a label nobody can tap (that is [WeaveBadge]).\n\nA removable chip takes its taps on a 48dp target that reaches above, below and past the end of the pill it draws;\nthe pill itself keeps the size it has always had. The × has a 48dp target of its own, centred on its glyph. A tap on\nthe pill is only the chip, a tap on the × only the removal, and Backspace or Delete with a keyboard removes a focused\nchip too.",
+        "summary": "A chip: one filter or tag the person can turn on and off. Selected it fills with the accent colour and\n`onAccent` ink on a matching border; unselected it sits on `surface` with a hairline border. A tap\ngives a haptic tick and the pill scales to 0.94 on the bouncy spring. With [onRemove] it becomes an input chip —\na value that is in a field or a list and can be taken away — and grows a × at its end with its own target and its\nown name (\"Remove Design\").\n\nUse it for a filter row ([WeaveChipRow] with `singleChoice`) or for the values that were chosen. Don't use it for a\nsetting (that is [WeaveSwitch]) or for a label nobody can tap (that is [WeaveBadge]).\n\nA removable chip takes its taps on a 48dp target that reaches above, below and past the end of the pill it draws;\nthe pill itself keeps the size it has always had. The × has a 48dp target of its own, centred on its glyph. A tap on\nthe pill is only the chip, a tap on the × only the removal, and Backspace or Delete with a keyboard removes a focused\nchip too.",
         "keywords": [
             "chip",
             "filter",
@@ -1150,7 +1150,7 @@
                 "name": "enabled",
                 "type": "Boolean",
                 "default": "true",
-                "description": "false greys it out and ignores taps, on the chip and on its ×. A disabled chip that is selected\nstill shows the selected fill."
+                "description": "false greys it out and ignores taps, on the chip and on its ×. A disabled chip that is selected\nkeeps a muted selected fill."
             },
             {
                 "name": "onRemove",
@@ -2861,7 +2861,7 @@
         "category": "Overlays",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A modal task over the whole screen: creating or editing something. It rises from the bottom edge over a\ndimming scrim and drops back down when it closes. The top bar has a close button (an X, never a back arrow: the\nuser leaves the task, they do not go up a level), the title, and the one action that finishes the task.\n\nThe body scrolls, stays clear of the keyboard and the system bars, and brings the focused field into view. Menus,\n[WeaveDialog]s, [WeaveSheet]s and pickers open over it: put them in [content], or beside the sheet.\n\nOn an Expanded window the same task is a centred panel [Weave.size.contentMaxWidth] wide and 92% of the available\nheight with the dialog shape, over the scrim; status-bar icons are chosen for the scrim behind it, not the panel.\nUnfolding or resizing across the width while it is open keeps the typed text and scroll position, because the\ncontent is never rebuilt. The keyboard does not jump the panel: its height follows the keyboard smoothly and the\nfocused field scrolls into view. A tap on the scrim is deliberately inert — it never calls [onDismiss], so typed\nwork cannot be thrown away by a stray tap; close with the X or system Back.\n\nUse it for every creation or editing flow, for more than one field, for content that would overflow a\n[WeaveSheet], and for flows that open pickers of their own. [onDismiss] is also where unsaved work is\nprotected: show a [WeaveDialog] there instead of closing. Like a [WeaveSheet], it takes the focus from a field\nunderneath as it opens. Close and the action act once on two quick taps, and taps during the exit animation do\nnothing.",
+        "summary": "A modal task over the whole screen: creating or editing something. It rises from the bottom edge over a\ndimming scrim and drops back down when it closes. The top bar has a close button (an X, never a back arrow: the\nuser leaves the task, they do not go up a level), the title, and the one action that finishes the task.\n\nThe body scrolls, stays clear of the keyboard and the system bars, and brings the focused field into view. Menus,\n[WeaveDialog]s, [WeaveSheet]s and pickers open over it: put them in [content], or beside the sheet.\n\nOn an Expanded window the same task is a centred panel [Weave.size.contentMaxWidth] wide and 92% of the available\nheight with the dialog shape, over the scrim, and arrives and leaves with the dialog motion (scale + fade) rather\nthan the bottom sheet's rise; status-bar icons are chosen for the scrim behind it, not the panel.\nUnfolding or resizing across the width while it is open keeps the typed text and scroll position, because the\ncontent is never rebuilt. The keyboard does not jump the panel: its height follows the keyboard smoothly and the\nfocused field scrolls into view. A tap on the scrim is deliberately inert — it never calls [onDismiss], so typed\nwork cannot be thrown away by a stray tap; close with the X or system Back.\n\nUse it for every creation or editing flow, for more than one field, for content that would overflow a\n[WeaveSheet], and for flows that open pickers of their own. [onDismiss] is also where unsaved work is\nprotected: show a [WeaveDialog] there instead of closing. Like a [WeaveSheet], it takes the focus from a field\nunderneath as it opens. Close and the action act once on two quick taps, and taps during the exit animation do\nnothing.",
         "keywords": [
             "full screen sheet",
             "form",
@@ -2946,7 +2946,7 @@
         "category": "Layout",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A grouped stack of rows on the theme's surface: only the outer corners are rounded, and the rows are\nseparated by a hairline gap (each row its own card, iOS-style settings groups) or by dividers. Declare\neach row with `item { }`; conditional items are fine. Rows inside know their position and draw square.\n\n```\nWeaveGroup {\nitem { WeaveListRow(\"Account\", chevron = true, onClick = openAccount) }\nif (signedIn) item { WeaveListRow(\"Sign out\", onClick = signOut) }\n}\n```\n\nIn a lazy list, use [weaveGroup] instead: it is the same picture, row by row, and composes only what is on screen.",
+        "summary": "A grouped stack of rows on the theme's surface: only the outer corners are rounded, and the rows are\nseparated by a hairline gap (each row its own card, iOS-style settings groups) or by dividers. Declare\neach row with `item { }`; conditional items are fine. Rows inside know their position and draw square.\nUnder a Borders elevation theme the group draws one hairline outline: around the whole group for dividers, or\naround each card for gaps.\n\n```\nWeaveGroup {\nitem { WeaveListRow(\"Account\", chevron = true, onClick = openAccount) }\nif (signedIn) item { WeaveListRow(\"Sign out\", onClick = signOut) }\n}\n```\n\nIn a lazy list, use [weaveGroup] instead: it is the same picture, row by row, and composes only what is on screen.",
         "keywords": [],
         "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveGroup.kt",
         "parameters": [
@@ -3810,7 +3810,7 @@
         "category": "Display",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A line chart for one or more series over the same steps, on a dashed grid, with a legend. Lines draw\nin from the left; a new data set fades through.",
+        "summary": "A line chart for one or more series over the same steps, on a dashed grid and baseline, with a legend. Smooth\nlines with a soft wash and an end dot draw in from the left; a new data set fades through.",
         "keywords": [],
         "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveLineChart.kt",
         "parameters": [
@@ -5438,7 +5438,7 @@
         "category": "Feedback",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A progress ring with the percentage, or a [center] of your own, inside. The ring fills from empty when it first appears; the number\nrolls when it changes.\n\nA `null` [progress] is indeterminate: a three-quarter arc turns clockwise over the track and the\ncentre number is hidden (a [center] of your own still shows). Passing between known and unknown\nhands over at the arc's end without a jump. Values outside 0–1 clamp and `NaN` counts as\nunknown, so no value a calculation can produce crashes the ring. The percentage says 100% only\nat the very end — 99.4% reads \"99%\" — and a screen reader hears it once, from the ring's own\nprogress node; the printed number beside it is not read again.",
+        "summary": "A progress ring with the percentage, or a [center] of your own, inside. The ring fills from empty when it first appears; the number\nrolls when it changes.\n\nA `null` [progress] is indeterminate: a chasing arc sweeps clockwise around the track, its head and tail\neasing out to a three-quarter span and back like [WeaveSpinner], and the centre number is hidden (a [center] of\nyour own still shows). Passing between known and unknown hands over at the arc's head without a jump. Values\noutside 0–1 clamp and `NaN` counts as unknown, so no value a calculation can produce crashes the ring. The\npercentage says 100% only at the very end — 99.4% reads \"99%\" — and a screen reader hears it once, from the\nring's own progress node; the printed number beside it is not read again.",
         "keywords": [
             "progress ring",
             "circular progress",
@@ -8435,7 +8435,7 @@
         "category": "Navigation",
         "kind": null,
         "since": "0.1.0",
-        "summary": "The top of a screen: a flat back button, the title (with an optional subtitle) and an action cluster of flat\nicon buttons.\nWith [largeTitle] the title is set large under the bar instead, for a screen's top level. An optional\n[search] slot sits under it.\n\nWith a [scrollBehavior] the large title collapses into the compact one as the content scrolls: it travels\nup under the compact row and fades while the small title fades in, and the bar's ground changes once\ncontent is under it. With a [selection] the bar swaps to the selection's count, actions and a close\nbutton, and the large title closes with it.",
+        "summary": "The top of a screen: a flat back button, the title (with an optional subtitle) and an action cluster of flat\nicon buttons.\nWith [largeTitle] the title is set large for a screen's top level. With no [onBack] and no [leading] it shares the\ntop band with trailing [actions], the way a top-level home screen does; with either slot it sits under the compact\nrow instead. An optional [search] slot sits under the title.\n\nWith a [scrollBehavior] the large title collapses into the compact one as the content scrolls: it travels up (or\nfades in place when it is inline) while the small title fades in, and the bar's ground changes once content is under\nit. With a [selection] the bar swaps to the selection's count, actions and a close button, and the large title closes\nwith it.",
         "keywords": [
             "top bar",
             "app bar",
@@ -8476,7 +8476,7 @@
                 "name": "largeTitle",
                 "type": "Boolean",
                 "default": "false",
-                "description": "shows the title large under the bar; with a [scrollBehavior] it collapses on scroll."
+                "description": "shows the title large; inline with actions when there is no [onBack] or [leading], otherwise\nunder the compact row. With a [scrollBehavior] it collapses on scroll."
             },
             {
                 "name": "actions",

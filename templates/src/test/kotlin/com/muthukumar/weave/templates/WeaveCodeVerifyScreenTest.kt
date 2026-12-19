@@ -95,7 +95,6 @@ class WeaveCodeVerifyScreenTest {
         )
     }
 
-    // region snapshots
 
     @Test
     fun emptySnapshot() = compose.weaveSnapshot("WeaveCodeVerifyScreen", weaveVariants(TestThemes.all)) {
@@ -128,7 +127,6 @@ class WeaveCodeVerifyScreenTest {
         Visual()
     }
 
-    // endregion
 
     @Test
     fun opensWithFocusInTheCodeFieldAndTheRingIsDrawn() {

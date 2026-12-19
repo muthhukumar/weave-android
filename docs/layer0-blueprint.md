@@ -1,7 +1,7 @@
 # Layer 0 API Blueprint
 
-Status: **approved by the Architect (2026-12-11) and built in Phase C part 1**. Components move onto it in part 2;
-the `@WeaveInternalApi` debt is deleted and the Layer 0 Konsist rule is enabled then.
+Status: **approved by the Architect (2026-12-11) and built in Phase C part 1**. All components are on it and the
+Layer 0 Konsist rule is live.
 
 Everything below is public in `:foundation`, package `com.muthukumar.weave` (the same package as `Weave`), except
 where marked `:components`. Components consume it; `:components*` never calls raw `clickable`/`border`/
@@ -41,9 +41,10 @@ public enum class WeaveLift { None, Raised, Overlay, Floating, Dragging }
 | lift | Borders | Tonal | Shadows |
 |---|---|---|---|
 | None | — | — | — |
-| Raised (cards) | hairline `border` | — | shadow `space1` |
-| Overlay (menus, dialogs, sheets) | hairline `border` | hairline `border` | hairline `border` + shadow `space2` |
-| Floating (FAB; part 2) | — | — | shadow `space2` |
+| Raised (cards, code blocks) | hairline `border` | — | shadow `space1` |
+| Overlay (menus, dialogs, sheets, expanded full-screen sheet, drawer) | hairline `border` | hairline `border` | hairline `border` + shadow `space2` |
+| Floating (FAB) | — | — | shadow `space2` |
+| Dragging (picked-up item; plain grounds rise to `surfaceOverlay` on Tonal) | hairline `borderStrong` | hairline `border` | shadow `space3` |
 
 - **Structure.** One root `Box` whose `graphicsLayer` scales the whole control (ground, border, ripple,
   shadow and content) on press, plus one `drawWithCache` pass for shadow, ground, ripple and border.
@@ -109,11 +110,14 @@ public interface WeaveGroupScope { fun item(key: Any? = null, content: @Composab
 @Composable public fun weaveItemShape(standalone: Shape = Weave.shapes.control): Shape
 ```
 
-- The group clips its outer corners once, paints each item's `surface` ground and draws the separators; items
-  draw transparent and square. Positions follow the declared items, conditional ones included.
+- The group clips its outer corners once, paints each item's `surface` ground in its part of the row shape and
+  draws the separators. Positions follow the declared items, conditional ones included.
+- Under `elevation = borders`, the group draws one hairline `border` outline in shared geometry: around the whole
+  group for `Divider` (sides full height, top and bottom following the outer corners), and around each card for
+  `Gap`. Lazy `weaveGroup` rows use the same geometry. Rows do not get individual borders on a divider group.
 - **Dividers are full width by default (refinement 3);** `dividerInset` lines them up with text when every row
   has a leading icon.
-- `WeaveGroup` (Core) moves to the `item { }` DSL in part 2 (decision 3).
+- `WeaveGroup` (Core) uses the `item { }` DSL.
 
 ## 5. Other shared pieces
 

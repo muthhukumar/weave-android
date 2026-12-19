@@ -74,7 +74,6 @@ public fun WeaveMenuItem(
     shortcut: String? = null,
 ) {
     val c = Weave.colors
-    // Outside a menu an item owns its selection alone.
     val group = LocalMenuSelection.current ?: rememberSelectionGroup()
     val key = group.member(selected)
     // A double tap is one choice, and nothing is chosen while the menu closes. The flag also holds before the caller's

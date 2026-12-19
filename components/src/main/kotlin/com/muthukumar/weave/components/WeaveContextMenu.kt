@@ -142,7 +142,6 @@ private fun Modifier.contextMenuGestures(
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         val buttons = currentEvent.buttons
-        // A touch has no button bits: it is always the primary press.
         val touch = down.type == PointerType.Touch
         if (!touch && buttons.isSecondaryPressed) {
             down.consume()
@@ -164,7 +163,6 @@ private fun Modifier.contextMenuGestures(
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull false
                 if (!change.pressed) return@withTimeoutOrNull false
-                // All the way since the press, not the last step: a slow drag has only short steps.
                 val element = anchor() - start
                 val finger = element + change.position - down.position
                 if (maxOf(element.getDistance(), finger.getDistance()) > viewConfiguration.touchSlop) return@withTimeoutOrNull false

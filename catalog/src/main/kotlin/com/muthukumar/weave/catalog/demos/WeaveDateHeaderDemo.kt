@@ -38,7 +38,6 @@ internal fun WeaveDateHeaderDemo() {
             }
         }
         DemoSection("With a section header") {
-            // The two are the same line of a list: the date says when, the header says what.
             WeaveSectionHeader("Recent", trailing = { WeaveText("2") }, actionText = "See all", onAction = {})
             WeaveGroup {
                 item { WeaveListRow("Water the plants", value = "Today") }

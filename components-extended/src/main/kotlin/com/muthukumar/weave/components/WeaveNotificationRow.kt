@@ -181,7 +181,6 @@ public fun WeaveNotificationRow(
                 }
             }
         }
-        // A hidden full-row target swallows every touch while the row leaves, including its action buttons.
         if (gate.dismissed) {
             val source = remember { MutableInteractionSource() }
             Box(

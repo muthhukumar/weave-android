@@ -134,7 +134,6 @@ public class WeaveFieldState internal constructor(
             return
         }
         if (background) {
-            // The app went to the background: a focus loss there is not the person leaving the field.
             hadFocus = false
             ignoreNextBlur = false
             return
@@ -539,7 +538,6 @@ public fun WeaveForm(
             field.bringIntoViewRequester.bringIntoView()
             if (!field.attached) return@LaunchedEffect
             field.focusRequester.requestFocus()
-            // The keyboard (or the changed field error) may change the visible area after focus: bring it back fully.
             withFrameNanos { }
             if (field.attached) field.bringIntoViewRequester.bringIntoView()
         } finally {

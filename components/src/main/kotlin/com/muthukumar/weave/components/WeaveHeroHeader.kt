@@ -148,7 +148,6 @@ public fun WeaveHeroHeader(
     val (enter, exit) = Weave.motion.expandCollapse()
 
     val policy = MeasurePolicy { measurables, constraints ->
-        // A bounded width is the contract; an unbounded one falls back to the title's own width.
         var available = constraints.maxWidth
         if (available == Constraints.Infinity) {
             available = maxOf(measurables[TITLE_BLOCK].maxIntrinsicWidth(Constraints.Infinity), constraints.minWidth)
@@ -163,7 +162,6 @@ public fun WeaveHeroHeader(
         val leadingPlaceable = measurables[LEADING].measure(
             Constraints(minWidth = 0, maxWidth = available, minHeight = 0, maxHeight = Constraints.Infinity),
         )
-        // The packed stats width is an intrinsic question, asked before the one real measure below.
         val packedStatsWidth = measurables[STATS].maxIntrinsicWidth(Constraints.Infinity)
         val packedStatsHeight = if (packedStatsWidth > 0) measurables[STATS].maxIntrinsicHeight(packedStatsWidth) else 0
 
@@ -509,7 +507,6 @@ private fun HeroActions(actions: @Composable RowScope.() -> Unit, centered: Bool
         horizontalArrangement = Arrangement.spacedBy(Weave.space.space2, if (centered) Alignment.CenterHorizontally else Alignment.Start),
         verticalArrangement = Arrangement.spacedBy(Weave.space.space2),
     ) {
-        // The slot is written for a Row; its weights are handed to this wrapping row, which lays the same children out.
         val flow = this
         val row = object : RowScope {
             override fun Modifier.weight(weight: Float, fill: Boolean): Modifier = with(flow) { this@weight.weight(weight, fill) }

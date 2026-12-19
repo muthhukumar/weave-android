@@ -165,7 +165,6 @@ public class WeaveSnackbarHostState {
                 result
             }
         } finally {
-            // A replaced message ends after its successor is already showing: clear only our own.
             if (current === mine) current = null
         }
     }
@@ -248,7 +247,6 @@ private fun WeaveSnackbarSlot(state: WeaveSnackbarHostState, shown: WeaveSnackba
                     // It fades as it leaves the row, so a swipe reads as gone before it has travelled its width.
                     alpha = 1f - (abs(offset.value) / width.coerceAtLeast(1)).coerceIn(0f, 1f)
                 }
-                // The finger's press, before anything inside sees it: holding a snackbar stops its clock.
                 .pointerInput(shown) {
                     awaitPointerEventScope {
                         while (true) {

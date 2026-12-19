@@ -77,7 +77,6 @@ public object WeaveFormat {
     private const val PRIMARY_GROUP: Int = 3
     private const val SECONDARY_GROUP: Int = 2
 
-    // region amounts
 
     /**
      * An amount in minor units: `minor` 120050 in [currency] "INR" is ₹1,200.50.
@@ -133,8 +132,6 @@ public object WeaveFormat {
         return signPrefix(rounded.signum(), sign) + body
     }
 
-    // endregion
-    // region numbers
 
     /**
      * A number with [decimals] digits after the separator and the locale's grouping ("1,204", "1,20,000").
@@ -207,8 +204,6 @@ public object WeaveFormat {
         return sign + number + " " + FILE_UNITS[unit]
     }
 
-    // endregion
-    // region durations
 
     /**
      * A length of time: `1h 20m`, `1 hour 20 minutes` or `1:20:00`. The first two styles show the largest
@@ -252,8 +247,6 @@ public object WeaveFormat {
         }
     }
 
-    // endregion
-    // region dates and times
 
     /**
      * A day in words: "Today", "Tomorrow", "Yesterday", the weekday within six days ("Monday"), then "12 Dec" and
@@ -286,7 +279,6 @@ public object WeaveFormat {
      */
     public fun relativeTime(instant: Instant, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): String {
         val elapsed = Duration.between(now, instant)
-        // Positive elapsed means the moment is still to come.
         val future = elapsed > Duration.ZERO
         val since = elapsed.abs()
         return when {
@@ -336,8 +328,6 @@ public object WeaveFormat {
         }
     }
 
-    // endregion
-    // region helpers
 
     /** A currency's decimals: INR 2, JPY 0, KWD 3; two for a code Java does not know. */
     private fun decimalsOf(currency: String): Int {
@@ -476,5 +466,4 @@ public object WeaveFormat {
     private const val HOURS_PER_DAY: Long = 24L
     private const val HALF_DAY: Int = 12
 
-    // endregion
 }

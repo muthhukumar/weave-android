@@ -14,7 +14,6 @@ import com.muthukumar.weave.components.*
 /** The catalog demo of [WeaveChipRow]: one-of-many filters, a row of tags that come and go, and one with icons. */
 @Composable
 internal fun WeaveChipRowDemo() {
-    // Single choice: tapping a chip hands the selection over (one owner, never two lit at once).
     var picked by remember { mutableStateOf("All") }
     var tags by remember { mutableStateOf(listOf("Design", "Home", "Reading")) }
     DemoColumn {

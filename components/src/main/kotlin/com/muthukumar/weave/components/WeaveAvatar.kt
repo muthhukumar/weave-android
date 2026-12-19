@@ -167,10 +167,8 @@ private fun Avatar(
     val ink = if (contrast(c.background, color) >= contrast(c.text, color)) c.background else c.text
     val dot = diameter * PRESENCE_FILL
     val ring = Weave.stroke.emphasis
-    // The 45° point of the rim, where a dot or a button straddles the edge of the circle.
     val inset = diameter * RIM_POINT
     val shown = presence != WeavePresence.None
-    // The dot sits at the bottom-end, or at the top-end while the camera button takes the bottom-end.
     val dotAtTop = onEdit != null
     // The last dot drawn stays on screen while it fades out, so its colour never changes to nothing mid-fade.
     val lastPresence = remember { LastPresence() }
@@ -196,7 +194,6 @@ private fun Avatar(
             )
             // A box of its own, so the layout below always has this child to measure, dot or no dot.
             Box {
-                // The dot arrives from 80% with a fade; the surface below it fades the colour when the presence changes.
                 AnimatedVisibility(
                     visible = shown,
                     enter = fadeIn(Weave.motion.enter()) + scaleIn(Weave.motion.snappy(), initialScale = PRESENCE_START_SCALE),
@@ -208,7 +205,6 @@ private fun Avatar(
             if (onEdit != null) EditButton(onEdit)
         },
     ) { measurables, constraints ->
-        // A caller that stretches one side still gets a circle.
         val diameterPx = minOf(constraints.maxWidth, constraints.maxHeight)
         val face = measurables[0].measure(Constraints.fixed(diameterPx, diameterPx))
         // The dot is always composed; the camera button only when there is one to show.
@@ -281,7 +277,6 @@ private fun AvatarFace(
 @Composable
 private fun Initials(text: String, role: TextStyle, diameter: Dp) {
     val density = LocalDensity.current
-    // A role's size in sp is its height in dp at font scale 1, so this is pure token arithmetic.
     val scale = if (role.fontSize.value > 0f) diameter.value * INITIALS_SCALE / role.fontSize.value else 1f
     CompositionLocalProvider(LocalDensity provides Density(density.density * scale, fontScale = 1f)) {
         WeaveText(text, Modifier.fitInitials(diameter), style = role, maxLines = 1)
@@ -351,7 +346,6 @@ private fun Modifier.avatarCut(hole: Offset, radius: Dp, mask: Color): Modifier 
         val x = Dp(hole.x).toPx()
         val y = Dp(hole.y).toPx()
         drawCircle(
-            // The colour is dropped by Clear: it only says which pixels of the layer go away.
             color = mask,
             radius = radius.toPx(),
             center = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - x else x, y),
@@ -401,7 +395,6 @@ internal val WeavePresence.label: String
  */
 internal fun weaveAvatarInitials(name: String): String {
     val words = name.split(WHITESPACE).map { word -> word.trimStart { it.category in PUNCTUATION } }.filter { it.isNotEmpty() }
-    // An emoji is a pair of surrogates or a symbol; digits and a "+" alone are a number, not a name.
     if (words.none { word -> word.any { it.isLetter() || it.isSurrogate() || it.category == CharCategory.OTHER_SYMBOL } }) return ""
     val first = words.first().firstGrapheme()
     if (words.size == 1) return first.uppercase()

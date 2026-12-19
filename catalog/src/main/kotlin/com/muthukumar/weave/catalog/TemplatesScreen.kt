@@ -92,7 +92,6 @@ internal fun TemplatesScreen(onOpen: (String) -> Unit, onSettings: () -> Unit, e
                 }
             }
             item(key = "empty", contentType = "empty") {
-                // Nothing yet, or nothing that matches: both say what is here and what to do next.
                 if (entries.isEmpty()) {
                     WeaveEmptyState(
                         "No templates yet",
@@ -140,7 +139,6 @@ internal fun TemplatePage(name: String, settings: CatalogSettings, onBack: () ->
                 color = Weave.colors.textSecondary,
             )
             WeaveForEach(settings.theme.modes, key = { it.key }) { mode ->
-                // The label stays in the page's mode; only the frame switches to the shown one.
                 Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
                         WeaveIcon(if (mode.isDark) Weave.icons.moon else Weave.icons.sun, null, tint = Weave.colors.textSecondary, size = Weave.size.iconSm)

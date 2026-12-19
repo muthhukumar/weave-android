@@ -31,7 +31,6 @@ class WeaveMotionTest {
 
     private fun motion(reduced: Boolean = false) = WeaveMotion(tokens, reduced, density = 1f)
 
-    // region flip
 
     /** flip() drives a 0→1 progress on the theme's gentle spring: full travel, no bounce past the end. */
     @Test
@@ -78,8 +77,6 @@ class WeaveMotionTest {
         assertEquals(1f, turn.value, 0.001f)
     }
 
-    // endregion
-    // region countdown
 
     /** A one-second countdown is exact at 0, 25, 50 and 100%: a straight line, not an eased approximation. */
     @Test
@@ -169,8 +166,6 @@ class WeaveMotionTest {
         assertEquals(0f, remaining.value, 0.001f)
     }
 
-    // endregion
-    // region sharedBounds
 
     /** sharedBounds() moves the container on the theme's spring: a slow lane for a card growing into its detail. */
     @Test
@@ -196,8 +191,6 @@ class WeaveMotionTest {
         assertEquals(DETAIL, sample(spec, Rect.VectorConverter, CARD, DETAIL, 0f))
     }
 
-    // endregion
-    // region 0.3 motion additions
 
     /** bouncy() is the springy spatial spring: it passes its target a little and settles back on 1. */
     @Test
@@ -253,8 +246,6 @@ class WeaveMotionTest {
         assertTrue("reduce-motion back push has no fade out", motion(reduced = true).screenPush(forward = false).initialContentExit != androidx.compose.animation.ExitTransition.None)
     }
 
-    // endregion
-    // region helpers
 
     private fun assertCountdownIsLinear(spec: FiniteAnimationSpec<Float>, expectedMillis: Long) {
         assertEquals("$expectedMillis ms", expectedMillis.toDouble(), durationMillis(spec), 0.5)
@@ -294,5 +285,4 @@ class WeaveMotionTest {
         val DETAIL = Rect(40f, 40f, 360f, 440f)
     }
 
-    // endregion
 }

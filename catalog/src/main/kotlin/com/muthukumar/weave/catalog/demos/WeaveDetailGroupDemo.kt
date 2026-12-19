@@ -31,7 +31,6 @@ internal fun WeaveDetailGroupDemo() {
             }
         }
         DemoSection("Emphasis first") {
-            // A totals row that comes first gets no divider above it.
             WeaveDetailGroup {
                 row("Total due", "₹4,500", emphasis = true)
                 row("Due date", "18 Dec 2026")

@@ -99,7 +99,6 @@ public fun WeaveDateHeader(
         val width = if (incoming.hasBoundedWidth) incoming.maxWidth else maxOf(incoming.minWidth, textPlaceable.width + total)
         val textBaseline = textPlaceable[FirstBaseline]
         val trailingBaseline = trailingPlaceable?.get(FirstBaseline) ?: AlignmentLine.Unspecified
-        // One baseline, at any font scale: the date and the total sit on the same line of writing.
         val onOneBaseline = textBaseline != AlignmentLine.Unspecified && trailingBaseline != AlignmentLine.Unspecified
         val baseline = max(textBaseline, trailingBaseline)
         val height = if (onOneBaseline) {

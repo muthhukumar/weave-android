@@ -46,7 +46,6 @@ class WeaveScrollBehaviorTest {
     private val collapsePx = 200f
     private var hidePx = 200f
 
-    // region a real list
 
     /**
      * A real list, so Compose's own sign for a scroll delta is what the behaviour sees. The hide distance is a
@@ -140,8 +139,6 @@ class WeaveScrollBehaviorTest {
         assertFalse(isUnder())
     }
 
-    // endregion
-    // region the exact numbers, through the same pipeline Compose uses
 
     private fun startFake(collapsible: Boolean = true, hideOnScroll: Boolean = true, reduceMotion: Boolean = false) {
         val reduced = reduceMotion
@@ -386,8 +383,6 @@ class WeaveScrollBehaviorTest {
         assertEquals("a zero distance is a pixel, not a crash or a division by zero", 1f, compose.runOnIdle { behavior.hiddenFraction }, 0f)
     }
 
-    // endregion
-    // region returning to the top from code
 
     private lateinit var listState: LazyListState
     private lateinit var scope: CoroutineScope
@@ -498,7 +493,6 @@ class WeaveScrollBehaviorTest {
         assertEquals("released at the top, it expands", 0f, fractions().first, 0f)
     }
 
-    // endregion
     private companion object {
         const val LIST = "list"
     }

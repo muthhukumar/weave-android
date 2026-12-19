@@ -101,7 +101,6 @@ class WeaveLockScreenTest {
         )
     }
 
-    // region snapshots
 
     @Test
     fun pinSnapshot() = compose.weaveSnapshot("WeaveLockScreen", weaveVariants(TestThemes.all)) {
@@ -138,7 +137,6 @@ class WeaveLockScreenTest {
         Visual()
     }
 
-    // endregion
 
     @Test
     fun pinDigitsAreForwardedOnlyUntilFullAndDeleteStillWorks() {

@@ -65,7 +65,6 @@ internal class CatalogSettings {
             save = { listOf(it.modeKey ?: "", it.fontScale, it.reduceMotion, it.haptics) },
             restore = { v ->
                 CatalogSettings().apply {
-                    // Older builds saved the theme index first; ignore it if a saved state survives an update.
                     val base = if (v.first() is Int) 1 else 0
                     modeKey = (v[base] as String).ifEmpty { null }
                     fontScale = v[base + 1] as Float
@@ -154,7 +153,6 @@ internal fun CatalogApp() {
     val settings = rememberSaveable(saver = CatalogSettings.Saver) { CatalogSettings() }
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, settings.fontScale)) {
-        // Mode changes play the reveal circle: the colours switch at once under it, with no cross-fade.
         WeaveTheme(settings.theme, settings.mode, reduceMotion = settings.reduceMotion, hapticsEnabled = settings.haptics, animateColors = false) {
             SystemBarsFollowMode()
             val reveal = rememberWeaveThemeRevealState()
@@ -199,7 +197,6 @@ private fun CatalogShell(settings: CatalogSettings, changer: CatalogChanger) {
     val tab = rememberSaveable { mutableStateOf(CatalogTab.Components) }
     val nav = remember(screens) { CatalogNavigation(screens, tab) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
-    // Pages open on the screen push (a few dp and a fade, back is the reverse) and every open page keeps its scroll position (WeaveScreens).
     WeaveScreens(screens, Modifier.fillMaxSize()) { page ->
         when (page) {
             CatalogPage.Home -> CatalogTabs(nav, settings, onSettings = { settingsOpen = true })
@@ -223,11 +220,8 @@ private fun CatalogTabs(nav: CatalogNavigation, settings: CatalogSettings, onSet
     )
     WeaveScaffold(
         bottomBar = { WeaveNavBar(items, nav.tab, { nav.tab = it }) },
-        // Let each tab's inner scaffold/top bar receive status bar and cutout insets so the header surface
-        // paints seamlessly behind the status bar when scrolled instead of leaving an outer background band.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) {
-        // Every tab keeps its own state (scroll position, search) while the user is on another tab.
         WeaveTabScreens(nav.tab) { tab ->
             when (tab) {
                 CatalogTab.Components -> ComponentsScreen(onOpen = { nav.push(CatalogPage.Component(it)) }, onSettings = onSettings)

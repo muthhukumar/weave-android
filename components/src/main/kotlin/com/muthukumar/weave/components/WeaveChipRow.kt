@@ -190,7 +190,6 @@ private class ChipRowGlide {
         val width = lerp(widthFrom, widthTo, p)
         val ends = cells.mapIndexed { i, cell -> cell to targets[i] }.toMap()
         if (!started) {
-            // The row appears settled: nothing opens or slides on arrival.
             started = true
             from = ends
             to = ends

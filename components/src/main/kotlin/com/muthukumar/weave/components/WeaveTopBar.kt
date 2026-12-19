@@ -107,19 +107,21 @@ public data class WeaveTopBarSelection(
 /**
  * The top of a screen: a flat back button, the title (with an optional subtitle) and an action cluster of flat
  * icon buttons.
- * With [largeTitle] the title is set large under the bar instead, for a screen's top level. An optional
- * [search] slot sits under it.
+ * With [largeTitle] the title is set large for a screen's top level. With no [onBack] and no [leading] it shares the
+ * top band with trailing [actions], the way a top-level home screen does; with either slot it sits under the compact
+ * row instead. An optional [search] slot sits under the title.
  *
- * With a [scrollBehavior] the large title collapses into the compact one as the content scrolls: it travels
- * up under the compact row and fades while the small title fades in, and the bar's ground changes once
- * content is under it. With a [selection] the bar swaps to the selection's count, actions and a close
- * button, and the large title closes with it.
+ * With a [scrollBehavior] the large title collapses into the compact one as the content scrolls: it travels up (or
+ * fades in place when it is inline) while the small title fades in, and the bar's ground changes once content is under
+ * it. With a [selection] the bar swaps to the selection's count, actions and a close button, and the large title closes
+ * with it.
  *
  * @param title the screen title.
  * @param modifier applied to the bar.
  * @param subtitle a line under the title.
  * @param onBack shows a back button.
- * @param largeTitle shows the title large under the bar; with a [scrollBehavior] it collapses on scroll.
+ * @param largeTitle shows the title large; inline with actions when there is no [onBack] or [leading], otherwise
+ *   under the compact row. With a [scrollBehavior] it collapses on scroll.
  * @param actions icon buttons at the end.
  * @param search a slot under the title, usually a [WeaveSearchField]; it closes with a collapsing title
  *   unless it is focused or has text.
@@ -235,8 +237,8 @@ private fun StillTopBar(
 }
 
 /**
- * The bar with a scroll behaviour: a large title that collapses under the compact row, a search row that collapses
- * with it, a scrolled-under ground and, when there is one, the selection.
+ * The bar with a scroll behaviour: a large title that collapses (inline for top-level screens, under the compact row
+ * otherwise), a search row that collapses with it, a scrolled-under ground and, when there is one, the selection.
  */
 @Composable
 private fun CollapsingTopBar(
@@ -272,7 +274,6 @@ private fun CollapsingTopBar(
     LaunchedEffect(selecting, awayFromTop) {
         if (selecting) close.animateTo(1f, motion.gentle()) else if (!awayFromTop) close.animateTo(0f, motion.gentle())
     }
-    // Nothing to collapse: the content takes the finger's whole scroll. A large title measures its own distance.
     if (!largeTitle) SideEffect { scrollBehavior.collapseDistance = 0f }
 
     // The search stays open while someone is using it: focused, or with text in it.
@@ -741,7 +742,6 @@ private fun CollapsingSection(
         modifier = Modifier.fillMaxWidth().clipToBounds(),
         measurePolicy = MultiContentMeasurePolicy { measurables, constraints ->
             val titlePlaceable = measurables[0].first().measure(constraints.copy(minHeight = 0))
-            // An empty slot composes no node at all: no measurables is no search row.
             val searchPlaceable = measurables[1].firstOrNull()?.measure(constraints.copy(minHeight = 0))
             val f = fraction().coerceIn(0f, 1f)
             searchInUse?.collapsing(f > 0f)

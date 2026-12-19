@@ -52,7 +52,6 @@ public fun WeaveSwatchPicker(swatches: List<WeaveSwatch>, selected: Int, onSelec
     WeaveEqualWidthRow(modifier.fillMaxWidth()) {
         WeaveForEach(swatches.withIndex().toList(), key = { it.index }) { (i, swatch) ->
             val isSelected = i == selected
-            // One border per card: the ring hands over single-owner; the surface animates its width.
             WeaveSurface(
                 WeaveAction.Select(isSelected, { onSelect(i) }, Role.RadioButton),
                 WeaveIndication.NoRipple,

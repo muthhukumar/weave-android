@@ -40,7 +40,6 @@ public fun WeaveThinking(
     verbs: List<String> = listOf("Thinking"),
 ) {
     val motion = Weave.motion
-    // One linear clock per cycle; each dot rides the same wave a little after the one before.
     val phase = rememberInfiniteTransition(label = "weave-thinking")
         .animateFloat(0f, 1f, motion.spin(), label = "weave-thinking-phase")
     var index by remember { mutableIntStateOf(0) }
@@ -52,11 +51,9 @@ public fun WeaveThinking(
         }
     }
     val dot = Weave.colors.brand
-    // The faintest a dot gets as the wave passes; it brightens to full as it rises.
     val faint = Weave.opacity.thinkingMin
     val rise = Weave.space.space1
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
-        // The dots rest on the canvas's centre, which the row centres on the words.
         Canvas(Modifier.testTag(THINKING_DOTS_TAG).size(Weave.space.space8, Weave.space.space4)) {
             val r = size.width / 11f
             val gap = (size.width - 6 * r) / 2f

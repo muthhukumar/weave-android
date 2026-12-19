@@ -152,7 +152,6 @@ public fun WeaveListRow(
     val row: @Composable BoxScope.() -> Unit = {
         val inset = Weave.space.space2
         Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.space4)) {
-            // Only a row marked unread says so, and it says it before its own words. It takes no room: nothing moves.
             if (emphasis) UnreadWord()
             Row(
                 // With a control below, the title keeps the place it has in every other row; the control's own touch
@@ -210,7 +209,6 @@ public fun WeaveListRow(
     if (action != null) {
         WeaveSurface(
             action,
-            // A row that only answers a long press does not ripple at a plain tap: there is nothing to open.
             if (onClick != null) WeaveIndication.TonalRipple else WeaveIndication.NoRipple,
             rowModifier,
             enabled = enabled,
@@ -220,7 +218,6 @@ public fun WeaveListRow(
             content = row,
         )
     } else {
-        // Nothing to tap, but "Unread" has no size of its own and is only heard as a part of the row.
         val unread = if (emphasis) Modifier.semantics(mergeDescendants = true) {} else Modifier
         WeaveSurface(rowModifier.then(unread), shape = shape, contentColor = colors.text, contentAlignment = Alignment.CenterStart, content = row)
     }
@@ -373,7 +370,6 @@ private fun TextAndValue(modifier: Modifier, content: @Composable () -> Unit) {
     val gap = Weave.space.space3
     Layout(content, modifier) { measurables, constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        // No value: the words have all the room, and nothing is measured twice.
         val value = measurables.getOrNull(1)?.let { slot ->
             val room = (constraints.maxWidth - gap.roundToPx()).coerceAtLeast(0)
             val half = room / 2

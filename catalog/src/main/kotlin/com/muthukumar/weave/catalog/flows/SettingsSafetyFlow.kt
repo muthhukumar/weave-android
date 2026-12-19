@@ -96,7 +96,6 @@ internal fun SettingsSafetyFlow(
             .fillMaxSize()
             .onGloballyPositioned { containerTopLeft = it.positionInRoot() },
     ) {
-        // The choice made in the flow decides the mode while it is open, so the reveal uncovers crisp colours.
         WeaveTheme(theme, mode, animateColors = false) {
             WeaveScreens(
                 stack = state.stack,
@@ -115,7 +114,6 @@ internal fun SettingsSafetyFlow(
                         },
                     )
                     SettingsRoute.Lock -> {
-                        // Takes Back before the stack does: a half-finished swipe would already show what is locked.
                         BackHandler(enabled = state.current == SettingsRoute.Lock) { }
                         WeaveLockScreen(
                             title = "Locked",
@@ -266,7 +264,6 @@ private fun SettingsHome(
             }
         }
     }
-    // The sheet closes first, then the reveal runs under it (a sheet is a window above the app).
     WeaveOptionSheet(
         visible = themeOpen,
         onDismiss = { themeOpen = false },

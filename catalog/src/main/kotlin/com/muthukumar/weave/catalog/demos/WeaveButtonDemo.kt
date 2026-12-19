@@ -57,7 +57,6 @@ internal fun WeaveButtonDemo() {
         }
         DemoSection("States") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap), itemVerticalAlignment = Alignment.CenterVertically) {
-                // The label keeps its place while the spinner turns, so the row never jumps.
                 WeaveButton("Save project", { saving = true }, loading = saving, icon = Weave.icons.add, trailingIcon = Weave.icons.forward)
                 WeaveButton("Done", { saving = false }, kind = WeaveButtonKind.Text, enabled = saving)
             }

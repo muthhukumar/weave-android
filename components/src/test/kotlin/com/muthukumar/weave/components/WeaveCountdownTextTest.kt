@@ -70,7 +70,6 @@ class WeaveCountdownTextTest {
             node.config.getOrNull(SemanticsProperties.Text)?.any { "1:30" in it.text } == true
     }
 
-    // region snapshots
 
     @Test
     fun running() = compose.weaveSnapshot("WeaveCountdownText", weaveVariants(TestThemes.all)) {
@@ -91,9 +90,7 @@ class WeaveCountdownTextTest {
             )
         }
     }
-    // endregion
 
-    // region ticking
 
     @Test
     fun ticksOnTheSecondsEdgeRoundsUpAndShowsEachSecondOnce() {
@@ -319,9 +316,7 @@ class WeaveCountdownTextTest {
         compose.onNodeWithText("Resend in 0:10").assertExists()
         compose.onAllNodesWithText("Resend code", useUnmergedTree = true).assertCountEquals(0)
     }
-    // endregion
 
-    // region layout and motion
 
     @Test
     fun digitsAreTabularAndTheTextDoesNotShakeWhileCounting() {
@@ -427,9 +422,7 @@ class WeaveCountdownTextTest {
         assertTrue("it reaches the taller height: running=$running full=$full", full > running)
         compose.onNodeWithText("Resend code", useUnmergedTree = true).assertExists()
     }
-    // endregion
 
-    // region semantics and accessibility
 
     @Test
     fun runningIsNotALiveRegionAndFinishedArrivingIsOnePoliteAnnouncement() {
@@ -559,5 +552,4 @@ class WeaveCountdownTextTest {
         compose.assertWeaveA11y()
         compose.onNodeWithText(formatText + " 1:30", useUnmergedTree = true).assertExists()
     }
-    // endregion
 }

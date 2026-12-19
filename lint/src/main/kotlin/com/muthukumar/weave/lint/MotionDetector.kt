@@ -44,7 +44,7 @@ class MotionDetector : Detector(), SourceCodeScanner {
         override fun visitSimpleNameReferenceExpression(node: USimpleNameReferenceExpression) {
             val id = node.identifier
             if (!(id.endsWith("Easing") || id.startsWith("Ease"))) return
-            if (node.uastParent is UCallExpression) return // the name inside `CubicBezierEasing(…)`; reported as a call
+            if (node.uastParent is UCallExpression) return
             val target = node.resolve() ?: return
             if (packageOf(target) != ANIMATION_CORE) return
             raw(context, node, "`$id`", "Easings are theme tokens; use a `Weave.motion` spec, which already carries the right one.")

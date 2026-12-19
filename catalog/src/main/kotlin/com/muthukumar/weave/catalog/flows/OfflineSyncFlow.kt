@@ -64,9 +64,6 @@ internal fun OfflineSyncFlow(
     rateLimitMillis: Long = 30_000L,
     onExit: (() -> Unit)? = null,
 ) {
-    // A finger interrupts a running sync or save: the effect is cancelled when the flag falls (going offline
-    // stops a sync) and starts again from the top the next time the flag rises. Finishing is idempotent in the
-    // state holder, so a late answer after an interruption does nothing.
     LaunchedEffect(state.syncing, state.syncRun) {
         if (state.syncing) {
             delay(syncDelayMillis)
@@ -118,8 +115,6 @@ private fun NotesHome(
     val titleField = form.field("title") { if (it.isBlank()) "Give the note a title" else null }
     val bodyField = form.field("body") { null }
     val editing = state.editingNote
-    // A waiting edit outranks being offline here: the list's own banner already says so, and the count is
-    // what the person needs next.
     val syncState = when {
         state.syncing -> WeaveSyncState.Syncing
         state.syncFailed -> WeaveSyncState.Failed
@@ -128,8 +123,6 @@ private fun NotesHome(
         else -> WeaveSyncState.Synced
     }
 
-    // A fresh form for each note opened, reset and filled here — never while the sheet is closing, and never
-    // again after a rotation (the form's own saved state, and filledFor, both survive it).
     var filledFor by rememberSaveable { mutableStateOf<Int?>(null) }
     LaunchedEffect(editing?.id) {
         val note = editing
@@ -153,7 +146,6 @@ private fun NotesHome(
             status = if (state.online) WeaveScreenStatus.Content else WeaveScreenStatus.Offline,
             onBack = onExit,
             actions = {
-                // The pill gives way first: at large text its words ellipsize rather than push the menu off screen.
                 WeaveSyncIndicator(
                     state = syncState,
                     modifier = Modifier.weight(1f, fill = false),

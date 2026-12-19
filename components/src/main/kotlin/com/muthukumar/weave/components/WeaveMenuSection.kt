@@ -35,7 +35,6 @@ public fun WeaveMenuSection(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    // The rows decide the title: measured, so an empty section draws nothing (its title is not composed at all).
     var rowsShown by remember { mutableStateOf(false) }
     Column(modifier) {
         if (title != null && rowsShown) {

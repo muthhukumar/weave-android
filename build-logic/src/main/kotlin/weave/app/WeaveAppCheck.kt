@@ -45,7 +45,7 @@ object WeaveAppCheck {
         val text = file.readText()
         val lines = text.lines()
         return regex.findAll(text).map { m ->
-            val at = m.range.last // the line naming the id
+            val at = m.range.last
             val line = text.substring(0, at).count { it == '\n' } + 1
             Violation(file, line, lines[line - 1].trim())
         }.toList()

@@ -44,12 +44,12 @@ private fun easeSweep(t: Float): Float = t * t * (3f - 2f * t)
  * A progress ring with the percentage, or a [center] of your own, inside. The ring fills from empty when it first appears; the number
  * rolls when it changes.
  *
- * A `null` [progress] is indeterminate: a three-quarter arc turns clockwise over the track and the
- * centre number is hidden (a [center] of your own still shows). Passing between known and unknown
- * hands over at the arc's end without a jump. Values outside 0–1 clamp and `NaN` counts as
- * unknown, so no value a calculation can produce crashes the ring. The percentage says 100% only
- * at the very end — 99.4% reads "99%" — and a screen reader hears it once, from the ring's own
- * progress node; the printed number beside it is not read again.
+ * A `null` [progress] is indeterminate: a chasing arc sweeps clockwise around the track, its head and tail
+ * easing out to a three-quarter span and back like [WeaveSpinner], and the centre number is hidden (a [center] of
+ * your own still shows). Passing between known and unknown hands over at the arc's head without a jump. Values
+ * outside 0–1 clamp and `NaN` counts as unknown, so no value a calculation can produce crashes the ring. The
+ * percentage says 100% only at the very end — 99.4% reads "99%" — and a screen reader hears it once, from the
+ * ring's own progress node; the printed number beside it is not read again.
  *
  * @param progress the share done, 0 to 1; null means the length is not known yet. `NaN` is treated
  *   as null, anything else is clamped into 0–1.
@@ -75,7 +75,6 @@ public fun WeaveProgressRing(
     val motion = Weave.motion
     val shown = remember { Animatable(0f) }
     val sweep = remember { RingSweep() }
-    // The turning exists only while the length is unknown: a known ring at rest asks for no frames.
     val loop: State<Float>? = if (target == null) {
         rememberInfiniteTransition(label = "weave-ring-sweep")
             .animateFloat(0f, 1f, motion.spin(), label = "weave-ring-turn")

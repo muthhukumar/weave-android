@@ -173,7 +173,6 @@ internal fun WeaveButtonChrome(
     val space = Weave.space
     val small = size == WeaveButtonSize.Small
     val touch = Weave.size.touchMin
-    // The drawn height of a small button: enough room above and below the caption at every font scale.
     val compact = space.space8
     val iconSize = if (size == WeaveButtonSize.Large) Weave.size.iconMd else Weave.size.iconSm
     val gap = if (small) space.space1 else space.space2
@@ -198,7 +197,6 @@ internal fun WeaveButtonChrome(
             .sizeIn(minWidth = touch, minHeight = if (size == WeaveButtonSize.Large) Weave.size.controlLg else touch)
             .weaveInteractive(action, source, enabled && !loading)
             .then(if (loading) Modifier.weaveStateDescription(LOADING) else Modifier)
-            // The gap above and below a small button belongs to it: it takes the tap but draws nothing.
             .padding(vertical = if (small) (touch - compact) / 2 else space.space0),
         interaction = remember(source, look.indication) {
             WeaveInteraction(source, look.indication, pressScale = BUTTON_PRESS_SCALE)
@@ -240,7 +238,6 @@ internal fun WeaveButtonChrome(
                     WeaveIcon(it, contentDescription = null, Modifier.graphicsLayer { alpha = fadeOut(fade.value) }, size = iconSize)
                 }
             }
-            // No leading icon to stand in: the spinner is centred where the fading label no longer shows.
             if (spinning && icon == null) {
                 WeaveSpinner(Modifier.weaveHidden().graphicsLayer { alpha = fadeOut(1f - fade.value) }, color = Weave.contentColor, size = iconSize)
             }

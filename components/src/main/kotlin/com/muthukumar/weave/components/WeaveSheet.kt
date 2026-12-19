@@ -462,7 +462,6 @@ private fun SheetBody(
             }
             IntOffset(0, offset)
         }
-        // A bar or cutout at the side only counts for the part of it that reaches under the centred panel.
         val margin = ((maxWidth - Weave.size.sheetMaxWidth) / 2).coerceAtLeast(Weave.space.space0)
         val sides = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
@@ -696,7 +695,6 @@ private fun SheetHandle(
     }
     val open = if (canCollapse) HANDLE_EXPANDED else HANDLE_COLLAPSED
     val source = remember { MutableInteractionSource() }
-    // The whole 48 dp square takes the tap; the focus ring and hover stay on the visual handle at the top.
     Box(
         modifier
             .size(Weave.size.touchMin)

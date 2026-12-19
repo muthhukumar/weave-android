@@ -41,7 +41,6 @@ class WeaveLintTest {
         $body
     """.trimIndent()
 
-    // region colour
 
     @Test fun `raw colour calls and named colours are errors`() {
         check(app("""
@@ -71,8 +70,6 @@ class WeaveLintTest {
         """)).expectErrorCount(3)
     }
 
-    // endregion
-    // region material
 
     @Test fun `material components point to their Weave replacement`() {
         check(app("""
@@ -112,8 +109,6 @@ class WeaveLintTest {
         """)).expectContains("Weave.colors.<role>").expectContains("Weave.type.<role>").expectErrorCount(2)
     }
 
-    // endregion
-    // region type and spacing
 
     @Test fun `TextStyle and fontSize are errors`() {
         check(app("""
@@ -143,8 +138,6 @@ class WeaveLintTest {
         """)).expectClean()
     }
 
-    // endregion
-    // region motion
 
     @Test fun `raw specs, easings and millis literals are errors`() {
         check(app("""
@@ -195,8 +188,6 @@ class WeaveLintTest {
         """)).expectClean()
     }
 
-    // endregion
-    // region lists and conditional UI
 
     @Test fun `lazy items need a stable key`() {
         check(app("""
@@ -331,8 +322,6 @@ class WeaveLintTest {
         """)).expectClean()
     }
 
-    // endregion
-    // region suppression
 
     @Test fun `suppressing a Weave issue is itself an error and does not hide the issue`() {
         check(app("""
@@ -360,7 +349,6 @@ class WeaveLintTest {
         """)).expectClean()
     }
 
-    // endregion
 
     @Test fun `every issue is non-suppressible and has a Weave id`() {
         for (issue in WeaveIssueRegistry.ISSUES) {

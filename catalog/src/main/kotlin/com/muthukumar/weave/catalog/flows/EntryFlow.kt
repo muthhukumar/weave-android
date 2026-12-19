@@ -96,16 +96,12 @@ internal fun EntryFlow(
     verifyDelayMillis: Long = 600L,
     resendCooldownMillis: Long = 30_000L,
 ) {
-    // The auth form lives at the flow's root, so leaving the auth screen can clear the password field itself:
-    // stepping back keeps the name and e-mail (in the state) and never the password typed.
     val authForm = rememberWeaveFormState()
     val nameField = authForm.field("name") { entryNameError(it) }
     val emailField = authForm.field("email") { entryEmailError(it) }
     val signInPasswordField = authForm.field("signin-password") { if (it.isEmpty()) "Enter your password" else null }
     val signUpPasswordField = authForm.field("signup-password") { entryPasswordError(it) }
 
-    // Empties the form (its errors too) and puts back what may stay. The form saves its text with the screen, so a
-    // password must not stay in it longer than it is needed.
     val forgetPasswords = {
         authForm.reset()
         nameField.value = state.name
@@ -121,8 +117,6 @@ internal fun EntryFlow(
             state.launchReady = true
         }
     }
-    // A finger or a rotation interrupts a submit or a check: the effect is cancelled and starts again from the
-    // words the state captured, so neither waits forever on a screen nobody is looking at.
     LaunchedEffect(state.submitting) {
         if (state.submitting) {
             delay(submitDelayMillis)
@@ -138,7 +132,6 @@ internal fun EntryFlow(
     LaunchedEffect(state.permissionState) {
         if (state.permissionState == WeavePermissionState.Granted) state.enterHome()
     }
-    // A restored name or e-mail (a new process kept the words but not the form) goes back into its field once.
     LaunchedEffect(state.name, state.email) {
         if (nameField.value.isBlank() && state.name.isNotBlank()) nameField.value = state.name
         if (emailField.value.isBlank() && state.email.isNotBlank()) emailField.value = state.email
@@ -173,8 +166,6 @@ internal fun EntryFlow(
             WeaveScreens(
                 stack = state.stack,
                 modifier = Modifier.fillMaxSize(),
-                // Past the code-sent point (and once signed in) a back swipe must not preview the screen behind:
-                // those routes carry their own BackHandler below, registered after this stack's.
                 onBack = {
                     if (state.goBack()) forgetPasswords()
                 },
@@ -291,7 +282,6 @@ internal fun EntryFlow(
                         },
                     )
                     EntryRoute.Code -> {
-                        // Takes Back before the stack does: a half-finished swipe must not show the auth screen.
                         BackHandler(enabled = state.current == EntryRoute.Code) { }
                         WeaveCodeVerifyScreen(
                             destination = state.email,
@@ -310,7 +300,6 @@ internal fun EntryFlow(
                         )
                     }
                     EntryRoute.Permission -> {
-                        // The code has already been sent and accepted: Back nowhere, swipe previews nothing.
                         BackHandler(enabled = state.current == EntryRoute.Permission) { }
                         WeavePermissionScreen(
                             title = "Reminders for your bills",

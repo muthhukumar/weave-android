@@ -23,7 +23,6 @@ class WeaveFormatTest {
     private val enUS = Locale.US
     private val utc = ZoneId.of("UTC")
 
-    // region amounts
 
     @Test
     fun aWholeAmountShowsNoDecimals() {
@@ -151,8 +150,6 @@ class WeaveFormatTest {
         assertTrue(text, text.startsWith("−₹") && text.endsWith("Cr"))
     }
 
-    // endregion
-    // region numbers
 
     @Test
     fun aNumberGroupsByItsLocale() {
@@ -217,8 +214,6 @@ class WeaveFormatTest {
         assertEquals("+12%", WeaveFormat.percent(0.12, signed = true))
     }
 
-    // endregion
-    // region files
 
     @Test
     fun aFileSizeStepsBy1024() {
@@ -240,8 +235,6 @@ class WeaveFormatTest {
         assertEquals("−8192 PB", WeaveFormat.fileSize(Long.MIN_VALUE))
     }
 
-    // endregion
-    // region durations
 
     @Test
     fun zeroReadsAsZero() {
@@ -295,8 +288,6 @@ class WeaveFormatTest {
         assertEquals("−0:01", WeaveFormat.duration(Duration.ofSeconds(-1), WeaveDurationStyle.Clock))
     }
 
-    // endregion
-    // region dates and times
 
     private val today = LocalDate.of(2026, 12, 14)
 
@@ -429,5 +420,4 @@ class WeaveFormatTest {
         assertEquals("3 Mar – 5 Apr", WeaveFormat.dateRange(thisYear, today))
     }
 
-    // endregion
 }

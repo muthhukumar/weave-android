@@ -90,7 +90,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | WeaveIcon in a colour that is already animated frame by frame (a WeaveSelection's share): tint is read while drawing, so the icon repaints without recomposing | [`WeaveIcon`](components.md#weaveicon) |
 | An icon on a soft rounded tile, for leading slots of rows and feature lists | [`WeaveIconTile`](components.md#weaveicontile) |
 | A picture that fades in over a quiet placeholder once it has loaded, instead of popping in | [`WeaveImage`](components.md#weaveimage) |
-| A line chart for one or more series over the same steps, on a dashed grid, with a legend | [`WeaveLineChart`](components.md#weavelinechart) |
+| A line chart for one or more series over the same steps, on a dashed grid and baseline, with a legend | [`WeaveLineChart`](components.md#weavelinechart) |
 | meta, caption, date, author, location, footer | [`WeaveMetaChip`](components.md#weavemetachip) |
 | Page indicator dots; the current page's dot widens into a pill | [`WeavePageDots`](components.md#weavepagedots) |
 | A tiny trend line with no axes, for rows and stat tiles | [`WeaveSparkline`](components.md#weavesparkline) |

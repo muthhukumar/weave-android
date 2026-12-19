@@ -128,16 +128,13 @@ private fun <T : Any> SegmentedRow(
                 WeaveForEach(options.indices.toList(), key = { it }) { i ->
                     val source = remember { MutableInteractionSource() }
                     val option = options[i]
-                    // The ink is the pill's share over this cell, read while drawing: a gliding pill recomposes no label.
                     val ink = ColorProducer { if (enabled) lerp(c.textSecondary, c.accentText, mark.lit(i)) else c.textDisabled }
                     val glyph = icon(option)
-                    // NoRipple: the pill gliding is the feedback.
                     Box(
                         Modifier.fillMaxHeight().weaveInteractive(
                             WeaveAction.Select(i == selectedIndex, { if (i != selectedIndex) haptics.tick(); onSelectIndex(i) }, Role.Tab),
                             source,
                             enabled = enabled,
-                            // The pill is what a person sees; the ring is drawn in its shape, by the cell, over it.
                             focusShape = Weave.shapes.pill,
                         ),
                         contentAlignment = Alignment.Center,

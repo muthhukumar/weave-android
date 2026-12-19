@@ -221,7 +221,6 @@ class WeaveFormScreenTest {
         }
     }
 
-    // region snapshots
 
     @Test
     fun normalSnapshot() = compose.weaveWindowSnapshot("WeaveFormScreen", weaveVariants(TestThemes.all), window = formPane) {
@@ -274,9 +273,7 @@ class WeaveFormScreenTest {
         }
     }
 
-    // endregion
 
-    // region opening, closing and saving
 
     @Test
     fun visibleFalseFromTheStartComposesNothingAndTakesNoFocus() {
@@ -749,9 +746,7 @@ class WeaveFormScreenTest {
         compose.assertWeaveA11y()
     }
 
-    // endregion
 
-    // region sizes, errors in view and a11y
 
     @Config(qualifiers = "w320dp-h608dp-mdpi")
     @Test
@@ -900,5 +895,4 @@ class WeaveFormScreenTest {
     }
 
 
-    // endregion
 }

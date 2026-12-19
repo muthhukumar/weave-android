@@ -165,7 +165,6 @@ private fun ErrorSummaryRow(
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(
-            // The words start under the title's; the whole row, also under the icon, takes the tap.
             Modifier
                 .fillMaxWidth()
                 .padding(start = Weave.size.iconMd + Weave.space.space3, end = Weave.space.space2)

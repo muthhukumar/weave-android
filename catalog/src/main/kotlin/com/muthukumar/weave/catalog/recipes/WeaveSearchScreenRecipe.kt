@@ -112,7 +112,6 @@ internal fun WeaveSearchScreenRecipe(delayMillis: Long = 300, onBack: () -> Unit
         searched = text
         status = WeaveScreenStatus.Loading
         loadState = WeaveLoadState.Idle
-        // An answer to the search before this one must not land under it.
         running[0]?.cancel()
         running[0] = jobs.launch {
             if (delayMillis > 0) delay(delayMillis)

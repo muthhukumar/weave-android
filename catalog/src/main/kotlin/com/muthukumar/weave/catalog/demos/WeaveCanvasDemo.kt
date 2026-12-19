@@ -13,7 +13,6 @@ import com.muthukumar.weave.components.*
 /** The catalog demo of [WeaveCanvas]. */
 @Composable
 internal fun WeaveCanvasDemo() {
-    // The panel sits on the app's background, under a screen's header.
     ScreenFrame(Weave.space.space18 * 3) {
         Column(Modifier.fillMaxSize().padding(top = Weave.space.space8)) {
             WeaveCanvas(Modifier.fillMaxSize()) {

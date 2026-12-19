@@ -216,7 +216,6 @@ private fun Modifier.secondaryClick(enabled: Boolean, onLongClick: () -> Unit): 
                 next.changes.firstOrNull()?.let { at = it.position }
                 if (next.changes.none { it.pressed }) break
             }
-            // The size as it is now: this gesture outlives a control that grows or shrinks.
             if (taken && Rect(Offset.Zero, Size(size.width.toFloat(), size.height.toFloat())).contains(at)) onLongClick()
         }
     }
@@ -229,7 +228,6 @@ private fun Modifier.expandGesture(action: WeaveAction.Expand, source: MutableIn
         onClickLabel = if (action.expanded) "Collapse" else "Expand", role = Role.Button,
     ) { action.onExpandedChange(!action.expanded) }
         .semantics {
-            // The state is read either way; the actions are not offered while there is nothing to open.
             stateDescription = if (action.expanded) "Expanded" else "Collapsed"
             if (enabled) {
                 if (action.expanded) {
@@ -364,7 +362,6 @@ internal fun rememberPressVisuals(interaction: WeaveInteraction?): PressVisuals 
     if (!scales && !ripples) return NoPress
     val visuals = remember { PressVisuals() }
     val motion = Weave.motion
-    // The press ripple, in the surface's content colour (0.14: one meaning, one alpha, every theme).
     val rippleAlpha = Weave.opacity.pressed
     val source = interaction.source
     // Read when a press needs them, never a key of the effect: a tap that changes the theme gets a new `motion` while

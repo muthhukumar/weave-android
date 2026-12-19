@@ -128,7 +128,6 @@ public fun WeaveSearchField(
     // The collapsed pill is a button: the surface draws its focus ring and hover in the pill's shape. While open the
     // field's own border is the focus line, so it takes no interaction (nothing would draw a second ring).
     val ring = remember(press) { WeaveInteraction(press, WeaveIndication.NoRipple) }
-    // The same pill from button to field: its width moves on snappy, what is written in it fades on enter.
     val width = animateFloatAsState(if (open) 1f else 0f, motion.snappy(), label = "weave-search-width")
     val fade = animateFloatAsState(if (open) 1f else 0f, motion.enter(), label = "weave-search-text")
     val showsField by remember { derivedStateOf { fade.value > 0f } }
@@ -163,7 +162,7 @@ public fun WeaveSearchField(
     LaunchedEffect(leaving) {
         if (leaving) {
             withFrameNanos { }
-            if (focusInside[0]) focusManager.clearFocus() // closed with its X, it may never have had the focus
+            if (focusInside[0]) focusManager.clearFocus()
             withFrameNanos { }
             leaving = false
         }
@@ -224,7 +223,6 @@ public fun WeaveSearchField(
             ),
         shape = Weave.shapes.pill,
         ground = if (open) c.surfaceRaised else c.controlGround,
-        // One border slot, as in WeaveTextField: the hairline grows into the focus ring. The round button has none.
         border = when {
             !open -> c.border.copy(alpha = 0f)
             focused -> c.focusRing

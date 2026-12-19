@@ -387,7 +387,6 @@ private fun SyncGlyph(
 /** Words that are fading out in a cross-fade are still drawn, but a screen reader hears only the new ones. */
 internal fun Modifier.saidOnlyWhen(current: Boolean): Modifier = if (current) this else clearAndSetSemantics {}
 
-// region optional slot reveal, shared by the rows
 
 /**
  * The shared size progress of an optional slot: 1 while it is present, 0 once it has gone, travelling on the
@@ -453,9 +452,7 @@ private class RevealLast<T : Any> {
     var value: T? = null
 }
 
-// endregion
 
-// region relative time, shared with WeaveNotificationRow
 
 /**
  * The clock [rememberRelativeTime] reads; null uses the device clock, the same source as [WeaveFormat] and the
@@ -533,7 +530,6 @@ private const val MILLIS_PER_SECOND = 1_000L
 private const val MILLIS_PER_MINUTE = SECONDS_PER_MINUTE * MILLIS_PER_SECOND
 private const val MILLIS_PER_HOUR = SECONDS_PER_HOUR * MILLIS_PER_SECOND
 
-// endregion
 
 @Preview
 @Composable

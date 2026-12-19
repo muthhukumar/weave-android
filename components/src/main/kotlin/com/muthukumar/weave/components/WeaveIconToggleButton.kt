@@ -93,8 +93,6 @@ public fun WeaveIconToggleButton(
         val turnedOn = checked && !shown
         shown = checked
         if (turnedOn && !motion.reduced) {
-            // A second tap cancels this run; starting from the size it reached makes the last tap the one that
-            // finishes.
             pulse.animateTo(TOGGLE_PULSE_SCALE, motion.snappy())
             pulse.animateTo(1f, motion.snappy())
         } else if (!motion.reduced) {
@@ -140,7 +138,6 @@ public fun WeaveIconToggleButton(
                     scaleY = pulse.value
                 },
             ) {
-                // The name lives on the icon and is merged into the button's one node; WeaveIcon fades a swap through.
                 WeaveIcon(if (checked) checkedIcon else icon, contentDescription, size = glyph)
             }
         }

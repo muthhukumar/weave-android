@@ -173,7 +173,6 @@ class WeaveAuthScreenTest {
         )
     }
 
-    // region snapshots
 
     @Test
     fun signInSnapshot() = compose.weaveSnapshot("WeaveAuthScreen", weaveVariants(TestThemes.all)) {
@@ -213,7 +212,6 @@ class WeaveAuthScreenTest {
         Visual()
     }
 
-    // endregion
 
     @Composable
     private fun Harness(

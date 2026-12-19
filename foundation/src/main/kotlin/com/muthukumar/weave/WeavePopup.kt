@@ -75,7 +75,6 @@ internal fun weavePopupPlacement(
     val maxX = (windowSize.width - popupSize.width).coerceAtLeast(0)
     val maxY = (windowSize.height - popupSize.height).coerceAtLeast(0)
     if (position is WeavePopupPosition.AtOffset) {
-        // The point is the pointer's own corner: it neither mirrors nor follows the anchor's edges.
         val pointX = anchorBounds.left + position.offset.x
         val pointY = anchorBounds.top + position.offset.y
         val rawX = if (pointX + popupSize.width <= windowSize.width) pointX else pointX - popupSize.width
@@ -176,7 +175,6 @@ public fun WeavePopup(
     state.targetState = expanded
     val transition = rememberWeaveOverlayTransition(state)
     val placement = remember(transition, position, alignment) { PopupPlacement(transition, position, alignment) }
-    // A popup takes its density from the system: hand it the caller's, so an app-level font scale reaches it.
     val density = LocalDensity.current
     var anchorWidth by remember { mutableIntStateOf(0) }
     // Measures the Box the popup is in before the popup opens, so its first frame already has the right width.

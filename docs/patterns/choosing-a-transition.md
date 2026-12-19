@@ -15,8 +15,8 @@ same level, new content      fadeThrough      loading → content, a status chan
 one step deeper / back       screenPush       parent → detail, detail → parent
 bottom-nav tabs              tabSwitch        WeaveTabScreens
 steps in one task            sharedAxis       checkout, wizard, onboarding
-a modal task                 modalSheet       sheet, full-screen sheet
-an interruption              dialog           confirm, alert
+a modal task                 modalSheet       sheet, full-screen sheet on Compact/Medium
+an interruption              dialog           confirm, alert, full-screen sheet on Expanded
 trigger → menu               popover          menu, tooltip
 a new root                   crossDissolve    sign-in, account switch
 ```
@@ -30,7 +30,7 @@ a new root                   crossDissolve    sign-in, account switch
 | `Weave.motion.sharedAxis(WeaveAxis.X, forward)` | Steps inside one container. |
 | `Weave.motion.fadeThrough()` | One content replacing another in place. |
 | `Weave.motion.crossDissolve()` | A new root. |
-| `Weave.motion.modalSheet()` / `dialog()` | Overlays. |
+| `Weave.motion.modalSheet()` / `dialog()` | Overlays; a full-screen sheet on an Expanded window is a centred dialog and uses `dialog()`. |
 | `Weave.motion.popover(origin)` | Menus and tooltips. |
 | `Weave.motion.expandCollapse()` | A section opening or closing. |
 | `WeaveScreens` | A stack that already uses screenPush and predictive back. |

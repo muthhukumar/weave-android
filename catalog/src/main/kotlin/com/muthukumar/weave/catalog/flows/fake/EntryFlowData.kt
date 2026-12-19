@@ -109,7 +109,7 @@ internal class EntryFlowState(
     fun goBack(): Boolean {
         if (stack.size <= 1) return false
         if (current == EntryRoute.Code || current == EntryRoute.Permission || current == EntryRoute.Home) return false
-        submitting = false // left behind: its answer must not open the code screen later
+        submitting = false
         stack = stack.dropLast(1)
         return true
     }

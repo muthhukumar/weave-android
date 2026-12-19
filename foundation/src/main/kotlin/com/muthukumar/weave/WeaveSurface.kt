@@ -185,7 +185,6 @@ private fun SurfaceLayout(
         onDrawBehind {
             val fill = ground()
             if (fill.alpha > 0f) drawOutline(outline, fill)
-            // The pointer's layer, over the ground and under everything the surface holds.
             val hover = focus.hover.value
             if (hover > 0f) drawOutline(outline, contentColor.copy(alpha = hover * contentColor.alpha))
             val a = press.alpha.value
@@ -195,7 +194,6 @@ private fun SurfaceLayout(
             }
             val edge = border()
             val ring = focus.color.value
-            // The ring replaces the border: same line, same place, wider and in the focus colour while visible.
             val drawn = when {
                 ring <= 0f -> edge
                 ring >= 1f -> focusRing

@@ -32,7 +32,6 @@ internal fun WeaveSkeletonDemo() {
             }
         }
         DemoSection("List") {
-            // One skeleton around the list, so a screen reader hears "Loading" once for all of it.
             WeaveSkeleton(loading = loading) {
                 WeaveGroup {
                     item { WeaveListRow("Plan the week", subtitle = "Today") }

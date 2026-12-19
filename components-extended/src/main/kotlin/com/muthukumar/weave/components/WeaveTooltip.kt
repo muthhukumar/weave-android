@@ -77,7 +77,6 @@ public fun WeaveTooltip(text: String, modifier: Modifier = Modifier, content: @C
             alignment = Alignment.CenterHorizontally,
             focusable = false,
         ) { transition ->
-            // Grows up out of the bottom edge, which points at the anchor.
             WeavePopupPanel(
                 transition,
                 shape = Weave.shapes.indicator,

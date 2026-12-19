@@ -119,7 +119,6 @@ public fun WeaveScaffold(
                 Box(
                     Modifier
                         .consumeWindowInsets(contentWindowInsets)
-                        // The bottom bar covers this much of the navigation bar's inset.
                         .consumeWindowInsets(with(LocalDensity.current) { PaddingValues(bottom = barHeight.toDp()) })
                         .then(if (scrollBehavior != null) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection) else Modifier),
                 ) {
@@ -135,7 +134,6 @@ public fun WeaveScaffold(
                         WeaveVisible(snackbarHostState, Modifier.fillMaxWidth()) { WeaveSnackbarHost(it) }
                     }
                 }
-                // Slot 3: the bottom bar.
                 Box(Modifier.onSizeChanged { barHeight = it.height }) { bottomBar() }
             },
             measurePolicy = remember(remaining) { ScaffoldMeasurePolicy(remaining) },

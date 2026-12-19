@@ -54,7 +54,6 @@ internal fun WeaveListRowDemo() {
                     WeaveListRow(
                         "Quiet hours",
                         subtitle = "Silence notifications at night",
-                        // A trailing control is its own stop for a screen reader, so here it names itself.
                         trailing = { WeaveSwitch(quietHours, { quietHours = it }, Modifier.semantics { contentDescription = "Quiet hours" }) },
                     )
                 }
@@ -141,7 +140,6 @@ internal fun WeaveListRowDemo() {
             }
         }
         DemoSection("Compact rows") {
-            // The theme's `compact` parameter: shorter rows, the same components.
             WeaveTheme(Weave.theme, mode = Weave.mode, compact = true) {
                 WeaveGroup {
                     item { WeaveListRow("Compact row", subtitle = "A denser list", chevron = true, onClick = {}) }

@@ -164,7 +164,6 @@ private fun SwipeActionsImpl(
     val startSecondPainter = startLim.getOrNull(1)?.let { rememberVectorPainter(it.icon) }
     val endFirstPainter = endLim.getOrNull(0)?.let { rememberVectorPainter(it.icon) }
     val endSecondPainter = endLim.getOrNull(1)?.let { rememberVectorPainter(it.icon) }
-    // The row slides over its own ground: the group's surface inside a WeaveGroup, the background elsewhere.
     val ground = if (LocalGroupPosition.current != null) Weave.colors.surface else Weave.colors.background
     // The coloured ground is clipped to the item shape (square in a group, where the group clips its
     // outer corners; the control shape standalone), so it never shows outside the row's corners.

@@ -125,7 +125,6 @@ public fun <T : Any> WeaveTabs(
     scrollable: Boolean = false,
 ) {
     val haptics = Weave.haptics
-    // The tab the underline is over; -1 while the selected value is not one of the tabs, which marks nothing.
     val index = tabs.indexOf(selected)
     WeaveTabsRow(
         tabs = tabs,
@@ -203,7 +202,6 @@ internal fun rememberWeaveMark(index: Int): WeaveMarkState {
             state.shown.animateTo(0f, spec.color())
             return@LaunchedEffect
         }
-        // Nothing is on screen, so there is nothing to glide from: it starts at the cell it belongs to.
         if (state.shown.value <= 0f) state.position.snapTo(index.toFloat())
         launch { state.shown.animateTo(1f, spec.color()) }
         state.position.animateTo(index.toFloat(), spec.snappy())
@@ -402,7 +400,6 @@ private fun TabCell(
 ) {
     val c = Weave.colors
     val source = remember { MutableInteractionSource() }
-    // The ink follows the mark, read while drawing: a gliding underline recomposes no label.
     val ink = ColorProducer { if (enabled) lerp(c.textSecondary, c.accentText, lit()) else c.textDisabled }
     val icon = info.icon
     Box(
@@ -416,7 +413,6 @@ private fun TabCell(
                 focusShape = Weave.shapes.control,
             )
             .semantics {
-                // Its place in the row, which says how many there are: a reader hears "2 of 4".
                 collectionItemInfo = CollectionItemInfo(rowIndex = 0, rowSpan = 1, columnIndex = index, columnSpan = 1)
             },
         contentAlignment = Alignment.Center,
@@ -509,7 +505,6 @@ private fun BringTabIntoView(scroll: ScrollState, index: Int, geometry: TabGeome
     val peek = with(density) { (Weave.space.space4 * 2).roundToPx() }
     // A new text size or window width moves every tab, so it looks again then too.
     LaunchedEffect(scroll, index, count, density, scroll.viewportSize) {
-        // The row is measured before its first frame; until then there is no place to go and no finger to wait for.
         withFrameNanos { }
         snapshotFlow { scroll.isScrollInProgress }.first { !it }
         val target = geometry.intoView(index, scroll.maxValue, peek)
@@ -563,7 +558,6 @@ private fun rememberEdgeFade(scroll: ScrollState): WeaveEdgeFade {
  * instead of being covered, so the fade matches whatever ground the row lies on (a screen, a sheet, a card).
  */
 private fun Modifier.edgeFade(fade: WeaveEdgeFade, width: Dp, mask: Color): Modifier = this
-    // A mask is the row mixed with nothing, which needs the row on a layer of its own.
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithCache {
         val f = width.toPx().coerceIn(0f, size.width / 2f)

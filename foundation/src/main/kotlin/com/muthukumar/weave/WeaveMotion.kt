@@ -172,7 +172,6 @@ public class WeaveMotion internal constructor(
     /** Pixels per dp, for the transitions that travel a fixed distance. */
     private val density: Float,
 ) {
-    // region specs
 
     /** Spatial: small, frequent controls (switches, press scale, the search pill; the segmented, tab and nav pills). */
     public fun <T> snappy(): FiniteAnimationSpec<T> =
@@ -294,8 +293,6 @@ public class WeaveMotion internal constructor(
     public fun sharedBounds(): BoundsTransform =
         BoundsTransform { _, _ -> if (reduced) snap() else spring<Rect>(1f, t.gentle.stiffness) }
 
-    // endregion
-    // region loops (for rememberInfiniteTransition; under reduce motion they hold still at the start value)
 
     /** A loop whose value never leaves its start: what every loop becomes under reduce motion. */
     private fun <T> still(): InfiniteRepeatableSpec<T> = infiniteRepeatable(tween(t.deliberateMs, easing = { 0f }))
@@ -316,8 +313,6 @@ public class WeaveMotion internal constructor(
     public fun <T> shimmer(): InfiniteRepeatableSpec<T> =
         if (reduced) still() else infiniteRepeatable(tween(t.deliberateMs * 4, easing = LinearEasing))
 
-    // endregion
-    // region transitions
 
     // Slides, sizes and scales stop when they are within a pixel (a percent) of the end: without a threshold
     // a spring keeps the transition, and the window it runs in, alive for imperceptible frames.
@@ -540,7 +535,6 @@ public class WeaveMotion internal constructor(
     /** Scale of a pressed item (1 under reduced motion). */
     internal val pressScale: Float get() = if (reduced) 1f else t.pressScale
 
-    // endregion
 }
 
 /**

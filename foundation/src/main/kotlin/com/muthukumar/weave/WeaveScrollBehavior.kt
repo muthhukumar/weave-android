@@ -182,7 +182,6 @@ public class WeaveScrollBehavior internal constructor(
     }
 
     private fun requestSettle() {
-        // A gesture that ends with the content back at its top expands the title, wherever it stopped.
         if (atTop?.invoke() == true) {
             expandFromTop()
             return

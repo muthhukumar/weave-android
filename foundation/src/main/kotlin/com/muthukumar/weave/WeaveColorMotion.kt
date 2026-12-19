@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.Color
  */
 @Composable
 public fun animateWeaveColor(target: Color): State<Color> {
-    // A theme or mode switch shown another way (WeaveTheme(animateColors = false)): every colour jumps with it.
     val epoch = LocalWeaveColorEpoch.current
     val motion = remember { ColorMotion(target, epoch) }
     val jump = motion.epoch !== epoch
@@ -46,7 +45,6 @@ public fun animateWeaveColor(target: Color): State<Color> {
             if (from == target) return@LaunchedEffect
             // Entering from nothing: start from the target itself, invisible.
             if (from.alpha == 0f && target.alpha > 0f) anim.snapTo(target.copy(alpha = 0f))
-            // Leaving to nothing: end as the current colour, invisible.
             val to = if (target.alpha == 0f) anim.value.copy(alpha = 0f) else target
             anim.animateTo(to, spec)
             if (target.alpha == 0f) anim.snapTo(target)

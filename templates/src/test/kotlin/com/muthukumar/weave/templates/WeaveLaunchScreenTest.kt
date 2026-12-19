@@ -65,7 +65,6 @@ import org.robolectric.annotation.Config
 class WeaveLaunchScreenTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    // region snapshots
 
     @Test
     fun default() = compose.weaveSnapshot("WeaveLaunchScreen", weaveVariants(TestThemes.all)) {
@@ -113,9 +112,7 @@ class WeaveLaunchScreenTest {
         LaunchVisual(ready = true)
     }
 
-    // endregion
 
-    // region brand, content and latching
 
     @Test
     fun readyFalseShowsTheBrandCentredAndDoesNotComposeContent() {
@@ -236,9 +233,7 @@ class WeaveLaunchScreenTest {
         compose.assertWeaveA11y()
     }
 
-    // endregion
 
-    // region touches, accessibility and state
 
     @Test
     fun leavingBrandIsHiddenFromTalkBackAndTakesNoTouches() {
@@ -343,7 +338,6 @@ class WeaveLaunchScreenTest {
         compose.assertWeaveA11y()
     }
 
-    // endregion
 
     @Composable
     private fun LaunchVisual(ready: Boolean) {

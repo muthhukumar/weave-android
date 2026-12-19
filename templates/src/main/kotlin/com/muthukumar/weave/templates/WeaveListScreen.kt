@@ -506,7 +506,7 @@ internal fun <T : Any> WeaveListScreenEngine(
     ListBackChrome(selection, query, onQueryChange, onBack)
 
     WeaveScaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0), // the list runs behind the navigation bar and pads itself
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         modifier = modifier,
         topBar = {
             ListTopBar(

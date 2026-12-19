@@ -120,7 +120,6 @@ private fun LazyItemScope.WeaveGroupRow(
     val corners = remember { GroupCorners(position) }
     val top = if (position == WeaveGroupPosition.Top || position == WeaveGroupPosition.Single) 1f else 0f
     val bottom = if (position == WeaveGroupPosition.Bottom || position == WeaveGroupPosition.Single) 1f else 0f
-    // Nothing animates when a row first appears: it starts at the corners it already has.
     LaunchedEffect(top, bottom) {
         launch { corners.top.animateTo(top, motion.gentle()) }
         launch { corners.bottom.animateTo(bottom, motion.gentle()) }
@@ -176,7 +175,6 @@ private fun LazyItemScope.WeaveGroupRow(
                     shape = RectangleShape
                 }
             }.then(borderModifier),
-            // The group's ground: a row of a group is transparent and sits on the group's surface, as in WeaveGroup.
             ground = Weave.colors.surface,
         ) {
             Column {
@@ -205,7 +203,6 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLazyGroupBorder
     val rightTop = if (drawTop) rTR else 0f
     val leftBottom = if (drawBottom) rBL else 0f
     val rightBottom = if (drawBottom) rBR else 0f
-    // Side hairlines run cleanly between the corner arcs.
     drawLine(color, Offset(half, leftTop), Offset(half, h - leftBottom), strokeWidth = sw)
     drawLine(color, Offset(w - half, rightTop), Offset(w - half, h - rightBottom), strokeWidth = sw)
     if (drawTop) {

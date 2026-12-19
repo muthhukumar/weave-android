@@ -15,7 +15,7 @@ Four whole journeys are written out end to end: [records](patterns/flows/Records
 | ask a yes/no question about one thing ("Delete this task?") | `WeaveDialog` | A sheet is for choices, not for one question; a dialog keeps the question in front of the person. |
 | ask a destructive question | `WeaveDialog` with `danger` | The red confirm is part of the dialog; a sheet has no confirm pair. |
 | offer a few quick choices, toggles or filters | `WeaveSheet` | A dialog cannot scroll a list of filters and is not a place for controls. |
-| create or edit something, with fields and a keyboard | `WeaveFullScreenSheet` | A bottom sheet is too small for a form and its pickers; the full-screen sheet is one task from top to bottom. |
+| create or edit something, with fields and a keyboard | `WeaveFullScreenSheet` | A bottom sheet is too small for a form and its pickers; the full-screen sheet is one task from top to bottom (a centred dialog panel on an Expanded window). |
 | pick one of many options (language, time zone) | `WeaveOptionSheet` | It scrolls with a search field; a menu is for short lists. |
 | show a short menu next to its trigger | `WeaveMenu` | A sheet covers the screen for four items; a menu stays beside what opened it. |
 | pick a date or a time | `WeaveDatePicker` or `WeaveTimePicker` | Both are dialogs with the calendar or clock built in. |
@@ -32,7 +32,7 @@ Four whole journeys are written out end to end: [records](patterns/flows/Records
 | move through steps of one task (checkout, wizard) | `Weave.motion.sharedAxis(WeaveAxis.X, forward)` | Tabs are peers; steps have a direction. |
 | change content in place (a count, a status) | `Weave.motion.fadeThrough()` | A push would say the whole screen changed when one line did. |
 | reset to the root | `Weave.motion.crossDissolve()` | Everything else is a change inside the app; a reset is a new start. |
-| open or close a sheet | `Weave.motion.modalSheet()` | `dialog()` is for a centred dialog; a sheet rises from its edge. |
+| open or close a sheet | `Weave.motion.modalSheet()` | `dialog()` is for a centred dialog; a sheet rises from its edge. A full-screen sheet on an Expanded window is a centred dialog and uses `dialog()`. |
 | open a menu or popover | `Weave.motion.popover(origin)` | A menu grows from its trigger; a dissolve loses that origin. |
 | expand a section | `Weave.motion.expandCollapse()` | A fade hides the layout move; expandCollapse animates the size too. |
 | show an image or a colour change | `Weave.motion.enter()` / `Weave.motion.color()` | Movement springs are for position; effects spring with no overshoot. |

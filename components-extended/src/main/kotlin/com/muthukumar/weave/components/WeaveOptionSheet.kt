@@ -109,7 +109,6 @@ public fun <T : Any> WeaveOptionSheet(
     LaunchedEffect(needle) {
         if (needle.isNotEmpty()) listState.scrollToItem(0)
     }
-    // Single owner: the old check clears before the new one lights.
     val selection = rememberWeaveSelection(selected)
 
     WeaveSheet(

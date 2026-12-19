@@ -117,7 +117,6 @@ public fun WeaveMenu(
         val scope = rememberCoroutineScope()
         var typed by remember { mutableStateOf("") }
         var typedJob by remember { mutableStateOf<Job?>(null) }
-        // The row to come back to: the rows of a level are made anew when it returns.
         var returnTo by remember { mutableStateOf<Int?>(null) }
         fun up() {
             returnTo = levels.last().openedBy
@@ -156,7 +155,6 @@ public fun WeaveMenu(
             navigator.focused = null
             navigator.level = 0
             rootFocus.requestFocus()
-            // The selected row is what the menu is about: bring it into the scrolling card before the first frame.
             withFrameNanos { }
             navigator.selected()?.bring?.bringIntoView()
         }
@@ -225,7 +223,6 @@ public fun WeaveMenu(
                     ) { shown ->
                         Column {
                             val column: ColumnScope = this
-                            // One level for the Back row and the rows it heads: the rows leaving keep their own level.
                             CompositionLocalProvider(LocalMenuLevel provides shown.size) {
                                 if (shown.isNotEmpty()) {
                                     SubmenuBackRow(
@@ -393,7 +390,6 @@ internal fun Modifier.menuRow(entry: WeaveMenuEntry): Modifier {
 @Composable
 private fun SubmenuBackRow(label: String, onClick: () -> Unit, focusAfterPush: Int, active: Boolean) {
     val entry = rememberMenuEntry(enabled = true, label = "Back", selected = false, activate = onClick)
-    // Only the level on top takes the focus: the level leaving still composes its own Back row for a moment.
     LaunchedEffect(focusAfterPush, active) { if (active && focusAfterPush > 0) entry.focus.requestFocus() }
     WeaveSurface(
         WeaveAction.Click(onClick),

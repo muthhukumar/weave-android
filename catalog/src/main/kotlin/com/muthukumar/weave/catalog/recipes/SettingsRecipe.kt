@@ -43,7 +43,6 @@ internal fun SettingsRecipe(onBack: () -> Unit) {
     var wipeBackups by remember { mutableStateOf(false) }
 
     WeaveScaffold(topBar = { WeaveTopBar("Settings", onBack = onBack, largeTitle = true) }) {
-        // One horizontal gutter for everything; vertical rhythm comes from the section headers alone.
         Column(
             Modifier
                 .fillMaxSize()
@@ -65,7 +64,6 @@ internal fun SettingsRecipe(onBack: () -> Unit) {
                         onClick = { appearanceOpen = true },
                     )
                 }
-                // The slider is the row's control: the row spaces it like everything else in the group.
                 item("text-size") {
                     WeaveListRow("Text size", leading = { WeaveIconTile(Weave.icons.file) }, control = { WeaveSlider(textSize, { textSize = it }) })
                 }
@@ -79,7 +77,6 @@ internal fun SettingsRecipe(onBack: () -> Unit) {
                         trailing = { WeaveSwitch(notifications, { notifications = it }) },
                     )
                 }
-                // A conditional item: it and its separator expand in and collapse out with the switch.
                 animatedItem(notifications, "quiet") {
                     WeaveListRow(
                         "Quiet hours",

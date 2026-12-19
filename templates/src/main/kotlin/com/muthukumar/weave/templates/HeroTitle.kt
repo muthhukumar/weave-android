@@ -40,7 +40,7 @@ internal class HeroTitle(under: MutableState<Boolean>) {
 
     private var barBottom = 0f
     private var heroTop = 0f
-    private var titleBottom = Float.NaN // until it has been looked for
+    private var titleBottom = Float.NaN
 
     val bar: Modifier = Modifier.onGloballyPositioned {
         barBottom = it.boundsInRoot().bottom

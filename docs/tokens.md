@@ -31,6 +31,8 @@ The app then calls the generated wrapper: `<App>Theme { … }` (e.g. `AtlasTheme
 | `style` | `elevation`: borders, shadows or tonal; `icons`: `default` (Weave's Lucide set) or `custom` (the theme module defines `internal val <App>Icons: WeaveIcons = WeaveIcons.Default.copy(…)`); `headerCase`: `upper` (default) or `sentence` for section headers; `navLabels`: `true` (default) or `false` for an icon-only nav bar |
 | `extras` | app-only colours (`extras.color`), read through `<App>Theme.extras`; shared components never use them |
 
+Density is the `compact: Boolean = false` parameter of the generated `<App>Theme`, not a token field.
+
 The full list of roles, which ones are optional and how optional ones are derived lives in
 `build-logic/src/main/kotlin/weave/tokens/TokenSpec.kt`.
 
@@ -57,7 +59,7 @@ more, with the fill measured as if it were opaque. `accentPressed` no longer exi
 
 ## Values every theme shares
 
-Four token groups are not in the JSON: they are the same in every theme, so they are constants on their classes
+Five token groups are not in the JSON: they are the same in every theme, so they are constants on their classes
 and read through `Weave`:
 
 | Accessor | What it holds |
@@ -68,9 +70,10 @@ and read through `Weave`:
 | `Weave.timing` | reading pauses in ms: `snackbarShort`, `snackbarLong`, `confirmHold`, `tooltipHold`, `undoWindow`, `searchDebounce`, `secretAutoHide`, `resendCooldown` |
 | `WeaveZ` | local drawing order for `Modifier.zIndex`: `content`, `raised`, `sticky`, `inlineOverlay`, `dragging` |
 
-A component may not write a literal alpha, fraction or duration of its own: a literal there would ignore these.
-The architecture tests flag a literal alpha in `Modifier.alpha(…)`, `graphicsLayer { alpha = … }` and
-`color.copy(alpha = …)` (`0f` and `1f` alone are fine).
+A component may not write a literal alpha (other than `0f` or `1f`) or a raw animation duration of its own;
+shared fractions and ratios live in `Weave.metrics` instead of being repeated in component code, while
+component-local drawing geometry stays private. The architecture tests flag a literal alpha in `Modifier.alpha(…)`,
+`graphicsLayer { alpha = … }` and `color.copy(alpha = …)`.
 
 ## Rules the build enforces
 

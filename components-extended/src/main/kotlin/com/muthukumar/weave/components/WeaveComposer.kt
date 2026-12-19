@@ -120,7 +120,6 @@ public fun WeaveComposer(
                     semanticLabel = placeholder,
                 )
             }
-            // The whole touch target takes the tap; the press and ripple stay inside the circle.
             val source = remember { MutableInteractionSource() }
             Box(
                 Modifier

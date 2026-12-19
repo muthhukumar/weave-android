@@ -144,7 +144,6 @@ class WeaveFullScreenSheetTest {
         for (text in listOf("Form", "Home", "Discard?")) compose.onNodeWithText(text).assertIsDisplayed()
     }
 
-    // ---- Expanded layout, scrim, keyboard, unfolding -----------------------------------------------
 
     @Config(qualifiers = "w1280dp-h800dp-mdpi")
     @Test
@@ -267,7 +266,6 @@ class WeaveFullScreenSheetTest {
         compose.onNode(hasSetTextAction()).assertTextContains("Water the plants")
     }
 
-    // ---- double taps and closing ----------------------------------------------------------------
 
     @Test
     fun closeAndActionActOnceAndTapsDuringTheExitDoNothing() {

@@ -39,7 +39,6 @@ internal fun WeaveAvatarDemo() {
         }
         DemoSection("Initials and pictures") {
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space3), verticalAlignment = Alignment.CenterVertically) {
-                // Two words: the first letter of each. One word: one letter. A picture covers the initials.
                 WeaveAvatar("Ada Lovelace", size = WeaveAvatarSize.Lg)
                 WeaveAvatar("Grace", size = WeaveAvatarSize.Lg)
                 WeaveAvatar("Product team", size = WeaveAvatarSize.Lg, picture = picture)
@@ -60,7 +59,6 @@ internal fun WeaveAvatarDemo() {
             Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space3), verticalAlignment = Alignment.CenterVertically) {
                 for (state in WeavePresence.entries) WeaveAvatar("Ada Lovelace", presence = state)
             }
-            // The same dots on a card: the gap round a dot is cut out of the avatar, so the card shows through it.
             WeaveSurface(ground = Weave.colors.surfaceRaised, shape = Weave.shapes.container, lift = WeaveLift.Raised) {
                 Row(
                     Modifier.padding(Weave.space.cardInset),

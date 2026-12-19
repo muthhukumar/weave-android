@@ -20,7 +20,6 @@ internal fun WeaveIconButtonPairDemo() {
                     WeaveIconAction(Weave.icons.thumbsUp, "Good", onClick = {}),
                     WeaveIconAction(Weave.icons.thumbsDown, "Bad", onClick = {}),
                 )
-                // Undo is available, redo is not: the pair keeps its width and the second half stays in place, greyed.
                 WeaveIconButtonPair(
                     WeaveIconAction(Weave.icons.undo, "Undo", onClick = {}),
                     WeaveIconAction(Weave.icons.redo, "Redo", onClick = {}, enabled = false),

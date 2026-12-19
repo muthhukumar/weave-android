@@ -73,7 +73,6 @@ public fun <T : Any> WeaveTabPager(
     val haptics = Weave.haptics
     val motionNow = rememberUpdatedState(Weave.motion)
     val scope = rememberCoroutineScope()
-    // The page the caller says is open; -1 while `selected` is not one of the tabs, which marks nothing.
     val index = tabs.indexOf(selected)
     val pager = rememberPagerState(initialPage = index.coerceAtLeast(0)) { tabs.size }
     val selectNow = rememberUpdatedState(onSelect)
@@ -82,13 +81,11 @@ public fun <T : Any> WeaveTabPager(
     // How far along the pages the pager is, in page space: the finger leads, so this is the pager's own position.
     val position: () -> Float = { pager.currentPage + pager.currentPageOffsetFraction }
 
-    // The tab whose tap was felt already, so its page arrives in silence.
     val felt = remember { IntArray(1) { -1 } }
 
     // One loop decides who moved, and only while the pages are at rest, so a finger is never fought and neither side
     // can be left behind: a page the caller asked for is silent, any other page is the person's choice.
     LaunchedEffect(pager) {
-        // A finger may catch the pages on their way; then the next page they rest on is the person's.
         suspend fun go(to: Int) {
             try {
                 pager.animateScrollToPage(to, animationSpec = motionNow.value.gentle())
@@ -98,7 +95,6 @@ public fun <T : Any> WeaveTabPager(
         }
         var rest = pager.settledPage
         var known = selectedNow.value
-        // The page the caller was told about and has not taken yet.
         var told = -1
         while (true) {
             snapshotFlow {
@@ -122,7 +118,6 @@ public fun <T : Any> WeaveTabPager(
             felt[0] = -1
             told = page
             selectNow.value(tabsNow.value[page])
-            // The caller owns the answer, and may ask a database first. No answer is a no.
             val answered = withTimeoutOrNull(ANSWER_MILLIS) {
                 snapshotFlow { selectedNow.value != known || pager.isScrollInProgress }.first { it }
             }
@@ -142,7 +137,6 @@ public fun <T : Any> WeaveTabPager(
             position = position,
             shown = { if (index < 0) 0f else 1f },
             scrollable = scrollable,
-            // Every page of a pager is reachable: see the KDoc.
             alwaysEnabled = true,
             onSelectIndex = { i ->
                 if (i != pager.targetPage) {
@@ -158,7 +152,6 @@ public fun <T : Any> WeaveTabPager(
             modifier = Modifier.fillMaxWidth().weight(1f),
             // A neighbour is composed, so a swipe shows a real page and not a hole.
             beyondViewportPageCount = 1,
-            // A page is remembered by its value, so its scroll and typed text stay with it when the tabs are reordered.
             key = { i -> tabs[i] },
         ) { at ->
             val value = tabs[at]

@@ -57,7 +57,6 @@ import org.robolectric.RobolectricTestRunner
 class WeaveLazyGroupTest {
     @get:Rule val compose = createComposeRule()
 
-    // region looking at a picture
 
     /** Pixels where [other] differs from this image; the two must be the same size. */
     private fun PixelMap.changesFrom(other: PixelMap): Int {
@@ -111,9 +110,7 @@ class WeaveLazyGroupTest {
         return imageOf("list")[(left + (across.value * density).toInt()), (top + (down.value * density).toInt())]
     }
 
-    // endregion
 
-    // region the picture
 
     @Test
     fun aLazyGroupLooksExactlyLikeAGroup() {
@@ -224,9 +221,7 @@ class WeaveLazyGroupTest {
         assertTrue("a right-to-left row starts on the right", title.left.value > 150f)
     }
 
-    // endregion
 
-    // region corners while rows come and go
 
     @Test
     fun theLastRowRoundsOverFramesWhenTheRowBelowItLeaves() {
@@ -359,9 +354,7 @@ class WeaveLazyGroupTest {
         assertTrue("the removed row fades rather than being cut: $leaving, not $rowGround and not $ground", leaving != rowGround && leaving != ground)
     }
 
-    // endregion
 
-    // region keys
 
     @Test
     fun theSameItemInTwoGroupsIsTwoRows() {
@@ -425,9 +418,7 @@ class WeaveLazyGroupTest {
         assertEquals("the same row is still the first one", 40, state.firstVisibleItemIndex)
     }
 
-    // endregion
 
-    // region sticky headers
 
     @Test
     fun aStickyHeaderStaysAtTheTopOfItsSectionAndTheNextOnePushesIt() {
@@ -533,9 +524,7 @@ class WeaveLazyGroupTest {
         compose.onNodeWithText("TODAY").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
     }
 
-    // endregion
 
-    // region closing
 
     @Test
     fun closingASectionTakesItsRowsOutAndSaysSo() {
@@ -702,9 +691,7 @@ class WeaveLazyGroupTest {
         compose.waitForIdle()
     }
 
-    // endregion
 
-    // region cost
 
     @Test
     fun aLongListComposesOnlyWhatIsOnScreen() {
@@ -786,7 +773,6 @@ class WeaveLazyGroupTest {
         assertEquals("and nothing new was composed at all", seen, after)
     }
 
-    // endregion
 
     /** A sticky section of [rows] rows whose rows are titled "<name><index>". */
     private fun LazyListScope.section(name: String, rows: Int) {

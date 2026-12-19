@@ -211,7 +211,6 @@ class WeaveSelectionBarTest {
         return hash
     }
 
-    // region count and rolling
 
     @Test
     fun theCountIsOnePoliteSentenceSaidOnce() {
@@ -322,8 +321,6 @@ class WeaveSelectionBarTest {
         assertEquals("the bar appears settled: ${barImages.size}", 1, barImages.size)
     }
 
-    // endregion
-    // region actions and overflow
 
     @Test
     fun labelledActionsAreEqualWidthOneNodeEachWithTouchTargets() {
@@ -605,8 +602,6 @@ class WeaveSelectionBarTest {
         compose.assertWeaveA11y()
     }
 
-    // endregion
-    // region count whole, Back, Escape, exit, double taps, late callers
 
     @Test
     fun countIsWholeAtTwoHundredPercentOnNarrowWidth() {
@@ -887,8 +882,6 @@ class WeaveSelectionBarTest {
         compose.onAllNodesWithContentDescription("0 selected", useUnmergedTree = true).assertCountEquals(0)
     }
 
-    // endregion
-    // region layout, RTL, insets, intrinsic, swap, a11y, focus
 
     @Test
     fun theBarSpansTheWidthOnItsAccentSubtleGround() {
@@ -1490,7 +1483,6 @@ class WeaveSelectionBarTest {
         compose.assertWeaveA11y()
     }
 
-    // endregion
 
     private fun dispatchInsets(insets: WindowInsetsCompat) {
         compose.runOnUiThread { ViewCompat.dispatchApplyWindowInsets(compose.activity.window.decorView, insets) }

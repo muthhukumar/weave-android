@@ -55,8 +55,8 @@ private fun Legend(entries: List<Pair<String, Color>>) {
     }
 }
 /**
- * A line chart for one or more series over the same steps, on a dashed grid, with a legend. Lines draw
- * in from the left; a new data set fades through.
+ * A line chart for one or more series over the same steps, on a dashed grid and baseline, with a legend. Smooth
+ * lines with a soft wash and an end dot draw in from the left; a new data set fades through.
  *
  * @param series the lines.
  * @param modifier applied to the chart; it fills the width.

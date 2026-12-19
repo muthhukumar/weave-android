@@ -70,7 +70,6 @@ class TokenParser(source: String) {
         )
     }
 
-    // region sections
 
     private fun parseModes(root: Map<*, *>): List<Mode> {
         val m = obj(root, "modes", "(top level)") ?: return emptyList()
@@ -323,7 +322,6 @@ class TokenParser(source: String) {
         }
     }
 
-    // endregion
 
     private fun checkContrast(colors: Map<String, Map<String, Rgba>>, modes: List<Mode>) {
         for (mode in modes) {

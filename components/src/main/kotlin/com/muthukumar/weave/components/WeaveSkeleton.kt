@@ -153,7 +153,7 @@ private fun SkeletonCover(shape: Shape, modifier: Modifier) {
         Spacer(
             Modifier.drawWithCache {
                 val period = size.width * SWEEP_PERIOD
-                val band = SWEEP_WIDTH / SWEEP_PERIOD // the highlight's part of one period
+                val band = SWEEP_WIDTH / SWEEP_PERIOD
                 val brush = Brush.horizontalGradient(
                     0f to base, SWEEP_EDGE * band to highlight, (1f - SWEEP_EDGE) * band to highlight, band to base, 1f to base,
                     startX = 0f, endX = period, tileMode = TileMode.Repeated,

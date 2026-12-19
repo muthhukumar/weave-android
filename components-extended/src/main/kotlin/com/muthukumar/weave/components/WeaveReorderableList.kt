@@ -113,7 +113,7 @@ public fun <T : Any> WeaveReorderableList(
     ) {
         itemsIndexed(items, key = { _, item -> key(item) }) { _, item ->
             val dragging = key(item) == draggedKey
-            val layer = if (dragging) WeaveZ.dragging else WeaveZ.content // drawing order only, nothing visible changes
+            val layer = if (dragging) WeaveZ.dragging else WeaveZ.content
             Box(
                 Modifier
                     .zIndex(layer)
@@ -125,7 +125,6 @@ public fun <T : Any> WeaveReorderableList(
                         shadowElevation = liftPx * l
                         this.shape = shape
                     }
-                    // The lifted row follows the finger exactly; only the others glide.
                     .then(if (dragging) Modifier else Modifier.animateWeaveItem(this, motion)),
             ) { itemContent(item, dragging) }
         }

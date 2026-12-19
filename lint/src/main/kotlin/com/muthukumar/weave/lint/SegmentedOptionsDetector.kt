@@ -47,7 +47,7 @@ class SegmentedOptionsDetector : Detector(), SourceCodeScanner {
             if ((e.selectorExpression as? KtCallExpression)?.calleeExpression?.text == "map") {
                 staticSize(e.receiverExpression, depth + 1)
             } else {
-                staticSize(e.selectorExpression, depth + 1) // kotlin.collections.listOf(…), Options.sizes
+                staticSize(e.selectorExpression, depth + 1)
             }
         e is KtNameReferenceExpression -> {
             val source = (e.toUElement() as? UResolvable)?.resolve()?.toUElement()?.sourcePsi

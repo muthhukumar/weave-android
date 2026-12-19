@@ -200,7 +200,6 @@ internal fun weaveTextLinks(text: String, detect: Set<WeaveLinkKind> = WeaveLink
             }
         }
     }
-    // The earlier start wins, then the longer match; whatever overlaps something already kept is dropped.
     val sorted = found.sortedWith(compareBy({ it.range.first }, { -it.range.last }))
     val kept = ArrayList<WeaveLinkRange>(sorted.size)
     var end = 0
@@ -303,7 +302,6 @@ private fun numberAt(text: String, i: Int): NumberScan {
         if (groups.isNotEmpty()) {
             while (j < text.length && j - end <= 2 && text[j] in PHONE_SEPARATORS) j++
             val separator = text.substring(end, j)
-            // A bracket opens an area code, near the start; after the number it opens a remark.
             if (separator !in PHONE_GAPS || ('(' in separator && digits > 3)) break
         }
         val from = j
@@ -312,7 +310,6 @@ private fun numberAt(text: String, i: Int): NumberScan {
         groups += j - from
         digits += j - from
         end = j
-        // An Indian mobile number is complete: "98765 43210 10 am" does not call the hour as well.
         if (digits <= 13 && groups.takeLast(2) == listOf(5, 5)) break
     }
     val candidate = text.substring(i, end)

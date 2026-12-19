@@ -72,7 +72,6 @@ internal fun ListRecipe(onBack: () -> Unit) {
         if (at < 0) return
         tasks = tasks - task
         scope.launch {
-            // Undo puts back this task only: the list may have changed while the message was up.
             if (snackbar.show("Deleted “${task.title}”", actionLabel = "Undo") == WeaveSnackbarResult.ActionPerformed) {
                 tasks = tasks.toMutableList().apply { add(at.coerceAtMost(size), task) }
             }

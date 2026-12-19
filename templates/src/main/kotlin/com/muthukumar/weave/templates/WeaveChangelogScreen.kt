@@ -131,7 +131,7 @@ public fun WeaveChangelogScreen(
     val latestUpdate by rememberUpdatedState(onUpdate)
 
     WeaveScaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0), // the list runs behind the navigation bar and pads itself
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         modifier = modifier,
         topBar = {
             WeaveTopBar(title = "What's new", onBack = onBack, scrollBehavior = scroll)

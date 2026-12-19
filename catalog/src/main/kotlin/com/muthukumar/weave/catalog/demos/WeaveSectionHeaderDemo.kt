@@ -21,14 +21,11 @@ import androidx.compose.ui.Modifier
 /** The catalog demo of [WeaveSectionHeader]: plain, with a count, closing, and every slot. */
 @Composable
 internal fun WeaveSectionHeaderDemo() {
-    // The caller owns the state; rememberSaveable keeps a closed section closed when the screen is rebuilt.
     var open by rememberSaveable { mutableStateOf(true) }
     DemoColumn {
         DemoSection("Variants") {
             WeaveSectionHeader("Recent", actionText = "See all", onAction = {})
             WeaveSectionHeader("3 from earlier", color = Weave.colors.danger)
-            // A heading that opens something is a control: it keeps its own height, which is why a tap needs a row as
-            // tall as a finger. A section that closes is a finger tall by itself.
             WeaveSectionHeader("Tap to open", Modifier.heightIn(min = Weave.size.touchMin), onClick = {})
         }
         DemoSection("Count") {

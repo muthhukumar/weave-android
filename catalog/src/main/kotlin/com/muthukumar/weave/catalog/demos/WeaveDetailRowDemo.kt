@@ -18,7 +18,6 @@ internal fun WeaveDetailRowDemo() {
             WeaveDetailRow("Branch", "")
         }
         DemoSection("Inline") {
-            // Inline is the group's choice, so the row is shown inside one.
             WeaveDetailGroup(layout = WeaveDetailLayout.Inline) {
                 row("Name", "Priya Raman")
                 row("Phone", "98765 43210", mono = true)

@@ -94,13 +94,11 @@ public fun WeaveSectionHeader(
     onCollapsedChange: ((Boolean) -> Unit)? = null,
     count: Int? = null,
 ) {
-    // A section says whether it is expanded: the state a reader hears is the opposite of "collapsed".
     val collapse = if (collapsed != null && onCollapsedChange != null) {
         WeaveAction.Expand(expanded = !collapsed, onExpandedChange = { expanded -> onCollapsedChange(!expanded) })
     } else {
         null
     }
-    // The row's own tap: a section that opens and closes, or a heading that opens what it names.
     val tap: WeaveAction? = collapse ?: onClick?.let { WeaveAction.Click(it) }
     val heading: @Composable (Modifier, Boolean) -> Unit = { m, isHeading ->
         SectionHeaderRow(m, text, actionText, onAction, leading, trailing, color, count, collapsed, isHeading)
@@ -145,7 +143,6 @@ private fun SectionHeaderRow(
     ) {
         WeaveVisible(leading, Modifier.padding(end = Weave.space.space2)) { it() }
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            // A theme that capitalises headers (or not) changes this text; it swaps with motion.
             val motion = Weave.motion
             AnimatedContent(
                 Weave.style.uppercaseHeaders,

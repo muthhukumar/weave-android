@@ -143,7 +143,6 @@ internal class RecordsCrudState(
             BillSort.AmountLow -> compareBy<Bill> { it.amountMinor }
             BillSort.NameAZ -> compareBy<Bill> { it.title.lowercase() }
         }
-        // Months stay newest first whatever the sort inside them is, so one month is one section.
         return filtered.sortedWith(compareByDescending<Bill> { YearMonth.from(it.due) }.then(bySort))
     }
 

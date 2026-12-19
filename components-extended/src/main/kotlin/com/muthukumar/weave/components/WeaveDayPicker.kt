@@ -47,7 +47,6 @@ public fun WeaveDayPicker(
         WeaveForEach(days, key = { it }) { day ->
             val on = day in selected
             Box(Modifier.heightIn(min = Weave.size.touchMin), contentAlignment = Alignment.Center) {
-                // NoRipple: the fill changing is the feedback.
                 WeaveSurface(
                     WeaveAction.Toggle(on, {
                         haptics.toggle(it)

@@ -61,7 +61,6 @@ internal fun WeaveIconToggleButtonDemo() {
                     size = WeaveIconButtonSize.Small,
                     checkedIcon = Weave.icons.heartFilled,
                 )
-                // Without a ground the filled icon alone carries the state.
                 WeaveIconToggleButton(Weave.icons.bookmark, "Bookmark", false, {})
                 WeaveIconToggleButton(
                     Weave.icons.bookmark,

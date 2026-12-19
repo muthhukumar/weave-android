@@ -15,10 +15,11 @@ in both **Light and Dark modes**, and at **Font Scale 1.0 and 2.0**.
       and calendar/day cells.
 - [ ] Pressing a button scales the **whole control**—ground, border, ripple, shadow, text and icons together
       on the bouncy spring—and springs back; icon buttons are flat by default unless `ground = true`, and
-      scale more (0.88) than buttons (0.96), chips (0.94) and FABs (0.90).
-- [ ] Inputs (`WeaveTextField`, `WeaveSearchField`, `WeaveDropdownField`) show **one** clean border
+      scale more (0.88) than buttons (0.96), cards (0.98), chips (0.94) and FABs (0.90).
+- [ ] Inputs (`WeaveTextField`, `WeaveSearchField`, `WeaveDropdownField`, `WeaveComposer`) show **one** clean border
       that smoothly transitions to `focusRing` on focus—never two overlapping borders.
-- [ ] Dialogs, cards, and grouped rows have clean, uniform borders with no corner clipping artifacts.
+- [ ] Dialogs, cards, and grouped rows have clean, uniform borders with no corner clipping artifacts; on a
+      Borders theme a group draws one outline (outside the whole divider group, or around each gap card).
 
 ## 2. Light & Dark Mode Harmony
 - [ ] Adjacent surfaces (`background` vs `surface` vs `surfaceRaised` vs `controlGround`) are
@@ -37,6 +38,7 @@ in both **Light and Dark modes**, and at **Font Scale 1.0 and 2.0**.
 - [ ] Dialogs, sheets and pickers **close** as smoothly as they open (no frame where they vanish), and a tap on
       a panel's own padding does not dismiss it.
 - [ ] `WeaveFullScreenSheet`: X closes it, the focused field stays above the keyboard, menus and pickers open over it.
+      On an Expanded window it is a centred dialog panel and scales/fades like a dialog.
 - [ ] Navigating into a detail screen and pressing Back **restores the exact previous scroll
       position**.
 - [ ] Rapidly tapping chips, tabs, or segmented controls never leaves two items highlighted at once.

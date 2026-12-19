@@ -142,7 +142,6 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveDivider", WeaveCategory.Layout) { WeaveDividerDemo() },
     CatalogEntry("WeaveImage", WeaveCategory.Display) { WeaveImageDemo() },
     CatalogEntry("WeaveVisible", WeaveCategory.Layout) { WeaveVisibleDemo() },
-    // Actions
     CatalogEntry("WeaveButton", WeaveCategory.Actions) { WeaveButtonDemo() },
     CatalogEntry("WeaveToggleButton", WeaveCategory.Actions) { WeaveToggleButtonDemo() },
     CatalogEntry("WeaveIconButton", WeaveCategory.Actions) { WeaveIconButtonDemo() },
@@ -150,7 +149,6 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveIconToggleButton", WeaveCategory.Actions) { WeaveIconToggleButtonDemo() },
     CatalogEntry("WeaveFab", WeaveCategory.Actions) { WeaveFabDemo() },
     CatalogEntry("WeaveCopyButton", WeaveCategory.Actions) { WeaveCopyButtonDemo() },
-    // Feedback
     CatalogEntry("WeaveProgressBar", WeaveCategory.Feedback) { WeaveProgressBarDemo() },
     CatalogEntry("WeaveProgressRing", WeaveCategory.Feedback) { WeaveProgressRingDemo() },
     CatalogEntry("WeaveSpinner", WeaveCategory.Feedback) { WeaveSpinnerDemo() },
@@ -165,7 +163,6 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveSnackbarHost", WeaveCategory.Feedback) { WeaveSnackbarHostDemo() },
     CatalogEntry("WeaveTooltip", WeaveCategory.Feedback) { WeaveTooltipDemo() },
     CatalogEntry("WeaveSyncIndicator", WeaveCategory.Feedback) { WeaveSyncIndicatorDemo() },
-    // Lists & layout
     CatalogEntry("WeaveListRow", WeaveCategory.Layout) { WeaveListRowDemo() },
     CatalogEntry("WeaveGroup", WeaveCategory.Layout) { WeaveGroupDemo() },
     CatalogEntry("WeaveLazyGroup", WeaveCategory.Layout) { WeaveLazyGroupDemo() },
@@ -184,7 +181,6 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveSwipeActions", WeaveCategory.Layout) { WeaveSwipeActionsDemo() },
     CatalogEntry("WeaveReorderableList", WeaveCategory.Layout) { WeaveReorderableListDemo() },
     CatalogEntry("WeavePullToRefresh", WeaveCategory.Layout) { WeavePullToRefreshDemo() },
-    // Display
     CatalogEntry("WeaveBadge", WeaveCategory.Display) { WeaveBadgeDemo() },
     CatalogEntry("WeaveBadgedBox", WeaveCategory.Display) { WeaveBadgedBoxDemo() },
     CatalogEntry("WeaveAvatar", WeaveCategory.Display) { WeaveAvatarDemo() },
@@ -199,7 +195,6 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveStatusDot", WeaveCategory.Display) { WeaveStatusDotDemo() },
     CatalogEntry("WeaveAmountText", WeaveCategory.Display) { WeaveAmountTextDemo() },
     CatalogEntry("WeaveTrend", WeaveCategory.Display) { WeaveTrendDemo() },
-    // Inputs
     CatalogEntry("WeaveTextField", WeaveCategory.Inputs) { WeaveTextFieldDemo() },
     CatalogEntry("WeavePasswordField", WeaveCategory.Inputs) { WeavePasswordFieldDemo() },
     CatalogEntry("WeaveInlineTextField", WeaveCategory.Inputs) { WeaveInlineTextFieldDemo() },
@@ -223,7 +218,6 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveCodeField", WeaveCategory.Inputs) { WeaveCodeFieldDemo() },
     CatalogEntry("WeaveKeypad", WeaveCategory.Inputs) { WeaveKeypadDemo() },
     CatalogEntry("WeavePinDots", WeaveCategory.Inputs) { WeavePinDotsDemo() },
-    // Overlays
     CatalogEntry("WeaveSheet", WeaveCategory.Overlays) { WeaveSheetDemo() },
     CatalogEntry("WeaveSheetPages", WeaveCategory.Overlays) { WeaveSheetPagesDemo() },
     CatalogEntry("WeaveFullScreenSheet", WeaveCategory.Overlays) { WeaveFullScreenSheetDemo() },
@@ -235,7 +229,6 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveMenuDivider", WeaveCategory.Overlays) { WeaveMenuDividerDemo() },
     CatalogEntry("WeaveSubmenuItem", WeaveCategory.Overlays) { WeaveSubmenuItemDemo() },
     CatalogEntry("WeaveContextMenu", WeaveCategory.Overlays) { WeaveContextMenuDemo() },
-    // Navigation
     CatalogEntry("WeaveTopBar", WeaveCategory.Navigation) { WeaveTopBarDemo() },
     CatalogEntry("WeaveNavBar", WeaveCategory.Navigation) { WeaveNavBarDemo() },
     CatalogEntry("WeaveNavRail", WeaveCategory.Navigation) { WeaveNavRailDemo() },
@@ -245,14 +238,12 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveDrawer", WeaveCategory.Navigation) { WeaveDrawerDemo() },
     CatalogEntry("WeaveScaffold", WeaveCategory.Navigation) { WeaveScaffoldDemo() },
     CatalogEntry("WeaveScreens", WeaveCategory.Navigation) { WeaveScreensDemo() },
-    // Data
     CatalogEntry("WeaveLineChart", WeaveCategory.Display) { WeaveLineChartDemo() },
     CatalogEntry("WeaveBarChart", WeaveCategory.Display) { WeaveBarChartDemo() },
     CatalogEntry("WeaveStackedBar", WeaveCategory.Display) { WeaveStackedBarDemo() },
     CatalogEntry("WeaveSparkline", WeaveCategory.Display) { WeaveSparklineDemo() },
     CatalogEntry("WeaveHeatmap", WeaveCategory.Display) { WeaveHeatmapDemo() },
     CatalogEntry("WeaveCalendarMonth", WeaveCategory.Display) { WeaveCalendarMonthDemo() },
-    // Patterns
     CatalogEntry("WeaveOnboardingPage", WeaveCategory.Layout) { WeaveOnboardingPageDemo() },
     CatalogEntry("WeaveThemeReveal", WeaveCategory.Layout) { WeaveThemeRevealDemo() },
     CatalogEntry("WeaveDateHeader", WeaveCategory.Layout) { WeaveDateHeaderDemo() },
@@ -260,7 +251,6 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveLinkifiedText", WeaveCategory.Text) { WeaveLinkifiedTextDemo() },
     CatalogEntry("WeaveFilterSummary", WeaveCategory.Inputs) { WeaveFilterSummaryDemo() },
     CatalogEntry("WeaveSortControl", WeaveCategory.Inputs) { WeaveSortControlDemo() },
-    // Content
     CatalogEntry("WeaveConnectionRow", WeaveCategory.Content) { WeaveConnectionRowDemo() },
     CatalogEntry("WeaveNotificationRow", WeaveCategory.Content) { WeaveNotificationRowDemo() },
     CatalogEntry("WeaveBottomActionBar", WeaveCategory.Navigation) { WeaveBottomActionBarDemo() },

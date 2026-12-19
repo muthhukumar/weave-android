@@ -105,7 +105,6 @@ class WeaveMenuTest {
         compose.onNodeWithText("Rename").assertExists()
     }
 
-    // ---- keyboard -----------------------------------------------------------------------------------
 
     /** The input mode, so a test can be in keyboard mode as a real keyboard would put it. */
     private class Device(start: InputMode) : InputModeManager {
