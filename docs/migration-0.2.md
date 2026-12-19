@@ -225,7 +225,10 @@ define it fails the theme build. Add the role under `type`:
   stay available. To keep Quill's look, from a Weave checkout run
   `./gradlew newTheme --name=quill --app=<the app's Gradle root>` so the app has its own theme module, then copy
   Quill's tokens and resources from the `v0.2.0` tag (the last release that still carries Quill):
-  `git archive v0.2.0 tokens/quill.tokens.json themes/quill/src/main/ | tar -x -C <the app's Gradle root>`. Finally, replace
+  `git archive v0.2.0 tokens/quill.tokens.json themes/quill/src/main/ | tar -x -C <the app's Gradle root>`.
+  Since Weave 0.3.0 the token validator also requires `motion.easing.exit` (`[0.3, 0, 0.8, 0.15]`) and
+  `motion.springs.bouncy` (`damping` 0.58, `stiffness` 560) / `drag` (`damping` 0.84, `stiffness` 1600);
+  add any your starting tokens lack. Finally, replace
   `libs.weave.theme.quill` with `project(":themes:quill")` in the app's dependencies. The package and names stay the
   same, so no Kotlin changes.
 
