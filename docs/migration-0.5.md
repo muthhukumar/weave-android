@@ -97,6 +97,8 @@ must be rebuilt against 0.5. `templates`, `testing` and `themes/northstar` ABI d
 
 - Foundation: `WeaveOverlayTier`, `WeaveOverlayEdgesKt.weaveMovingTopCorners`,
   `Modifier.weavePressScale`, `WeaveMotion.calmFade()`, `WeaveMotion.settleVelocity(distance, velocity)`,
+  `WeaveMotion.awaitDismissRefusal(stillUnchanged)` (waits the theme's instant for an overlay owner to answer a
+  dismissal request before treating it as refused; shared by `WeaveSheet` and `WeaveDrawer`),
   `WeaveOpacity.spinnerMin`, `WeaveStroke.tick`, `WeaveSize.rowTwoLine`, `WeaveSize.stateTextMaxWidth`,
   `WeaveTextStartLine` and `WeaveGroupItemLayout`.
 - Components: `WeaveHighlightLook`, `WeaveMenuAnchor`, `WeaveSkeletonGroup`, `WeaveSkeletonHeader`,

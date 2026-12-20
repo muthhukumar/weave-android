@@ -96,7 +96,7 @@ internal fun SettingsSafetyFlow(
             .fillMaxSize()
             .onGloballyPositioned { containerTopLeft = it.positionInRoot() },
     ) {
-        WeaveTheme(theme, mode, animateColors = false) {
+        WeaveTheme(theme, mode, reduceMotion = Weave.motion.reduced, animateColors = false) {
             WeaveScreens(
                 stack = state.stack,
                 modifier = Modifier.fillMaxSize(),

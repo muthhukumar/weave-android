@@ -191,7 +191,7 @@ private fun TransitionsDemo(onBack: () -> Unit) {
     val appMode = Weave.mode
     val mode = if (!switched) appMode else if (appMode.isDark) theme.defaultLight else theme.defaultDark
     WeaveThemeReveal(reveal, Modifier.fillMaxSize()) {
-        WeaveTheme(theme, mode, animateColors = false) {
+        WeaveTheme(theme, mode, reduceMotion = Weave.motion.reduced, animateColors = false) {
             SystemBarsFollowMode()
             WeaveScaffold(
                 topBar = {

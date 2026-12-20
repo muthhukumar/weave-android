@@ -554,19 +554,24 @@ private fun SharedBoundsDemo(played: Boolean) {
     SharedTransitionLayout {
         val card = rememberSharedContentState("motion-demo-card")
         AnimatedContent(played, Modifier.fillMaxSize(), transitionSpec = { motion.crossDissolve() }, label = "demo-shared-bounds") { detail ->
-            WeaveSurface(
-                Modifier
-                    .sharedBounds(card, this@AnimatedContent, boundsTransform = motion.sharedBounds())
-                    .then(if (detail) Modifier.fillMaxSize() else Modifier.size(width = Weave.space.space18 * 2, height = Weave.space.space18)),
-                shape = Weave.shapes.container,
-                ground = Weave.colors.surface,
-                lift = WeaveLift.Raised,
-            ) {
-                Column(Modifier.padding(Weave.space.space3), verticalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
-                    WeaveText("Weekly review", style = Weave.type.title, maxLines = 1)
-                    if (detail) {
-                        WeaveText("Every Sunday, 6 pm", style = Weave.type.caption, color = Weave.colors.textSecondary)
-                        WeaveText("14 tasks done · 2 carried over", style = Weave.type.caption, color = Weave.colors.textSecondary)
+            // AnimatedContent hands its content the stage's full minimum size; this Box takes that constraint and
+            // lets the small rest card stay small inside it, centred.
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                WeaveSurface(
+                    Modifier
+                        .testTag("shared-bounds-card")
+                        .sharedBounds(card, this@AnimatedContent, boundsTransform = motion.sharedBounds())
+                        .then(if (detail) Modifier.fillMaxSize() else Modifier.size(width = Weave.space.space18 * 2, height = Weave.space.space18)),
+                    shape = Weave.shapes.container,
+                    ground = Weave.colors.surface,
+                    lift = WeaveLift.Raised,
+                ) {
+                    Column(Modifier.padding(Weave.space.space3), verticalArrangement = Arrangement.spacedBy(Weave.space.space1)) {
+                        WeaveText("Weekly review", style = Weave.type.title, maxLines = 1)
+                        if (detail) {
+                            WeaveText("Every Sunday, 6 pm", style = Weave.type.caption, color = Weave.colors.textSecondary)
+                            WeaveText("14 tasks done · 2 carried over", style = Weave.type.caption, color = Weave.colors.textSecondary)
+                        }
                     }
                 }
             }

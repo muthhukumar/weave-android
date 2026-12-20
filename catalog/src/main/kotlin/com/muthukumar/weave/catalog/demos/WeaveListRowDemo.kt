@@ -140,7 +140,7 @@ internal fun WeaveListRowDemo() {
             }
         }
         DemoSection("Compact rows") {
-            WeaveTheme(Weave.theme, mode = Weave.mode, compact = true) {
+            WeaveTheme(Weave.theme, mode = Weave.mode, reduceMotion = Weave.motion.reduced, compact = true) {
                 WeaveGroup {
                     item { WeaveListRow("Compact row", subtitle = "A denser list", chevron = true, onClick = {}) }
                     item { WeaveListRow("Compact with a value", value = "Pro", onClick = {}) }

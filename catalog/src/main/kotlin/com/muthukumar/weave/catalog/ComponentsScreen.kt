@@ -11,10 +11,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.platform.testTag
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveGroupSeparator
@@ -83,7 +86,19 @@ internal fun ComponentsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) 
                             style = Weave.type.callout,
                             color = Weave.colors.textSecondary,
                         )
-                        ScreenFrame(Weave.space.space18 * 6) { WeaveListScreenRecipe() }
+                        ScreenFrame(Weave.space.space18 * 6) {
+                            Box(Modifier.fillMaxSize().testTag("home-preview")) {
+                                WeaveListScreenRecipe()
+                                // The preview is one real composed screen, not a second scrollable screen inside the
+                                // list: this sibling takes touches before the recipe does, without consuming them,
+                                // so a drag over the preview scrolls the Components list around it.
+                                Box(
+                                    Modifier.matchParentSize().pointerInput(Unit) {
+                                        awaitPointerEventScope { while (true) awaitPointerEvent() }
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
             }
