@@ -1,7 +1,7 @@
 # Weave toolchain. Latest stable as of 2026-12-10 (see SPEC.md). This is the single source of versions;
 # it is also published as com.muthukumar.weave:weave-catalog for apps to import.
 [versions]
-weave = "0.4.1"                  # the Weave release this catalog belongs to (kept equal to weave.version)
+weave = "0.5.0"                  # the Weave release this catalog belongs to (kept equal to weave.version)
 agp = "9.5.3"
 kotlin = "2.5.0"
 composeBom = "2026.12.00"
