@@ -564,4 +564,128 @@ class WeavePhase3ExtendedTest {
         assertTrue("and it settles docked: $finalLeft", finalLeft in 0..1)
         compose.mainClock.autoAdvance = true
     }
+
+    /** The drawer owner answers [lateFrames] frames after the release: the page only lightens and the panel never reopens. */
+    private fun drawerLateOwnerOnlyLightens(lateFrames: Int, label: String) {
+        compose.mainClock.autoAdvance = false
+        var open by mutableStateOf(true)
+        var requests = 0
+        compose.setContent {
+            NorthstarTheme(mode = NorthstarMode.GeistLight, reduceMotion = false) {
+                Box(Modifier.fillMaxSize().background(Weave.colors.background).testTag("page")) {
+                    WeaveDrawer(
+                        open = open,
+                        onOpenChange = { requests++ },
+                        drawerContent = { WeaveText("Menu") },
+                    ) { Box(Modifier.fillMaxSize().background(Weave.colors.background)) }
+                }
+            }
+        }
+        repeat(40) { compose.mainClock.advanceTimeByFrame() }
+        val page = compose.onNodeWithTag("page")
+        val panel = compose.onNodeWithTag(DRAWER_PANEL_TAG)
+        val width = panel.fetchSemanticsNode().boundsInRoot.width
+        val step = width * 0.08f
+        panel.performTouchInput {
+            down(center)
+            moveBy(Offset(-step, 0f), 30)
+            moveBy(Offset(-step, 0f), 30)
+            up()
+        }
+        val panelPresent = { compose.onAllNodesWithTag(DRAWER_PANEL_TAG).fetchSemanticsNodes().isNotEmpty() }
+        val luminances = mutableListOf<Float>()
+        fun sample() {
+            if (!panelPresent()) return
+            val map = page.captureToImage().toPixelMap()
+            luminances += map[map.width - 4, map.height / 2].luminance()
+        }
+        sample()
+        var framesAfterRequest = -1
+        var answered = false
+        var guard = 0
+        while (panelPresent() && guard++ < 200) {
+            compose.mainClock.advanceTimeByFrame()
+            if (requests > 0) {
+                framesAfterRequest = if (framesAfterRequest < 0) 0 else framesAfterRequest + 1
+                if (!answered && framesAfterRequest == lateFrames) {
+                    open = false
+                    Snapshot.sendApplyNotifications()
+                    answered = true
+                }
+            }
+            sample()
+        }
+        assertTrue("$label: drawer panel left within 200 frames", guard < 200)
+        assertEquals("$label: the drag asked once", 1, requests)
+        assertTrue("$label: owner answered after $lateFrames frames", answered)
+        assertTrue("$label: sampled frames: $luminances", luminances.size >= 2)
+        luminances.zipWithNext().forEachIndexed { index, (before, after) ->
+            assertTrue(
+                "$label: frame " + (index + 1) + " got darker (" + before + " -> " + after + "): " + luminances,
+                after >= before - 0.004f,
+            )
+        }
+        assertTrue("$label: the page got lighter as the drawer closed: $luminances", luminances.last() > luminances.first() + 0.02f)
+        assertTrue("$label: the drawer closed", !open)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test fun anOwnerAnsweringOneFrameLateAfterADrawerFlickOnlyLightensThePage() =
+        drawerLateOwnerOnlyLightens(1, "drawer flick, answer after 1 frame")
+
+    @Test fun anOwnerAnsweringThreeFramesLateAfterADrawerFlickOnlyLightensThePage() =
+        drawerLateOwnerOnlyLightens(3, "drawer flick, answer after 3 frames")
+
+    @Test fun anOwnerAnsweringFiveFramesLateAfterADrawerFlickOnlyLightensThePage() =
+        drawerLateOwnerOnlyLightens(5, "drawer flick, answer after 5 frames")
+
+    @Test
+    fun aRefusedDrawerFlickStaysStillForTheInstantThenSpringsBack() {
+        compose.mainClock.autoAdvance = false
+        var open by mutableStateOf(true)
+        var ground = Color.Unspecified
+        val requested = mutableListOf<Boolean>()
+        compose.setContent {
+            NorthstarTheme(mode = NorthstarMode.GeistDark, reduceMotion = false) {
+                ground = Weave.colors.sheetGround
+                Box(Modifier.fillMaxSize().background(Weave.colors.background).testTag("page")) {
+                    WeaveDrawer(
+                        open = open,
+                        onOpenChange = { requested += it },
+                        drawerContent = { WeaveText("Menu") },
+                    ) { Box(Modifier.fillMaxSize().background(Weave.colors.background)) }
+                }
+            }
+        }
+        repeat(40) { compose.mainClock.advanceTimeByFrame() }
+        val page = compose.onNodeWithTag("page")
+        val pageHeight = page.fetchSemanticsNode().boundsInRoot.height
+        val width = compose.onNodeWithTag(DRAWER_PANEL_TAG).fetchSemanticsNode().boundsInRoot.width
+        page.performTouchInput {
+            down(Offset(width * 0.4f, pageHeight / 2f))
+            moveBy(Offset(-width * 0.15f, 0f), 30)
+            moveBy(Offset(-width * 0.15f, 0f), 30)
+            up()
+        }
+        assertEquals("the flick asks once to close", listOf(false), requested)
+        val edges = mutableListOf<Int>()
+        fun sample() {
+            val edge = panelEdge("page", ground, fromRight = true)
+            if (edge >= 0) edges += edge
+        }
+        sample()
+        var frames = 0
+        while (frames++ < 5) {
+            compose.mainClock.advanceTimeByFrame()
+            sample()
+        }
+        assertEquals("the panel stayed still while waiting: $edges", 1, edges.distinct().size)
+        repeat(120) { compose.mainClock.advanceTimeByFrame() }
+        val restored = panelEdge("page", ground, fromRight = true)
+        assertTrue("the refused drawer springs back open: right edge $restored of $width", restored >= width - 2f)
+        assertTrue("the owner kept it open", open)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
 }

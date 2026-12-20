@@ -87,7 +87,9 @@ import com.muthukumar.weave.weaveInteractive
 import com.muthukumar.weave.weaveOverlayImePadding
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -185,6 +187,11 @@ public fun WeaveSheet(
     // The stop outlives a rotation, which rebuilds the screen around an open sheet; closing forgets it. Kept out here,
     // because what is saved inside the overlay's own window is not restored.
     val savedStop = rememberSaveable { mutableStateOf<WeaveSheetDetent?>(null) }
+    val stateHolder = remember { SheetStateHolder() }
+    val sheetScope = rememberCoroutineScope()
+    // Cancel a running refusal restore as soon as this outer composition sees the owner close, before the
+    // dialog content's own composition catches up: the restore job stops instead of darkening the scrim.
+    SideEffect { if (!visible) stateHolder.state?.stopRestore(sheetScope) }
     if (modal) {
         val dismissAction = remember { arrayOfNulls<() -> Unit>(1) }
         WeaveOverlayWindow(
@@ -195,6 +202,7 @@ public fun WeaveSheet(
         ) { transition ->
             SheetBody(
                 transition = transition,
+                stateHolder = stateHolder,
                 onDismissReady = { dismissAction[0] = it },
                 savedStop = savedStop,
                 visible = visible,
@@ -213,6 +221,7 @@ public fun WeaveSheet(
         val transition = rememberWeaveOverlayTransition(visible)
         SheetBody(
             transition = transition,
+            stateHolder = stateHolder,
             savedStop = savedStop,
             visible = visible,
             onDismiss = onDismiss,
@@ -262,6 +271,12 @@ private fun computeSheetStops(
     return stops
 }
 
+/** Lets the outer composition cancel a restore while the sheet's own composition stays inside its window. */
+@Stable
+private class SheetStateHolder {
+    var state: SheetState? = null
+}
+
 /** The animated panel height, visible height and latest gesture values. Read the heights in layout, never composition. */
 @Stable
 private class SheetState {
@@ -286,11 +301,34 @@ private class SheetState {
     var availableHeightPx = 0
     var motion: WeaveMotion? = null
     var onDismiss: () -> Unit = {}
+    var restoreJob: Job? = null
+    var lastLaidHeight = 0f
     var dismissNow: () -> Unit = {}
     var settleNow: (Float) -> Unit = {}
     var dragNow: (Float) -> Unit = {}
     var nestedMoved = false
     var pendingHeightTarget: Pair<Float, Float>? = null
+
+    /**
+     * Stops a refused-dismissal restore when the owner closes. A frame tick can run before this composition
+     * sees the owner's answer; snap back to the frame already on screen so closing never darkens the scrim or
+     * raises the sheet, then let the exit run. Nothing happens when no restore is running.
+     */
+    fun stopRestore(scope: CoroutineScope) {
+        val job = restoreJob ?: return
+        restoreJob = null
+        val stop = stops.firstOrNull { it.kind == activeDetent } ?: stops.firstOrNull()
+        val keptScrim = if (stop != null && stop.heightPx > 0) {
+            (lastLaidHeight / stop.heightPx).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            visibleHeight.snapTo(lastLaidHeight)
+            scrimAlpha.snapTo(keptScrim)
+        }
+        job.cancel()
+    }
 }
 
 internal const val SHEET_HANDLE_TAG = "weave-sheet-handle"
@@ -309,6 +347,7 @@ private const val SHEET_CONTENT_OPEN_BELOW = 1_000_000f
 @Composable
 private fun SheetBody(
     transition: WeaveOverlayTransition,
+    stateHolder: SheetStateHolder,
     onDismissReady: ((() -> Unit) -> Unit)? = null,
     savedStop: MutableState<WeaveSheetDetent?>,
     visible: Boolean,
@@ -330,6 +369,7 @@ private fun SheetBody(
             wasVisible = activeDetent != null
         }
     }
+    SideEffect { stateHolder.state = state }
     val stopToSave = state.activeDetent.takeIf { visible }
     SideEffect { savedStop.value = stopToSave }
     val haptics = Weave.haptics
@@ -363,29 +403,34 @@ private fun SheetBody(
         state.dismissNow = requestDismiss
         onDismissReady?.invoke(requestDismiss)
 
-        // Wait for the composition that sees the owner's answer before deciding a dismissal was refused. The
-        // answer can arrive in the very frame the fling reaches the floor; restoring from a coroutine here
-        // would otherwise read the previous composition's visibility and darken the scrim during the exit.
+        // A late owner answer through a ViewModel or flow still gets the shared instant wait. Only an owner
+        // that keeps the sheet visible after it is treated as refusing. Clear the request before restoring so
+        // close, Back and scrim taps work again during the restore, and run the restore in its own job so an
+        // owner closing halfway stops it rather than letting the scrim darken during the exit.
         LaunchedEffect(visible, state.dismissRequested) {
-            if (!state.dismissRequested) return@LaunchedEffect
             if (!visible) {
                 state.dismissRequested = false
+                state.stopRestore(scope)
                 return@LaunchedEffect
             }
+            if (!state.dismissRequested) return@LaunchedEffect
+            if (!motion.awaitDismissRefusal { latestVisible.value }) return@LaunchedEffect
+            state.dismissRequested = false
             val target = state.stops.firstOrNull { it.kind == state.activeDetent } ?: state.stops.firstOrNull()
             if (target != null) {
                 state.activeDetent = target.kind
                 val spec = (state.motion ?: motion).gentle<Float>()
-                try {
-                    coroutineScope {
-                        launch { state.visibleHeight.animateTo(target.heightPx.toFloat(), spec) }
-                        if (state.scrimAlpha.value != 1f) launch { state.scrimAlpha.animateTo(1f, spec) }
+                state.restoreJob?.cancel()
+                state.restoreJob = scope.launch {
+                    try {
+                        coroutineScope {
+                            launch { state.visibleHeight.animateTo(target.heightPx.toFloat(), spec) }
+                            if (state.scrimAlpha.value != 1f) launch { state.scrimAlpha.animateTo(1f, spec) }
+                        }
+                    } finally {
+                        if (state.restoreJob === coroutineContext[Job]) state.restoreJob = null
                     }
-                } finally {
-                    if (state.dismissRequested) state.dismissRequested = false
                 }
-            } else {
-                state.dismissRequested = false
             }
         }
 
@@ -528,7 +573,9 @@ private fun SheetBody(
 
         val panelWrapper = Modifier.offset {
             val offset = if (state.ready) {
-                state.panelHeight.value.roundToInt() - state.visibleHeight.value.roundToInt()
+                val height = state.visibleHeight.value
+                state.lastLaidHeight = height
+                state.panelHeight.value.roundToInt() - height.roundToInt()
             } else {
                 state.offsetPx
             }

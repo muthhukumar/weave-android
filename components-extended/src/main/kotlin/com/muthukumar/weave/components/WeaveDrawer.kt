@@ -24,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
@@ -76,6 +75,7 @@ public fun WeaveDrawer(
     var pendingOpen by remember { mutableStateOf<Boolean?>(null) }
     val scope = rememberCoroutineScope()
     val latestOpen by rememberUpdatedState(onOpenChange)
+    val currentOpen by rememberUpdatedState(open)
     LaunchedEffect(open, motion) {
         val allDone = pendingOpen == open
         if (allDone) pendingOpen = null
@@ -107,16 +107,16 @@ public fun WeaveDrawer(
             fade.snapTo(0f)
         }
     }
-    // The owner refused the drag's request: spring back to the state it kept, and drop the unused velocity.
-    LaunchedEffect(pendingOpen, open) {
+    // The owner refused the drag's request: after the shared instant wait with nothing moving, spring back to
+    // the state it kept and drop the unused velocity. A late answer through a ViewModel or flow gets the same wait.
+    LaunchedEffect(pendingOpen, open, motion) {
         val requested = pendingOpen ?: return@LaunchedEffect
         if (requested == open) return@LaunchedEffect
-        withFrameNanos { }
-        if (pendingOpen == requested && open != requested) {
-            pendingVelocity = null
-            progress.animateTo(if (open) 1f else 0f, motion.gentle())
-            if (pendingOpen == requested) pendingOpen = null
-        }
+        val refused = motion.awaitDismissRefusal { currentOpen != requested && pendingOpen == requested }
+        if (!refused) return@LaunchedEffect
+        pendingVelocity = null
+        progress.animateTo(if (open) 1f else 0f, motion.gentle())
+        if (pendingOpen == requested) pendingOpen = null
     }
     val scrim = Weave.colors.scrim
     val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr

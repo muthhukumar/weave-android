@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -17,15 +18,22 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.layer.setOutline
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.zIndex
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveA11yAction
@@ -44,6 +52,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.roundToInt
 
 /** How much of a row's lift makes its ground opaque before the platform shadow starts to grow. */
 internal const val REORDER_LIFT_GROUND_SHARE = 0.4f
@@ -53,6 +62,13 @@ private fun reorderGroundAlpha(lift: Float): Float = (lift / REORDER_LIFT_GROUND
 
 private fun reorderShadowFraction(lift: Float): Float =
     ((lift - REORDER_LIFT_GROUND_SHARE) / (1f - REORDER_LIFT_GROUND_SHARE)).coerceIn(0f, 1f)
+
+/** The lifted layer's shadow outline, made again only when the row's size changes, never every frame. */
+private class ReorderLayerOutline {
+    var width = -1f
+    var height = -1f
+    var outline: Outline? = null
+}
 
 /**
  * A lazy list whose rows can be dragged into a new order after a long press. The lifted row rises one tone,
@@ -82,6 +98,8 @@ public fun <T : Any> WeaveReorderableList(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var draggedKey by remember { mutableStateOf<Any?>(null) }
+    // Only a lifted row records into and draws through this layer; a resting list allocates none.
+    val draggedLayer = if (draggedKey != null) rememberGraphicsLayer() else null
     var settleJob by remember { mutableStateOf<Job?>(null) }
     val dragOffset = remember { Animatable(0f) }
     val currentItems by rememberUpdatedState(items)
@@ -89,6 +107,7 @@ public fun <T : Any> WeaveReorderableList(
     val lift = remember { Animatable(0f) }
     val liftPx = with(LocalDensity.current) { Weave.space.space3.toPx() }
     val shape = weaveItemShape()
+    val layerOutline = remember(shape) { ReorderLayerOutline() }
     val elevation = Weave.style.elevation
     val liftedBorder = when (elevation) {
         WeaveElevation.Borders -> c.borderStrong
@@ -109,9 +128,37 @@ public fun <T : Any> WeaveReorderableList(
         }
     }
     LazyColumn(
-        // The gesture is read before the list's own scrolling (Initial pass): after the long press the
-        // lifted row owns the finger, and scrolling is off until it is dropped.
-        modifier.pointerInput(Unit) {
+        // The lifted row is recorded by its own drawWithContent and drawn from here, outside LazyColumn's
+        // clip, so its scaled border, rounded corners and shadow are whole at every edge of the list.
+        modifier
+            .drawWithContent {
+                drawContent()
+                val key = draggedKey ?: return@drawWithContent
+                val target = draggedLayer ?: return@drawWithContent
+                val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key } ?: return@drawWithContent
+                val l = lift.value.coerceIn(0f, 1f)
+                val width = target.size.width.toFloat()
+                val height = target.size.height.toFloat()
+                if (width <= 0f || height <= 0f) return@drawWithContent
+                val itemSize = Size(width, height)
+                target.topLeft = IntOffset(0, info.offset)
+                target.pivotOffset = Offset(width / 2f, height / 2f)
+                target.scaleX = 1f + (Weave.metrics.reorderLiftScale - 1f) * l
+                target.scaleY = target.scaleX
+                target.translationY = dragOffset.value
+                target.shadowElevation = liftPx * reorderShadowFraction(l)
+                target.clip = false
+                if (layerOutline.width != width || layerOutline.height != height) {
+                    layerOutline.outline = shape.createOutline(itemSize, layoutDirection, this)
+                    layerOutline.width = width
+                    layerOutline.height = height
+                }
+                layerOutline.outline?.let { target.setOutline(it) }
+                drawLayer(target)
+            }
+            // The gesture is read before the list's own scrolling (Initial pass): after the long press the
+            // lifted row owns the finger, and scrolling is off until it is dropped.
+            .pointerInput(Unit) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 val moved = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
@@ -159,7 +206,8 @@ public fun <T : Any> WeaveReorderableList(
         userScrollEnabled = draggedKey == null,
     ) {
         itemsIndexed(items, key = { _, item -> key(item) }) { index, item ->
-            val dragging = key(item) == draggedKey
+            val itemKey = key(item)
+            val dragging = itemKey == draggedKey
             val layer = if (dragging) WeaveZ.dragging else WeaveZ.content
             val moves = buildList {
                 if (index > 0) add(WeaveA11yAction("Move up") { haptics.tick(); move(index, index - 1) })
@@ -168,15 +216,27 @@ public fun <T : Any> WeaveReorderableList(
             Box(
                 Modifier
                     .zIndex(layer)
-                    .graphicsLayer {
-                        translationY = if (dragging) dragOffset.value else 0f
-                        val l = if (dragging) lift.value.coerceIn(0f, 1f) else 0f
-                        scaleX = 1f + (Weave.metrics.reorderLiftScale - 1f) * l
-                        scaleY = 1f + (Weave.metrics.reorderLiftScale - 1f) * l
-                        // The shadow waits until the ground is opaque, so it never shines through along the edges.
-                        shadowElevation = liftPx * reorderShadowFraction(l)
-                        this.shape = shape
+                    // Keeps the item's own semantics and touch bounds on the lifted row. Translation is a
+                    // placement, not a drawn layer, so the content recorded for the lifted layer stays at 1x and
+                    // the list draws it with the scale, translation and shadow exactly once.
+                    .offset {
+                        val active = draggedKey == itemKey
+                        IntOffset(0, if (active) dragOffset.value.roundToInt() else 0)
                     }
+                    .then(
+                        if (dragging) {
+                            Modifier.drawWithContent {
+                                val target = draggedLayer
+                                if (draggedKey == itemKey && target != null) {
+                                    target.record { this@drawWithContent.drawContent() }
+                                } else {
+                                    drawContent()
+                                }
+                            }
+                        } else {
+                            Modifier
+                        },
+                    )
                     .semantics(mergeDescendants = true) {}
                     .weaveA11yActions(moves)
                     .then(if (dragging) Modifier else Modifier.animateWeaveItem(this, motion)),

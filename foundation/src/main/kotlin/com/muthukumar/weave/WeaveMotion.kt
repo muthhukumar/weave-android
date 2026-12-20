@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.IntSize
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import kotlinx.coroutines.delay
 
 /** A spring from the theme's tokens. Effects springs (`enter`, `color`) always have damping 1.0. */
 @Immutable
@@ -214,6 +215,17 @@ public class WeaveMotion internal constructor(
     /** Spatial: a dragged or swiped thing settling quickly off screen. */
     public fun <T> drag(): FiniteAnimationSpec<T> =
         if (reduced) snap() else spring(t.drag.damping, t.drag.stiffness)
+
+    /**
+     * Waits the theme's `instant` duration for the owner of a dismissal request to accept it by changing
+     * `visible` or `open`. Returns true when [stillUnchanged] is still true after the wait: the owner has not
+     * answered, so the request is refused. While waiting nothing moves. This is the one rule shared by overlays
+     * with a controlled open state, so a late answer through a ViewModel or flow is treated the same everywhere.
+     */
+    public suspend fun awaitDismissRefusal(stillUnchanged: () -> Boolean): Boolean {
+        delay(t.instantMs.toLong())
+        return stillUnchanged()
+    }
 
     /**
      * Effects: opacity of things arriving and departing (overlays, revealed content). A spring with no

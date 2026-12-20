@@ -282,6 +282,211 @@ class WeaveSheetDismissScrimTest {
         compose.waitForIdle()
     }
 
+    /** The owner answers [lateFrames] rendered frames after onDismiss: the scrim only lightens and the sheet never rises. */
+    private fun lateOwnerOnlyLightens(lateFrames: Int, slow: Boolean, label: String) {
+        var open by mutableStateOf(true)
+        var dismissals = 0
+        compose.setContent { Sheet(open, { dismissals++ }) }
+        settleOpen()
+        val width = panelWidth()
+        if (slow) {
+            panel().performTouchInput {
+                down(Offset(width / 2f, 30f))
+                repeat(20) { moveBy(Offset(0f, 13f), 40) }
+            }
+        } else {
+            panel().performTouchInput {
+                down(Offset(width / 2f, 40f))
+                moveBy(Offset(0f, 40f), 10)
+                moveBy(Offset(0f, 40f), 10)
+            }
+        }
+        val heights = mutableListOf<Float>()
+        val alphas = mutableListOf<Float>()
+        fun sample() {
+            if (dialogPresent()) {
+                heights += visibleHeight()
+                alphas += scrimCoverage()
+            }
+        }
+        panel().performTouchInput { up() }
+        sample()
+        var framesAfterRequest = -1
+        var answered = false
+        var guard = 0
+        while (dialogPresent() && guard++ < 240) {
+            compose.mainClock.advanceTimeByFrame()
+            if (dismissals > 0) {
+                framesAfterRequest = if (framesAfterRequest < 0) 0 else framesAfterRequest + 1
+                if (!answered && framesAfterRequest == lateFrames) {
+                    open = false
+                    Snapshot.sendApplyNotifications()
+                    answered = true
+                }
+            }
+            sample()
+        }
+        assertTrue("$label: overlay left within 240 frames", guard < 240)
+        assertEquals("$label: owner asked once", 1, dismissals)
+        assertTrue("$label: owner answered after $lateFrames frames", answered)
+        assertOnlyLightens(alphas, label)
+        heights.zipWithNext().forEachIndexed { index, (before, after) ->
+            assertTrue(
+                "$label: the sheet rose at frame " + (index + 1) + " ($before -> $after) in $heights",
+                after <= before + 0.5f,
+            )
+        }
+        assertEquals("$label: the sheet left", false, dialogPresent())
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test fun anOwnerAnsweringOneFrameLateAfterAHardFlingOnlyLightensTheScrim() =
+        lateOwnerOnlyLightens(1, slow = false, label = "hard fling, answer after 1 frame")
+
+    @Test fun anOwnerAnsweringThreeFramesLateAfterAHardFlingOnlyLightensTheScrim() =
+        lateOwnerOnlyLightens(3, slow = false, label = "hard fling, answer after 3 frames")
+
+    @Test fun anOwnerAnsweringFiveFramesLateAfterAHardFlingOnlyLightensTheScrim() =
+        lateOwnerOnlyLightens(5, slow = false, label = "hard fling, answer after 5 frames")
+
+    @Test fun anOwnerAnsweringOneFrameLateAfterASlowDragOnlyLightensTheScrim() =
+        lateOwnerOnlyLightens(1, slow = true, label = "slow drag, answer after 1 frame")
+
+    @Test fun anOwnerAnsweringThreeFramesLateAfterASlowDragOnlyLightensTheScrim() =
+        lateOwnerOnlyLightens(3, slow = true, label = "slow drag, answer after 3 frames")
+
+    @Test fun anOwnerAnsweringFiveFramesLateAfterASlowDragOnlyLightensTheScrim() =
+        lateOwnerOnlyLightens(5, slow = true, label = "slow drag, answer after 5 frames")
+
+    @Test
+    fun aRefusedFlingWaitsTheInstantBeforeRestoringTheSheetAndScrim() {
+        var open by mutableStateOf(true)
+        var dismissals = 0
+        compose.setContent { Sheet(open, { dismissals++ }) }
+        settleOpen()
+        val fullScrim = scrimCoverage()
+        val width = panelWidth()
+        panel().performTouchInput {
+            down(Offset(width / 2f, 40f))
+            moveBy(Offset(0f, 40f), 10)
+            moveBy(Offset(0f, 40f), 10)
+        }
+        panel().performTouchInput { up() }
+        val heights = mutableListOf<Float>()
+        val alphas = mutableListOf<Float>()
+        var dismissAt = -1
+        fun sample() {
+            if (dialogPresent()) {
+                heights += visibleHeight()
+                alphas += scrimCoverage()
+            }
+        }
+        sample()
+        var guard = 0
+        while (dialogPresent() && guard++ < 240) {
+            compose.mainClock.advanceTimeByFrame()
+            if (dismissals > 0 && dismissAt < 0) dismissAt = heights.size
+            sample()
+            if (dismissAt >= 0 && heights.last() >= 318f && alphas.last() >= fullScrim * 0.98f) break
+            if (dismissAt >= 0 && guard - dismissAt > 220) break
+        }
+        assertEquals("the refused request was reported once", 1, dismissals)
+        assertTrue("the sheet returned to its stop: " + heights.takeLast(5), heights.last() >= 318f)
+        assertTrue("the scrim returned: " + alphas.takeLast(5), alphas.last() >= fullScrim * 0.98f)
+        val firstRise = heights.indices.firstOrNull { it >= dismissAt && heights[it] > 0.5f } ?: -1
+        assertTrue("the sheet came back after the wait: firstRise=$firstRise dismissAt=$dismissAt heights=$heights", firstRise >= 0)
+        val waited = firstRise - dismissAt
+        assertTrue(
+            "the refused dismissal waited the instant before moving: waited $waited frames, firstRise=$firstRise dismissAt=$dismissAt heights=$heights",
+            waited >= 5,
+        )
+        for (i in dismissAt until firstRise) {
+            assertTrue("nothing moved while waiting at frame $i: height ${heights[i]} scrim ${alphas[i]}", heights[i] <= 0.5f)
+            assertTrue("the scrim stayed at the floor while waiting: ${alphas[i]}", alphas[i] <= fullScrim * 0.03f)
+        }
+        assertTrue("the scrim came back alongside the sheet: $alphas", alphas.any { it > fullScrim * 0.05f && it < fullScrim * 0.95f })
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun closePressedDuringARefusedRestoreReachesOnDismiss() {
+        var open by mutableStateOf(true)
+        var dismissals = 0
+        compose.setContent { Sheet(open, { dismissals++ }) }
+        settleOpen()
+        val width = panelWidth()
+        panel().performTouchInput {
+            down(Offset(width / 2f, 40f))
+            moveBy(Offset(0f, 40f), 10)
+            moveBy(Offset(0f, 40f), 10)
+        }
+        panel().performTouchInput { up() }
+        var guard = 0
+        while (dialogPresent() && dismissals == 0 && guard++ < 240) {
+            compose.mainClock.advanceTimeByFrame()
+        }
+        assertEquals("the refused request was reported once", 1, dismissals)
+        while (dialogPresent() && (visibleHeight() <= 120f || visibleHeight() >= 300f) && guard++ < 480) {
+            compose.mainClock.advanceTimeByFrame()
+        }
+        assertTrue("the restore is running: ${visibleHeight()}", visibleHeight() in 120f..300f)
+        compose.onNodeWithContentDescription("Close").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        assertEquals("X during the restore reaches onDismiss", 2, dismissals)
+        open = false
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun ownerClosingHalfwayThroughARestoreNeverDarkensTheScrim() {
+        var open by mutableStateOf(true)
+        var dismissals = 0
+        compose.setContent { Sheet(open, { dismissals++ }) }
+        settleOpen()
+        val width = panelWidth()
+        panel().performTouchInput {
+            down(Offset(width / 2f, 40f))
+            moveBy(Offset(0f, 40f), 10)
+            moveBy(Offset(0f, 40f), 10)
+        }
+        panel().performTouchInput { up() }
+        var guard = 0
+        while (dialogPresent() && dismissals == 0 && guard++ < 240) {
+            compose.mainClock.advanceTimeByFrame()
+        }
+        assertEquals("the refused request was reported once", 1, dismissals)
+        while (dialogPresent() && (visibleHeight() <= 60f || visibleHeight() >= 290f) && guard++ < 480) {
+            compose.mainClock.advanceTimeByFrame()
+        }
+        assertTrue("the restore is midway: ${visibleHeight()}", visibleHeight() in 60f..290f)
+        val closedAt = scrimCoverage()
+        open = false
+        Snapshot.sendApplyNotifications()
+        val alphas = mutableListOf<Float>()
+        fun sample() {
+            if (dialogPresent()) alphas += scrimCoverage()
+        }
+        sample()
+        var frames = 0
+        while (dialogPresent() && frames++ < 240) {
+            compose.mainClock.advanceTimeByFrame()
+            sample()
+        }
+        assertTrue("overlay left after the owner closed", frames < 240)
+        alphas.forEachIndexed { index, alpha ->
+            assertTrue(
+                "frame $index after close got darker than the close frame ($closedAt -> $alpha): $alphas",
+                alpha <= closedAt + 0.004f,
+            )
+        }
+        assertTrue("the scrim only lightened after closing: $alphas", alphas.last() <= closedAt)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
     @Test
     fun reopeningAtOnceAfterAFlingShowsTheSheetAndFullScrimAgain() {
         var open by mutableStateOf(true)
