@@ -127,6 +127,60 @@ class WeavePhase3ExtendedTest {
         compose.waitForIdle()
     }
 
+    /** A flick closed drawer: the drawn page only ever gets lighter on every frame until the panel leaves composition. */
+    @Test
+    fun aFlickedClosedDrawerOnlyLightensThePageUntilThePanelLeaves() {
+        compose.mainClock.autoAdvance = false
+        var open by mutableStateOf(true)
+        compose.setContent {
+            NorthstarTheme(mode = NorthstarMode.GeistLight, reduceMotion = false) {
+                Box(Modifier.fillMaxSize().background(Weave.colors.background).testTag("page")) {
+                    WeaveDrawer(
+                        open = open,
+                        onOpenChange = { open = it },
+                        drawerContent = { WeaveText("Menu") },
+                    ) { Box(Modifier.fillMaxSize().background(Weave.colors.background)) }
+                }
+            }
+        }
+        repeat(40) { compose.mainClock.advanceTimeByFrame() }
+        val page = compose.onNodeWithTag("page")
+        val panel = compose.onNodeWithTag(DRAWER_PANEL_TAG)
+        val width = panel.fetchSemanticsNode().boundsInRoot.width
+        val step = width * 0.08f
+        panel.performTouchInput {
+            down(center)
+            moveBy(Offset(-step, 0f), 30)
+            moveBy(Offset(-step, 0f), 30)
+        }
+        panel.performTouchInput { up() }
+        val panelPresent = { compose.onAllNodesWithTag(DRAWER_PANEL_TAG).fetchSemanticsNodes().isNotEmpty() }
+        val luminances = mutableListOf<Float>()
+        fun sample() {
+            if (!panelPresent()) return
+            val map = page.captureToImage().toPixelMap()
+            luminances += map[map.width - 4, map.height / 2].luminance()
+        }
+        sample()
+        var guard = 0
+        while (panelPresent() && guard++ < 200) {
+            compose.mainClock.advanceTimeByFrame()
+            sample()
+        }
+        assertTrue("the drawer panel left composition within 200 frames", guard < 200)
+        assertTrue("sampled frames: " + luminances, luminances.size >= 2)
+        luminances.zipWithNext().forEachIndexed { index, (before, after) ->
+            assertTrue(
+                "frame " + (index + 1) + " got darker (" + before + " -> " + after + "): " + luminances,
+                after >= before - 0.004f,
+            )
+        }
+        assertTrue("the page got lighter as the drawer closed: " + luminances, luminances.last() > luminances.first() + 0.02f)
+        assertTrue("the drawer closed", !open)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
     @Test
     fun syncIndicatorPillUsesSubtleGroundToneIconAndTextInk() {
         var ground = Color.Unspecified

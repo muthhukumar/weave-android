@@ -18,10 +18,13 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -358,6 +361,105 @@ class WeaveReorderableListTest {
         val after = neighbour()
         assertEquals("the neighbour keeps its resting ground and edges while another row is lifted", 0, differing(before, during))
         assertEquals("the neighbour keeps its resting ground and edges after the lift settles", 0, differing(before, after))
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    /**
+     * Lift and settle in light mode: inside the row's outline every pixel stays at least as light as the darker of
+     * the resting page and the lifted ground. A platform shadow under translucent ground breaks this.
+     */
+    @Test
+    fun liftAndSettleNeverLetTheShadowShowThroughTheLiftedGround() {
+        var items by mutableStateOf(listOf("Alpha", "Beta", "Gamma", "Delta"))
+        var dragged by mutableStateOf<String?>(null)
+        var pageLeft = 0f
+        var pageTop = 0f
+        var pageWidth = 0f
+        var pageHeight = 0f
+        var cornerPx = 0f
+        var insetPx = 0f
+        var floorLuminance = 0f
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            com.muthukumar.weave.theme.northstar.NorthstarTheme(
+                mode = com.muthukumar.weave.theme.northstar.NorthstarMode.GeistLight,
+                reduceMotion = false,
+            ) {
+                val density = LocalDensity.current
+                cornerPx = Weave.shapes.control.topStart.toPx(Size(64f, 64f), density)
+                insetPx = with(density) { 2.dp.toPx() }
+                floorLuminance = minOf(Weave.colors.background.luminance(), Weave.colors.surfaceOverlay.luminance())
+                Box(Modifier.fillMaxSize().background(Weave.colors.background).testTag("page")) {
+                    WeaveReorderableList(
+                        items = items,
+                        key = { it },
+                        onMove = { from, to ->
+                            items = items.toMutableList().also { it.add(to, it.removeAt(from)) }
+                        },
+                        modifier = Modifier.fillMaxWidth().height(320.dp).testTag("list"),
+                    ) { item, isDragging ->
+                        if (isDragging) dragged = item else if (dragged == item) dragged = null
+                        Box(Modifier.fillMaxWidth().height(64.dp).testTag("row-" + item))
+                    }
+                }
+            }
+        }
+        repeat(20) { compose.mainClock.advanceTimeByFrame() }
+        val page = compose.onNodeWithTag("page")
+        val pageBounds = page.fetchSemanticsNode().boundsInRoot
+        pageLeft = pageBounds.left
+        pageTop = pageBounds.top
+        pageWidth = pageBounds.width
+        pageHeight = pageBounds.height
+        var framesChecked = 0
+        fun checkFrame(stage: String) {
+            if (dragged == null) return
+            val map = page.captureToImage().toPixelMap()
+            val row = compose.onNodeWithTag("row-Alpha", useUnmergedTree = true).getBoundsInRoot()
+            val sx = map.width / pageWidth
+            val sy = map.height / pageHeight
+            val left = ((row.left.value - pageLeft) * sx).toInt()
+            val right = ((row.right.value - pageLeft) * sx).toInt()
+            val top = ((row.top.value - pageTop) * sy).toInt()
+            val bottom = ((row.bottom.value - pageTop) * sy).toInt()
+            val inset = kotlin.math.ceil(insetPx * sx).toInt().coerceAtLeast(1)
+            val corner = kotlin.math.ceil(cornerPx * sx).toInt() + 1
+            val tolerance = 0.015f
+            for (y in (top + inset).coerceAtLeast(0) until (bottom - inset).coerceAtMost(map.height)) {
+                for (x in (left + inset).coerceAtLeast(0) until (right - inset).coerceAtMost(map.width)) {
+                    val inMiddleX = x in (left + corner)..(right - corner)
+                    val inMiddleY = y in (top + corner)..(bottom - corner)
+                    if (!inMiddleX && !inMiddleY) continue
+                    val pixel = map[x, y]
+                    if (pixel.luminance() < floorLuminance - tolerance) {
+                        throw AssertionError(
+                            stage + " frame " + framesChecked + ": pixel (" + x + "," + y + ") inside the row is darker (" +
+                                pixel.luminance() + ") than the page/ground floor " + floorLuminance +
+                                "; row=[" + left + "," + top + "]-[" + right + "," + bottom + "]",
+                        )
+                    }
+                }
+            }
+            framesChecked++
+        }
+        val list = compose.onNodeWithTag("list")
+        val listBounds = list.fetchSemanticsNode().boundsInRoot
+        list.performTouchInput { down(Offset(listBounds.width / 2f, 32f)) }
+        compose.mainClock.advanceTimeBy(650)
+        repeat(40) {
+            compose.mainClock.advanceTimeByFrame()
+            if (dragged != null) checkFrame("lift")
+        }
+        assertEquals("the long press lifted Alpha", "Alpha", dragged)
+        list.performTouchInput { up() }
+        var settleGuard = 0
+        while (dragged != null && settleGuard++ < 150) {
+            compose.mainClock.advanceTimeByFrame()
+            checkFrame("settle")
+        }
+        assertTrue("the settle finished", settleGuard < 150)
+        assertTrue("checked lift and settle frames: " + framesChecked, framesChecked > 12)
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
     }

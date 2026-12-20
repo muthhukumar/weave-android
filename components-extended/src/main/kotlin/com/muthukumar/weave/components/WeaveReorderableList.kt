@@ -45,6 +45,15 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
+/** How much of a row's lift makes its ground opaque before the platform shadow starts to grow. */
+internal const val REORDER_LIFT_GROUND_SHARE = 0.4f
+
+/** The ground turns opaque over the first share of lift, and the shadow fades over the remaining part. */
+private fun reorderGroundAlpha(lift: Float): Float = (lift / REORDER_LIFT_GROUND_SHARE).coerceIn(0f, 1f)
+
+private fun reorderShadowFraction(lift: Float): Float =
+    ((lift - REORDER_LIFT_GROUND_SHARE) / (1f - REORDER_LIFT_GROUND_SHARE)).coerceIn(0f, 1f)
+
 /**
  * A lazy list whose rows can be dragged into a new order after a long press. The lifted row rises one tone,
  * scales to 1.02 and follows the finger; the other rows glide out of its way on the gentle spring, and on
@@ -164,14 +173,15 @@ public fun <T : Any> WeaveReorderableList(
                         val l = if (dragging) lift.value.coerceIn(0f, 1f) else 0f
                         scaleX = 1f + (Weave.metrics.reorderLiftScale - 1f) * l
                         scaleY = 1f + (Weave.metrics.reorderLiftScale - 1f) * l
-                        shadowElevation = liftPx * l
+                        // The shadow waits until the ground is opaque, so it never shines through along the edges.
+                        shadowElevation = liftPx * reorderShadowFraction(l)
                         this.shape = shape
                     }
                     .semantics(mergeDescendants = true) {}
                     .weaveA11yActions(moves)
                     .then(if (dragging) Modifier else Modifier.animateWeaveItem(this, motion)),
             ) {
-                // Ground and border fade with the same lift value as the scale and shadow, so nothing snaps off.
+                // The ground turns opaque first; the shadow fades before the ground starts to fade on the way back.
                 Box(
                     Modifier
                         .matchParentSize()
@@ -180,10 +190,11 @@ public fun <T : Any> WeaveReorderableList(
                             val edge = Stroke(1f)
                             onDrawBehind {
                                 val l = if (dragging) lift.value.coerceIn(0f, 1f) else 0f
-                                if (l > 0f) {
-                                    drawOutline(outline, liftedGround.copy(alpha = liftedGround.alpha * l))
+                                val ground = reorderGroundAlpha(l)
+                                if (ground > 0f) {
+                                    drawOutline(outline, liftedGround.copy(alpha = liftedGround.alpha * ground))
                                     if (liftedBorder.alpha > 0f) {
-                                        drawOutline(outline, liftedBorder.copy(alpha = liftedBorder.alpha * l), style = edge)
+                                        drawOutline(outline, liftedBorder.copy(alpha = liftedBorder.alpha * ground), style = edge)
                                     }
                                 }
                             }

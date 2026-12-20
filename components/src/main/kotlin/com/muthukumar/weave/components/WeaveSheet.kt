@@ -39,7 +39,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -359,26 +358,36 @@ private fun SheetBody(
             if (state.isVisible && !state.dismissRequested) {
                 state.dismissRequested = true
                 state.onDismiss()
-                scope.launch {
-                    withFrameNanos { }
-                    if (state.isVisible && state.dismissRequested) {
-                        state.dismissRequested = false
-                        val currentStops = state.stops
-                        val target = currentStops.firstOrNull { it.kind == state.activeDetent } ?: currentStops.firstOrNull()
-                        if (target != null) {
-                            state.activeDetent = target.kind
-                            val spec = (state.motion ?: motion).gentle<Float>()
-                            coroutineScope {
-                                launch { state.visibleHeight.animateTo(target.heightPx.toFloat(), spec) }
-                                if (state.scrimAlpha.value != 1f) launch { state.scrimAlpha.animateTo(1f, spec) }
-                            }
-                        }
-                    }
-                }
             }
         }
         state.dismissNow = requestDismiss
         onDismissReady?.invoke(requestDismiss)
+
+        // Wait for the composition that sees the owner's answer before deciding a dismissal was refused. The
+        // answer can arrive in the very frame the fling reaches the floor; restoring from a coroutine here
+        // would otherwise read the previous composition's visibility and darken the scrim during the exit.
+        LaunchedEffect(visible, state.dismissRequested) {
+            if (!state.dismissRequested) return@LaunchedEffect
+            if (!visible) {
+                state.dismissRequested = false
+                return@LaunchedEffect
+            }
+            val target = state.stops.firstOrNull { it.kind == state.activeDetent } ?: state.stops.firstOrNull()
+            if (target != null) {
+                state.activeDetent = target.kind
+                val spec = (state.motion ?: motion).gentle<Float>()
+                try {
+                    coroutineScope {
+                        launch { state.visibleHeight.animateTo(target.heightPx.toFloat(), spec) }
+                        if (state.scrimAlpha.value != 1f) launch { state.scrimAlpha.animateTo(1f, spec) }
+                    }
+                } finally {
+                    if (state.dismissRequested) state.dismissRequested = false
+                }
+            } else {
+                state.dismissRequested = false
+            }
+        }
 
         state.dragNow = { requested ->
             if (state.isVisible) {
