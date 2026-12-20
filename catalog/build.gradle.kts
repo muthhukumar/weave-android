@@ -65,4 +65,16 @@ dependencies {
 // Robolectric's Android 36 sandbox needs Java 21 for the smoke test; the build itself stays on 17.
 tasks.withType<Test>().configureEach {
     javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
+    // DocSamplesTest reads the guide pages, generated docs and component sources from the repo root, and its own
+    // source text. Declare them so a docs or component change runs the catalog tests.
+    val repo = rootProject.layout.projectDirectory
+    inputs.files(
+        rootProject.fileTree(repo.dir("docs")) { include("**/*.md", "**/*.json") },
+        rootProject.fileTree(repo.dir("foundation/src/main/kotlin")) { include("**/*.kt") },
+        rootProject.fileTree(repo.dir("components/src/main/kotlin")) { include("**/*.kt") },
+        rootProject.fileTree(repo.dir("components-extended/src/main/kotlin")) { include("**/*.kt") },
+        rootProject.fileTree(repo.dir("components-data/src/main/kotlin")) { include("**/*.kt") },
+        rootProject.fileTree(repo.dir("templates/src/main/kotlin")) { include("**/*.kt") },
+        repo.file("catalog/src/test/kotlin/com/muthukumar/weave/catalog/docs/DocSamplesTest.kt"),
+    ).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("weaveCatalogTestInputs")
 }

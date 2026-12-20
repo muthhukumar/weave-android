@@ -31,8 +31,9 @@ tasks.test {
         fileTree(root) {
             include(
                 "foundation/src/**", "components/src/**", "components-extended/src/**", "components-data/src/**",
-                "templates/src/**", "catalog/src/**", "docs/components.*", "docs/index.md",
+                "templates/src/**", "catalog/src/**", "testing/src/**", "lint/src/**", "themes/northstar/src/**",
+                "architecture/src/**", "docs/components.*", "docs/index.md",
             )
         },
-    ).withPathSensitivity(PathSensitivity.RELATIVE)
+    ).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("weaveArchitectureInputs")
 }
