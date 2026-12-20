@@ -77,12 +77,44 @@ public fun WeaveHighlightedText(
     ignoreAccents: Boolean = true,
     look: WeaveHighlightLook = WeaveHighlightLook.Marker,
 ) {
+    HighlightedText(
+        text = text,
+        query = query,
+        modifier = modifier,
+        style = style,
+        color = color,
+        maxLines = maxLines,
+        ignoreCase = ignoreCase,
+        ignoreAccents = ignoreAccents,
+        look = look,
+        markedColor = Weave.colors.text,
+    )
+}
+
+/**
+ * The shared drawing behind [WeaveHighlightedText] and the list row's text: the window-keeping cut and the unmarked
+ * spoken text stay here, while [markedColor] is the ink of the marked words (the public component uses primary text
+ * ink, a list row keeps its own text colour so a disabled or quiet row stays one colour).
+ */
+@Composable
+internal fun HighlightedText(
+    text: String,
+    query: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = Weave.textStyle,
+    color: Color = Weave.contentColor,
+    maxLines: Int = Int.MAX_VALUE,
+    ignoreCase: Boolean = true,
+    ignoreAccents: Boolean = true,
+    look: WeaveHighlightLook = WeaveHighlightLook.Marker,
+    markedColor: Color,
+) {
     val ranges = remember(text, query, ignoreCase, ignoreAccents) {
         weaveHighlightRanges(text, query, ignoreCase, ignoreAccents)
     }
     val mark = when (look) {
-        WeaveHighlightLook.Marker -> SpanStyle(background = Weave.colors.highlight, color = Weave.colors.text)
-        WeaveHighlightLook.WeightAndInk -> SpanStyle(color = Weave.colors.text, fontWeight = Weave.type.bodyStrong.fontWeight)
+        WeaveHighlightLook.Marker -> SpanStyle(background = Weave.colors.highlight, color = markedColor)
+        WeaveHighlightLook.WeightAndInk -> SpanStyle(color = markedColor, fontWeight = Weave.type.bodyStrong.fontWeight)
     }
     val first = ranges.firstOrNull()
     if (maxLines == Int.MAX_VALUE || first == null) {

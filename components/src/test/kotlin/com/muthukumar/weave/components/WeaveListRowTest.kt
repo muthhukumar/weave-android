@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -59,6 +60,7 @@ import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.testing.assertWeaveA11y
 import com.muthukumar.weave.testing.weaveSnapshot
 import com.muthukumar.weave.testing.weaveVariants
+import com.muthukumar.weave.theme.northstar.NorthstarMode
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -322,6 +324,106 @@ class WeaveListRowTest {
         assertTrue("the spoken text is unmarked", said.all { it.spanStyles.isEmpty() })
     }
 
+    /** A disabled row's marked words keep its disabled ink, in both modes, and the highlight ground stays behind. */
+    @Test
+    fun disabledRowHighlightKeepsDisabledInkInLightMode() = disabledRowHighlight(NorthstarMode.GeistLight)
+
+    @Test
+    fun disabledRowHighlightKeepsDisabledInkInDarkMode() = disabledRowHighlight(NorthstarMode.GeistDark)
+
+    private fun disabledRowHighlight(mode: NorthstarMode) {
+        var disabled = Color.Unspecified
+        var text = Color.Unspecified
+        var highlight = Color.Unspecified
+        compose.setContent {
+            NorthstarTheme(mode = mode, reduceMotion = true) {
+                disabled = Weave.colors.textDisabled
+                text = Weave.colors.text
+                highlight = Weave.colors.highlight
+                WeaveGroup {
+                    item {
+                        WeaveListRow(
+                            "Chai archived",
+                            Modifier.testTag("disabled-row"),
+                            subtitle = "Chai notes",
+                            enabled = false,
+                            highlight = "chai",
+                            onClick = {},
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val (title, node) = layoutAndNode("Chai archived")
+        val subtitle = layoutFor("Chai notes")
+        for (layout in listOf(title, subtitle)) {
+            val spans = layout.layoutInput.text.spanStyles
+            assertTrue("there is a marked span in “${layout.layoutInput.text.text}”", spans.isNotEmpty())
+            for (span in spans) {
+                assertEquals("every marked span keeps the disabled ink", disabled, span.item.color)
+                assertEquals("the highlight ground stays behind the mark", highlight, span.item.background)
+                assertTrue("the disabled ink differs from primary text (mode $mode)", disabled != text && span.item.color != text)
+            }
+        }
+        if (mode == NorthstarMode.GeistLight) {
+            val image = compose.onNodeWithTag("disabled-row").captureToImage().toPixelMap()
+            val row = bounds("disabled-row")
+            val titleNode = node.fetchSemanticsNode().boundsInRoot
+            val originX = titleNode.left - row.left
+            val originY = titleNode.top - row.top
+            val shown = title.layoutInput.text.text
+            fun darkest(from: Int, to: Int): Float {
+                var darkest = 1f
+                for (i in from until to) {
+                    if (shown[i].isWhitespace()) continue
+                    val box = title.getBoundingBox(i)
+                    val left = (originX + box.left).toInt().coerceIn(0, image.width - 1)
+                    val right = (originX + box.right).toInt().coerceIn(left, image.width - 1)
+                    val top = (originY + box.top).toInt().coerceIn(0, image.height - 1)
+                    val bottom = (originY + box.bottom).toInt().coerceIn(top, image.height - 1)
+                    for (y in top..bottom) for (x in left..right) {
+                        val pixel = image[x, y]
+                        if (pixel.alpha > 0.9f) darkest = minOf(darkest, pixel.luminance())
+                    }
+                }
+                return darkest
+            }
+            val marked = title.layoutInput.text.spanStyles.single()
+            val markedDarkest = darkest(marked.start, marked.end)
+            val unmarkedDarkest = darkest(marked.end, shown.length)
+            val disabledLuminance = disabled.luminance()
+            assertTrue(
+                "no marked glyph pixel in the light disabled title is darker than its unmarked ink: marked=$markedDarkest unmarked=$unmarkedDarkest disabled=$disabledLuminance",
+                markedDarkest >= disabledLuminance - 0.03f && markedDarkest >= unmarkedDarkest - 0.03f,
+            )
+            assertTrue(
+                "the marked glyph is drawn on the highlight ground, not left blank: $markedDarkest",
+                markedDarkest < highlight.luminance() - 0.02f,
+            )
+        }
+    }
+
+    /** A quiet row and a subtitle keep their own ink on marked words too. */
+    @Test
+    fun highlightKeepsQuietAndSubtitleInk() {
+        var secondary = Color.Unspecified
+        var mark = Color.Unspecified
+        show {
+            secondary = Weave.colors.textSecondary
+            mark = Weave.colors.highlight
+            Column {
+                WeaveListRow("Chai reminder", Modifier.testTag("quiet"), quiet = true, highlight = "chai", onClick = {})
+                WeaveListRow("Water plants", Modifier.testTag("subtitle"), subtitle = "Chai latte", highlight = "chai", onClick = {})
+            }
+        }
+        compose.waitForIdle()
+        val quiet = layoutFor("Chai reminder").layoutInput.text.spanStyles.single { it.item.background == mark }
+        assertEquals("a quiet row's marked word keeps the secondary ink", secondary, quiet.item.color)
+        val subtitle = layoutFor("Chai latte").layoutInput.text.spanStyles.single { it.item.background == mark }
+        assertEquals("a subtitle's marked word keeps the subtitle ink", secondary, subtitle.item.color)
+    }
+
     /** Null and blank search text draw exactly the same row as no highlight parameter at all. */
     @Test
     fun nullAndBlankHighlightChangeNoPicture() {
@@ -355,6 +457,18 @@ class WeaveListRowTest {
             nodes[i].fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
             val last = results.lastOrNull()
             if (last != null && last.layoutInput.text.text == text) return last
+        }
+        error("no text layout found for " + text)
+    }
+
+    /** Looks up a node's text layout and the node itself, for pixel checks. */
+    private fun layoutAndNode(text: String): Pair<TextLayoutResult, SemanticsNodeInteraction> {
+        val nodes = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
+        for (i in 0 until nodes.fetchSemanticsNodes().size) {
+            val results = mutableListOf<TextLayoutResult>()
+            nodes[i].fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+            val last = results.lastOrNull()
+            if (last != null && last.layoutInput.text.text == text) return last to nodes[i]
         }
         error("no text layout found for " + text)
     }

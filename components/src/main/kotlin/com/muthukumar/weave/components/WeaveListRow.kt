@@ -248,7 +248,7 @@ private fun RowText(text: String, highlight: String?, style: TextStyle, color: C
     if (highlight.isNullOrBlank()) {
         WeaveText(text, style = style, color = color, maxLines = maxLines)
     } else {
-        WeaveHighlightedText(text, query = highlight, style = style, color = color, maxLines = maxLines)
+        HighlightedText(text = text, query = highlight, style = style, color = color, maxLines = maxLines, markedColor = color)
     }
 }
 
