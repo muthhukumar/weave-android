@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -166,17 +167,17 @@ public fun WeaveListRow(
         val inset = Weave.space.space2
         Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.space4)) {
             if (emphasis) UnreadWord()
-            Row(
+            SelectionRow(
                 // With a control below, the title keeps the place it has in every other row; the control's own touch
                 // area brings the space between them.
-                Modifier.fillMaxWidth().heightIn(min = if (control == null) Dp(0f) else Weave.size.rowHeight - inset),
-                verticalAlignment = Alignment.CenterVertically,
+                minHeight = if (control == null) Dp(0f) else Weave.size.rowHeight - inset,
+                selection = {
+                    // The checkbox opens the room it needs itself, gap included, so nothing jumps when selection mode
+                    // starts. A row outside selection mode has no slot at all.
+                    SelectionSlot(checked, enabled)
+                },
             ) {
-                // The checkbox opens the room it needs itself, gap included, so nothing jumps when selection mode
-                // starts. A row outside selection mode has no slot at all.
-                SelectionSlot(checked, enabled)
                 Row(
-                    Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Weave.space.space3),
                 ) {
@@ -249,6 +250,52 @@ private fun RowText(text: String, highlight: String?, style: TextStyle, color: C
         WeaveText(text, style = style, color = color, maxLines = maxLines)
     } else {
         HighlightedText(text = text, query = highlight, style = style, color = color, maxLines = maxLines, markedColor = color)
+    }
+}
+
+/**
+ * Lays out the row's leading selection slot and its content, and reports the content's text start through this layout
+ * directly: the slot's width is measured on every frame of its opening, so the line includes it immediately instead
+ * of waiting for a placement pass to shift the content.
+ */
+@Composable
+private fun SelectionRow(
+    minHeight: Dp,
+    selection: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Layout(
+        content = {
+            selection()
+            content()
+        },
+        modifier = Modifier.fillMaxWidth().heightIn(min = minHeight),
+    ) { measurables, constraints ->
+        val selectionPlaceable = if (measurables.size > 1) {
+            measurables[0].measure(constraints.copy(minWidth = 0, minHeight = 0))
+        } else {
+            null
+        }
+        val selectionWidth = selectionPlaceable?.width ?: 0
+        val contentWidth = (constraints.maxWidth - selectionWidth).coerceAtLeast(0)
+        val contentPlaceable = measurables.last().measure(
+            constraints.copy(minWidth = contentWidth, maxWidth = contentWidth, minHeight = 0),
+        )
+        val height = maxOf(selectionPlaceable?.height ?: 0, contentPlaceable.height)
+            .coerceIn(constraints.minHeight, constraints.maxHeight)
+        val contentLine = contentPlaceable[WeaveTextStartLine]
+        val contentStart = if (layoutDirection == LayoutDirection.Rtl) 0 else selectionWidth
+        val lines = if (contentLine != AlignmentLine.Unspecified) {
+            mapOf<AlignmentLine, Int>(WeaveTextStartLine to contentStart + contentLine)
+        } else {
+            emptyMap()
+        }
+        val selectionY = selectionPlaceable?.let { Alignment.CenterVertically.align(it.height, height) } ?: 0
+        val contentY = Alignment.CenterVertically.align(contentPlaceable.height, height)
+        layout(constraints.maxWidth, height, lines) {
+            selectionPlaceable?.placeRelative(0, selectionY)
+            contentPlaceable.placeRelative(selectionWidth, contentY)
+        }
     }
 }
 
