@@ -147,5 +147,12 @@ internal fun WeaveListRowDemo() {
                 }
             }
         }
+        DemoSection("Highlighted search results") {
+            WeaveGroup {
+                item { WeaveListRow("Pay the electricity bill", subtitle = "Today · ₹1,240", highlight = "elec", onClick = {}) }
+                item { WeaveListRow("Tamil class notes", subtitle = "Edited yesterday · Anna Nagar", highlight = "tamil", onClick = {}) }
+                item { WeaveListRow("Café on the corner", subtitle = "Open until late · Indiranagar", highlight = "cafe", onClick = {}) }
+            }
+        }
     }
 }

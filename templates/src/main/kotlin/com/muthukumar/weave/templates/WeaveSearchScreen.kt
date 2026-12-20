@@ -166,8 +166,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * @param noResultsTitle the heading shown in the results pages when nothing matches.
  * @param noResultsMessage advice after the line that names the searched words ("Nothing matches “chai”."); null shows
  *   that line alone.
- * @param result one result row; highlighting the matched words (for example with `WeaveHighlightedText` against
- *   [query]) is the row's own work.
+ * @param result one result row. A [com.muthukumar.weave.components.WeaveListRow] marks the matched words when given
+ *   `highlight = query`; a custom row can use `WeaveHighlightedText` against [query].
  */
 @WeaveTemplate(
     WeaveTemplateKind.Search,

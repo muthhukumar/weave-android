@@ -147,7 +147,7 @@ public fun WeaveGroupLayout(
                     .then(if (isGap) Modifier.background(colors.surface) else Modifier)
                     .then(if (isGap && bordered) Modifier.groupBorder(container, colors.border, drawTop = true, drawBottom = true) else Modifier)
                 val row: @Composable () -> Unit = {
-                    Box(cardModifier) {
+                    GroupItemStack(cardModifier) {
                         CompositionLocalProvider(LocalGroupPosition provides itemPos) { item.content() }
                     }
                 }
@@ -173,10 +173,11 @@ public fun WeaveGroupLayout(
 }
 
 /**
- * One item of a divider group: the hairline above the row and then the row itself. The row is measured once; the
- * divider starts at [WeaveTextStartLine] read from that row (mirrored in right-to-left layouts so it starts at the
- * text's right edge), or at [dividerInset] when given, or at `space4` when the row provides no line. The divider runs
- * from there to the group's end edge.
+ * One item of a divider group: the hairline above the row and then the row itself. The content is stacked vertically
+ * (a row may emit more than one layout, such as a row with a menu, dialog or sheet, or several rows); all of it is
+ * measured, and the divider starts at [WeaveTextStartLine] read from the topmost part that provides one (mirrored in
+ * right-to-left layouts so it starts at the text's right edge), or at [dividerInset] when given, or at `space4` when
+ * no part provides a line. The divider runs from there to the group's end edge.
  *
  * Both [WeaveGroupLayout] and [weaveGroup] use this layout, so a group and a lazy group align their dividers the
  * same way with no state between rows.
@@ -201,7 +202,7 @@ public fun WeaveGroupItemLayout(
             if (showDivider) {
                 Box(Modifier.fillMaxWidth().height(hairline).background(dividerColor))
             }
-            content()
+            GroupItemStack(content = content)
         },
         modifier = modifier.fillMaxWidth(),
     ) { measurables, constraints ->
@@ -230,6 +231,41 @@ public fun WeaveGroupItemLayout(
         layout(row.width, row.height + dividerPx) {
             divider?.place(if (rtl) 0 else startOffset, 0)
             row.place(0, dividerPx)
+        }
+    }
+}
+
+/**
+ * Stacks content vertically like a Column (several children, or none), and passes on the [WeaveTextStartLine] of the
+ * topmost child that provides one. Empty popup placeholders and other children without a line are skipped, so a row
+ * followed by a menu still tells the group where its text starts.
+ */
+@Composable
+private fun GroupItemStack(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Layout(modifier = modifier, content = content) { measurables, constraints ->
+        var remaining = constraints.maxHeight
+        val placeables = measurables.map { measurable ->
+            val childConstraints = if (remaining == Constraints.Infinity) {
+                constraints.copy(minWidth = 0, minHeight = 0)
+            } else {
+                constraints.copy(minWidth = 0, minHeight = 0, maxHeight = remaining)
+            }
+            measurable.measure(childConstraints).also {
+                if (remaining != Constraints.Infinity) remaining = (remaining - it.height).coerceAtLeast(0)
+            }
+        }
+        val width = (placeables.maxOfOrNull { it.width } ?: 0).coerceIn(constraints.minWidth, constraints.maxWidth)
+        val height = placeables.sumOf { it.height }.coerceIn(constraints.minHeight, constraints.maxHeight)
+        val line = placeables.firstNotNullOfOrNull { placeable ->
+            placeable[WeaveTextStartLine].takeIf { it != AlignmentLine.Unspecified }
+        }
+        val alignmentLines = if (line != null) mapOf<AlignmentLine, Int>(WeaveTextStartLine to line) else emptyMap()
+        layout(width, height, alignmentLines) {
+            var y = 0
+            for (placeable in placeables) {
+                placeable.placeRelative(0, y)
+                y += placeable.height
+            }
         }
     }
 }

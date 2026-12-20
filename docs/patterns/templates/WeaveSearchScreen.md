@@ -22,8 +22,8 @@ Kind: Search · Since 0.2.0.
 - `loadState` / `onLoadMore` — paging, exactly as in `WeaveListScreen`.
 - `noResultsTitle` / `noResultsMessage` — the empty-results heading and line; the line starts
   with "Nothing matches “chai”." and the message follows as advice; null shows that sentence alone.
-- `result` — one result row. Highlighting the matched words (`WeaveHighlightedText` against `query`) is the row's
-  own work.
+- `result` — one result row. A `WeaveListRow` marks the matched words when given `highlight = query`; a custom row
+  can use `WeaveHighlightedText` against `query`.
 
 ## When are results shown?
 
@@ -60,4 +60,4 @@ newer query: keep `status` at Loading until the answer to the current search is 
 
 ## Recipe
 
-[`WeaveSearchScreenRecipe`](../../../catalog/src/main/kotlin/com/muthukumar/weave/catalog/recipes/WeaveSearchScreenRecipe.kt) shows universal search over tasks, notes and people: recents that can be removed and cleared, live suggestions, results with `WeaveHighlightedText`, counts on scopes, two pages of results and one query that fails first and works on retry.
+[`WeaveSearchScreenRecipe`](../../../catalog/src/main/kotlin/com/muthukumar/weave/catalog/recipes/WeaveSearchScreenRecipe.kt) shows universal search over tasks, notes and people: recents that can be removed and cleared, live suggestions, results whose matches are marked with `WeaveListRow(highlight = query)`, counts on scopes, two pages of results and one query that fails first and works on retry.

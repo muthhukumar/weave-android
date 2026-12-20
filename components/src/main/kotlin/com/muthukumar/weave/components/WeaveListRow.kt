@@ -105,6 +105,8 @@ import kotlin.math.roundToInt
  *   onto as many lines as they need. It arrives and leaves with the theme's motion.
  * @param a11yActions extra actions for the screen reader's menu, for something only a gesture can do here (a swipe,
  *   a drag); they are added to the row's own node.
+ * @param highlight the search text; its matches in the title and the subtitle are marked as in
+ *   [WeaveHighlightedText]. Null or blank changes nothing.
  */
 @WeaveComponent(
     WeaveCategory.Layout,
@@ -115,6 +117,10 @@ import kotlin.math.roundToInt
     "0.2.0",
     "Adds a long press, selection mode with a checkbox that slides in, an unread dot and a strong title, a meta " +
         "line, a subtitle line limit and forwarded accessibility actions",
+)
+@WeaveChanged(
+    "0.5.0",
+    "Adds highlight, marking the matches of the search text in the title and the subtitle as in WeaveHighlightedText",
 )
 @Composable
 public fun WeaveListRow(
@@ -136,6 +142,7 @@ public fun WeaveListRow(
     subtitleMaxLines: Int = 2,
     meta: (@Composable () -> Unit)? = null,
     a11yActions: List<WeaveA11yAction> = emptyList(),
+    highlight: String? = null,
 ) {
     val colors = Weave.colors
     val titleColor = when {
@@ -181,16 +188,18 @@ public fun WeaveListRow(
                             // A row that has never been unread draws no dot and keeps nothing to animate.
                             val dot = rememberUnreadDot(emphasis)
                             TitleWithUnreadDot(dot, titleStyle) {
-                                WeaveText(
-                                    title,
+                                RowText(
+                                    text = title,
+                                    highlight = highlight,
                                     style = titleStyle,
                                     color = titleColor,
                                     maxLines = 2,
                                 )
                             }
                             WeaveVisible(subtitle, Modifier.padding(top = Weave.space.space05)) {
-                                WeaveText(
-                                    it,
+                                RowText(
+                                    text = it,
+                                    highlight = highlight,
                                     style = Weave.type.callout,
                                     color = if (enabled) colors.textSecondary else colors.textDisabled,
                                     maxLines = subtitleMaxLines.coerceIn(1, 2),
@@ -227,6 +236,19 @@ public fun WeaveListRow(
     } else {
         val unread = if (emphasis) Modifier.semantics(mergeDescendants = true) {} else Modifier
         WeaveSurface(rowModifier.then(unread), shape = shape, contentColor = colors.text, contentAlignment = Alignment.CenterStart, content = row)
+    }
+}
+
+/**
+ * The row's title or subtitle: plain [WeaveText] with no highlight work when there is no search text, or
+ * [WeaveHighlightedText] in the row's own style, colour and line limit when there is.
+ */
+@Composable
+private fun RowText(text: String, highlight: String?, style: TextStyle, color: Color, maxLines: Int) {
+    if (highlight.isNullOrBlank()) {
+        WeaveText(text, style = style, color = color, maxLines = maxLines)
+    } else {
+        WeaveHighlightedText(text, query = highlight, style = style, color = color, maxLines = maxLines)
     }
 }
 

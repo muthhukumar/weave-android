@@ -62,6 +62,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** The loading placeholder: its ground and its shimmer. */
 @RunWith(RobolectricTestRunner::class)
@@ -305,12 +306,13 @@ class WeaveSkeletonTest {
     }
 
     @Test
+    @Config(qualifiers = "w360dp-h900dp-mdpi")
     fun skeletonShapesSnapshot() = compose.weaveSnapshot("WeaveSkeleton_shapes", weaveVariants(TestThemes.all, fontScales = listOf(1f))) {
         WeaveSkeletonGroup {
             Column(Modifier.fillMaxWidth()) {
                 WeaveSkeletonHeader()
                 Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter)) {
-                    WeaveSkeletonSectionHeader(topSpace = Weave.space.space0)
+                    WeaveSkeletonSectionHeader()
                     WeaveGroup {
                         item { WeaveSkeletonRow(index = 0) }
                         item { WeaveSkeletonRow(index = 1) }

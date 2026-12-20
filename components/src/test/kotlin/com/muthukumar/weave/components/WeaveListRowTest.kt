@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -49,6 +50,7 @@ import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.height
 import com.muthukumar.weave.Weave
@@ -65,6 +67,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** Rows in groups: their look, their states and what they say to a screen reader. */
 @RunWith(RobolectricTestRunner::class)
@@ -211,6 +214,163 @@ class WeaveListRowTest {
     }
     @Composable
     private fun Dot() = WeaveSurface(Modifier.size(Weave.space.space2), shape = Weave.shapes.pill, ground = Weave.colors.paletteColor(0)) {}
+    @Test
+    @Config(qualifiers = "w360dp-h1100dp-mdpi")
+    fun highlightedRows() = compose.weaveSnapshot("WeaveListRow_highlight", weaveVariants(TestThemes.all)) {
+        Column {
+            WeaveSectionHeader("Results for “chai”")
+            WeaveGroup {
+                item {
+                    WeaveListRow(
+                        "Chai Point, MG Road",
+                        subtitle = "Chai stall · Open until 11 pm",
+                        highlight = "chai",
+                        onClick = {},
+                    )
+                }
+                item { WeaveListRow("Café on the corner", subtitle = "Chai and filter coffee", highlight = "chai", onClick = {}) }
+                item { WeaveListRow("Chai near Jayanagar", subtitle = "Saved notes", highlight = "chai", onClick = {}) }
+                item { WeaveListRow("Book the van", subtitle = "Tomorrow", highlight = "chai", onClick = {}) }
+                item { WeaveListRow("Café on the corner", subtitle = "Crème brûlée · Open late", highlight = "cafe creme", onClick = {}) }
+                item {
+                    WeaveListRow(
+                        "The flat is on the third floor of the building at the end of the street with covered parking and a view of the park",
+                        subtitle = "Anna Nagar · 2.4 km",
+                        highlight = "parking",
+                        onClick = {},
+                    )
+                }
+                item { WeaveListRow("Chai delivery", subtitle = "Today", emphasis = true, highlight = "chai", onClick = {}) }
+                item { WeaveListRow("Add chai reminder", quiet = true, highlight = "chai", onClick = {}) }
+                item { WeaveListRow("Chai archived", enabled = false, highlight = "chai", onClick = {}) }
+            }
+        }
+    }
+
+    /** Matches are marked in the title and subtitle with the highlight ground, as in WeaveHighlightedText. */
+    @Test
+    fun highlightMarksMatchesInTitleSubtitleBothAndNone() {
+        var mark = Color.Unspecified
+        show {
+            mark = Weave.colors.highlight
+            Column {
+                WeaveListRow("Chai tea", Modifier.testTag("both"), subtitle = "Chai latte", highlight = "chai", onClick = {})
+                WeaveListRow("Herbal tea", subtitle = "Mint chai", highlight = "chai", onClick = {})
+                WeaveListRow("Chai Point", subtitle = "Open now", highlight = "chai", onClick = {})
+                WeaveListRow("Water only", subtitle = "Open now", highlight = "chai", onClick = {})
+            }
+        }
+        compose.waitForIdle()
+        fun marked(text: String) = layoutFor(text).layoutInput.text.spanStyles
+            .filter { it.item.background == mark }
+            .map { layoutFor(text).layoutInput.text.text.substring(it.start, it.end) }
+        assertEquals("both title and subtitle: title", listOf("Chai"), marked("Chai tea"))
+        assertEquals("both title and subtitle: subtitle", listOf("Chai"), marked("Chai latte"))
+        assertEquals("subtitle only", emptyList<String>(), marked("Herbal tea"))
+        assertEquals("subtitle only", listOf("chai"), marked("Mint chai"))
+        assertEquals("title only", listOf("Chai"), marked("Chai Point"))
+        assertEquals("title only", emptyList<String>(), marked("Open now"))
+        assertEquals("none", emptyList<String>(), marked("Water only"))
+    }
+
+    /** The long title is cut to two lines around the match, and a reader hears the whole text once, unmarked. */
+    @Test
+    fun aLongHighlightedTitleKeepsTheMatchVisibleAndReadsTheWholeTextOnce() {
+        val long = "The laboratory notebook describes the process that green leaves use to turn sunlight into food through " +
+            "photosynthesis every day"
+        var mark = Color.Unspecified
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                mark = Weave.colors.highlight
+                Box(Modifier.width(280.dp)) {
+                    WeaveListRow(long, Modifier.testTag("cut"), subtitle = "Biology · Today", highlight = "photosynthesis", onClick = {})
+                }
+            }
+        }
+        compose.waitForIdle()
+        val layout = layoutForTextContaining("photosynthesis")
+        val shown = layout.layoutInput.text
+        assertTrue("the long title is cut with a leading ellipsis: “${shown.text}”", shown.text.startsWith("… "))
+        val span = shown.spanStyles.single { it.item.background == mark }
+        assertEquals("photosynthesis", shown.text.substring(span.start, span.end))
+        val hit = shown.text.indexOf("photosynthesis")
+        assertTrue("the match is inside the two lines: line ${layout.getLineForOffset(hit)} of ${layout.lineCount}", layout.lineCount <= 2 && layout.getLineForOffset(hit) < 2)
+        val said = compose.onNodeWithTag("cut").fetchSemanticsNode().config[SemanticsProperties.Text]
+        assertEquals("a reader hears the title and subtitle once, whole", listOf(long, "Biology · Today"), said.map { it.text })
+        assertTrue("the spoken text is unmarked", said.all { it.spanStyles.isEmpty() })
+        compose.assertWeaveA11y()
+    }
+
+    /** Accents and case are folded away, and the mark covers the characters as written. */
+    @Test
+    fun highlightFoldsAccentsAndCase() {
+        var mark = Color.Unspecified
+        show {
+            mark = Weave.colors.highlight
+            Column {
+                WeaveListRow("Café on the corner", Modifier.testTag("accents"), subtitle = "Crème brûlée", highlight = "CAFE creme", onClick = {})
+            }
+        }
+        compose.waitForIdle()
+        fun marked(text: String) = layoutFor(text).layoutInput.text.spanStyles
+            .filter { it.item.background == mark }
+            .map { layoutFor(text).layoutInput.text.text.substring(it.start, it.end) }
+        assertEquals("the title's accented word is marked as written", listOf("Café"), marked("Café on the corner"))
+        assertEquals("the subtitle's accented word is marked as written", listOf("Crème"), marked("Crème brûlée"))
+        val said = compose.onNodeWithTag("accents").fetchSemanticsNode().config[SemanticsProperties.Text]
+        assertEquals(listOf("Café on the corner", "Crème brûlée"), said.map { it.text })
+        assertTrue("the spoken text is unmarked", said.all { it.spanStyles.isEmpty() })
+    }
+
+    /** Null and blank search text draw exactly the same row as no highlight parameter at all. */
+    @Test
+    fun nullAndBlankHighlightChangeNoPicture() {
+        val title = "Chai Point, MG Road with a long subtitle that wraps over two lines"
+        show {
+            Column {
+                WeaveListRow(title, Modifier.testTag("plain-row"), subtitle = "Open until 11 pm", onClick = {})
+                WeaveListRow(title, Modifier.testTag("null-row"), subtitle = "Open until 11 pm", highlight = null, onClick = {})
+                WeaveListRow(title, Modifier.testTag("empty-row"), subtitle = "Open until 11 pm", highlight = "", onClick = {})
+                WeaveListRow(title, Modifier.testTag("blank-row"), subtitle = "Open until 11 pm", highlight = "   ", onClick = {})
+            }
+        }
+        compose.waitForIdle()
+        val plain = compose.onNodeWithTag("plain-row").captureToImage().toPixelMap()
+        for (tag in listOf("null-row", "empty-row", "blank-row")) {
+            val image = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+            assertEquals("$tag width", plain.width, image.width)
+            assertEquals("$tag height", plain.height, image.height)
+            for (y in 0 until plain.height) for (x in 0 until plain.width) {
+                assertEquals("$tag differs at ($x, $y)", plain[x, y], image[x, y])
+            }
+        }
+        assertEquals("blank search text leaves the whole title in the layout", title, layoutFor(title).layoutInput.text.text)
+    }
+
+    /** Looks up the text layout of a node whose visible text is exactly [text]. */
+    private fun layoutFor(text: String): TextLayoutResult {
+        val nodes = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
+        for (i in 0 until nodes.fetchSemanticsNodes().size) {
+            val results = mutableListOf<TextLayoutResult>()
+            nodes[i].fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+            val last = results.lastOrNull()
+            if (last != null && last.layoutInput.text.text == text) return last
+        }
+        error("no text layout found for " + text)
+    }
+
+    /** Looks up the text layout of a node whose visible text contains [part]. */
+    private fun layoutForTextContaining(part: String): TextLayoutResult {
+        val nodes = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
+        for (i in 0 until nodes.fetchSemanticsNodes().size) {
+            val results = mutableListOf<TextLayoutResult>()
+            nodes[i].fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+            val last = results.lastOrNull()
+            if (last != null && last.layoutInput.text.text.contains(part)) return last
+        }
+        error("no text layout found containing " + part)
+    }
+
     private fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
     private fun textBounds(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
     /** Leading, text and trailing share one centreline, and a row with a switch is as tall as one without. */

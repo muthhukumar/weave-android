@@ -62,6 +62,8 @@ changed (compared with 0.4), and what to check in your app.
   screen-reader "Move up"/"Move down" actions.
 - **Highlighted text:** adds a `look` parameter so matches can be marked by weight and ink as well as the
   highlight ground; the default remains `Marker`.
+- **List row highlight:** `WeaveListRow(..., highlight = query)` marks the query's matches in the title and subtitle
+  as in `WeaveHighlightedText`; leave it null for no change.
 - **Charts:** `WeaveBarChart` rounds only the top corners, caps bar width, removes the track, uses a solid
   hairline grid and zero baseline, and skips labels that do not fit. `WeaveLineChart` uses a monotone curve
   on the chart line stroke, a solid hairline grid and zero baseline, a wash only for one series, a saveable
@@ -107,6 +109,7 @@ must be rebuilt against 0.5. `templates`, `testing` and `themes/northstar` ABI d
 - `WeaveCalendarMonth(..., enabled: (LocalDate) -> Boolean = { true })`.
 - `WeaveErrorState(..., tone: WeaveTone = WeaveTone.Neutral)` (ABI change; default keeps existing calls).
 - `WeaveHighlightedText(..., look: WeaveHighlightLook = WeaveHighlightLook.Marker)`.
+- `WeaveListRow(..., highlight: String? = null)` (ABI change; default keeps existing calls).
 - `WeaveImage(..., tint: Color = Color.Unspecified)`.
 - `WeaveMenu(..., anchor: WeaveMenuAnchor = WeaveMenuAnchor.Bounds, alignment: Alignment.Horizontal = Alignment.Start)`
   with `WeaveMenuAnchor.Bounds`, `.Button` and `.FlatIconButton`.

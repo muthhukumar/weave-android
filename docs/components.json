@@ -4100,6 +4100,12 @@
                 "type": "List<WeaveA11yAction>",
                 "default": "emptyList()",
                 "description": "extra actions for the screen reader's menu, for something only a gesture can do here (a swipe,\na drag); they are added to the row's own node."
+            },
+            {
+                "name": "highlight",
+                "type": "String?",
+                "default": "null",
+                "description": "the search text; its matches in the title and the subtitle are marked as in\n[WeaveHighlightedText]. Null or blank changes nothing."
             }
         ],
         "example": "WeavePreview { WeaveListRow(\"Notifications\", subtitle = \"Daily summary at 9:00\", chevron = true, onClick = {}) }"
@@ -6456,7 +6462,7 @@
                 "name": "result",
                 "type": "@Composable LazyItemScope.(T) -> Unit",
                 "default": null,
-                "description": "one result row; highlighting the matched words (for example with `WeaveHighlightedText` against\n[query]) is the row's own work."
+                "description": "one result row. A [com.muthukumar.weave.components.WeaveListRow] marks the matched words when given\n`highlight = query`; a custom row can use `WeaveHighlightedText` against [query]."
             }
         ],
         "example": "WeavePreview {\n    WeaveSearchScreen(\n        query = \"\",\n        onQueryChange = {},\n        onSearch = {},\n        onBack = {},\n        suggestions = listOf(\n            WeaveSuggestion(\"r1\", \"pay electricity bill\", WeaveSuggestionKind.Recent),\n            WeaveSuggestion(\"r2\", \"call Amma\", WeaveSuggestionKind.Recent),\n        ),\n        onRemoveRecent = {},\n        onClearRecents = {},\n        scopes = listOf(\"All\"),\n        scope = \"All\",\n        results = listOf(\"Pay electricity bill\"),\n        result = { },\n    )\n}"

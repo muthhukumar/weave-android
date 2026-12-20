@@ -2354,6 +2354,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `subtitleMaxLines` | `Int` | `2` | how many lines the subtitle may take, 1 or 2 (the default: two lines, as rows have today). |
 | `meta` | `(@Composable () -> Unit)?` | `null` | an optional third line under the subtitle in the caption style: emit meta chips directly and they wrap onto as many lines as they need. It arrives and leaves with the theme's motion. |
 | `a11yActions` | `List<WeaveA11yAction>` | `emptyList()` | extra actions for the screen reader's menu, for something only a gesture can do here (a swipe, a drag); they are added to the row's own node. |
+| `highlight` | `String?` | `null` | the search text; its matches in the title and the subtitle are marked as in [WeaveHighlightedText]. Null or blank changes nothing. |
 
 ```kotlin
 WeavePreview { WeaveListRow("Notifications", subtitle = "Daily summary at 9:00", chevron = true, onClick = {}) }
@@ -4805,7 +4806,7 @@ Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveSe
 | `onLoadMore` | `() -> Unit` | `{}` | asked once when the end comes near, and again when that page has come; also the footer Retry action. |
 | `noResultsTitle` | `String` | `"No results"` | the heading shown in the results pages when nothing matches. |
 | `noResultsMessage` | `String?` | `"Try different words or fewer filters."` | advice after the line that names the searched words ("Nothing matches “chai”."); null shows that line alone. |
-| `result` | `@Composable LazyItemScope.(T) -> Unit` | — | one result row; highlighting the matched words (for example with `WeaveHighlightedText` against [query]) is the row's own work. |
+| `result` | `@Composable LazyItemScope.(T) -> Unit` | — | one result row. A [com.muthukumar.weave.components.WeaveListRow] marks the matched words when given `highlight = query`; a custom row can use `WeaveHighlightedText` against [query]. |
 
 ```kotlin
 WeavePreview {

@@ -1,12 +1,8 @@
 package com.muthukumar.weave.catalog.recipes
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -20,18 +16,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.muthukumar.weave.Weave
-import com.muthukumar.weave.WeaveAction
-import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeaveLoadState
-import com.muthukumar.weave.WeaveSurface
-import com.muthukumar.weave.components.WeaveHighlightedText
+import com.muthukumar.weave.components.WeaveListRow
 import com.muthukumar.weave.components.WeaveSuggestion
 import com.muthukumar.weave.components.WeaveSuggestionKind
 import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.components.WeaveVisible
 import com.muthukumar.weave.templates.WeaveScreenStatus
 import com.muthukumar.weave.templates.WeaveSearchScreen
-import com.muthukumar.weave.weaveItemShape
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -195,24 +187,13 @@ internal fun WeaveSearchScreenRecipe(delayMillis: Long = 300, onBack: () -> Unit
             loadState = loadState,
             onLoadMore = { loadMore() },
             result = { hit ->
-                WeaveSurface(
-                    WeaveAction.Click({ opened = hit.title }),
-                    WeaveIndication.TonalRipple,
-                    Modifier.fillMaxWidth().heightIn(min = Weave.size.rowHeight).testTag("recipe-hit-${hit.id}"),
-                    shape = weaveItemShape(),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = Weave.space.space4, vertical = Weave.space.space2),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Weave.space.space3),
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            WeaveHighlightedText(text = hit.title, query = query)
-                            WeaveText("${hit.kind} · ${hit.subtitle}", style = Weave.type.caption, color = Weave.colors.textSecondary)
-                        }
-                    }
-                }
+                WeaveListRow(
+                    title = hit.title,
+                    subtitle = "${hit.kind} · ${hit.subtitle}",
+                    highlight = query,
+                    modifier = Modifier.fillMaxWidth().testTag("recipe-hit-${hit.id}"),
+                    onClick = { opened = hit.title },
+                )
             },
         )
         WeaveVisible(opened) { title ->
