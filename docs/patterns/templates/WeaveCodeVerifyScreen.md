@@ -31,7 +31,7 @@ Kind: Auth · Since 0.2.0.
   whole and wraps when it is long.
 - **Code field** — `WeaveCodeField` owns the cells, the error text and the shake. The screen opens with focus in
   the field and the soft keyboard up.
-- **Verify** — a full-width primary `WeaveButton`, disabled until the code is full and loading while
+- **Verify** — a full-width Large (52dp) primary `WeaveButton`, disabled until the code is full and loading while
   `verifying`.
 - **Resend** — `WeaveCountdownText` while `resendAvailableAt` is in the future; "Resend code" at once when it is
   in the past.

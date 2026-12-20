@@ -33,6 +33,7 @@ import com.muthukumar.weave.WeaveTemplate
 import com.muthukumar.weave.WeaveTemplateKind
 import com.muthukumar.weave.components.WeaveButton
 import com.muthukumar.weave.components.WeaveButtonKind
+import com.muthukumar.weave.components.WeaveButtonSize
 import com.muthukumar.weave.components.WeaveCodeField
 import com.muthukumar.weave.components.WeaveCountdownText
 import com.muthukumar.weave.components.WeaveIconButton
@@ -216,6 +217,7 @@ public fun WeaveCodeVerifyScreen(
                     enabled = full,
                     loading = verifying,
                     fullWidth = true,
+                    size = WeaveButtonSize.Large,
                 )
                 Box(
                     Modifier

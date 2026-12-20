@@ -399,6 +399,30 @@ object ComponentRules {
         return out
     }
 
+    /** A package-qualified type in code: `com.example.Thing` or `androidx.compose.ui.unit.Dp`. */
+    private val FULLY_QUALIFIED_TYPE = Regex("""(?<![\w.])(?:[a-z][\w]*\.){2,}[A-Z][\w]*""")
+
+    /**
+     * One line per package-qualified name written in code in [scope], each with its `Fix:`. KDoc links, comments,
+     * strings, package lines and import lines are not reported: import the type instead of writing its package.
+     */
+    fun fullyQualifiedNames(scope: KoScope): List<String> {
+        val out = mutableListOf<String>()
+        for (file in scope.files) {
+            val rel = srcRelative(file.path)
+            val raw = file.text.lines()
+            val code = blankCommentsAndStrings(file.text).lines()
+            for (i in code.indices) {
+                val line = raw[i].trimStart()
+                if (line.startsWith("package ") || line.startsWith("import ")) continue
+                for (hit in FULLY_QUALIFIED_TYPE.findAll(code[i])) {
+                    out += "$rel:${i + 1}: uses fully qualified name `${hit.value}`. Fix: import it and use the short name"
+                }
+            }
+        }
+        return out
+    }
+
     private fun isUsed(name: String, code: String, body: String): Boolean {
         val q = Regex.escape(name)
         if (name in OPERATORS) return name !in setOf("getValue", "setValue", "provideDelegate") || Regex("""\bby\b""").containsMatchIn(code)

@@ -43,8 +43,10 @@ import com.muthukumar.weave.WeaveTemplateKind
 import com.muthukumar.weave.components.WeaveBullet
 import com.muthukumar.weave.components.WeaveButton
 import com.muthukumar.weave.components.WeaveButtonKind
+import com.muthukumar.weave.components.WeaveButtonSize
 import com.muthukumar.weave.components.WeaveIconTile
 import com.muthukumar.weave.components.WeaveScaffold
+import com.muthukumar.weave.components.WeaveSuccessState
 import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.components.WeaveVisible
 import com.muthukumar.weave.weaveContentWidth
@@ -60,8 +62,9 @@ private const val DENIED_EXPLANATION = "Allow it now, or continue without it."
 /** The explanation shown when Android will no longer ask and the permission can only be turned on in Settings. */
 private const val DENIED_FOREVER_EXPLANATION = "Permission is off. Turn it on in Settings."
 
-/** The short confirmation shown when access was granted; the app moves on by itself. */
-private const val GRANTED_CONFIRMATION = "Permission granted. You're all set."
+/** The confirmation shown when access was granted; the app moves on by itself. */
+private const val GRANTED_TITLE = "Permission granted"
+private const val GRANTED_MESSAGE = "You're all set."
 
 private const val OPEN_SETTINGS_LABEL = "Open settings"
 
@@ -252,6 +255,7 @@ public fun WeavePermissionScreen(
                             .focusProperties { canFocus = shown == state }
                             .testTag(PERMISSION_PRIMARY_TAG),
                         fullWidth = true,
+                        size = WeaveButtonSize.Large,
                     )
                     WeaveVisible(if (onSkip != null) skipText else null) { label ->
                         WeaveButton(
@@ -264,6 +268,7 @@ public fun WeavePermissionScreen(
                                 .testTag(PERMISSION_SKIP_TAG),
                             kind = WeaveButtonKind.Text,
                             fullWidth = true,
+                            size = WeaveButtonSize.Large,
                         )
                     }
                 }
@@ -280,6 +285,17 @@ private fun PermissionBody(
     state: WeavePermissionState,
     words: PermissionWords,
 ) {
+    if (state == WeavePermissionState.Granted) {
+        WeaveStatePage(Modifier.fillMaxSize().testTag("weave-permission-scroll")) {
+            WeaveSuccessState(
+                title = GRANTED_TITLE,
+                message = GRANTED_MESSAGE,
+                modifier = Modifier.fillMaxWidth().weaveLiveRegion(),
+                celebrate = false,
+            )
+        }
+        return
+    }
     val (icon, title, message, bullets) = words
     val space = Weave.space
     LazyColumn(
@@ -301,62 +317,49 @@ private fun PermissionBody(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(space.space5),
             ) {
-                if (state == WeavePermissionState.Granted) {
-                    WeaveIconTile(Weave.icons.check)
-                    WeaveText(
-                        text = GRANTED_CONFIRMATION,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weaveHeading()
-                            .weaveLiveRegion(),
-                        style = Weave.type.headline,
-                        textAlign = TextAlign.Center,
-                    )
-                } else {
-                    WeaveIconTile(icon)
-                    WeaveText(
-                        text = title,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weaveHeading(),
-                        style = Weave.type.display,
-                        textAlign = TextAlign.Center,
-                    )
-                    val explanation = when (state) {
-                        WeavePermissionState.Denied -> DENIED_EXPLANATION
-                        WeavePermissionState.DeniedForever -> DENIED_FOREVER_EXPLANATION
-                        else -> null
-                    }
-                    val body = if (explanation == null) message else "$message\n\n$explanation"
-                    WeaveText(
-                        text = body,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weaveLiveRegion(),
-                        style = Weave.type.body,
-                        color = Weave.colors.textSecondary,
-                        textAlign = TextAlign.Center,
-                    )
-                    if (bullets.isNotEmpty()) {
-                        // As wide as its longest line: the reasons stand together under the centred title.
-                        Column(
-                            Modifier.width(IntrinsicSize.Max),
-                            verticalArrangement = Arrangement.spacedBy(space.space5),
-                        ) {
-                            val indexed = bullets.withIndex().toList()
-                            WeaveForEach(indexed, key = { it.index }) { (_, bullet) ->
-                                Row(
-                                    Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(space.space3),
-                                ) {
-                                    WeaveIconTile(bullet.icon)
-                                    WeaveText(
-                                        text = bullet.text,
-                                        modifier = Modifier.weight(1f),
-                                        color = Weave.colors.textSecondary,
-                                    )
-                                }
+                WeaveIconTile(icon)
+                WeaveText(
+                    text = title,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weaveHeading(),
+                    style = Weave.type.display,
+                    textAlign = TextAlign.Center,
+                )
+                val explanation = when (state) {
+                    WeavePermissionState.Denied -> DENIED_EXPLANATION
+                    WeavePermissionState.DeniedForever -> DENIED_FOREVER_EXPLANATION
+                    else -> null
+                }
+                val body = if (explanation == null) message else "$message\n\n$explanation"
+                WeaveText(
+                    text = body,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weaveLiveRegion(),
+                    style = Weave.type.body,
+                    color = Weave.colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                )
+                if (bullets.isNotEmpty()) {
+                    // As wide as its longest line: the reasons stand together under the centred title.
+                    Column(
+                        Modifier.width(IntrinsicSize.Max),
+                        verticalArrangement = Arrangement.spacedBy(space.space5),
+                    ) {
+                        val indexed = bullets.withIndex().toList()
+                        WeaveForEach(indexed, key = { it.index }) { (_, bullet) ->
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(space.space3),
+                            ) {
+                                WeaveIconTile(bullet.icon)
+                                WeaveText(
+                                    text = bullet.text,
+                                    modifier = Modifier.weight(1f),
+                                    color = Weave.colors.textSecondary,
+                                )
                             }
                         }
                     }

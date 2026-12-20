@@ -360,8 +360,10 @@ public final class com/muthukumar/weave/WeaveFormat {
 }
 
 public final class com/muthukumar/weave/WeaveGroupKt {
+	public static final fun WeaveGroupItemLayout-942rkJo (ZLandroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveGroupLayout-942rkJo (Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/WeaveGroupSeparator;FLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 	public static final fun getLocalGroupPosition ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getWeaveTextStartLine ()Landroidx/compose/ui/layout/VerticalAlignmentLine;
 	public static final fun weaveItemShape (Landroidx/compose/ui/graphics/Shape;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/graphics/Shape;
 }
 

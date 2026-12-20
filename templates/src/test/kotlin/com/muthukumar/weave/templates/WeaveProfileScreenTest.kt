@@ -514,6 +514,35 @@ class WeaveProfileScreenTest {
         compose.assertWeaveA11y()
     }
 
+    /** While loading with no tabs there is no tab or row skeleton below the header, exactly like the loaded empty-tab page. */
+    @Test
+    fun loadingWithEmptyTabsShowsOnlyTheHeaderLikeTheLoadedPage() {
+        var status by mutableStateOf(WeaveScreenStatus.Loading)
+        var pageCalls = 0
+        compose.setWeaveContent(reduceMotion = true) {
+            WeaveProfileScreen(
+                name = "Ananya Iyer",
+                onBack = {},
+                header = { WeaveText("Writer in Chennai") },
+                tabs = emptyList<String>(),
+                selectedTab = null,
+                onTabSelect = {},
+                status = status,
+                page = { pageCalls++; WeaveText("Page " + it) },
+            )
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("weave-profile-skeleton-row-0", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("weave-profile-tabs-skeleton", useUnmergedTree = true).assertDoesNotExist()
+        assertEquals("no page is composed while loading", 0, pageCalls)
+        status = WeaveScreenStatus.Content
+        compose.waitForIdle()
+        assertEquals("the loaded empty-tab page shows its header", 1, visibleNodes("Writer in Chennai").size)
+        compose.onNodeWithTag("weave-profile-tabs-skeleton", useUnmergedTree = true).assertDoesNotExist()
+        assertEquals("the page is never composed without tabs", 0, pageCalls)
+        compose.assertWeaveA11y()
+    }
+
     @Test
     fun emptyTabsShowTheHeaderOnlyAndNeverCallPage() {
         var pageCalls = 0
@@ -1060,12 +1089,16 @@ class WeaveProfileScreenTest {
             )
         }
         compose.waitForIdle()
+        val skeletonTabs = compose.onNodeWithTag("weave-profile-tabs-skeleton", useUnmergedTree = true).getBoundsInRoot()
         val skeleton0 = compose.onNodeWithTag("weave-profile-skeleton-row-0", useUnmergedTree = true).getBoundsInRoot().top.value
         val skeleton2 = compose.onNodeWithTag("weave-profile-skeleton-row-2", useUnmergedTree = true).getBoundsInRoot().top.value
         status = WeaveScreenStatus.Content
         compose.waitForIdle()
+        val loadedTabs = compose.onNodeWithText("Posts").getBoundsInRoot()
         val loaded0 = compose.onNodeWithTag("loaded-page-row-0").getBoundsInRoot().top.value
         val loaded2 = compose.onNodeWithTag("loaded-page-row-2").getBoundsInRoot().top.value
+        assertEquals("the tab-row skeleton starts where the real tab row does", loadedTabs.top.value, skeletonTabs.top.value, 4f)
+        assertEquals("the tab-row skeleton is as tall as the real tab row", loadedTabs.height.value, skeletonTabs.height.value, 4f)
         assertEquals("the first skeleton row starts where the loaded row will", loaded0, skeleton0, 1f)
         assertEquals("the row after the paragraph starts where the loaded row will", loaded2, skeleton2, 1f)
     }

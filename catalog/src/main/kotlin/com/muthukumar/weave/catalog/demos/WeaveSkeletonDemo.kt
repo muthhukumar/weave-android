@@ -1,6 +1,7 @@
 package com.muthukumar.weave.catalog.demos
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,6 +19,7 @@ import com.muthukumar.weave.components.WeaveSkeleton
 import com.muthukumar.weave.components.WeaveSkeletonGroup
 import com.muthukumar.weave.components.WeaveSkeletonHeader
 import com.muthukumar.weave.components.WeaveSkeletonRow
+import com.muthukumar.weave.components.WeaveSkeletonSectionHeader
 import com.muthukumar.weave.components.WeaveSkeletonText
 import com.muthukumar.weave.components.WeaveText
 
@@ -49,12 +51,15 @@ internal fun WeaveSkeletonDemo() {
         if (loading) {
             DemoSection("Shapes under one clock") {
                 WeaveSkeletonGroup(loadingLabel = null) {
-                    Column {
+                    Column(Modifier.fillMaxWidth()) {
                         WeaveSkeletonHeader()
-                        WeaveGroup {
-                            item { WeaveSkeletonRow(index = 0) }
-                            item { WeaveSkeletonRow(index = 1) }
-                            item { WeaveSkeletonRow(index = 2) }
+                        Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter)) {
+                            WeaveSkeletonSectionHeader(topSpace = Weave.space.space0)
+                            WeaveGroup {
+                                item { WeaveSkeletonRow(index = 0) }
+                                item { WeaveSkeletonRow(index = 1) }
+                                item { WeaveSkeletonRow(index = 2) }
+                            }
                         }
                         WeaveSkeletonText(
                             Modifier.padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4),

@@ -101,7 +101,8 @@ setContent {
 `NorthstarTheme` is the built-in theme. For another look, run
 `./gradlew newTheme --name=<app> --app=<the app's Gradle root>` in Weave: it makes a theme module in your app
 ([Themes and tokens](tokens.md)). Every `Weave.*` read outside a theme fails at
-runtime with a message that says how to fix it.
+runtime with a message that says how to fix it. Material 3 parts Weave uses internally (time picker, text
+selection) take the theme's colours and font too.
 
 ## The rules
 
@@ -131,10 +132,17 @@ or emulator when a picture is worth more than a page.
 
 ## Start from a template
 
-The templates are whole screens: a list, a detail, a form, settings, auth, a code,
-a lock, a status. Each has a page in `docs/patterns/templates/` and a recipe in
-`catalog/src/main/kotlin/com/muthukumar/weave/catalog/recipes/`. Copy the recipe
-closest to your screen, keep its structure, replace its sample data.
+The templates are whole screens: `WeaveListScreen`, `WeaveDatedListScreen`, `WeaveSearchScreen`,
+`WeaveDetailScreen`, `WeaveProfileScreen`, `WeaveFormScreen`, `WeaveSettingsScreen`, `WeaveAuthScreen`,
+`WeaveCodeVerifyScreen`, `WeaveLockScreen`, `WeaveStatusScreen`, `WeavePermissionScreen`,
+`WeaveOnboardingFlow`, `WeaveLaunchScreen`, `WeaveChangelogScreen` and `WeaveAboutScreen`. Each has a page in
+`docs/patterns/templates/` and a recipe in `catalog/src/main/kotlin/com/muthukumar/weave/catalog/recipes/`. Copy
+the recipe closest to your screen, keep its structure, replace its sample data.
+
+Layout rules the templates share: one `Weave.space.screenGutter` on the page or lazy list; the first
+`WeaveSectionHeader` or `weaveSection` on a page or sheet uses `topSpace = Weave.space.space0`; a full-width
+main action is `WeaveButtonSize.Large` (52dp), and stacked full-width actions share that height; group
+dividers align with the rows' text start automatically (`dividerInset` only to force a start).
 
 ## A first complete screen
 
@@ -187,4 +195,4 @@ searched. It can then be added to Weave once, for every app.
 
 Change the Weave version in `settings.gradle.kts`: that one line moves Weave and
 the whole toolchain together. Then build, run lint, and fix what the new rules name.
-Check `docs/migration-0.2.md` for renamed APIs.
+Check `docs/migration-0.5.md` for what changed in 0.5 and `docs/migration-0.2.md` for renamed APIs.

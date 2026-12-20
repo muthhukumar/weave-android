@@ -28,6 +28,7 @@ Kind: Settings · Since 0.2.0.
   Typing keeps the field's focus, also when no row is left.
 - **Sections** — `content` is a `LazyListScope`. The list applies `Weave.space.screenGutter` as horizontal content
   padding, so grouped `WeaveListRow`s, `WeaveSectionHeader` and `WeaveConnectionRow` line up; don't pad them
+  again. A first `weaveSection` on the page passes `topSpace = Weave.space.space0`; later ones keep `space5`.
   horizontally yourself.
 - **Back** — when `query` is non-blank, the Back button and system Back clear it through `onQueryChange("")` first;
   only a blank search calls `onBack`.
@@ -59,10 +60,11 @@ shows a settings screen for Ananya Iyer:
 
 ```kotlin
 var query by remember { mutableStateOf("") }
+val firstTop = Weave.space.space0
 WeaveSettingsScreen(title = "Settings", onBack = onBack, query = query, onQueryChange = { query = it }) {
     val matches = "Ananya Iyer".contains(query.trim(), ignoreCase = true)
     if (matches) {
-        weaveSection(key = "account", title = "Account") {
+        weaveSection(key = "account", title = "Account", topSpace = firstTop) {
             weaveGroup(key = "account-rows", items = listOf("account"), itemKey = { it }) {
                 WeaveListRow("Ananya Iyer", subtitle = "98765 43210", chevron = true, onClick = {})
             }

@@ -56,7 +56,7 @@ import kotlinx.coroutines.launch
 /**
  * A checkbox, optionally with a label that is part of the touch target. The fill scales up from 0.8 with a fade
  * and the tick trims in from its short leg, with a toggle haptic; unticking fades the whole box plainly and reduce
- * motion snaps the shapes. That is the feedback, so it does not ripple.
+ * motion snaps the shapes. That is the feedback, so it draws no press wash.
  *
  * Use it for a yes or no setting. Don't use it for a single choice among options — use [WeaveRadio] or
  * [WeaveRadioList] instead; for a row that edits its own state in place, use [WeaveListRow] with `checked`.

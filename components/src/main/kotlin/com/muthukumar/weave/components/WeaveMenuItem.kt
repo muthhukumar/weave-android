@@ -48,7 +48,7 @@ import com.muthukumar.weave.components.internal.LocalMenuSelection
  * A long label wraps to two lines at most. The shortcut is never cut and never covers the label: it gives way
  * (disappears) before the label would have less than half the row. A screen reader hears the shortcut not at all: it
  * is a hint for people typing on a keyboard, and "Ctrl+D" read letter by letter is noise. A disabled row is greyed,
- * still reachable by a screen reader (which says "disabled"), and takes no tap or ripple.
+ * still reachable by a screen reader (which says "disabled"), and takes no tap or press wash.
  *
  * @param text the label.
  * @param onClick called on tap; the app closes the menu here, or leaves it open for a setting that can be changed again.
@@ -95,7 +95,7 @@ public fun WeaveMenuItem(
     }
     val entry = rememberMenuEntry(enabled = enabled, label = text, selected = selected, activate = choice)
     val action = if (selected) WeaveAction.Select(true, choice, WeaveSelectRole.Option) else WeaveAction.Click(choice)
-    // Inset, rounded rows: the selected tint and the ripple sit inside the menu's padding, never on its edge.
+    // Inset, rounded rows: the selected tint and the wash sit inside the menu's padding, never on its edge.
     // The highlight is the card's own surface with a hover-strength wash of its text colour: a clear step in both
     // modes (about 1.25:1 dark, 1.18:1 light) rather than a dark slab or a grey that vanishes.
     val highlight = lerp(c.surfaceOverlay, c.text, Weave.opacity.hover)

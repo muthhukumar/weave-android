@@ -52,7 +52,7 @@ import kotlin.math.min
 public enum class WeaveIndication {
     /**
      * The whole surface — ground, border, wash, shadow and its content — shrinks to the theme's press scale on
-     * the bouncy spring, then springs back. A press never moves an edge more than 3 dp. A tone wash in the
+     * the bouncy spring, then springs back. A press never moves an edge more than 3 dp. A tonal wash in the
      * content colour fills the shape on `color`. For padded controls: buttons, icon buttons, FABs.
      */
     PressScale,

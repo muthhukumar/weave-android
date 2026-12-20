@@ -51,7 +51,7 @@ object TokenSpec {
         "successText" to Derivation.ContrastMix("success", "text", statusInkGrounds("success"), 4.5),
         "warningText" to Derivation.ContrastMix("warning", "text", statusInkGrounds("warning"), 4.5),
         "infoText" to Derivation.ContrastMix("info", "text", statusInkGrounds("info"), 4.5),
-        // The ground behind search matches: the warning wash, 24% over the page.
+        // The ground behind marked text (search matches and active links): the warning wash, 24% over the page.
         "highlight" to Derivation.Mix("background", "warning", 0.24),
         "chartGrid" to Derivation.Copy("divider"),
         "chartAxis" to Derivation.Copy("textTertiary"),

@@ -74,7 +74,7 @@ import com.muthukumar.weave.weaveInteractive
  * it and opens a search screen is the overload with `onClick`. With
  * [collapsible] it starts as a round search button and grows into the field when tapped: one pill that
  * widens from its start edge with the icon pinned inside it, while the text fades in. Growing is the answer to
- * the tap, so it does not ripple.
+ * the tap, so the pill draws no press wash.
  *
  * On an [WeaveWidthClass.Expanded] window [collapsible] is ignored: the field is always shown, without taking focus,
  * and its clear button shows only while there is text. Escape with focus in the field clears the text and keeps focus,

@@ -39,9 +39,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Phase 3 extended surfaces: drawer tier and drag, and quiet tone colours for sync rows. */
+/** Drawer tier and drag, and quiet tone colours for sync rows. */
 @RunWith(RobolectricTestRunner::class)
-class WeavePhase3ExtendedTest {
+class WeaveDrawerAndSyncToneTest {
     @get:Rule val compose = createComposeRule()
 
     private fun near(a: Color, b: Color, tolerance: Float = 0.02f): Boolean =

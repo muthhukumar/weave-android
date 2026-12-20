@@ -20,8 +20,6 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | Light Markdown rendered in the theme's prose style: `#`/`##` headings, paragraphs, `-` and `1.` lists (with one nested level), `**bold**`, `*italic*`,… | [`WeaveMarkdown`](components.md#weavemarkdown) |
 | A number (or any short text) whose characters roll one by one when it changes: each digit that changed rolls on its own (up when the number grew, down when it… | [`WeaveRollingNumber`](components.md#weaverollingnumber) |
 | Text in one of the theme's type roles | [`WeaveText`](components.md#weavetext) |
-| WeaveText in a colour that is already animated frame by frame (a WeaveSelection's share): color is read while drawing, so the text repaints without recomposing | [`WeaveText`](components.md#weavetext) |
-| WeaveText with styled words or links inside: search hits, a user's notes with their links | [`WeaveText`](components.md#weavetext) |
 
 ## Actions
 
@@ -40,7 +38,6 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | I need… | Use |
 |---|---|
 | checkbox, tick, toggle, multi select, agree, terms | [`WeaveCheckbox`](components.md#weavecheckbox) |
-| checkbox, tristate, select all, mixed, partly checked | [`WeaveCheckbox`](components.md#weavecheckbox) |
 | chip, filter, tag, removable, input chip, facet, selected | [`WeaveChip`](components.md#weavechip) |
 | chip row, filters, chips, scrolling row, tags, removable, single choice | [`WeaveChipRow`](components.md#weavechiprow) |
 | otp, verification code, one time code, pin, passcode, sms code, code field | [`WeaveCodeField`](components.md#weavecodefield) |
@@ -51,7 +48,6 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | filter summary, active filters, filter chips, clear filters, filters, sort and filter | [`WeaveFilterSummary`](components.md#weavefiltersummary) |
 | form, validation, submit, error summary, fields, sign up | [`WeaveForm`](components.md#weaveform) |
 | inline edit, title, notes, checklist, borderless, edit in place | [`WeaveInlineTextField`](components.md#weaveinlinetextfield) |
-| inline edit, title, notes, checklist, borderless, edit in place | [`WeaveInlineTextField`](components.md#weaveinlinetextfield) |
 | keypad, numeric keyboard, pin pad, digit keys, lock screen, passcode | [`WeaveKeypad`](components.md#weavekeypad) |
 | password, show password, hide password, sign in, new password, passcode | [`WeavePasswordField`](components.md#weavepasswordfield) |
 | pin, passcode, dots, pin entry, lock screen, pin dots | [`WeavePinDots`](components.md#weavepindots) |
@@ -60,7 +56,6 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | saved views, saved filters, search, chips, context menu, filters | [`WeaveSavedViews`](components.md#weavesavedviews) |
 | search, search entry, open search, search screen, find | [`WeaveSearchEntry`](components.md#weavesearchentry) |
 | search, find, filter, query, clear, collapsible search | [`WeaveSearchField`](components.md#weavesearchfield) |
-| search, find, open search, search screen | [`WeaveSearchField`](components.md#weavesearchfield) |
 | search scopes, filters, chips, single choice, segments, search | [`WeaveSearchScopes`](components.md#weavesearchscopes) |
 | search suggestions, recents, search, typeahead, autocomplete, recent searches | [`WeaveSearchSuggestions`](components.md#weavesearchsuggestions) |
 | segmented, toggle, switch views, tabs, filter, range, one of many | [`WeaveSegmented`](components.md#weavesegmented) |
@@ -77,7 +72,6 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | I need… | Use |
 |---|---|
 | amount, money, currency, price, transaction, balance | [`WeaveAmountText`](components.md#weaveamounttext) |
-| amount, money, decimal, balance, total | [`WeaveAmountText`](components.md#weaveamounttext) |
 | avatar, profile photo, initials, monogram, presence, online, user picture | [`WeaveAvatar`](components.md#weaveavatar) |
 | avatar, stack, group, members, people, overflow, followers | [`WeaveAvatarStack`](components.md#weaveavatarstack) |
 | A small pill label: "Pro", "Beta", "Recommended", a count | [`WeaveBadge`](components.md#weavebadge) |
@@ -87,18 +81,15 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | Swipeable cards that snap one at a time; the cards beside the current one shrink and dim | [`WeaveCarousel`](components.md#weavecarousel) |
 | A grid of cells shaded by value (activity per day, habit streaks) | [`WeaveHeatmap`](components.md#weaveheatmap) |
 | An icon from the theme's icon roles (`Weave.icons.search`), tinted and sized from tokens | [`WeaveIcon`](components.md#weaveicon) |
-| WeaveIcon in a colour that is already animated frame by frame (a WeaveSelection's share): tint is read while drawing, so the icon repaints without recomposing | [`WeaveIcon`](components.md#weaveicon) |
 | An icon on a soft rounded tile, for leading slots of rows and feature lists | [`WeaveIconTile`](components.md#weaveicontile) |
 | A picture that fades in over a quiet placeholder once it has loaded, instead of popping in | [`WeaveImage`](components.md#weaveimage) |
 | A line chart for one or more series over the same steps, on a solid hairline grid and baseline, with a legend | [`WeaveLineChart`](components.md#weavelinechart) |
 | meta, caption, date, author, location, footer | [`WeaveMetaChip`](components.md#weavemetachip) |
 | page dots, indicator, pager, carousel, steps | [`WeavePageDots`](components.md#weavepagedots) |
-| page dots, indicator, pager, carousel, steps | [`WeavePageDots`](components.md#weavepagedots) |
 | A tiny trend line with no axes, for rows and stat tiles | [`WeaveSparkline`](components.md#weavesparkline) |
 | One horizontal bar split into parts (where the time or money went), with a legend row per part showing its value | [`WeaveStackedBar`](components.md#weavestackedbar) |
 | Two or three metrics side by side (label, big value, optional caption) | [`WeaveStatRow`](components.md#weavestatrow) |
 | status, presence, online, health, indicator | [`WeaveStatusDot`](components.md#weavestatusdot) |
-| color dot, tag, project, legend, presence | [`WeaveStatusDot`](components.md#weavestatusdot) |
 | delta, change, trend, kpi, percent | [`WeaveTrend`](components.md#weavetrend) |
 
 ## Layout
@@ -108,7 +99,6 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | An expandable card: the header shows a title, optional subtitle and progress, and a chevron that rotates as the body expands | [`WeaveAccordion`](components.md#weaveaccordion) |
 | The rounded-top content panel that sits inside an app's shell (under a top bar, over the background), as in a tonal theme | [`WeaveCanvas`](components.md#weavecanvas) |
 | A card: content on the surface colour with the theme's container corners, lifted by a border, a shadow or nothing, as the theme's elevation style says | [`WeaveCard`](components.md#weavecard) |
-| date, day, separator, grouping, total, timeline | [`WeaveDateHeader`](components.md#weavedateheader) |
 | date, day, separator, grouping, total, timeline | [`WeaveDateHeader`](components.md#weavedateheader) |
 | A grouped card of label/value details for one record: bank, card, address, ID | [`WeaveDetailGroup`](components.md#weavedetailgroup) |
 | One label and value inside a WeaveDetailGroup | [`WeaveDetailRow`](components.md#weavedetailrow) |
@@ -122,7 +112,6 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | pull to refresh, refresh list, reload, overscroll | [`WeavePullToRefresh`](components.md#weavepulltorefresh) |
 | reorder, drag, sort, move, list | [`WeaveReorderableList`](components.md#weavereorderablelist) |
 | section, header, heading, group heading, collapsible section, count | [`WeaveSectionHeader`](components.md#weavesectionheader) |
-| swipe, delete row, archive row, dismiss, gesture action, schedule | [`WeaveSwipeActions`](components.md#weaveswipeactions) |
 | swipe, delete row, archive row, dismiss, gesture action, schedule | [`WeaveSwipeActions`](components.md#weaveswipeactions) |
 | Switching theme or mode as a circle growing from the tapped control: wrap the app's content (inside its theme) and call `state.reveal(origin) { … }` instead of… | [`WeaveThemeReveal`](components.md#weavethemereveal) |
 | A card with a preview on top and a title and meta line underneath (documents, projects, artifacts) | [`WeaveThumbnailCard`](components.md#weavethumbnailcard) |
@@ -143,6 +132,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | skeleton, loading, shimmer, placeholder, group | [`WeaveSkeletonGroup`](components.md#weaveskeletongroup) |
 | skeleton, loading, header, hero, profile, placeholder | [`WeaveSkeletonHeader`](components.md#weaveskeletonheader) |
 | skeleton, loading, row, placeholder, list | [`WeaveSkeletonRow`](components.md#weaveskeletonrow) |
+| skeleton, loading, section header, heading, placeholder | [`WeaveSkeletonSectionHeader`](components.md#weaveskeletonsectionheader) |
 | skeleton, loading, text, paragraph, placeholder | [`WeaveSkeletonText`](components.md#weaveskeletontext) |
 | snackbar, toast, undo, message, confirmation | [`WeaveSnackbar`](components.md#weavesnackbar) |
 | snackbar, toast, host, undo, dismiss | [`WeaveSnackbarHost`](components.md#weavesnackbarhost) |
@@ -177,7 +167,6 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | navigation rail, side navigation, rail, navigation, tabs, destinations, tablet | [`WeaveNavRail`](components.md#weavenavrail) |
 | scaffold, screen frame, app shell, layout, top bar, bottom bar, navigation rail, insets | [`WeaveScaffold`](components.md#weavescaffold) |
 | An app's screens as a stack: shows the last entry of stack and moves between screens with the motion that fits what happened to it: - a screen was pushed, or… | [`WeaveScreens`](components.md#weavescreens) |
-| WeaveScreens driven by a WeaveScreensState: system back pops it, and the stack survives rotation when its routes can be saved (see rememberWeaveScreensState) | [`WeaveScreens`](components.md#weavescreens) |
 | search, search bar, search page, suggestions, scopes, popover | [`WeaveSearchBar`](components.md#weavesearchbar) |
 | selection bar, selection mode, bulk actions, select all, multi-select, action bar | [`WeaveSelectionBar`](components.md#weaveselectionbar) |
 | tab pager, swipeable tabs, pages, view pager, sections, category tabs | [`WeaveTabPager`](components.md#weavetabpager) |

@@ -58,9 +58,10 @@ WeavePreview {
 
 ### WeaveHighlightedText
 
-Text with the words that match a search underlined by the theme's highlight ground, so a result shows why it was
-found. Every word of [query] is matched, ignoring case and accents ("cafe" finds "Café"); regular-expression
-characters in the query are plain text, so a search for "a.c" never matches "abc".
+Text with the words that match a search marked on the theme's highlight ground (or with heavier ink, by [look]),
+so a result shows why it was found. Matches are never underlined. Every word of [query] is matched, ignoring
+case and accents ("cafe" finds "Café"); regular-expression characters in the query are plain text, so a search
+for "a.c" never matches "abc".
 
 When [maxLines] would cut the first match out of sight, the text starts a few words before it, with a leading "…", so
 the match is always on screen. A screen reader still reads the whole text, without the "…".
@@ -151,8 +152,9 @@ Light Markdown rendered in the theme's prose style: `#`/`##` headings, paragraph
 (with one nested level), `**bold**`, `*italic*`, ```code```, `[links](url)` and fenced code blocks rendered
 with [WeaveCodeBlock] and the fence's language. Inline code uses the inline code roles on a rounded ground with a
 little side space, also where it wraps. Lists use a measured marker column with a hanging indent and end-aligned
-numbers. Headings are headings for screen readers; links show a focused or pressed ground. Not a full CommonMark
-renderer: for chat answers, notes and help text.
+numbers. Headings are headings for screen readers; links are underlined in the accent colour and show the
+highlight ground while hovered, focused or pressed. Not a full CommonMark renderer: for chat answers, notes and
+help text.
 
 Since 0.1.0 · `components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveMarkdown.kt`
 
@@ -257,10 +259,11 @@ WeavePreview { WeaveText("The quick brown fox", style = Weave.type.title) }
 ### WeaveButton
 
 A button with a label and optional leading and trailing icons, in the theme's button shape. Pressing shrinks the
-whole button, label included, to the theme's press scale on the bouncy spring and fades a tonal wash in the label colour; all kinds
-answer the same way. Sizes are 32dp/44dp/52dp tall (controlSm/controlMd/controlLg); Small and Medium sit centred
-in the 48dp touch target. A disabled solid button takes a muted `controlGround` and `textDisabled` ink; an
-outlined one keeps its clear ground with a muted border, and a text one keeps no ground and only muted ink.
+whole button, label included, to the theme's press scale on the bouncy spring (a press never moves an edge more
+than 3dp) and fades a tonal wash in the label colour inside the button's shape; every kind answers the same way.
+Sizes are 32dp/44dp/52dp tall (controlSm/controlMd/controlLg); Small and Medium sit centred in the 48dp touch
+target. A disabled solid button takes a muted `controlGround` and `textDisabled` ink; an outlined one keeps its
+clear ground with a muted border, and a text one keeps no ground and only muted ink.
 While [loading] a spinner fades and scales in from 0.8 in place of the leading icon (or, without one, over the
 label, which fades but keeps its width) and taps are ignored, so the button never changes width.
 
@@ -457,7 +460,7 @@ WeavePreview { WeaveToggleButton("Follow", checked = false, onCheckedChange = {}
 
 A checkbox, optionally with a label that is part of the touch target. The fill scales up from 0.8 with a fade
 and the tick trims in from its short leg, with a toggle haptic; unticking fades the whole box plainly and reduce
-motion snaps the shapes. That is the feedback, so it does not ripple.
+motion snaps the shapes. That is the feedback, so it draws no press wash.
 
 Use it for a yes or no setting. Don't use it for a single choice among options — use [WeaveRadio] or
 [WeaveRadioList] instead; for a row that edits its own state in place, use [WeaveListRow] with `checked`.
@@ -618,8 +621,8 @@ WeavePreview { WeaveCodeField("12", {}) }
 ### WeaveComposer
 
 The message composer of a chat screen: a rounded field that grows with its lines, a leading add
-button, an optional context chip above the text, and a primary circle that morphs between voice
-(empty), send (has text) and stop (a reply is running).
+button, an optional context chip above the text, and a primary circle whose icon cross-fades between voice
+(empty), send (has text) and stop (a reply is running). The circle and its ground stay where they are.
 
 Since 0.1.0 · `components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveComposer.kt`
 
@@ -959,7 +962,7 @@ WeavePreview { WeavePinDots(length = 6, filled = 3) }
 
 A single-choice radio button: a 20dp circle in a 48dp touch target. The outline is 2dp; when selected the
 ring turns the accent colour and an 8dp dot grows from 40% with a fade, with a tick haptic only when the choice
-changes. No ripple.
+changes. No press wash.
 
 Use it inside a row of your own, or use [WeaveRadioList] for a plain list. Don't use it for an on/off
 setting — use [WeaveCheckbox] instead.
@@ -1083,7 +1086,7 @@ there while the field is empty and shrinks the field back to the round search bu
 it and opens a search screen is the overload with `onClick`. With
 [collapsible] it starts as a round search button and grows into the field when tapped: one pill that
 widens from its start edge with the icon pinned inside it, while the text fades in. Growing is the answer to
-the tap, so it does not ripple.
+the tap, so the pill draws no press wash.
 
 On an [WeaveWidthClass.Expanded] window [collapsible] is ignored: the field is always shown, without taking focus,
 and its clear button shows only while there is text. Escape with focus in the field clears the text and keeps focus,
@@ -1351,7 +1354,7 @@ WeavePreview {
 ### WeaveSwitch
 
 An on/off switch. The thumb slides with a spring and the track takes its colour as the thumb crosses it; turning it gives a
-toggle haptic. No ripple. The thumb is always `onAccent`; only the track changes, from `borderStrong` off to
+toggle haptic. No press wash. The thumb is always `onAccent`; only the track changes, from `borderStrong` off to
 `accent` on, so both stay clear in light and dark. A disabled switch keeps showing its state, muted and still
 distinguishable. In a right-to-left layout the thumb starts at the right and slides left when turned on.
 
@@ -2241,7 +2244,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 |---|---|---|---|
 | `modifier` | `Modifier` | `Modifier` | applied to the group. |
 | `separator` | `WeaveGroupSeparator?` | `null` | a gap between rows, or hairline dividers; null uses the theme's (dividers under Borders, gaps otherwise). |
-| `dividerInset` | `Dp` | `Weave.space.space4` | start inset of dividers, `space4` by default so the line starts under the text. |
+| `dividerInset` | `Dp` | `Dp.Unspecified` | start inset of dividers; `Dp.Unspecified` (the default) starts each divider at the text start of the row below it (past that row's leading icon or avatar, `space4` when it has none). Pass a value to force one. |
 | `content` | `WeaveGroupScope.() -> Unit` | — | the rows, each in `item { }`. |
 
 ```kotlin
@@ -2308,9 +2311,9 @@ WeavePreview {
 ### WeaveListRow
 
 One row of a list or settings screen: optional leading icon or avatar, a title and subtitle, and a
-trailing value, chevron or control. A tap ripples across the row (no scale) in its own shape: square inside
-a [WeaveGroup], whose outer corners clip it; rounded on its own. Inside a group rows sit on the group's
-surface.
+trailing value, chevron or control. A tap fades a tonal wash across the row (no scale) in its own shape:
+square inside a [WeaveGroup], whose outer corners clip it; rounded on its own. Inside a group rows sit on the
+group's surface.
 
 The row is one of three kinds, and has one gesture of its own. A plain row clicks ([onClick], [onLongClick]); a
 choice row takes it from [selected] ("Must"/"Should") and reads as a radio button; a selection-mode row takes it
@@ -2351,6 +2354,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 | `subtitleMaxLines` | `Int` | `2` | how many lines the subtitle may take, 1 or 2 (the default: two lines, as rows have today). |
 | `meta` | `(@Composable () -> Unit)?` | `null` | an optional third line under the subtitle in the caption style: emit meta chips directly and they wrap onto as many lines as they need. It arrives and leaves with the theme's motion. |
 | `a11yActions` | `List<WeaveA11yAction>` | `emptyList()` | extra actions for the screen reader's menu, for something only a gesture can do here (a swipe, a drag); they are added to the row's own node. |
+| `highlight` | `String?` | `null` | the search text; its matches in the title and the subtitle are marked as in [WeaveHighlightedText]. Null or blank changes nothing. |
 
 ```kotlin
 WeavePreview { WeaveListRow("Notifications", subtitle = "Daily summary at 9:00", chevron = true, onClick = {}) }
@@ -2861,12 +2865,15 @@ Since 0.5.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 ```kotlin
 WeavePreview {
     WeaveSkeletonGroup {
-        WeaveSkeletonHeader()
-        WeaveGroup {
-            item { WeaveSkeletonRow(index = 0) }
-            item { WeaveSkeletonRow(index = 1) }
+        Column {
+            WeaveSkeletonHeader()
+            WeaveSkeletonSectionHeader()
+            WeaveGroup {
+                item { WeaveSkeletonRow(index = 0) }
+                item { WeaveSkeletonRow(index = 1) }
+            }
+            WeaveSkeletonText(Modifier.padding(horizontal = Weave.space.screenGutter), lines = 3)
         }
-        WeaveSkeletonText(lines = 3)
     }
 }
 ```
@@ -2896,12 +2903,15 @@ Since 0.5.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 ```kotlin
 WeavePreview {
     WeaveSkeletonGroup {
-        WeaveSkeletonHeader()
-        WeaveGroup {
-            item { WeaveSkeletonRow(index = 0) }
-            item { WeaveSkeletonRow(index = 1) }
+        Column {
+            WeaveSkeletonHeader()
+            WeaveSkeletonSectionHeader()
+            WeaveGroup {
+                item { WeaveSkeletonRow(index = 0) }
+                item { WeaveSkeletonRow(index = 1) }
+            }
+            WeaveSkeletonText(Modifier.padding(horizontal = Weave.space.screenGutter), lines = 3)
         }
-        WeaveSkeletonText(lines = 3)
     }
 }
 ```
@@ -2927,12 +2937,44 @@ Since 0.5.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 ```kotlin
 WeavePreview {
     WeaveSkeletonGroup {
-        WeaveSkeletonHeader()
-        WeaveGroup {
-            item { WeaveSkeletonRow(index = 0) }
-            item { WeaveSkeletonRow(index = 1) }
+        Column {
+            WeaveSkeletonHeader()
+            WeaveSkeletonSectionHeader()
+            WeaveGroup {
+                item { WeaveSkeletonRow(index = 0) }
+                item { WeaveSkeletonRow(index = 1) }
+            }
+            WeaveSkeletonText(Modifier.padding(horizontal = Weave.space.screenGutter), lines = 3)
         }
-        WeaveSkeletonText(lines = 3)
+    }
+}
+```
+
+### WeaveSkeletonSectionHeader
+
+One loading section header shaped like a [WeaveSectionHeader]: a short title bar at the header's inset and line
+height, with its [topSpace] above it. Put it in the loading area's [WeaveSkeletonGroup] with its rows, so the
+loaded section header replaces it in the same frame.
+
+Since 0.5.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSkeleton.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `modifier` | `Modifier` | `Modifier` | applied to the header. |
+| `topSpace` | `Dp` | `Weave.space.space5` | space above the heading, `space5` by default; pass `space0` when the skeleton header is the first thing on a page or in a sheet, matching the [WeaveSectionHeader] it stands in for. |
+
+```kotlin
+WeavePreview {
+    WeaveSkeletonGroup {
+        Column {
+            WeaveSkeletonHeader()
+            WeaveSkeletonSectionHeader()
+            WeaveGroup {
+                item { WeaveSkeletonRow(index = 0) }
+                item { WeaveSkeletonRow(index = 1) }
+            }
+            WeaveSkeletonText(Modifier.padding(horizontal = Weave.space.screenGutter), lines = 3)
+        }
     }
 }
 ```
@@ -2953,12 +2995,15 @@ Since 0.5.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 ```kotlin
 WeavePreview {
     WeaveSkeletonGroup {
-        WeaveSkeletonHeader()
-        WeaveGroup {
-            item { WeaveSkeletonRow(index = 0) }
-            item { WeaveSkeletonRow(index = 1) }
+        Column {
+            WeaveSkeletonHeader()
+            WeaveSkeletonSectionHeader()
+            WeaveGroup {
+                item { WeaveSkeletonRow(index = 0) }
+                item { WeaveSkeletonRow(index = 1) }
+            }
+            WeaveSkeletonText(Modifier.padding(horizontal = Weave.space.screenGutter), lines = 3)
         }
-        WeaveSkeletonText(lines = 3)
     }
 }
 ```
@@ -3312,7 +3357,7 @@ Selected rows get a soft accent tint; danger rows are red.
 A long label wraps to two lines at most. The shortcut is never cut and never covers the label: it gives way
 (disappears) before the label would have less than half the row. A screen reader hears the shortcut not at all: it
 is a hint for people typing on a keyboard, and "Ctrl+D" read letter by letter is noise. A disabled row is greyed,
-still reachable by a screen reader (which says "disabled"), and takes no tap or ripple.
+still reachable by a screen reader (which says "disabled"), and takes no tap or press wash.
 
 Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveMenuItem.kt`
 
@@ -4098,9 +4143,9 @@ Use it for a transaction history, a log or any dated collection. Everything [Wea
 status, search, filters, paging, selection, the floating action, insets and empty states applies here too; the
 rows are grouped into contiguous days in the order they arrive, and equal days that are not adjacent become
 separate sections. Days are labelled with the date header's own clock, captured when the screen is shown, so
-"Today" changes at midnight only when the screen appears again. The top bar is compact so the summary scrolls
-away under it. [date] should depend only on the item and stay stable; the grouping work runs once per change of
-[items].
+"Today" changes at midnight only when the screen appears again. The top bar uses the same root title as
+[WeaveListScreen], and the summary scrolls away under it. [date] should depend only on the item and stay stable;
+the grouping work runs once per change of [items].
 
 **Selection.** As in [WeaveListScreen], the template owns the selection bar, the top bar's selection mode, Back,
 the hidden FAB and dropping keys that leave [items]; [item] receives whether the row is selected and the app wires
@@ -4272,8 +4317,12 @@ sections; an optional sticky action bar; and Loading, Empty, Error, Content and 
 The template puts finished parts together and adds no look of its own. [content] is a [LazyListScope]: each item
 you add is one section, separated from the next by `Weave.space.sectionGap`. The list, the hero and the states are
 capped at `Weave.size.contentMaxWidth` and centred from Medium width on while the screen's ground fills the window.
-Items with no horizontal inset of their own (prose, plain rows) carry `Modifier.padding(horizontal = Weave.space.screenGutter)`;
-components such as `WeaveDetailGroup`, `WeaveSectionHeader` and `WeaveListRow` bring their own.
+[content] is handed the full width. Everything in the content carries `screenGutter`: give each item that shows
+content `Modifier.padding(horizontal = Weave.space.screenGutter)` so prose, meta chips, titles, stats, buttons and
+the outer edges of every card or group start and end on the gutter. Full-bleed media, such as a cover, is the one
+thing that takes the full width. A `WeaveSectionHeader` above a card goes inside the same gutter padding as the
+card, so its text lines up with the text inside the card's rows (gutter + `space4`); a header above prose sits on
+the gutter with the prose below it (its own start inset is the gutter, so the header needs no extra padding).
 
 With a [hero], the bar's title is hidden from TalkBack while the hero's own heading (for example a
 `WeaveHeroHeader`'s title) is on screen and fades in once that heading has scrolled under the bar; beside a hero
@@ -4324,7 +4373,24 @@ WeavePreview {
             WeaveBottomBarPreview()
         },
         content = {
-            item(key = "intro") { WeaveText("Waiting on the countertop quote.", Modifier.padding(horizontal = Weave.space.screenGutter)) }
+            item(key = "details") {
+                Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter)) {
+                    WeaveSectionHeader("Details")
+                    WeaveDetailGroup {
+                        row("Paid to", "Kumar Traders")
+                        row("Amount", "₹18,500", emphasis = true)
+                    }
+                }
+            }
+            item(key = "intro") {
+                Column(Modifier.fillMaxWidth()) {
+                    WeaveSectionHeader("Notes")
+                    WeaveText(
+                        "Waiting on the countertop quote.",
+                        Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter),
+                    )
+                }
+            }
         },
     )
 }
@@ -4632,13 +4698,14 @@ Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveSe
 
 ```kotlin
 WeavePreview {
+    val firstTop = Weave.space.space0
     WeaveSettingsScreen(
         title = "Settings",
         onBack = {},
         query = "",
         onQueryChange = {},
     ) {
-        weaveSection(key = "account", title = "Account") {
+        weaveSection(key = "account", title = "Account", topSpace = firstTop) {
             weaveGroup(key = "account-rows", items = listOf("Ananya Iyer"), itemKey = { it }) { name ->
                 WeaveListRow(name, subtitle = "98765 43210", chevron = true, onClick = {})
             }
@@ -4739,7 +4806,7 @@ Since 0.2.0 · `templates/src/main/kotlin/com/muthukumar/weave/templates/WeaveSe
 | `onLoadMore` | `() -> Unit` | `{}` | asked once when the end comes near, and again when that page has come; also the footer Retry action. |
 | `noResultsTitle` | `String` | `"No results"` | the heading shown in the results pages when nothing matches. |
 | `noResultsMessage` | `String?` | `"Try different words or fewer filters."` | advice after the line that names the searched words ("Nothing matches “chai”."); null shows that line alone. |
-| `result` | `@Composable LazyItemScope.(T) -> Unit` | — | one result row; highlighting the matched words (for example with `WeaveHighlightedText` against [query]) is the row's own work. |
+| `result` | `@Composable LazyItemScope.(T) -> Unit` | — | one result row. A [com.muthukumar.weave.components.WeaveListRow] marks the matched words when given `highlight = query`; a custom row can use `WeaveHighlightedText` against [query]. |
 
 ```kotlin
 WeavePreview {

@@ -285,8 +285,8 @@ public final class com/muthukumar/weave/components/WeaveInlineTextFieldKt {
 public final class com/muthukumar/weave/components/WeaveLazyGroupKt {
 	public static final fun weaveGroup-6AXeQGM (Landroidx/compose/foundation/lazy/LazyListScope;Ljava/lang/Object;Ljava/util/List;Lkotlin/jvm/functions/Function1;Lcom/muthukumar/weave/WeaveGroupSeparator;FLkotlin/jvm/functions/Function4;)V
 	public static synthetic fun weaveGroup-6AXeQGM$default (Landroidx/compose/foundation/lazy/LazyListScope;Ljava/lang/Object;Ljava/util/List;Lkotlin/jvm/functions/Function1;Lcom/muthukumar/weave/WeaveGroupSeparator;FLkotlin/jvm/functions/Function4;ILjava/lang/Object;)V
-	public static final fun weaveSection (Landroidx/compose/foundation/lazy/LazyListScope;Ljava/lang/Object;Ljava/lang/String;ZLjava/lang/Boolean;Lkotlin/jvm/functions/Function1;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;Landroidx/compose/foundation/lazy/LazyListState;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun weaveSection$default (Landroidx/compose/foundation/lazy/LazyListScope;Ljava/lang/Object;Ljava/lang/String;ZLjava/lang/Boolean;Lkotlin/jvm/functions/Function1;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;Landroidx/compose/foundation/lazy/LazyListState;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static final fun weaveSection-4GbNoi8 (Landroidx/compose/foundation/lazy/LazyListScope;Ljava/lang/Object;Ljava/lang/String;ZLjava/lang/Boolean;Lkotlin/jvm/functions/Function1;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;FLandroidx/compose/foundation/lazy/LazyListState;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun weaveSection-4GbNoi8$default (Landroidx/compose/foundation/lazy/LazyListScope;Ljava/lang/Object;Ljava/lang/String;ZLjava/lang/Boolean;Lkotlin/jvm/functions/Function1;Ljava/lang/Integer;Lkotlin/jvm/functions/Function2;FLandroidx/compose/foundation/lazy/LazyListState;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 }
 
 public final class com/muthukumar/weave/components/WeaveLinkKind : java/lang/Enum {
@@ -305,7 +305,7 @@ public final class com/muthukumar/weave/components/WeaveLinkifiedTextKt {
 }
 
 public final class com/muthukumar/weave/components/WeaveListRowKt {
-	public static final fun WeaveListRow (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function2;ZLjava/lang/Boolean;Lkotlin/jvm/functions/Function0;Ljava/lang/Boolean;ZILkotlin/jvm/functions/Function2;Ljava/util/List;Landroidx/compose/runtime/Composer;III)V
+	public static final fun WeaveListRow (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function2;ZLjava/lang/Boolean;Lkotlin/jvm/functions/Function0;Ljava/lang/Boolean;ZILkotlin/jvm/functions/Function2;Ljava/util/List;Ljava/lang/String;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class com/muthukumar/weave/components/WeaveLoadStateKt {
@@ -478,6 +478,7 @@ public final class com/muthukumar/weave/components/WeaveSkeletonKt {
 	public static final fun WeaveSkeletonGroup (Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveSkeletonHeader-PfoAEA0 (Landroidx/compose/ui/Modifier;ZZIIFZLandroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveSkeletonRow (Landroidx/compose/ui/Modifier;IZZZLandroidx/compose/runtime/Composer;II)V
+	public static final fun WeaveSkeletonSectionHeader-rAjV9yQ (Landroidx/compose/ui/Modifier;FLandroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveSkeletonText (Landroidx/compose/ui/Modifier;ILandroidx/compose/runtime/Composer;II)V
 }
 

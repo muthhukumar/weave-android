@@ -78,7 +78,7 @@ public data class WeaveColors(
     val focusRing: Color,
     /** Text selection highlight. */
     val selection: Color,
-    /** Ground behind search matches; text on it stays ≥ 4.5:1. Derived from [background] and [warning] when the theme leaves it out. */
+    /** Ground behind marked text: search matches and hovered, focused or pressed links. Text on it stays ≥ 4.5:1. Derived from [background] and [warning] when the theme leaves it out. */
     val highlight: Color,
     /** Grid lines of a chart or heatmap. Derived from [divider] when the theme leaves it out. */
     val chartGrid: Color,

@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -353,10 +353,10 @@ private fun ProfileLoading(tabCount: Int) {
     }
 }
 
-/** The tab row's height and mark, so the page skeleton below starts where the loaded page will. */
+/** The tab row's height and divider, at the real tab row's touch-target height. */
 @Composable
 private fun ProfileTabsSkeleton(tabCount: Int) {
-    Box(Modifier.fillMaxWidth().height(Weave.size.touchMin)) {
+    Box(Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin).testTag("weave-profile-tabs-skeleton")) {
         Row(Modifier.fillMaxWidth().fillMaxHeight()) {
             repeat(tabCount) {
                 Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {

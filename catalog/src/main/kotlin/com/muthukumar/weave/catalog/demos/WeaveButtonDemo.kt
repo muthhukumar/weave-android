@@ -67,8 +67,8 @@ internal fun WeaveButtonDemo() {
             }
         }
         DemoSection("Full width") {
-            WeaveButton("Continue", {}, fullWidth = true)
-            WeaveButton("Add a payment method", {}, kind = WeaveButtonKind.Secondary, fullWidth = true, icon = Weave.icons.add)
+            WeaveButton("Continue", {}, size = WeaveButtonSize.Large, fullWidth = true)
+            WeaveButton("Add a payment method", {}, kind = WeaveButtonKind.Secondary, size = WeaveButtonSize.Large, fullWidth = true, icon = Weave.icons.add)
             WeaveButton("Place order", {}, size = WeaveButtonSize.Large, fullWidth = true)
         }
     }

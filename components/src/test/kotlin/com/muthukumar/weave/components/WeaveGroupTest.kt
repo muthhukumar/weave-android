@@ -141,6 +141,92 @@ class WeaveGroupTest {
     }
 
     @Test
+    fun dividersFollowTheTextStartOfTheRowBelowInPlainLeadingAndMixedGroups() {
+        var divider = Color.Unspecified
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                divider = Weave.colors.divider
+                Column(verticalArrangement = Arrangement.spacedBy(Weave.space.space4)) {
+                    Box(Modifier.fillMaxWidth().testTag("plain")) {
+                        WeaveGroup(Modifier.fillMaxWidth()) {
+                            item { WeaveListRow("Plain one", Modifier.testTag("plain-1"), onClick = {}) }
+                            item { WeaveListRow("Plain two", Modifier.testTag("plain-2"), onClick = {}) }
+                        }
+                    }
+                    Box(Modifier.fillMaxWidth().testTag("leading")) {
+                        WeaveGroup(Modifier.fillMaxWidth()) {
+                            item {
+                                WeaveListRow("Icon one", Modifier.testTag("leading-1"), leading = { WeaveIcon(Weave.icons.bell, null) }, onClick = {})
+                            }
+                            item {
+                                WeaveListRow("Icon two", Modifier.testTag("leading-2"), leading = { WeaveIcon(Weave.icons.bell, null) }, onClick = {})
+                            }
+                        }
+                    }
+                    Box(Modifier.fillMaxWidth().testTag("mixed")) {
+                        WeaveGroup(Modifier.fillMaxWidth()) {
+                            item { WeaveListRow("Mix one", Modifier.testTag("mixed-1"), onClick = {}) }
+                            item {
+                                WeaveListRow("Mix two", Modifier.testTag("mixed-2"), leading = { WeaveIcon(Weave.icons.bell, null) }, onClick = {})
+                            }
+                            item { WeaveListRow("Mix three", Modifier.testTag("mixed-3"), onClick = {}) }
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val density = compose.onNodeWithTag("plain").fetchSemanticsNode().layoutInfo.density.density
+        val plain = dividerStart("plain", "Plain one", "plain-1", "plain-2", divider, density)
+        val leading = dividerStart("leading", "Icon one", "leading-1", "leading-2", divider, density)
+        val mixed1 = dividerStart("mixed", "Mix two", "mixed-1", "mixed-2", divider, density)
+        val mixed2 = dividerStart("mixed", "Mix three", "mixed-2", "mixed-3", divider, density)
+        assertEquals("plain rows keep the space4 start", 16f * density, plain, 1.5f)
+        val leadingTitle = titleStart("leading", "Icon two", density)
+        assertTrue("a leading slot moves text past space4", leadingTitle > 20f)
+        assertEquals("a leading icon moves the divider under the row below's text", leadingTitle * density, leading, 1.5f)
+        assertEquals("the mixed group's divider follows the leading row below it", leading, mixed1, 1.5f)
+        assertEquals("the mixed group's next divider follows the plain row below it", plain, mixed2, 1.5f)
+    }
+
+    /** Where the divider above the second row starts inside [tag]'s picture, in pixels. */
+    private fun dividerStart(
+        tag: String,
+        firstTitle: String,
+        firstRow: String,
+        secondRow: String,
+        divider: Color,
+        density: Float,
+    ): Float {
+        val image = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+        val group = bounds(tag)
+        val top = localBounds(firstRow, group).bottom.toInt()
+        val bottom = localBounds(secondRow, group).top.toInt() + 1
+        val y = (top until bottom).firstOrNull { yy ->
+            close(divider, image[image.width / 2, yy.coerceIn(0, image.height - 1)])
+        } ?: error("no divider between " + firstRow + " and " + secondRow)
+        val title = compose.onNodeWithText(firstTitle, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val expected = (title.left - group.left).toInt()
+        // The anti-aliased edge may start a pixel early; everything before the expected text start must be clear.
+        for (x in 2 until expected - 2) {
+            assertTrue("divider starts before the text at $x (expected $expected)", !close(divider, image[x, y]))
+        }
+        var actual = -1
+        for (x in 0 until image.width) {
+            if (close(divider, image[x, y])) { actual = x; break }
+        }
+        assertTrue("a divider pixel exists near the text start $expected, got $actual", actual in (expected - 2)..(expected + 2))
+        return actual.toFloat()
+    }
+
+    /** Where [title]'s left edge sits inside [tag], in dp. */
+    private fun titleStart(tag: String, title: String, density: Float): Float {
+        val group = bounds(tag)
+        val node = compose.onNodeWithText(title, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        return (node.left - group.left) / density
+    }
+
+    @Test
     fun anExplicitGapGroupDrawsSeparateCardsWithFullCornersAndOneOutlineEach() {
         var bg = Color.Unspecified
         var border = Color.Unspecified

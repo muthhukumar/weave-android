@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -127,6 +128,33 @@ public fun WeaveSectionHeader(
     }
 }
 
+/** The room a [WeaveSectionHeader] takes around its row, shared with [WeaveSkeletonSectionHeader]. */
+@Immutable
+internal data class SectionHeaderInsets(
+    /** Start inset from the header's leading edge to its content. */
+    val start: Dp,
+    /** End inset from the header's trailing edge to its content. */
+    val end: Dp,
+    /** Space above the header row. */
+    val top: Dp,
+    /** Space below the header row. */
+    val bottom: Dp,
+)
+
+/** The insets of a [WeaveSectionHeader] with [topSpace], shared with its skeleton. */
+@Composable
+internal fun rememberSectionHeaderInsets(topSpace: Dp = Weave.space.space5): SectionHeaderInsets {
+    val space = Weave.space
+    return remember(topSpace, space) {
+        SectionHeaderInsets(
+            start = space.space4,
+            end = space.space2,
+            top = topSpace,
+            bottom = space.space2,
+        )
+    }
+}
+
 @Composable
 private fun SectionHeaderRow(
     modifier: Modifier,
@@ -142,8 +170,9 @@ private fun SectionHeaderRow(
     topSpace: Dp,
 ) {
     val collapsible = collapsed != null
+    val metrics = rememberSectionHeaderInsets(topSpace)
     Row(
-        modifier.fillMaxWidth().padding(start = Weave.space.space4, end = Weave.space.space2, top = topSpace, bottom = Weave.space.space2),
+        modifier.fillMaxWidth().padding(start = metrics.start, end = metrics.end, top = metrics.top, bottom = metrics.bottom),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         WeaveVisible(leading, Modifier.padding(end = Weave.space.space2)) { it() }

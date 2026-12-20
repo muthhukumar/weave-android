@@ -59,8 +59,17 @@ public fun WeaveOnboardingPage(
                 }
             }
         }
-        WeaveButton(actionText, onAction, fullWidth = true)
-        WeaveVisible(secondaryText) { WeaveButton(it, onSecondary, Modifier.padding(top = Weave.space.space2), kind = WeaveButtonKind.Text, fullWidth = true) }
+        WeaveButton(actionText, onAction, fullWidth = true, size = WeaveButtonSize.Large)
+        WeaveVisible(secondaryText) {
+            WeaveButton(
+                it,
+                onSecondary,
+                Modifier.padding(top = Weave.space.space2),
+                kind = WeaveButtonKind.Text,
+                fullWidth = true,
+                size = WeaveButtonSize.Large,
+            )
+        }
     }
 }
 

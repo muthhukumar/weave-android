@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,6 +26,10 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.VerticalAlignmentLine
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 
@@ -44,6 +47,26 @@ public enum class WeaveGroupSeparator {
 
 /** The position of the item being composed in a [WeaveGroupLayout]; null outside a group. */
 public val LocalGroupPosition: ProvidableCompositionLocal<WeaveGroupPosition?> = staticCompositionLocalOf { null }
+
+/**
+ * The vertical line where a row's text starts, in the row's own coordinates. A group reads this line while measuring
+ * the row below a divider and starts that divider at the line, so a row with a leading icon, avatar or checkbox lines
+ * its group's dividers up with its text. In a right-to-left layout the line is the text's right edge.
+ *
+ * [WeaveListRow] and [WeaveSkeletonRow] provide it themselves. A hand-built row can provide it with
+ * `Modifier.layout`, reporting the start edge of its text column:
+ *
+ * ```
+ * Row(Modifier.layout { measurable, constraints ->
+ *     val row = measurable.measure(constraints)
+ *     val line = if (layoutDirection == LayoutDirection.Rtl) row.width else 0
+ *     layout(row.width, row.height, mapOf(WeaveTextStartLine to line)) { row.place(0, 0) }
+ * }) { ... }
+ * ```
+ *
+ * Without a line a group draws the divider `space4` from the start edge.
+ */
+public val WeaveTextStartLine: VerticalAlignmentLine = VerticalAlignmentLine { a, b -> minOf(a, b) }
 
 /** Declares a [WeaveGroupLayout]'s items. Conditional items are fine: positions follow what is declared. */
 public interface WeaveGroupScope {
@@ -81,15 +104,17 @@ private class GroupItems : WeaveGroupScope {
  * @param modifier applied to the group.
  * @param separator a gap between items, or hairline dividers; null uses the theme's (dividers under Borders,
  *   gaps otherwise).
- * @param dividerInset start inset of dividers, `space4` by default so the line starts under the text.
+ * @param dividerInset start inset of dividers; `Dp.Unspecified` (the default) starts each divider at the text start
+ *   of the row below it, falling back to `space4` when that row provides no [WeaveTextStartLine]. Pass a value to
+ *   force one.
  * @param content the items: `item { WeaveListRow(…) }`.
  */
-@WeaveChanged("0.5.0", "Default separator follows the theme (dividers under Borders), divider inset defaults to space4, and a gap group draws separate cards at space2 apart with full corners.")
+@WeaveChanged("0.5.0", "Default separator follows the theme (dividers under Borders, gaps otherwise), each divider aligns with the text start of the row below it automatically unless dividerInset is set, and a gap group draws separate cards at space2 apart with full corners.")
 @Composable
 public fun WeaveGroupLayout(
     modifier: Modifier = Modifier,
     separator: WeaveGroupSeparator? = null,
-    dividerInset: Dp = Weave.space.space4,
+    dividerInset: Dp = Dp.Unspecified,
     content: WeaveGroupScope.() -> Unit,
 ) {
     val items = GroupItems().apply(content).items
@@ -97,9 +122,7 @@ public fun WeaveGroupLayout(
     val container = Weave.shapes.container
     val bordered = Weave.style.elevation == WeaveElevation.Borders
     val sep = separator ?: if (bordered) WeaveGroupSeparator.Divider else WeaveGroupSeparator.Gap
-    val inset = if (dividerInset == Dp.Unspecified) Weave.space.space4 else dividerInset
     val isGap = sep == WeaveGroupSeparator.Gap
-    val hairline = Weave.stroke.hairline
     val gap = Weave.space.space2
     val (enter, exit) = Weave.motion.expandCollapse()
     // Positions count the items that are (or are becoming) visible; one on its way out keeps Middle.
@@ -121,25 +144,127 @@ public fun WeaveGroupLayout(
                 val cardModifier = Modifier
                     .fillMaxWidth()
                     .then(if (isGap) Modifier.clip(container) else Modifier)
-                    .background(colors.surface)
+                    .then(if (isGap) Modifier.background(colors.surface) else Modifier)
                     .then(if (isGap && bordered) Modifier.groupBorder(container, colors.border, drawTop = true, drawBottom = true) else Modifier)
+                val row: @Composable () -> Unit = {
+                    GroupItemStack(cardModifier) {
+                        CompositionLocalProvider(LocalGroupPosition provides itemPos) { item.content() }
+                    }
+                }
                 val body: @Composable () -> Unit = {
-                    Column {
-                        if (separated) {
-                            when (sep) {
-                                WeaveGroupSeparator.Gap -> Spacer(Modifier.height(gap))
-                                WeaveGroupSeparator.Divider -> Box(Modifier.fillMaxWidth().background(colors.surface)) {
-                                    Spacer(Modifier.padding(start = inset).fillMaxWidth().height(hairline).background(colors.divider))
-                                }
-                            }
+                    if (isGap) {
+                        Column {
+                            if (separated) Spacer(Modifier.height(gap))
+                            row()
                         }
-                        Box(cardModifier) {
-                            CompositionLocalProvider(LocalGroupPosition provides itemPos) { item.content() }
-                        }
+                    } else {
+                        WeaveGroupItemLayout(
+                            showDivider = separated,
+                            modifier = Modifier.background(colors.surface),
+                            dividerInset = dividerInset,
+                        ) { row() }
                     }
                 }
                 val visible = item.visible
                 if (visible == null) body() else AnimatedVisibility(visible, enter = enter, exit = exit, label = "weave-group-item") { body() }
+            }
+        }
+    }
+}
+
+/**
+ * One item of a divider group: the hairline above the row and then the row itself. The content is stacked vertically
+ * (a row may emit more than one layout, such as a row with a menu, dialog or sheet, or several rows); all of it is
+ * measured, and the divider starts at [WeaveTextStartLine] read from the topmost part that provides one (mirrored in
+ * right-to-left layouts so it starts at the text's right edge), or at [dividerInset] when given, or at `space4` when
+ * no part provides a line. The divider runs from there to the group's end edge.
+ *
+ * Both [WeaveGroupLayout] and [weaveGroup] use this layout, so a group and a lazy group align their dividers the
+ * same way with no state between rows.
+ *
+ * @param showDivider true draws the hairline above the row; false draws only the row.
+ * @param modifier applied to the item.
+ * @param dividerInset explicit start inset of the divider; `Dp.Unspecified` reads the row's line.
+ * @param content the row.
+ */
+@Composable
+public fun WeaveGroupItemLayout(
+    showDivider: Boolean,
+    modifier: Modifier = Modifier,
+    dividerInset: Dp = Dp.Unspecified,
+    content: @Composable () -> Unit,
+) {
+    val dividerColor = Weave.colors.divider
+    val hairline = Weave.stroke.hairline
+    val fallbackInset = Weave.space.space4
+    Layout(
+        content = {
+            if (showDivider) {
+                Box(Modifier.fillMaxWidth().height(hairline).background(dividerColor))
+            }
+            GroupItemStack(content = content)
+        },
+        modifier = modifier.fillMaxWidth(),
+    ) { measurables, constraints ->
+        val dividerPx = if (showDivider) hairline.roundToPx() else 0
+        val rowConstraints = if (constraints.hasBoundedHeight) {
+            val maxHeight = (constraints.maxHeight - dividerPx).coerceAtLeast(0)
+            constraints.copy(minHeight = minOf(constraints.minHeight, maxHeight), maxHeight = maxHeight)
+        } else {
+            constraints
+        }
+        val row = measurables.last().measure(rowConstraints)
+        val rtl = layoutDirection == LayoutDirection.Rtl
+        val line = row[WeaveTextStartLine]
+        val startOffset = when {
+            dividerInset != Dp.Unspecified -> dividerInset.roundToPx()
+            line == AlignmentLine.Unspecified -> fallbackInset.roundToPx()
+            rtl -> row.width - line
+            else -> line
+        }.coerceIn(0, row.width)
+        val dividerWidth = (row.width - startOffset).coerceAtLeast(0)
+        val divider = if (showDivider) {
+            measurables.first().measure(Constraints.fixed(dividerWidth, dividerPx))
+        } else {
+            null
+        }
+        layout(row.width, row.height + dividerPx) {
+            divider?.place(if (rtl) 0 else startOffset, 0)
+            row.place(0, dividerPx)
+        }
+    }
+}
+
+/**
+ * Stacks content vertically like a Column (several children, or none), and passes on the [WeaveTextStartLine] of the
+ * topmost child that provides one. Empty popup placeholders and other children without a line are skipped, so a row
+ * followed by a menu still tells the group where its text starts.
+ */
+@Composable
+private fun GroupItemStack(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Layout(modifier = modifier, content = content) { measurables, constraints ->
+        var remaining = constraints.maxHeight
+        val placeables = measurables.map { measurable ->
+            val childConstraints = if (remaining == Constraints.Infinity) {
+                constraints.copy(minWidth = 0, minHeight = 0)
+            } else {
+                constraints.copy(minWidth = 0, minHeight = 0, maxHeight = remaining)
+            }
+            measurable.measure(childConstraints).also {
+                if (remaining != Constraints.Infinity) remaining = (remaining - it.height).coerceAtLeast(0)
+            }
+        }
+        val width = (placeables.maxOfOrNull { it.width } ?: 0).coerceIn(constraints.minWidth, constraints.maxWidth)
+        val height = placeables.sumOf { it.height }.coerceIn(constraints.minHeight, constraints.maxHeight)
+        val line = placeables.firstNotNullOfOrNull { placeable ->
+            placeable[WeaveTextStartLine].takeIf { it != AlignmentLine.Unspecified }
+        }
+        val alignmentLines = if (line != null) mapOf<AlignmentLine, Int>(WeaveTextStartLine to line) else emptyMap()
+        layout(width, height, alignmentLines) {
+            var y = 0
+            for (placeable in placeables) {
+                placeable.placeRelative(0, y)
+                y += placeable.height
             }
         }
     }

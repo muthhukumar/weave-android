@@ -32,6 +32,7 @@ import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveElevation
+import com.muthukumar.weave.WeaveGroupItemLayout
 import com.muthukumar.weave.WeaveGroupPosition
 import com.muthukumar.weave.WeaveGroupSeparator
 import com.muthukumar.weave.WeaveSurface
@@ -87,11 +88,12 @@ private const val SECTION_HEADER_TYPE = "weave-section-header"
  * @param items the rows, in order.
  * @param itemKey a key for one element, unique inside this group and stable across updates (an id, never the index).
  * @param separator a gap between rows, or hairline dividers, exactly as in [WeaveGroup]; null uses the theme's.
- * @param dividerInset start inset of dividers, `space4` by default so the line starts under the text.
+ * @param dividerInset start inset of dividers; `Dp.Unspecified` (the default) starts each divider at the text start
+ *   of the row below it, as in [WeaveGroup]. Pass a value to force one.
  * @param itemContent one row. The group animates its place already: don't add `Modifier.animateWeaveItem`.
  */
 @WeaveComponent(WeaveCategory.Layout, since = "0.2.0", keywords = ["grouped list", "lazy list", "group", "rows", "sections"])
-@WeaveChanged("0.5.0", "Default separator follows the theme (dividers under Borders), divider inset defaults to space4, and a gap draws separate cards at space2 apart with full corners.")
+@WeaveChanged("0.5.0", "Default separator follows the theme (dividers under Borders, gaps otherwise), each divider aligns with the text start of the row below it automatically unless dividerInset is set, and a gap draws separate cards at space2 apart with full corners.")
 public fun <T> LazyListScope.weaveGroup(
     key: Any,
     items: List<T>,
@@ -101,7 +103,8 @@ public fun <T> LazyListScope.weaveGroup(
     itemContent: @Composable LazyItemScope.(T) -> Unit,
 ) {
     items.forEachIndexed { index, item ->
-        item(key = rowKey(key, itemKey(item)), contentType = GROUP_ITEM_TYPE) {
+        val rowKey = rowKey(key, itemKey(item))
+        item(key = rowKey, contentType = GROUP_ITEM_TYPE) {
             WeaveGroupRow(index, items.size, separator, dividerInset) { itemContent(item) }
         }
     }
@@ -123,7 +126,6 @@ private fun LazyItemScope.WeaveGroupRow(
     val container = Weave.shapes.container
     val bordered = Weave.style.elevation == WeaveElevation.Borders
     val sep = separator ?: if (bordered) WeaveGroupSeparator.Divider else WeaveGroupSeparator.Gap
-    val inset = if (dividerInset == Dp.Unspecified) Weave.space.space4 else dividerInset
     val borderColor = Weave.colors.border
     val isGap = sep == WeaveGroupSeparator.Gap
     val position = if (isGap) WeaveGroupPosition.Single else groupPosition(index, count)
@@ -183,8 +185,10 @@ private fun LazyItemScope.WeaveGroupRow(
             }.then(borderModifier),
             ground = Weave.colors.surface,
         ) {
-            Column {
-                if (index > 0 && !isGap) WeaveDivider(inset = inset)
+            WeaveGroupItemLayout(
+                showDivider = index > 0 && !isGap,
+                dividerInset = dividerInset,
+            ) {
                 CompositionLocalProvider(LocalGroupPosition provides position) { content() }
             }
         }
@@ -282,6 +286,8 @@ private class GroupCorners(position: WeaveGroupPosition) {
  * @param count how many rows the section holds, shown after the title and formatted with
  *   [com.muthukumar.weave.WeaveFormat] ("1,234"); it rolls when it changes.
  * @param trailing a slot at the end of the header, before its chevron: a total, a short action label's neighbour.
+ * @param topSpace space above the heading, `space5` by default; pass `space0` when the section is the first thing
+ *   on a page or in a sheet.
  * @param state the list's own state, for a [sticky] section that closes: see above. Null for any other section.
  * @param content the section's rows, composed only while it is open. Give each one a stable key and
  *   `Modifier.animateWeaveItem` ([weaveGroup] does both).
@@ -295,6 +301,7 @@ public fun LazyListScope.weaveSection(
     onCollapsedChange: ((Boolean) -> Unit)? = null,
     count: Int? = null,
     trailing: (@Composable () -> Unit)? = null,
+    topSpace: Dp = Dp.Unspecified,
     state: LazyListState? = null,
     content: LazyListScope.() -> Unit,
 ) {
@@ -318,6 +325,7 @@ public fun LazyListScope.weaveSection(
                 onCollapsedChange = change,
                 count = count,
                 trailing = trailing,
+                topSpace = if (topSpace == Dp.Unspecified) Weave.space.space5 else topSpace,
             )
         }
     }

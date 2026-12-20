@@ -74,7 +74,8 @@ private fun DetailRowContent(
     val merge = Modifier.semantics(mergeDescendants = true) {}
     when (layout) {
         WeaveDetailLayout.Stacked -> Column(
-            modifier.fillMaxWidth().then(merge).padding(horizontal = Weave.space.space4, vertical = Weave.space.space3),
+            modifier.fillMaxWidth().then(merge).padding(horizontal = Weave.space.space4, vertical = Weave.space.space3)
+                .weaveTextStart(),
         ) {
             Row(
                 Modifier.fillMaxWidth(),
@@ -100,7 +101,7 @@ private fun DetailRowContent(
         }
         WeaveDetailLayout.Inline -> Row(
             modifier.fillMaxWidth().heightIn(min = Weave.size.rowHeight).then(merge)
-                .padding(horizontal = Weave.space.space4, vertical = Weave.space.space2),
+                .padding(horizontal = Weave.space.space4, vertical = Weave.space.space2).weaveTextStart(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Weave.space.space3),
         ) {

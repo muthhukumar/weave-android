@@ -23,8 +23,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -43,15 +45,16 @@ import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.WeaveTextStartLine
 import com.muthukumar.weave.weaveA11yActions
 import com.muthukumar.weave.weaveItemShape
 import kotlin.math.roundToInt
 
 /**
  * One row of a list or settings screen: optional leading icon or avatar, a title and subtitle, and a
- * trailing value, chevron or control. A tap ripples across the row (no scale) in its own shape: square inside
- * a [WeaveGroup], whose outer corners clip it; rounded on its own. Inside a group rows sit on the group's
- * surface.
+ * trailing value, chevron or control. A tap fades a tonal wash across the row (no scale) in its own shape:
+ * square inside a [WeaveGroup], whose outer corners clip it; rounded on its own. Inside a group rows sit on the
+ * group's surface.
  *
  * The row is one of three kinds, and has one gesture of its own. A plain row clicks ([onClick], [onLongClick]); a
  * choice row takes it from [selected] ("Must"/"Should") and reads as a radio button; a selection-mode row takes it
@@ -102,6 +105,8 @@ import kotlin.math.roundToInt
  *   onto as many lines as they need. It arrives and leaves with the theme's motion.
  * @param a11yActions extra actions for the screen reader's menu, for something only a gesture can do here (a swipe,
  *   a drag); they are added to the row's own node.
+ * @param highlight the search text; its matches in the title and the subtitle are marked as in
+ *   [WeaveHighlightedText]. Null or blank changes nothing.
  */
 @WeaveComponent(
     WeaveCategory.Layout,
@@ -112,6 +117,10 @@ import kotlin.math.roundToInt
     "0.2.0",
     "Adds a long press, selection mode with a checkbox that slides in, an unread dot and a strong title, a meta " +
         "line, a subtitle line limit and forwarded accessibility actions",
+)
+@WeaveChanged(
+    "0.5.0",
+    "Adds highlight, marking the matches of the search text in the title and the subtitle as in WeaveHighlightedText",
 )
 @Composable
 public fun WeaveListRow(
@@ -133,6 +142,7 @@ public fun WeaveListRow(
     subtitleMaxLines: Int = 2,
     meta: (@Composable () -> Unit)? = null,
     a11yActions: List<WeaveA11yAction> = emptyList(),
+    highlight: String? = null,
 ) {
     val colors = Weave.colors
     val titleColor = when {
@@ -173,21 +183,23 @@ public fun WeaveListRow(
                     val text = Modifier.padding(top = inset, bottom = if (control == null) inset else Dp(0f))
                     WeaveVisible(leading, text) { it() }
                     TextAndValue(Modifier.weight(1f)) {
-                        Column(text) {
+                        Column(text.weaveTextStart()) {
                             val titleStyle = if (emphasis) Weave.type.bodyStrong else Weave.type.body
                             // A row that has never been unread draws no dot and keeps nothing to animate.
                             val dot = rememberUnreadDot(emphasis)
                             TitleWithUnreadDot(dot, titleStyle) {
-                                WeaveText(
-                                    title,
+                                RowText(
+                                    text = title,
+                                    highlight = highlight,
                                     style = titleStyle,
                                     color = titleColor,
                                     maxLines = 2,
                                 )
                             }
                             WeaveVisible(subtitle, Modifier.padding(top = Weave.space.space05)) {
-                                WeaveText(
-                                    it,
+                                RowText(
+                                    text = it,
+                                    highlight = highlight,
                                     style = Weave.type.callout,
                                     color = if (enabled) colors.textSecondary else colors.textDisabled,
                                     maxLines = subtitleMaxLines.coerceIn(1, 2),
@@ -228,6 +240,19 @@ public fun WeaveListRow(
 }
 
 /**
+ * The row's title or subtitle: plain [WeaveText] with no highlight work when there is no search text, or
+ * [WeaveHighlightedText] in the row's own style, colour and line limit when there is.
+ */
+@Composable
+private fun RowText(text: String, highlight: String?, style: TextStyle, color: Color, maxLines: Int) {
+    if (highlight.isNullOrBlank()) {
+        WeaveText(text, style = style, color = color, maxLines = maxLines)
+    } else {
+        HighlightedText(text = text, query = highlight, style = style, color = color, maxLines = maxLines, markedColor = color)
+    }
+}
+
+/**
  * The checkbox of selection mode at the start of the row, with the gap that follows it. It opens from nothing — the
  * title gliding right as it does — and closes the same way, keeping the tick it had while it leaves; a row composed
  * already in selection mode (scrolled into view) shows it at once.
@@ -256,6 +281,18 @@ private fun SelectionSlot(checked: Boolean?, enabled: Boolean) {
         val box = measurables.first().measure(constraints)
         val open = box.width + gap.roundToPx()
         layout((open * slot.width.value).roundToInt(), box.height) { box.placeRelative(0, 0) }
+    }
+}
+
+/**
+ * Provides [WeaveTextStartLine] at the start edge of this layout: its left edge in a left-to-right layout, its right
+ * edge in a right-to-left one. A group reads the line to align its divider with the row's text.
+ */
+internal fun Modifier.weaveTextStart(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val line = if (layoutDirection == LayoutDirection.Rtl) placeable.width else 0
+    layout(placeable.width, placeable.height, mapOf(WeaveTextStartLine to line)) {
+        placeable.place(0, 0)
     }
 }
 

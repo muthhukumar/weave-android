@@ -723,7 +723,7 @@
         "category": "Actions",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A button with a label and optional leading and trailing icons, in the theme's button shape. Pressing shrinks the\nwhole button, label included, to the theme's press scale on the bouncy spring and fades a tonal wash in the label colour; all kinds\nanswer the same way. Sizes are 32dp/44dp/52dp tall (controlSm/controlMd/controlLg); Small and Medium sit centred\nin the 48dp touch target. A disabled solid button takes a muted `controlGround` and `textDisabled` ink; an\noutlined one keeps its clear ground with a muted border, and a text one keeps no ground and only muted ink.\nWhile [loading] a spinner fades and scales in from 0.8 in place of the leading icon (or, without one, over the\nlabel, which fades but keeps its width) and taps are ignored, so the button never changes width.",
+        "summary": "A button with a label and optional leading and trailing icons, in the theme's button shape. Pressing shrinks the\nwhole button, label included, to the theme's press scale on the bouncy spring (a press never moves an edge more\nthan 3dp) and fades a tonal wash in the label colour inside the button's shape; every kind answers the same way.\nSizes are 32dp/44dp/52dp tall (controlSm/controlMd/controlLg); Small and Medium sit centred in the 48dp touch\ntarget. A disabled solid button takes a muted `controlGround` and `textDisabled` ink; an outlined one keeps its\nclear ground with a muted border, and a text one keeps no ground and only muted ink.\nWhile [loading] a spinner fades and scales in from 0.8 in place of the leading icon (or, without one, over the\nlabel, which fades but keeps its width) and taps are ignored, so the button never changes width.",
         "keywords": [
             "button",
             "action",
@@ -989,7 +989,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A checkbox, optionally with a label that is part of the touch target. The fill scales up from 0.8 with a fade\nand the tick trims in from its short leg, with a toggle haptic; unticking fades the whole box plainly and reduce\nmotion snaps the shapes. That is the feedback, so it does not ripple.\n\nUse it for a yes or no setting. Don't use it for a single choice among options — use [WeaveRadio] or\n[WeaveRadioList] instead; for a row that edits its own state in place, use [WeaveListRow] with `checked`.",
+        "summary": "A checkbox, optionally with a label that is part of the touch target. The fill scales up from 0.8 with a fade\nand the tick trims in from its short leg, with a toggle haptic; unticking fades the whole box plainly and reduce\nmotion snaps the shapes. That is the feedback, so it draws no press wash.\n\nUse it for a yes or no setting. Don't use it for a single choice among options — use [WeaveRadio] or\n[WeaveRadioList] instead; for a row that edits its own state in place, use [WeaveListRow] with `checked`.",
         "keywords": [
             "checkbox",
             "tick",
@@ -1424,7 +1424,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "The message composer of a chat screen: a rounded field that grows with its lines, a leading add\nbutton, an optional context chip above the text, and a primary circle that morphs between voice\n(empty), send (has text) and stop (a reply is running).",
+        "summary": "The message composer of a chat screen: a rounded field that grows with its lines, a leading add\nbutton, an optional context chip above the text, and a primary circle whose icon cross-fades between voice\n(empty), send (has text) and stop (a reply is running). The circle and its ground stay where they are.",
         "keywords": [],
         "file": "components-extended/src/main/kotlin/com/muthukumar/weave/components/WeaveComposer.kt",
         "parameters": [
@@ -1776,7 +1776,7 @@
         "category": "Templates",
         "kind": "Collection",
         "since": "0.2.0",
-        "summary": "A list screen grouped by day: the same list engine as [WeaveListScreen] with sticky [WeaveDateHeader]s, an\noptional day total at each header and an optional summary card above the days that scrolls away under the bar.\n\nUse it for a transaction history, a log or any dated collection. Everything [WeaveListScreen] documents about\nstatus, search, filters, paging, selection, the floating action, insets and empty states applies here too; the\nrows are grouped into contiguous days in the order they arrive, and equal days that are not adjacent become\nseparate sections. Days are labelled with the date header's own clock, captured when the screen is shown, so\n\"Today\" changes at midnight only when the screen appears again. The top bar is compact so the summary scrolls\naway under it. [date] should depend only on the item and stay stable; the grouping work runs once per change of\n[items].\n\n**Selection.** As in [WeaveListScreen], the template owns the selection bar, the top bar's selection mode, Back,\nthe hidden FAB and dropping keys that leave [items]; [item] receives whether the row is selected and the app wires\nthe row's tap and long press through [selection], for example with\n`checked = if (selection.active) selected else null`, `onClick = { if (selection.active) selection.toggle(key(item)) }`\nand `onLongClick = { if (!selection.active) { selection.enter(); selection.select(key(item)) } }`.",
+        "summary": "A list screen grouped by day: the same list engine as [WeaveListScreen] with sticky [WeaveDateHeader]s, an\noptional day total at each header and an optional summary card above the days that scrolls away under the bar.\n\nUse it for a transaction history, a log or any dated collection. Everything [WeaveListScreen] documents about\nstatus, search, filters, paging, selection, the floating action, insets and empty states applies here too; the\nrows are grouped into contiguous days in the order they arrive, and equal days that are not adjacent become\nseparate sections. Days are labelled with the date header's own clock, captured when the screen is shown, so\n\"Today\" changes at midnight only when the screen appears again. The top bar uses the same root title as\n[WeaveListScreen], and the summary scrolls away under it. [date] should depend only on the item and stay stable;\nthe grouping work runs once per change of [items].\n\n**Selection.** As in [WeaveListScreen], the template owns the selection bar, the top bar's selection mode, Back,\nthe hidden FAB and dropping keys that leave [items]; [item] receives whether the row is selected and the app wires\nthe row's tap and long press through [selection], for example with\n`checked = if (selection.active) selected else null`, `onClick = { if (selection.active) selection.toggle(key(item)) }`\nand `onLongClick = { if (!selection.active) { selection.enter(); selection.select(key(item)) } }`.",
         "keywords": [
             "transactions",
             "history",
@@ -2078,7 +2078,7 @@
         "category": "Templates",
         "kind": "Detail",
         "since": "0.2.0",
-        "summary": "A detail page: a top bar with Back, the screen's actions and an overflow menu; an optional hero; lazily laid out\nsections; an optional sticky action bar; and Loading, Empty, Error, Content and Offline states.\n\nThe template puts finished parts together and adds no look of its own. [content] is a [LazyListScope]: each item\nyou add is one section, separated from the next by `Weave.space.sectionGap`. The list, the hero and the states are\ncapped at `Weave.size.contentMaxWidth` and centred from Medium width on while the screen's ground fills the window.\nItems with no horizontal inset of their own (prose, plain rows) carry `Modifier.padding(horizontal = Weave.space.screenGutter)`;\ncomponents such as `WeaveDetailGroup`, `WeaveSectionHeader` and `WeaveListRow` bring their own.\n\nWith a [hero], the bar's title is hidden from TalkBack while the hero's own heading (for example a\n`WeaveHeroHeader`'s title) is on screen and fades in once that heading has scrolled under the bar; beside a hero\nwith no heading the bar always shows it. It fades out again when the hero returns, so\nTalkBack says the title once; what else the hero holds stays reachable. Without a [hero] the title is there from the\nstart. The bar is the same node in every status and Back works in every status. When [menu] is given, a \"More\nactions\" icon button opens it; call the `dismiss` passed to [menu] before the action runs.\n\nThe screen states show, in order:\n- Loading: [skeleton] fills the content; the bar, its title and Back are there; [bottomBar] is hidden.\n- Empty: \"Nothing here yet\" with \"This page has no content yet.\"\n- Error: \"Couldn't load this page\" with \"Check your connection and try again.\" and [onRetry].\n- Offline: the loaded content stays readable with a warning banner above it; scroll position is kept across\nContent, Offline, Content.\n- Content: [hero] (when given) and [content].\n\nChanging between Loading, Empty, Error and Content cross-fades. [bottomBar] is shown only while there is content\nto act on (Content and Offline); it sits above the navigation bar and keyboard, and the last section scrolls\nclear of it. Safe-drawing horizontal insets and, when the bar is absent, bottom and keyboard insets are applied\nonce around the content.",
+        "summary": "A detail page: a top bar with Back, the screen's actions and an overflow menu; an optional hero; lazily laid out\nsections; an optional sticky action bar; and Loading, Empty, Error, Content and Offline states.\n\nThe template puts finished parts together and adds no look of its own. [content] is a [LazyListScope]: each item\nyou add is one section, separated from the next by `Weave.space.sectionGap`. The list, the hero and the states are\ncapped at `Weave.size.contentMaxWidth` and centred from Medium width on while the screen's ground fills the window.\n[content] is handed the full width. Everything in the content carries `screenGutter`: give each item that shows\ncontent `Modifier.padding(horizontal = Weave.space.screenGutter)` so prose, meta chips, titles, stats, buttons and\nthe outer edges of every card or group start and end on the gutter. Full-bleed media, such as a cover, is the one\nthing that takes the full width. A `WeaveSectionHeader` above a card goes inside the same gutter padding as the\ncard, so its text lines up with the text inside the card's rows (gutter + `space4`); a header above prose sits on\nthe gutter with the prose below it (its own start inset is the gutter, so the header needs no extra padding).\n\nWith a [hero], the bar's title is hidden from TalkBack while the hero's own heading (for example a\n`WeaveHeroHeader`'s title) is on screen and fades in once that heading has scrolled under the bar; beside a hero\nwith no heading the bar always shows it. It fades out again when the hero returns, so\nTalkBack says the title once; what else the hero holds stays reachable. Without a [hero] the title is there from the\nstart. The bar is the same node in every status and Back works in every status. When [menu] is given, a \"More\nactions\" icon button opens it; call the `dismiss` passed to [menu] before the action runs.\n\nThe screen states show, in order:\n- Loading: [skeleton] fills the content; the bar, its title and Back are there; [bottomBar] is hidden.\n- Empty: \"Nothing here yet\" with \"This page has no content yet.\"\n- Error: \"Couldn't load this page\" with \"Check your connection and try again.\" and [onRetry].\n- Offline: the loaded content stays readable with a warning banner above it; scroll position is kept across\nContent, Offline, Content.\n- Content: [hero] (when given) and [content].\n\nChanging between Loading, Empty, Error and Content cross-fades. [bottomBar] is shown only while there is content\nto act on (Content and Offline); it sits above the navigation bar and keyboard, and the last section scrolls\nclear of it. Safe-drawing horizontal insets and, when the bar is absent, bottom and keyboard insets are applied\nonce around the content.",
         "keywords": [
             "detail screen",
             "detail page",
@@ -2157,7 +2157,7 @@
                 "description": "the lazy sections of the loaded page, each separated by `sectionGap`."
             }
         ],
-        "example": "WeavePreview {\n    WeaveDetailScreen(\n        title = \"Kitchen renovation\",\n        onBack = {},\n        actions = { WeaveIconButton(Weave.icons.edit, \"Edit\", {}) },\n        menu = { dismiss ->\n            WeaveMenuItem(\"Delete\", { dismiss() }, icon = Weave.icons.delete, danger = true)\n        },\n        bottomBar = {\n            WeaveBottomBarPreview()\n        },\n        content = {\n            item(key = \"intro\") { WeaveText(\"Waiting on the countertop quote.\", Modifier.padding(horizontal = Weave.space.screenGutter)) }\n        },\n    )\n}"
+        "example": "WeavePreview {\n    WeaveDetailScreen(\n        title = \"Kitchen renovation\",\n        onBack = {},\n        actions = { WeaveIconButton(Weave.icons.edit, \"Edit\", {}) },\n        menu = { dismiss ->\n            WeaveMenuItem(\"Delete\", { dismiss() }, icon = Weave.icons.delete, danger = true)\n        },\n        bottomBar = {\n            WeaveBottomBarPreview()\n        },\n        content = {\n            item(key = \"details\") {\n                Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter)) {\n                    WeaveSectionHeader(\"Details\")\n                    WeaveDetailGroup {\n                        row(\"Paid to\", \"Kumar Traders\")\n                        row(\"Amount\", \"₹18,500\", emphasis = true)\n                    }\n                }\n            }\n            item(key = \"intro\") {\n                Column(Modifier.fillMaxWidth()) {\n                    WeaveSectionHeader(\"Notes\")\n                    WeaveText(\n                        \"Waiting on the countertop quote.\",\n                        Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter),\n                    )\n                }\n            }\n        },\n    )\n}"
     },
     {
         "name": "WeaveDialog",
@@ -2983,8 +2983,8 @@
             {
                 "name": "dividerInset",
                 "type": "Dp",
-                "default": "Weave.space.space4",
-                "description": "start inset of dividers, `space4` by default so the line starts under the text."
+                "default": "Dp.Unspecified",
+                "description": "start inset of dividers; `Dp.Unspecified` (the default) starts each divider at the text start\nof the row below it (past that row's leading icon or avatar, `space4` when it has none). Pass a value to force\none."
             },
             {
                 "name": "content",
@@ -3116,7 +3116,7 @@
         "category": "Text",
         "kind": null,
         "since": "0.2.0",
-        "summary": "Text with the words that match a search underlined by the theme's highlight ground, so a result shows why it was\nfound. Every word of [query] is matched, ignoring case and accents (\"cafe\" finds \"Café\"); regular-expression\ncharacters in the query are plain text, so a search for \"a.c\" never matches \"abc\".\n\nWhen [maxLines] would cut the first match out of sight, the text starts a few words before it, with a leading \"…\", so\nthe match is always on screen. A screen reader still reads the whole text, without the \"…\".",
+        "summary": "Text with the words that match a search marked on the theme's highlight ground (or with heavier ink, by [look]),\nso a result shows why it was found. Matches are never underlined. Every word of [query] is matched, ignoring\ncase and accents (\"cafe\" finds \"Café\"); regular-expression characters in the query are plain text, so a search\nfor \"a.c\" never matches \"abc\".\n\nWhen [maxLines] would cut the first match out of sight, the text starts a few words before it, with a leading \"…\", so\nthe match is always on screen. A screen reader still reads the whole text, without the \"…\".",
         "keywords": [
             "search",
             "match",
@@ -3981,7 +3981,7 @@
         "category": "Layout",
         "kind": null,
         "since": "0.1.0",
-        "summary": "One row of a list or settings screen: optional leading icon or avatar, a title and subtitle, and a\ntrailing value, chevron or control. A tap ripples across the row (no scale) in its own shape: square inside\na [WeaveGroup], whose outer corners clip it; rounded on its own. Inside a group rows sit on the group's\nsurface.\n\nThe row is one of three kinds, and has one gesture of its own. A plain row clicks ([onClick], [onLongClick]); a\nchoice row takes it from [selected] (\"Must\"/\"Should\") and reads as a radio button; a selection-mode row takes it\nfrom a non-null [checked], which wins over the other two: the whole row becomes one checkbox and a tap anywhere on\nit toggles, through [onClick] — there is no second callback, the caller flips its own state:\n\n```\nval selection = rememberWeaveSelectionState<Long>()\nWeaveListRow(\ntitle = \"Invoice 204\",\nchecked = if (selection.active) selection.isSelected(204L) else null,\nonClick = { if (selection.active) selection.toggle(204L) },\nonLongClick = { selection.enter(); selection.select(204L) },\n)\n```\n\nUse it for every line of a list. Don't use it for a card the person reads — use [WeaveCard] for that.",
+        "summary": "One row of a list or settings screen: optional leading icon or avatar, a title and subtitle, and a\ntrailing value, chevron or control. A tap fades a tonal wash across the row (no scale) in its own shape:\nsquare inside a [WeaveGroup], whose outer corners clip it; rounded on its own. Inside a group rows sit on the\ngroup's surface.\n\nThe row is one of three kinds, and has one gesture of its own. A plain row clicks ([onClick], [onLongClick]); a\nchoice row takes it from [selected] (\"Must\"/\"Should\") and reads as a radio button; a selection-mode row takes it\nfrom a non-null [checked], which wins over the other two: the whole row becomes one checkbox and a tap anywhere on\nit toggles, through [onClick] — there is no second callback, the caller flips its own state:\n\n```\nval selection = rememberWeaveSelectionState<Long>()\nWeaveListRow(\ntitle = \"Invoice 204\",\nchecked = if (selection.active) selection.isSelected(204L) else null,\nonClick = { if (selection.active) selection.toggle(204L) },\nonLongClick = { selection.enter(); selection.select(204L) },\n)\n```\n\nUse it for every line of a list. Don't use it for a card the person reads — use [WeaveCard] for that.",
         "keywords": [
             "list row",
             "settings row",
@@ -4100,6 +4100,12 @@
                 "type": "List<WeaveA11yAction>",
                 "default": "emptyList()",
                 "description": "extra actions for the screen reader's menu, for something only a gesture can do here (a swipe,\na drag); they are added to the row's own node."
+            },
+            {
+                "name": "highlight",
+                "type": "String?",
+                "default": "null",
+                "description": "the search text; its matches in the title and the subtitle are marked as in\n[WeaveHighlightedText]. Null or blank changes nothing."
             }
         ],
         "example": "WeavePreview { WeaveListRow(\"Notifications\", subtitle = \"Daily summary at 9:00\", chevron = true, onClick = {}) }"
@@ -4409,7 +4415,7 @@
         "category": "Text",
         "kind": null,
         "since": "0.1.0",
-        "summary": "Light Markdown rendered in the theme's prose style: `#`/`##` headings, paragraphs, `-` and `1.` lists\n(with one nested level), `**bold**`, `*italic*`, ```code```, `[links](url)` and fenced code blocks rendered\nwith [WeaveCodeBlock] and the fence's language. Inline code uses the inline code roles on a rounded ground with a\nlittle side space, also where it wraps. Lists use a measured marker column with a hanging indent and end-aligned\nnumbers. Headings are headings for screen readers; links show a focused or pressed ground. Not a full CommonMark\nrenderer: for chat answers, notes and help text.",
+        "summary": "Light Markdown rendered in the theme's prose style: `#`/`##` headings, paragraphs, `-` and `1.` lists\n(with one nested level), `**bold**`, `*italic*`, ```code```, `[links](url)` and fenced code blocks rendered\nwith [WeaveCodeBlock] and the fence's language. Inline code uses the inline code roles on a rounded ground with a\nlittle side space, also where it wraps. Lists use a measured marker column with a hanging indent and end-aligned\nnumbers. Headings are headings for screen readers; links are underlined in the accent colour and show the\nhighlight ground while hovered, focused or pressed. Not a full CommonMark renderer: for chat answers, notes and\nhelp text.",
         "keywords": [],
         "file": "components-data/src/main/kotlin/com/muthukumar/weave/components/WeaveMarkdown.kt",
         "parameters": [
@@ -4529,7 +4535,7 @@
         "category": "Overlays",
         "kind": null,
         "since": "0.1.0",
-        "summary": "One row of a [WeaveMenu]: an optional icon, the label and subtitle, an optional shortcut and a check when selected.\nSelected rows get a soft accent tint; danger rows are red.\n\nA long label wraps to two lines at most. The shortcut is never cut and never covers the label: it gives way\n(disappears) before the label would have less than half the row. A screen reader hears the shortcut not at all: it\nis a hint for people typing on a keyboard, and \"Ctrl+D\" read letter by letter is noise. A disabled row is greyed,\nstill reachable by a screen reader (which says \"disabled\"), and takes no tap or ripple.",
+        "summary": "One row of a [WeaveMenu]: an optional icon, the label and subtitle, an optional shortcut and a check when selected.\nSelected rows get a soft accent tint; danger rows are red.\n\nA long label wraps to two lines at most. The shortcut is never cut and never covers the label: it gives way\n(disappears) before the label would have less than half the row. A screen reader hears the shortcut not at all: it\nis a hint for people typing on a keyboard, and \"Ctrl+D\" read letter by letter is noise. A disabled row is greyed,\nstill reachable by a screen reader (which says \"disabled\"), and takes no tap or press wash.",
         "keywords": [
             "menu item",
             "option",
@@ -5629,7 +5635,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.2.0",
-        "summary": "A single-choice radio button: a 20dp circle in a 48dp touch target. The outline is 2dp; when selected the\nring turns the accent colour and an 8dp dot grows from 40% with a fade, with a tick haptic only when the choice\nchanges. No ripple.\n\nUse it inside a row of your own, or use [WeaveRadioList] for a plain list. Don't use it for an on/off\nsetting — use [WeaveCheckbox] instead.",
+        "summary": "A single-choice radio button: a 20dp circle in a 48dp touch target. The outline is 2dp; when selected the\nring turns the accent colour and an 8dp dot grows from 40% with a fade, with a tick haptic only when the choice\nchanges. No press wash.\n\nUse it inside a row of your own, or use [WeaveRadioList] for a plain list. Don't use it for an on/off\nsetting — use [WeaveCheckbox] instead.",
         "keywords": [
             "radio",
             "single choice",
@@ -6156,7 +6162,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "A search field with a search icon and a clear button: a pill with the text fields' one border, a hairline at rest\nand the focus ring while typing. The clear button appears once there is text; on a [collapsible] field it is also\nthere while the field is empty and shrinks the field back to the round search button. A control that only looks like\nit and opens a search screen is the overload with `onClick`. With\n[collapsible] it starts as a round search button and grows into the field when tapped: one pill that\nwidens from its start edge with the icon pinned inside it, while the text fades in. Growing is the answer to\nthe tap, so it does not ripple.\n\nOn an [WeaveWidthClass.Expanded] window [collapsible] is ignored: the field is always shown, without taking focus,\nand its clear button shows only while there is text. Escape with focus in the field clears the text and keeps focus,\nor, when the field is empty, leaves it and closes a collapsible field to the round button.",
+        "summary": "A search field with a search icon and a clear button: a pill with the text fields' one border, a hairline at rest\nand the focus ring while typing. The clear button appears once there is text; on a [collapsible] field it is also\nthere while the field is empty and shrinks the field back to the round search button. A control that only looks like\nit and opens a search screen is the overload with `onClick`. With\n[collapsible] it starts as a round search button and grows into the field when tapped: one pill that\nwidens from its start edge with the icon pinned inside it, while the text fades in. Growing is the answer to\nthe tap, so the pill draws no press wash.\n\nOn an [WeaveWidthClass.Expanded] window [collapsible] is ignored: the field is always shown, without taking focus,\nand its clear button shows only while there is text. Escape with focus in the field clears the text and keeps focus,\nor, when the field is empty, leaves it and closes a collapsible field to the round button.",
         "keywords": [
             "search",
             "find",
@@ -6456,7 +6462,7 @@
                 "name": "result",
                 "type": "@Composable LazyItemScope.(T) -> Unit",
                 "default": null,
-                "description": "one result row; highlighting the matched words (for example with `WeaveHighlightedText` against\n[query]) is the row's own work."
+                "description": "one result row. A [com.muthukumar.weave.components.WeaveListRow] marks the matched words when given\n`highlight = query`; a custom row can use `WeaveHighlightedText` against [query]."
             }
         ],
         "example": "WeavePreview {\n    WeaveSearchScreen(\n        query = \"\",\n        onQueryChange = {},\n        onSearch = {},\n        onBack = {},\n        suggestions = listOf(\n            WeaveSuggestion(\"r1\", \"pay electricity bill\", WeaveSuggestionKind.Recent),\n            WeaveSuggestion(\"r2\", \"call Amma\", WeaveSuggestionKind.Recent),\n        ),\n        onRemoveRecent = {},\n        onClearRecents = {},\n        scopes = listOf(\"All\"),\n        scope = \"All\",\n        results = listOf(\"Pay electricity bill\"),\n        result = { },\n    )\n}"
@@ -6783,7 +6789,7 @@
                 "description": "the screen's lazy sections and rows, already filtered by [query]; each item's horizontal padding is\nthe list's own `Weave.space.screenGutter` content padding."
             }
         ],
-        "example": "WeavePreview {\n    WeaveSettingsScreen(\n        title = \"Settings\",\n        onBack = {},\n        query = \"\",\n        onQueryChange = {},\n    ) {\n        weaveSection(key = \"account\", title = \"Account\") {\n            weaveGroup(key = \"account-rows\", items = listOf(\"Ananya Iyer\"), itemKey = { it }) { name ->\n                WeaveListRow(name, subtitle = \"98765 43210\", chevron = true, onClick = {})\n            }\n        }\n        weaveSection(key = \"appearance\", title = \"Appearance\") {\n            weaveGroup(key = \"appearance-rows\", items = listOf(\"Theme\"), itemKey = { it }) { label ->\n                WeaveListRow(label, value = \"System\", chevron = true, onClick = {})\n            }\n        }\n    }\n}"
+        "example": "WeavePreview {\n    val firstTop = Weave.space.space0\n    WeaveSettingsScreen(\n        title = \"Settings\",\n        onBack = {},\n        query = \"\",\n        onQueryChange = {},\n    ) {\n        weaveSection(key = \"account\", title = \"Account\", topSpace = firstTop) {\n            weaveGroup(key = \"account-rows\", items = listOf(\"Ananya Iyer\"), itemKey = { it }) { name ->\n                WeaveListRow(name, subtitle = \"98765 43210\", chevron = true, onClick = {})\n            }\n        }\n        weaveSection(key = \"appearance\", title = \"Appearance\") {\n            weaveGroup(key = \"appearance-rows\", items = listOf(\"Theme\"), itemKey = { it }) { label ->\n                WeaveListRow(label, value = \"System\", chevron = true, onClick = {})\n            }\n        }\n    }\n}"
     },
     {
         "name": "WeaveSheet",
@@ -6978,7 +6984,7 @@
                 "description": "the skeleton shapes: [WeaveSkeletonRow]s, [WeaveSkeletonText] blocks or a [WeaveSkeletonHeader]."
             }
         ],
-        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        WeaveSkeletonHeader()\n        WeaveGroup {\n            item { WeaveSkeletonRow(index = 0) }\n            item { WeaveSkeletonRow(index = 1) }\n        }\n        WeaveSkeletonText(lines = 3)\n    }\n}"
+        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        Column {\n            WeaveSkeletonHeader()\n            WeaveSkeletonSectionHeader()\n            WeaveGroup {\n                item { WeaveSkeletonRow(index = 0) }\n                item { WeaveSkeletonRow(index = 1) }\n            }\n            WeaveSkeletonText(Modifier.padding(horizontal = Weave.space.screenGutter), lines = 3)\n        }\n    }\n}"
     },
     {
         "name": "WeaveSkeletonHeader",
@@ -7039,7 +7045,7 @@
                 "description": "true adds the small meta line between the subtitle and the stats."
             }
         ],
-        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        WeaveSkeletonHeader()\n        WeaveGroup {\n            item { WeaveSkeletonRow(index = 0) }\n            item { WeaveSkeletonRow(index = 1) }\n        }\n        WeaveSkeletonText(lines = 3)\n    }\n}"
+        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        Column {\n            WeaveSkeletonHeader()\n            WeaveSkeletonSectionHeader()\n            WeaveGroup {\n                item { WeaveSkeletonRow(index = 0) }\n                item { WeaveSkeletonRow(index = 1) }\n            }\n            WeaveSkeletonText(Modifier.padding(horizontal = Weave.space.screenGutter), lines = 3)\n        }\n    }\n}"
     },
     {
         "name": "WeaveSkeletonRow",
@@ -7087,7 +7093,37 @@
                 "description": "true draws a stacked detail-group row (a caption label line over a body value line at the detail\nrow's inset and heights) instead of a list row; [leading] and [twoLine] do not apply."
             }
         ],
-        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        WeaveSkeletonHeader()\n        WeaveGroup {\n            item { WeaveSkeletonRow(index = 0) }\n            item { WeaveSkeletonRow(index = 1) }\n        }\n        WeaveSkeletonText(lines = 3)\n    }\n}"
+        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        Column {\n            WeaveSkeletonHeader()\n            WeaveSkeletonSectionHeader()\n            WeaveGroup {\n                item { WeaveSkeletonRow(index = 0) }\n                item { WeaveSkeletonRow(index = 1) }\n            }\n            WeaveSkeletonText(Modifier.padding(horizontal = Weave.space.screenGutter), lines = 3)\n        }\n    }\n}"
+    },
+    {
+        "name": "WeaveSkeletonSectionHeader",
+        "category": "Feedback",
+        "kind": null,
+        "since": "0.5.0",
+        "summary": "One loading section header shaped like a [WeaveSectionHeader]: a short title bar at the header's inset and line\nheight, with its [topSpace] above it. Put it in the loading area's [WeaveSkeletonGroup] with its rows, so the\nloaded section header replaces it in the same frame.",
+        "keywords": [
+            "skeleton",
+            "loading",
+            "section header",
+            "heading",
+            "placeholder"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveSkeleton.kt",
+        "parameters": [
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the header."
+            },
+            {
+                "name": "topSpace",
+                "type": "Dp",
+                "default": "Weave.space.space5",
+                "description": "space above the heading, `space5` by default; pass `space0` when the skeleton header is the\nfirst thing on a page or in a sheet, matching the [WeaveSectionHeader] it stands in for."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        Column {\n            WeaveSkeletonHeader()\n            WeaveSkeletonSectionHeader()\n            WeaveGroup {\n                item { WeaveSkeletonRow(index = 0) }\n                item { WeaveSkeletonRow(index = 1) }\n            }\n            WeaveSkeletonText(Modifier.padding(horizontal = Weave.space.screenGutter), lines = 3)\n        }\n    }\n}"
     },
     {
         "name": "WeaveSkeletonText",
@@ -7117,7 +7153,7 @@
                 "description": "how many text lines to suggest; at least one."
             }
         ],
-        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        WeaveSkeletonHeader()\n        WeaveGroup {\n            item { WeaveSkeletonRow(index = 0) }\n            item { WeaveSkeletonRow(index = 1) }\n        }\n        WeaveSkeletonText(lines = 3)\n    }\n}"
+        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        Column {\n            WeaveSkeletonHeader()\n            WeaveSkeletonSectionHeader()\n            WeaveGroup {\n                item { WeaveSkeletonRow(index = 0) }\n                item { WeaveSkeletonRow(index = 1) }\n            }\n            WeaveSkeletonText(Modifier.padding(horizontal = Weave.space.screenGutter), lines = 3)\n        }\n    }\n}"
     },
     {
         "name": "WeaveSlider",
@@ -7914,7 +7950,7 @@
         "category": "Inputs",
         "kind": null,
         "since": "0.1.0",
-        "summary": "An on/off switch. The thumb slides with a spring and the track takes its colour as the thumb crosses it; turning it gives a\ntoggle haptic. No ripple. The thumb is always `onAccent`; only the track changes, from `borderStrong` off to\n`accent` on, so both stay clear in light and dark. A disabled switch keeps showing its state, muted and still\ndistinguishable. In a right-to-left layout the thumb starts at the right and slides left when turned on.",
+        "summary": "An on/off switch. The thumb slides with a spring and the track takes its colour as the thumb crosses it; turning it gives a\ntoggle haptic. No press wash. The thumb is always `onAccent`; only the track changes, from `borderStrong` off to\n`accent` on, so both stay clear in light and dark. A disabled switch keeps showing its state, muted and still\ndistinguishable. In a right-to-left layout the thumb starts at the right and slides left when turned on.",
         "keywords": [
             "switch",
             "toggle",

@@ -35,7 +35,8 @@ and a result list that says why each row matched.
 | `WeaveSearchBar` | A field that opens into a search layer over the page: the whole window on a phone, a panel under the field on a wider one. |
 | `WeaveSearchScopes` | A single-choice row under the field: All, Tasks, Notes. |
 | `WeaveSearchSuggestions` | Recents with a Clear action, then suggestions, then results. |
-| `WeaveHighlightedText` | Shows the matching words in a result. |
+| `WeaveListRow` | A result row; pass `highlight = query` to mark the matches in its title and subtitle. |
+| `WeaveHighlightedText` | Shows the matching words in a custom result row. |
 | `WeaveSavedViews` | Saved searches beside the field. |
 | `WeaveEmptyState` | No results, with a way to clear the query. |
 | `WeaveTopBar` | Its `search` slot keeps the field under the title. |
@@ -61,7 +62,7 @@ private fun SearchSample() {
             count = { if (it == "All") results.size else null },
         )
         results.forEach { task ->
-            WeaveListRow(task, leading = { WeaveIcon(Weave.icons.search, null) }, onClick = {})
+            WeaveListRow(task, leading = { WeaveIcon(Weave.icons.search, null) }, highlight = query, onClick = {})
         }
         if (results.isEmpty()) {
             WeaveEmptyState(title = "No results", message = "Try a shorter search.", icon = Weave.icons.search)
@@ -87,7 +88,7 @@ private fun SearchBarSample() {
         placeholder = "Search notes",
     ) {
         notes.filter { it.contains(query, ignoreCase = true) }.forEach { note ->
-            WeaveListRow(note, onClick = { open = false })
+            WeaveListRow(note, highlight = query, onClick = { open = false })
         }
     }
 }

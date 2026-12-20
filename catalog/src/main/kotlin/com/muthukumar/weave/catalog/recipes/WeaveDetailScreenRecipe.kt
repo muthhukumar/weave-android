@@ -95,20 +95,22 @@ internal fun WeaveDetailScreenRecipe(onBack: () -> Unit = {}) {
             WeaveSkeleton(loading = true, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Weave.space.sectionGap)) {
                     WeaveHeroHeader(title = "Diwali home renovation", subtitle = "Kumar Traders · ₹18,500")
-                    WeaveSectionHeader("Details")
-                    WeaveDetailGroup {
-                        row("Paid to", "कुमार ट्रेडर्स · Kumar Traders")
-                        row("Amount", "₹18,500", emphasis = true)
+                    Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter)) {
+                        WeaveSectionHeader("Details")
+                        WeaveDetailGroup {
+                            row("Paid to", "कुमार ट्रेडर्स · Kumar Traders")
+                            row("Amount", "₹18,500", emphasis = true)
+                        }
                     }
-                    WeaveMarkdown("Waiting on the **countertop quote**.")
+                    WeaveMarkdown("Waiting on the **countertop quote**.", Modifier.padding(horizontal = Weave.space.screenGutter))
                 }
             }
         },
         content = {
             item(key = "details", contentType = "details") {
-                Column(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter)) {
                     WeaveSectionHeader("Details")
-                    WeaveDetailGroup(Modifier.padding(horizontal = Weave.space.space4)) {
+                    WeaveDetailGroup {
                         row("Paid to", "कुमार ट्रेडर्स · Kumar Traders")
                         row("Category", "Diwali preparation")
                         row("Method", "UPI · HDFC ••9012", mono = true)
@@ -122,7 +124,7 @@ internal fun WeaveDetailScreenRecipe(onBack: () -> Unit = {}) {
                     WeaveMarkdown(
                         "Waiting on the **countertop quote** before ordering cabinets.\n\n" +
                             "- Measure the window wall again\n- Pick tiles with *matte* finish\n- Ask about `induction` wiring",
-                        Modifier.padding(horizontal = Weave.space.space4),
+                        Modifier.padding(horizontal = Weave.space.screenGutter),
                     )
                 }
             }

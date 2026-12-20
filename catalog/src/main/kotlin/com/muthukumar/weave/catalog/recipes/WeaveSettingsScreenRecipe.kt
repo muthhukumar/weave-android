@@ -76,6 +76,8 @@ internal fun WeaveSettingsScreenRecipe(
     val systemIcon = Weave.icons.system
     val sunIcon = Weave.icons.sun
     val moonIcon = Weave.icons.moon
+    val firstTop = Weave.space.space0
+    val laterTop = Weave.space.space5
 
     WeaveSettingsScreen(
         title = "Settings",
@@ -84,7 +86,7 @@ internal fun WeaveSettingsScreenRecipe(
         onQueryChange = { query = it },
     ) {
         if (showAccount) {
-            weaveSection(key = "account", title = "Account") {
+            weaveSection(key = "account", title = "Account", topSpace = firstTop) {
                 if (rowMatches("Account", "Ananya Iyer")) {
                     weaveGroup(key = "account-rows", items = listOf("account"), itemKey = { it }) {
                         WeaveListRow(
@@ -99,7 +101,7 @@ internal fun WeaveSettingsScreenRecipe(
             }
         }
         if (showAppearance) {
-            weaveSection(key = "appearance", title = "Appearance") {
+            weaveSection(key = "appearance", title = "Appearance", topSpace = if (showAccount) laterTop else firstTop) {
                 if (rowMatches("Appearance", "Theme")) {
                     weaveGroup(key = "appearance-rows", items = listOf("theme"), itemKey = { it }) {
                         WeaveListRow(
@@ -127,7 +129,7 @@ internal fun WeaveSettingsScreenRecipe(
             }
         }
         if (showNotifications) {
-            weaveSection(key = "notifications", title = "Notifications") {
+            weaveSection(key = "notifications", title = "Notifications", topSpace = if (showAccount || showAppearance) laterTop else firstTop) {
                 val rows = buildList {
                     if (rowMatches("Notifications", "Notifications")) add("master")
                     if (rowMatches("Notifications", "Quiet hours")) add("quiet")
@@ -163,7 +165,7 @@ internal fun WeaveSettingsScreenRecipe(
             }
         }
         if (showData) {
-            weaveSection(key = "data", title = "Data") {
+            weaveSection(key = "data", title = "Data", topSpace = if (showAccount || showAppearance || showNotifications) laterTop else firstTop) {
                 val rows = buildList {
                     if (rowMatches("Data", "Google Drive")) add("drive")
                     if (rowMatches("Data", "UPI payment alerts")) add("upi")
@@ -205,7 +207,11 @@ internal fun WeaveSettingsScreenRecipe(
             }
         }
         if (showDanger) {
-            weaveSection(key = "danger", title = "Danger zone") {
+            weaveSection(
+                key = "danger",
+                title = "Danger zone",
+                topSpace = if (showAccount || showAppearance || showNotifications || showData) laterTop else firstTop,
+            ) {
                 if (rowMatches("Danger zone", "Delete account")) {
                     weaveGroup(key = "danger-rows", items = listOf("delete"), itemKey = { it }) {
                         WeaveListRow(

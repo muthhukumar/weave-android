@@ -1,6 +1,5 @@
 package com.muthukumar.weave.catalog.demos
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,13 +23,13 @@ internal fun WeaveDrawerDemo() {
             open,
             { open = it },
             {
-                WeaveText("Projects", style = Weave.type.titleSmall, modifier = Modifier.padding(bottom = Weave.space.space2))
+                WeaveSectionHeader("Projects", topSpace = Weave.space.space0)
                 WeaveListRow("Inbox", onClick = { open = false })
                 WeaveListRow("Work", onClick = { open = false })
                 WeaveListRow("Home", onClick = { open = false })
             },
         ) {
-            Column(Modifier.fillMaxSize().background(Weave.colors.background).padding(Weave.space.space4), verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
+            Column(Modifier.fillMaxSize().padding(Weave.space.space4), verticalArrangement = Arrangement.spacedBy(Weave.space.space3)) {
                 WeaveIconButton(Weave.icons.menu, "Open drawer", { open = true })
                 WeaveText("Inbox", style = Weave.type.headline)
                 WeaveText("Tap the menu button: the drawer slides in and pushes this screen aside.", color = Weave.colors.textSecondary)

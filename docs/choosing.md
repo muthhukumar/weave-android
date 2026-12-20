@@ -40,7 +40,9 @@ Four whole journeys are written out end to end: [records](patterns/flows/Records
 Use the transitions through the pieces that already own them (`WeaveScreens`,
 `WeaveTabScreens`, `WeaveVisible`, `WeaveSheet`) before reaching for
 `AnimatedContent` yourself. `WeaveTabs` draws the tab row only; pair it with
-`WeaveTabPager`, or with `AnimatedContent` and `sharedAxis`.
+`WeaveTabPager`, or with `AnimatedContent` and `sharedAxis`. A dragged control that settles on `gentle`
+passes its release speed through `WeaveMotion.settleVelocity(distance, velocity)` so it never crosses its
+target.
 
 ## A list type
 
@@ -95,7 +97,7 @@ Always give lazy items a `key`; use `contentType` when the rows have different s
 | a search that opens a search screen (the pill only navigates) | `WeaveSearchEntry` | A search field is for typing right there; a search entry is one button matching the open pill's look. |
 | a search that opens over the page | `WeaveSearchBar` | A search field stays where it is; the bar opens a layer for recents and results. |
 | a phone number | `WeaveTextField` with `KeyboardType.Phone` and a "98765 43210" placeholder | The keyboard and the hint are what make it a phone field. |
-| code | `WeaveCodeBlock` (a block) or `WeaveInlineCode` (in a sentence) | Mono type and horizontal scroll are the point. |
+| code | `WeaveCodeBlock` (a block) or `WeaveInlineCode` (in a sentence) | Mono type and, in a block, horizontal scroll for long lines are the point. |
 | a colour | `WeaveSwatchPicker` | A text field cannot show the colour. |
 
 ## Feedback for a message
@@ -144,7 +146,7 @@ The [settings and safety](patterns/flows/SettingsSafetyFlow.md) and
 | `WeaveRollingNumber` | A number whose characters roll when it changes. |
 | `WeaveMenuSection` / `WeaveMenuDivider` | A titled group and a line inside a menu. |
 | `WeaveMenuItem` / `WeaveSubmenuItem` | One menu row; one that opens a submenu. |
-| `WeavePageDots` | Page dots, the current one a pill. |
+| `WeavePageDots` | Page dots, the current one a pill; the `PagerState` overload follows the finger. |
 | `WeaveReorderableList` | A lazy list whose rows drag into a new order. |
 | `WeaveCalendarMonth` | A month calendar; tap a day to select it. |
 | `WeaveDayPicker` | Seven round toggles for days of the week. |

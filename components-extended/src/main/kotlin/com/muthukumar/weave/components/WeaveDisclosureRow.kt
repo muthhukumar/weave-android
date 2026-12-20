@@ -20,6 +20,7 @@ import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.components.internal.weaveTextStart
 import com.muthukumar.weave.weaveItemShape
 
 /**
@@ -58,7 +59,7 @@ public fun WeaveDisclosureRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Weave.space.space1),
             ) {
-                WeaveText(text, style = Weave.type.callout)
+                WeaveText(text, Modifier.weaveTextStart(), style = Weave.type.callout)
                 WeaveIcon(Weave.icons.chevron, contentDescription = null, Modifier.graphicsLayer { rotationZ = turn.value }, size = Weave.size.iconSm)
             }
         }

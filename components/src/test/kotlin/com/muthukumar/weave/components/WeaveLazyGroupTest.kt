@@ -160,6 +160,39 @@ class WeaveLazyGroupTest {
     }
 
     @Test
+    fun lazyGroupDividersFollowLeadingIconsLikeAGroupAndSurviveRecomposition() {
+        val rows = listOf("Account", "Appearance", "Sign out")
+        var tick by mutableStateOf(0)
+        compose.setContent {
+            NorthstarTheme(reduceMotion = true) {
+                pageGround = Weave.colors.background
+                Column {
+                    Box(Modifier.testTag("eager").fillMaxWidth().height(216.dp).background(if (tick >= 0) Weave.colors.background else Color.Unspecified)) {
+                        WeaveGroup(separator = WeaveGroupSeparator.Divider) {
+                            rows.forEach { row ->
+                                item { WeaveListRow(row, leading = { WeaveIcon(Weave.icons.bell, null) }, value = "3", onClick = {}) }
+                            }
+                        }
+                    }
+                    Box(Modifier.testTag("lazy").fillMaxWidth().height(216.dp).background(Weave.colors.background)) {
+                        LazyColumn {
+                            weaveGroup(key = "group", items = rows, itemKey = { it }, separator = WeaveGroupSeparator.Divider) { row ->
+                                WeaveListRow(row, leading = { WeaveIcon(Weave.icons.bell, null) }, value = "3", onClick = {})
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals("leading icons align the lazy group's dividers with the group", 0, imageOf("lazy").changesFrom(imageOf("eager")))
+        // A parent recomposition leaves the dividers on each row's text start.
+        tick = 1
+        compose.waitForIdle()
+        assertEquals("the lazy group still matches the group after recomposition", 0, imageOf("lazy").changesFrom(imageOf("eager")))
+    }
+
+    @Test
     fun lazyGroups() = compose.weaveSnapshot("WeaveLazyGroup", weaveVariants(TestThemes.all)) {
         Column {
             val gapRows = listOf("Account", "Appearance", "Sign out")

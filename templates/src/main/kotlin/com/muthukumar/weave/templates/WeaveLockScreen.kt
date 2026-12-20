@@ -41,6 +41,7 @@ import com.muthukumar.weave.WeaveTemplate
 import com.muthukumar.weave.WeaveTemplateKind
 import com.muthukumar.weave.components.WeaveButton
 import com.muthukumar.weave.components.WeaveButtonKind
+import com.muthukumar.weave.components.WeaveButtonSize
 import com.muthukumar.weave.components.WeaveIconButton
 import com.muthukumar.weave.components.WeaveKeypad
 import com.muthukumar.weave.components.WeavePasswordField
@@ -226,6 +227,7 @@ public fun WeaveLockScreen(
                             modifier = Modifier.fillMaxWidth().padding(top = space.space4),
                             enabled = passphraseValue.isNotEmpty(),
                             fullWidth = true,
+                            size = WeaveButtonSize.Large,
                         )
                     } else {
                         PinStatusLine(subtitle = subtitle, error = activeError)

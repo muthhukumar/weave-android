@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -58,21 +59,32 @@ internal fun DetailRecipe(onBack: () -> Unit) {
         },
     ) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = Weave.space.space4),
             verticalArrangement = Arrangement.spacedBy(Weave.space.space4),
         ) {
-            WeaveText("Kitchen renovation", style = Weave.type.headline)
-            Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
-                WeaveMetaChip("Due Jan 30", icon = Weave.icons.calendar)
-                WeaveMetaChip("Home", icon = Weave.icons.pin)
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter),
+                verticalArrangement = Arrangement.spacedBy(Weave.space.space4),
+            ) {
+                WeaveText("Kitchen renovation", style = Weave.type.headline)
+                Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
+                    WeaveMetaChip("Due Jan 30", icon = Weave.icons.calendar)
+                    WeaveMetaChip("Home", icon = Weave.icons.pin)
+                }
+                WeaveStatRow(listOf(WeaveStat("Tasks", "18"), WeaveStat("Done", "11"), WeaveStat("Budget", "62%")))
             }
-            WeaveStatRow(listOf(WeaveStat("Tasks", "18"), WeaveStat("Done", "11"), WeaveStat("Budget", "62%")))
-            WeaveSectionHeader("Notes")
-            WeaveMarkdown(
-                "Waiting on the **countertop quote** before ordering cabinets.\n\n" +
-                    "- Measure the window wall again\n- Pick tiles with *matte* finish\n- Ask about `induction` wiring",
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
+            Column {
+                WeaveSectionHeader("Notes")
+                WeaveMarkdown(
+                    "Waiting on the **countertop quote** before ordering cabinets.\n\n" +
+                        "- Measure the window wall again\n- Pick tiles with *matte* finish\n- Ask about `induction` wiring",
+                    Modifier.padding(horizontal = Weave.space.screenGutter),
+                )
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter),
+                horizontalArrangement = Arrangement.spacedBy(Weave.space.space2),
+            ) {
                 WeaveButton("Edit", {}, Modifier.weight(1f), icon = Weave.icons.edit)
                 WeaveButton("Delete", { confirmDelete = true }, Modifier.weight(1f), kind = WeaveButtonKind.Danger)
             }

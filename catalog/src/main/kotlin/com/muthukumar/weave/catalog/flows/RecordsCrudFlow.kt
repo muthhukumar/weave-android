@@ -323,9 +323,9 @@ private fun BillDetail(state: RecordsCrudState, bill: Bill, undoWindowMillis: Lo
         },
         content = {
             item(key = "details", contentType = "details") {
-                Column(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter)) {
                     WeaveSectionHeader("Details")
-                    WeaveDetailGroup(Modifier.padding(horizontal = Weave.space.space4)) {
+                    WeaveDetailGroup {
                         row("Title", bill.title)
                         row("Paid to", bill.payee)
                         row("Amount", WeaveFormat.amount(bill.amountMinor, "INR"), emphasis = true)

@@ -48,6 +48,7 @@ state only when the loaded list has no rows, and the end line when it has some.
 | `WeaveSkeletonRow` | A row-shaped placeholder: leading block, title and subtitle bars at the real row height and inset. |
 | `WeaveSkeletonText` | A block of text-shaped bars with natural fixed widths. |
 | `WeaveSkeletonHeader` | A hero or profile header placeholder: cover, avatar, title, stats and actions. |
+| `WeaveSkeletonSectionHeader` | A section title placeholder, in the header's inset and line height, above the skeleton rows. |
 | `WeaveSpinner` | Work of unknown length, small (a footer, a button). |
 | `WeaveProgressBar` | Work with a known part, with a label and a value. |
 | `WeaveProgressRing` | The same as a ring, for a compact header. |

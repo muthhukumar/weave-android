@@ -41,6 +41,7 @@ import com.muthukumar.weave.components.WeaveThemeRevealState
 import com.muthukumar.weave.components.rememberWeaveScreensState
 import com.muthukumar.weave.components.rememberWeaveThemeRevealState
 import com.muthukumar.weave.theme.northstar.NorthstarTheme
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -129,7 +130,7 @@ internal class CatalogNavigation(val screens: WeaveScreensState<CatalogPage>, ta
  */
 internal class CatalogChanger(
     private val reveal: WeaveThemeRevealState,
-    private val scope: kotlinx.coroutines.CoroutineScope,
+    private val scope: CoroutineScope,
     private val window: WindowInfo,
     private val origin: () -> Offset,
 ) {

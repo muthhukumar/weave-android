@@ -48,6 +48,7 @@ import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.weaveA11yActions
 import com.muthukumar.weave.weaveHidden
 import com.muthukumar.weave.weaveInteractive
+import com.muthukumar.weave.components.internal.weaveTextStart
 import com.muthukumar.weave.weaveItemShape
 import java.time.Instant
 import kotlin.math.roundToInt
@@ -134,7 +135,7 @@ public fun WeaveNotificationRow(
                 RevealSlot(leading, leadingOpen, horizontal = true, vertical = true) { slot ->
                     Box(Modifier.padding(end = Weave.space.space3)) { slot() }
                 }
-                Column(Modifier) {
+                Column(Modifier.weaveTextStart()) {
                     if (unread) UnreadWord()
                     val dot = rememberUnreadDot(unread)
                     NotificationTitleLine(dot, titleStyle) {

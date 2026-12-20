@@ -63,6 +63,15 @@ class WeaveArchitectureTest {
         assertNone(ComponentRules.unusedImports(scope))
     }
 
+    @Test fun `source files use imports instead of fully qualified names`() {
+        val dirs = (listOf("foundation", "testing", "lint", "catalog", "architecture") + ComponentRules.ALL_MODULES +
+            listOf("themes/northstar")).map { "$it/src/main" }.filter { File(root, it).exists() }
+        val scope = Konsist.scopeFromDirectories(dirs).slice {
+            "/build/" !in it.path.invariantSeparatorsPath
+        }
+        assertNone(ComponentRules.fullyQualifiedNames(scope))
+    }
+
     /** Debug builds accept two modules with the same class; a minified app that uses both doesn't build. */
     @Test fun `no two modules declare the same class`() {
         val sources = (listOf("foundation", "testing") + ComponentRules.ALL_MODULES).flatMap { m ->
@@ -112,6 +121,14 @@ class RuleFixturesTest {
         has("Unused.kt:6: unused import `androidx.compose.foundation.layout.width`") // alias never used
         assertEquals(v.joinToString("\n"), 4, v.size)
         assertTrue(v.joinToString("\n"), v.none { "Used.kt" in it })
+    }
+
+    @Test fun `fully qualified name rule ignores KDoc, strings, package and imports but reports code`() {
+        val v = ComponentRules.fullyQualifiedNames(Konsist.scopeFromDirectory("$fixtures/fqn"))
+        fun has(s: String) = assertTrue("missing \"$s\" in\n${v.joinToString("\n")}", v.any { s in it })
+        has("Fqn.kt:12: uses fully qualified name `java.time.Instant`")
+        has("Fqn.kt:13: uses fully qualified name `com.example.Thing`")
+        assertEquals(v.joinToString("\n"), 2, v.size)
     }
 
     @Test fun `layer 0 rule reports each raw ground, border and tap call with a fix`() {
@@ -363,6 +380,32 @@ class DocsIndexTest {
             DocsGenerator.flows(registry),
         )
         assertEquals(emptyList<DocsGenerator.Flow>(), DocsGenerator.flows("package com.muthukumar.weave.catalog\n// weave:flow-entries\n"))
+    }
+
+    @Test fun `overloads of one component appear once in the index`() {
+        fun overload(name: String, since: String) = DocsGenerator.Component(
+            name = name,
+            category = "Display",
+            since = since,
+            summary = "A component with overloads.",
+            params = emptyList(),
+            example = "",
+            file = "components/src/main/kotlin/com/muthukumar/weave/components/" + name + ".kt",
+            keywords = listOf("dot", "pager"),
+        )
+        val comps = listOf(
+            overload("WeavePageDots", "0.5.0"),
+            overload("WeavePageDots", "0.5.0"),
+            overload("WeaveSwipeActions", "0.5.0"),
+            overload("WeaveSwipeActions", "0.5.0"),
+        )
+        val index = DocsGenerator.index(comps, listOf("Display"), emptyList(), emptyList())
+        assertEquals(1, Regex("""\[`WeavePageDots`]""").findAll(index).count())
+        assertEquals(1, Regex("""\[`WeaveSwipeActions`]""").findAll(index).count())
+        val real = DocsGenerator.generate(File(System.getProperty("weave.root") ?: "..")).index
+        for (name in listOf("WeavePageDots", "WeaveSwipeActions", "WeaveText", "WeaveAmountText")) {
+            assertEquals("$name has one index line", 1, Regex("""\[`$name`]""").findAll(real).count())
+        }
     }
 
     @Test fun `the fallback text keeps e-g-a sentence together and shows KDoc links as plain names`() {

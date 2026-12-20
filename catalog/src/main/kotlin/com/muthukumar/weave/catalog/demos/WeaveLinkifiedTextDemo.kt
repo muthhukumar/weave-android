@@ -9,12 +9,13 @@ import com.muthukumar.weave.catalog.DemoColumn
 import com.muthukumar.weave.catalog.DemoSection
 import com.muthukumar.weave.components.WeaveFootnote
 import com.muthukumar.weave.components.WeaveLinkifiedText
+import com.muthukumar.weave.components.WeaveTextLink
 
 /** The catalog demo of [WeaveLinkifiedText]: a post with all five kinds, each one shouting back what it got. */
 @Composable
 internal fun WeaveLinkifiedTextDemo() {
     var opened by remember { mutableStateOf("Nothing opened yet") }
-    val onLink: (com.muthukumar.weave.components.WeaveTextLink) -> Unit = { opened = "${it.kind} ${it.value}" }
+    val onLink: (WeaveTextLink) -> Unit = { opened = "${it.kind} ${it.value}" }
     DemoColumn {
         DemoSection("A post") {
             WeaveLinkifiedText(

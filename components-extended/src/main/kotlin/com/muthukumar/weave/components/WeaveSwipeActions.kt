@@ -7,7 +7,6 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +31,8 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -42,7 +43,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import com.muthukumar.weave.LocalGroupPosition
 import com.muthukumar.weave.Weave
@@ -52,6 +52,7 @@ import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.WeaveTextStartLine
 import com.muthukumar.weave.weaveA11yActions
 import com.muthukumar.weave.weaveItemShape
 import kotlin.math.abs
@@ -270,7 +271,7 @@ private fun SwipeActionsImpl(
         )
         WeaveSurface(
             Modifier
-                .offset { IntOffset(offset.value.roundToInt(), 0) }
+                .weaveSwipeTranslation { offset.value.roundToInt() }
                 .draggable(
                     rememberDraggableState { delta ->
                         val next = offset.value + delta
@@ -330,6 +331,22 @@ private fun SwipeActionsImpl(
             shape = shape,
             ground = ground,
         ) { content() }
+    }
+}
+
+/**
+ * Moves the swiped row sideways with its layer, keeping the row's [WeaveTextStartLine] where it rests. A group reads
+ * that line to start its divider above the row: the swipe moves the row, never the divider, and only the layer's
+ * placement changes per frame, so the group item is not measured again during the swipe.
+ */
+private fun Modifier.weaveSwipeTranslation(offset: () -> Int): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val line = placeable[WeaveTextStartLine]
+    val lines = if (line != AlignmentLine.Unspecified) mapOf<AlignmentLine, Int>(WeaveTextStartLine to line) else emptyMap()
+    layout(placeable.width, placeable.height, lines) {
+        placeable.placeWithLayer(0, 0) {
+            translationX = offset().toFloat()
+        }
     }
 }
 

@@ -41,8 +41,8 @@ Kind: Lock · Since 0.2.0.
 
 ## Passphrase mode
 
-`passphrase = true` shows `WeavePasswordField` (label "Passphrase") with `error` under the field, an "Unlock"
-button that is off while `passphraseValue` is empty, and the keyboard Done action submits through
+`passphrase = true` shows `WeavePasswordField` (label "Passphrase") with `error` under the field, a full-width
+Large (52dp) "Unlock" button that is off while `passphraseValue` is empty, and the keyboard Done action submits through
 `onSubmitPassphrase`. Two quick taps or repeats of Done call it once until the double-tap time passes or
 `error` arrives. The template never puts the passphrase in saved state, logs or semantics.
 

@@ -1,14 +1,15 @@
 # WeaveDatedListScreen
 
 A list screen grouped by day: the same list engine as `WeaveListScreen` with sticky `WeaveDateHeader`s, an optional
-day total at each header and an optional summary card above the days that scrolls away under a compact top bar. Use
-it for a transaction history, an activity log or any dated collection; the app fills every row and header slot.
+day total at each header and an optional summary card above the days that scrolls away under the same large root
+title as `WeaveListScreen`, which collapses to the compact title in the top bar. Use it for a transaction history,
+an activity log or any dated collection; the app fills every row and header slot.
 
 Kind: Collection · Since 0.2.0.
 
 ## Slots
 
-- `title` — the compact top bar title; it stays in place while the summary and day headers scroll under it.
+- `title` — the root title, shown large at the top and collapsing into the compact top bar while the summary and day headers scroll under it.
 - `items` — the rows to show, already filtered and ordered by the app; contiguous rows with the same `date` form one
   day, and equal days that are not adjacent become separate sections.
 - `key` — a stable unique key for a row; it is also the key in `selection`.

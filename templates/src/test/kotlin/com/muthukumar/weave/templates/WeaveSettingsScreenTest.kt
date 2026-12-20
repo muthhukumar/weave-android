@@ -80,13 +80,14 @@ class WeaveSettingsScreenTest {
         weaveVariants(listOf(TestThemes.default), fontScales = listOf(2f)),
     ) {
         Box(Modifier.width(320.dp).height(608.dp)) {
+            val firstTop = Weave.space.space0
             WeaveSettingsScreen(
                 title = "அமைப்புகள்",
                 onBack = {},
                 query = "",
                 onQueryChange = {},
             ) {
-                weaveSection(key = "account", title = "Account") {
+                weaveSection(key = "account", title = "Account", topSpace = firstTop) {
                     weaveGroup(key = "account-rows", items = listOf("Ananya Iyer"), itemKey = { it }) { name ->
                         WeaveListRow(
                             name,
@@ -338,13 +339,14 @@ class WeaveSettingsScreenTest {
             density = current.density
             CompositionLocalProvider(LocalDensity provides Density(current.density, 2f)) {
                 Box(Modifier.width(320.dp).height(608.dp)) {
+                    val firstTop = Weave.space.space0
                     WeaveSettingsScreen(
                         title = "அமைப்புகள்",
                         onBack = {},
                         query = "",
                         onQueryChange = {},
                     ) {
-                        weaveSection(key = "account", title = "Account") {
+                        weaveSection(key = "account", title = "Account", topSpace = firstTop) {
                             weaveGroup(
                                 key = "rows",
                                 items = listOf("அனன்யா ஐயர்", "अनन्या अय्यर"),
@@ -426,13 +428,14 @@ class WeaveSettingsScreenTest {
 
     @Composable
     private fun SettingsVisual(focusTag: String? = null) {
+        val firstTop = Weave.space.space0
         WeaveSettingsScreen(
             title = "Settings",
             onBack = {},
             query = "",
             onQueryChange = {},
         ) {
-            weaveSection(key = "account", title = "Account") {
+            weaveSection(key = "account", title = "Account", topSpace = firstTop) {
                 weaveGroup(key = "account-rows", items = listOf("Ananya Iyer"), itemKey = { it }) { name ->
                     WeaveListRow(
                         title = name,

@@ -21,7 +21,9 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -154,7 +156,7 @@ class DocSamplesTest {
         compose.onNode(hasSetTextAction()).performTextInput("chai")
         compose.waitForIdle()
         compose.onNodeWithText("Tamil class notes").assertDoesNotExist()
-        compose.onNodeWithText("Chai near Jayanagar").performClick()
+        compose.onNode(hasText("Chai near Jayanagar") and hasClickAction()).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Chai near Jayanagar").assertDoesNotExist()
     }
@@ -727,7 +729,7 @@ private fun SearchSample() {
             count = { if (it == "All") results.size else null },
         )
         results.forEach { task ->
-            WeaveListRow(task, leading = { WeaveIcon(Weave.icons.search, null) }, onClick = {})
+            WeaveListRow(task, leading = { WeaveIcon(Weave.icons.search, null) }, highlight = query, onClick = {})
         }
         if (results.isEmpty()) {
             WeaveEmptyState(title = "No results", message = "Try a shorter search.", icon = Weave.icons.search)
@@ -750,7 +752,7 @@ private fun SearchBarSample() {
         placeholder = "Search notes",
     ) {
         notes.filter { it.contains(query, ignoreCase = true) }.forEach { note ->
-            WeaveListRow(note, onClick = { open = false })
+            WeaveListRow(note, highlight = query, onClick = { open = false })
         }
     }
 }
@@ -934,8 +936,9 @@ private fun SettingsSample() {
     var notifications by remember { mutableStateOf(true) }
     var quietHours by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
+    val firstTop = Weave.space.space0
     WeaveSettingsScreen(title = "Settings", onBack = {}, query = query, onQueryChange = { query = it }) {
-        weaveSection(key = "notifications", title = "Notifications") {
+        weaveSection(key = "notifications", title = "Notifications", topSpace = firstTop) {
             weaveGroup(
                 key = "notification-rows",
                 items = listOf("notifications", "quiet"),

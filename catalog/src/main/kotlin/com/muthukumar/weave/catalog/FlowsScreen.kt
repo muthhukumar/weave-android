@@ -47,7 +47,6 @@ private fun flowSubtitle(title: String): String = when (title) {
 @Composable
 internal fun FlowsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit, entries: List<FlowEntry> = flowEntries) {
     val listState = rememberLazyListState()
-    val inset = Weave.space.space4
     val scroll = rememberWeaveScrollBehavior(atTop = { !listState.canScrollBackward })
     WeaveScaffold(
         topBar = {
@@ -65,7 +64,7 @@ internal fun FlowsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit, entri
             state = listState,
             contentPadding = PaddingValues(start = Weave.space.screenGutter, end = Weave.space.screenGutter, top = Weave.space.space2, bottom = Weave.space.space6),
         ) {
-            weaveGroup(key = "flows", items = entries, itemKey = { it.title }, separator = WeaveGroupSeparator.Divider, dividerInset = inset) { flow ->
+            weaveGroup(key = "flows", items = entries, itemKey = { it.title }, separator = WeaveGroupSeparator.Divider) { flow ->
                 WeaveListRow(flow.title, subtitle = flowSubtitle(flow.title), chevron = true, onClick = { onOpen(flow.title) })
             }
             if (entries.isEmpty()) item(key = "empty", contentType = "empty") {

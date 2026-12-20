@@ -45,6 +45,12 @@ class WeaveSearchScreenRecipeTest {
         compose.setWeaveContent(reduceMotion = true) { WeaveSearchScreenRecipe(delayMillis = 0) }
         search("chai")
         compose.onNodeWithTag("recipe-hit-11").assertIsDisplayed()
+        val row = compose.onNodeWithTag("recipe-hit-11").fetchSemanticsNode().config[SemanticsProperties.Text]
+        assertEquals(
+            listOf("Chai tapri near Jayanagar — best prices", "Notes · Saved notes"),
+            row.map { it.text },
+        )
+        assertTrue("the highlighted matches are spoken unmarked", row.all { it.spanStyles.isEmpty() })
         val people = compose.onNodeWithTag("weave-scope-3").fetchSemanticsNode().config
             .getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull()
         assertEquals("People, 0", people)

@@ -11,16 +11,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveGroupSeparator
 import com.muthukumar.weave.animateWeaveItem
+import com.muthukumar.weave.catalog.recipes.WeaveListScreenRecipe
 import com.muthukumar.weave.components.WeaveEmptyState
 import com.muthukumar.weave.components.WeaveIconButton
 import com.muthukumar.weave.components.WeaveListRow
 import com.muthukumar.weave.components.WeaveScaffold
 import com.muthukumar.weave.components.WeaveSearchField
 import com.muthukumar.weave.components.WeaveSectionHeader
+import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.components.WeaveTopBar
 import com.muthukumar.weave.components.WeaveVisible
 import com.muthukumar.weave.components.weaveGroup
@@ -41,8 +47,10 @@ internal fun CatalogEntry.matchesSearch(query: String, keywords: Map<String, Lis
 internal fun ComponentsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val motion = Weave.motion
-    val inset = Weave.space.space4
     val found = catalogEntries.filter { it.matchesSearch(query) }
+    val firstVisibleCategory = WeaveCategory.entries.firstOrNull { category -> found.any { it.category == category } }
+    val firstTop = Weave.space.space0
+    val laterTop = Weave.space.space5
     val listState = rememberLazyListState()
     val scroll = rememberWeaveScrollBehavior(atTop = { !listState.canScrollBackward })
     WeaveScaffold(
@@ -62,13 +70,34 @@ internal fun ComponentsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) 
             state = listState,
             contentPadding = PaddingValues(start = Weave.space.screenGutter, end = Weave.space.screenGutter, top = Weave.space.space2, bottom = Weave.space.space6),
         ) {
+            if (query.isBlank()) {
+                item(key = "home-screen", contentType = "home") {
+                    Column(
+                        Modifier.fillMaxWidth().animateWeaveItem(this, motion),
+                        verticalArrangement = Arrangement.spacedBy(Weave.space.space3),
+                    ) {
+                        WeaveSectionHeader("A real screen", topSpace = firstTop)
+                        WeaveText(
+                            "A finished screen assembled from Weave parts, live above the component families below.",
+                            Modifier.fillMaxWidth().padding(start = Weave.space.space4),
+                            style = Weave.type.callout,
+                            color = Weave.colors.textSecondary,
+                        )
+                        ScreenFrame(Weave.space.space18 * 6) { WeaveListScreenRecipe() }
+                    }
+                }
+            }
             WeaveCategory.entries.forEach { category ->
                 val names = found.filter { it.category == category }.map { it.name }
                 if (names.isNotEmpty()) {
                     item(key = "header:${category.name}", contentType = "header") {
-                        WeaveSectionHeader(category.name, Modifier.animateWeaveItem(this, motion))
+                        WeaveSectionHeader(
+                            category.name,
+                            Modifier.animateWeaveItem(this, motion),
+                            topSpace = if (query.isBlank() || category != firstVisibleCategory) laterTop else firstTop,
+                        )
                     }
-                    weaveGroup(key = category.name, items = names, itemKey = { it }, separator = WeaveGroupSeparator.Divider, dividerInset = inset) { name ->
+                    weaveGroup(key = category.name, items = names, itemKey = { it }, separator = WeaveGroupSeparator.Divider) { name ->
                         WeaveListRow(name, chevron = true, onClick = { onOpen(name) })
                     }
                 }

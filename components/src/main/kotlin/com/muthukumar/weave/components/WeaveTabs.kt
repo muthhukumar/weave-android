@@ -271,12 +271,11 @@ internal fun <T : Any> TabStrip(
     onSelectIndex: (Int) -> Unit,
     modifier: Modifier,
 ) {
-    val touchMin = Weave.size.touchMin
     val edge = Weave.space.space4
     val geometry = remember { TabGeometry() }
     val scroll = if (scrollable) rememberScrollState() else null
     if (scroll != null) BringTabIntoView(scroll, focusIndex, geometry, tabs.size)
-    Box(modifier.fillMaxWidth().heightIn(min = touchMin)) {
+    Box(modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin)) {
         // Under everything: the mark covers the one pixel it lies on, so the line reads as one line.
         WeaveDivider(Modifier.align(Alignment.BottomStart))
         val strip: @Composable () -> Unit = {

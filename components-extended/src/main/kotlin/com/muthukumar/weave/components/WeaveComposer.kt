@@ -38,8 +38,8 @@ import com.muthukumar.weave.weaveInteractive
 
 /**
  * The message composer of a chat screen: a rounded field that grows with its lines, a leading add
- * button, an optional context chip above the text, and a primary circle that morphs between voice
- * (empty), send (has text) and stop (a reply is running).
+ * button, an optional context chip above the text, and a primary circle whose icon cross-fades between voice
+ * (empty), send (has text) and stop (a reply is running). The circle and its ground stay where they are.
  *
  * @param text the draft.
  * @param onTextChange called with the new draft.
