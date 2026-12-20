@@ -70,7 +70,8 @@ class WeavePermissionScreenTest {
 
     private val deniedExplanation = "Allow it now, or continue without it."
     private val deniedForeverExplanation = "Permission is off. Turn it on in Settings."
-    private val grantedCopy = "Permission granted. You're all set."
+    private val grantedTitle = "Permission granted"
+    private val grantedMessage = "You're all set."
 
     private class TestLifecycleOwner : LifecycleOwner {
         val registry: LifecycleRegistry = LifecycleRegistry(this)
@@ -208,7 +209,8 @@ class WeavePermissionScreenTest {
 
         compose.runOnIdle { state = WeavePermissionState.Granted }
         compose.waitForIdle()
-        compose.onNodeWithText(grantedCopy).assertExists()
+        compose.onNodeWithText(grantedTitle).assertExists()
+        compose.onNodeWithText(grantedMessage).assertExists()
         compose.onNodeWithText("Stay on top of your bills").assertDoesNotExist()
         compose.onNodeWithText("Allow").assertDoesNotExist()
         compose.onNodeWithText("Open settings").assertDoesNotExist()
@@ -223,9 +225,10 @@ class WeavePermissionScreenTest {
         assertEquals(1, settings)
         assertTrue(
             "Granted confirmation is a heading",
-            compose.onAllNodesWithText(grantedCopy, useUnmergedTree = true).fetchSemanticsNodes()
+            compose.onAllNodesWithText(grantedTitle, useUnmergedTree = true).fetchSemanticsNodes()
                 .any { !it.hiddenFromA11y() && it.config.getOrNull(SemanticsProperties.Heading) != null },
         )
+        assertEquals("the message is visible once", 1, compose.visibleTextCount(grantedMessage))
         compose.assertWeaveA11y()
     }
 
@@ -376,7 +379,8 @@ class WeavePermissionScreenTest {
         }.single()
         assertEquals("the leaving buttons are still composed during the exit", 1, first.first)
         assertEquals("the leaving buttons are hidden from TalkBack at once", 0, first.second)
-        assertEquals("the confirmation is visible", 1, compose.visibleTextCount(grantedCopy))
+        assertEquals("the confirmation title is visible", 1, compose.visibleTextCount(grantedTitle))
+        assertEquals("the confirmation message is visible", 1, compose.visibleTextCount(grantedMessage))
         // A hidden outgoing button still exists for a frame; its tap must not call the app.
         compose.runOnIdle { }
         compose.onNodeWithTag(PERMISSION_PRIMARY_TAG, useUnmergedTree = true).performClick()

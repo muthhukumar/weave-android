@@ -69,7 +69,6 @@ import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.components.WeaveTone
 import com.muthukumar.weave.components.WeaveTopBar
 import com.muthukumar.weave.components.WeaveVisible
-import com.muthukumar.weave.components.rememberWeaveTabRowMetrics
 import com.muthukumar.weave.weaveContentWidth
 import com.muthukumar.weave.weaveHidden
 import kotlin.math.roundToInt
@@ -354,11 +353,10 @@ private fun ProfileLoading(tabCount: Int) {
     }
 }
 
-/** The tab row's height and divider, taken from the real tab row's shared metrics so the skeleton cannot drift. */
+/** The tab row's height and divider, at the real tab row's touch-target height. */
 @Composable
 private fun ProfileTabsSkeleton(tabCount: Int) {
-    val metrics = rememberWeaveTabRowMetrics()
-    Box(Modifier.fillMaxWidth().heightIn(min = metrics.minHeight).testTag("weave-profile-tabs-skeleton")) {
+    Box(Modifier.fillMaxWidth().heightIn(min = Weave.size.touchMin).testTag("weave-profile-tabs-skeleton")) {
         Row(Modifier.fillMaxWidth().fillMaxHeight()) {
             repeat(tabCount) {
                 Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {

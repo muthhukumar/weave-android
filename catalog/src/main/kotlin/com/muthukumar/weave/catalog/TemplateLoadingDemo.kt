@@ -121,7 +121,7 @@ internal fun TemplateLoadingDemo(onBack: () -> Unit) {
             },
             content = {
                 item(key = "details") {
-                    Column(Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter)) {
                         WeaveSectionHeader("Details")
                         WeaveDetailGroup {
                             row("Paid to", "Kumar Traders")
@@ -139,7 +139,7 @@ internal fun TemplateLoadingDemo(onBack: () -> Unit) {
                     }
                 }
                 item(key = "extra") {
-                    WeaveDetailGroup {
+                    WeaveDetailGroup(Modifier.padding(horizontal = Weave.space.screenGutter)) {
                         row("Method", "UPI · HDFC ••9012", mono = true)
                     }
                 }

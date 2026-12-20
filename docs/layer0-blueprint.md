@@ -104,11 +104,15 @@ dimmer one (< 0.13) clears. A → B → C ends with only C.
 public enum class WeaveGroupPosition { Single, Top, Middle, Bottom }
 public enum class WeaveGroupSeparator { Gap, Divider }
 public val LocalGroupPosition: ProvidableCompositionLocal<WeaveGroupPosition?>
-public val LocalWeaveGroupDivider: ProvidableCompositionLocal<WeaveGroupDividerState?>
+public val WeaveTextStartLine: VerticalAlignmentLine
 public interface WeaveGroupScope { fun item(key: Any? = null, content: @Composable () -> Unit) }
 @Composable public fun WeaveGroupLayout(
     modifier: Modifier = Modifier, separator: WeaveGroupSeparator? = null,
     dividerInset: Dp = Dp.Unspecified, content: WeaveGroupScope.() -> Unit,
+)
+@Composable public fun WeaveGroupItemLayout(
+    showDivider: Boolean, modifier: Modifier = Modifier,
+    dividerInset: Dp = Dp.Unspecified, content: @Composable () -> Unit,
 )
 @Composable public fun weaveItemShape(standalone: Shape = Weave.shapes.control): Shape
 ```
@@ -118,11 +122,14 @@ public interface WeaveGroupScope { fun item(key: Any? = null, content: @Composab
 - Under `elevation = borders`, the group draws one hairline `border` outline in shared geometry: around the whole
   group for `Divider` (sides full height, top and bottom following the outer corners), and around each card for
   `Gap`. Lazy `weaveGroup` rows use the same geometry. Rows do not get individual borders on a divider group.
-- **Dividers follow the row text start automatically:** rows report their text start once in layout and
-  the group draws every divider at the deepest reported start, so leading icons and avatars move all dividers
-  of the group under the text (one start for mixed groups) while rows without one keep `space4`. Pass
-  `dividerInset` to force a start. The default separator follows the theme (dividers under `borders`, gaps
-  otherwise); a gap group draws separate cards `space2` apart.
+- **Dividers follow the row below:** each row provides its text start as the `WeaveTextStartLine`
+  alignment line during layout (`WeaveListRow`, `WeaveSkeletonRow` with a leading slot, detail rows and the
+  row components); one shared `WeaveGroupItemLayout` measures the row once, mirrors the line in right-to-left
+  layouts and places the hairline above the row from that line. A row without a line keeps `space4`; pass
+  `dividerInset` to force a start. No state, callbacks or composition locals sit between rows, so a mixed
+  group follows the row under each divider and scrolling never writes or redraws a divider from state. The
+  default separator follows the theme (dividers under `borders`, gaps otherwise); a gap group draws separate
+  cards `space2` apart.
 - `WeaveGroup` (Core) uses the `item { }` DSL.
 
 ## 5. Other shared pieces

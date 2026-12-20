@@ -132,6 +132,7 @@ Nothing fits: compose the screen from smaller components, and report the missing
 | skeleton, loading, shimmer, placeholder, group | [`WeaveSkeletonGroup`](components.md#weaveskeletongroup) |
 | skeleton, loading, header, hero, profile, placeholder | [`WeaveSkeletonHeader`](components.md#weaveskeletonheader) |
 | skeleton, loading, row, placeholder, list | [`WeaveSkeletonRow`](components.md#weaveskeletonrow) |
+| skeleton, loading, section header, heading, placeholder | [`WeaveSkeletonSectionHeader`](components.md#weaveskeletonsectionheader) |
 | skeleton, loading, text, paragraph, placeholder | [`WeaveSkeletonText`](components.md#weaveskeletontext) |
 | snackbar, toast, undo, message, confirmation | [`WeaveSnackbar`](components.md#weavesnackbar) |
 | snackbar, toast, host, undo, dismiss | [`WeaveSnackbarHost`](components.md#weavesnackbarhost) |

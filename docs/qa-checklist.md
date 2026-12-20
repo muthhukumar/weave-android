@@ -68,8 +68,8 @@ in both **Light and Dark modes**, and at **Font Scale 1.0 and 2.0**.
 - [ ] Horizontal screen gutters and vertical section/item spacing are uniform across all screens.
 - [ ] Rows of a group share their insets and height, with or without a switch or slider.
 - [ ] Screens and templates use one `screenGutter`; a first section header has no top space, later headers keep
-      `space5` above; a full-width main action uses `WeaveButtonSize.Large`; group dividers align automatically with
-      the rows' text start (past leading icons/avatars, `space4` without one, one start in a mixed group).
+      `space5` above; a full-width main action uses `WeaveButtonSize.Large`; each group divider starts at the text of
+      the row below it (past that row's leading icon or avatar, `space4` when it has none), including in a mixed group.
 - [ ] Long text truncates or wraps gracefully at Font Scale 2.0 without overlapping icons or badges.
 - [ ] FAB clears snackbars; snackbars and bottom sheets clear system gesture navigation bars.
 

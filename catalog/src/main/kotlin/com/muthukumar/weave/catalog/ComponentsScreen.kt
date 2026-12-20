@@ -14,6 +14,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveGroupSeparator
@@ -78,6 +79,7 @@ internal fun ComponentsScreen(onOpen: (String) -> Unit, onSettings: () -> Unit) 
                         WeaveSectionHeader("A real screen", topSpace = firstTop)
                         WeaveText(
                             "A finished screen assembled from Weave parts, live above the component families below.",
+                            Modifier.fillMaxWidth().padding(start = Weave.space.space4),
                             style = Weave.type.callout,
                             color = Weave.colors.textSecondary,
                         )

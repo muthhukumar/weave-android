@@ -849,7 +849,7 @@ class WeaveDetailScreenTest {
             content = {
                 item(key = "meta", contentType = "meta") {
                     FlowRow(
-                        Modifier.fillMaxWidth().padding(horizontal = Weave.space.space4),
+                        Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter),
                         horizontalArrangement = Arrangement.spacedBy(Weave.space.space2),
                         verticalArrangement = Arrangement.spacedBy(Weave.space.space1),
                     ) {
@@ -859,9 +859,9 @@ class WeaveDetailScreenTest {
                     }
                 }
                 item(key = "details", contentType = "details") {
-                    Column(Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter)) {
                         WeaveSectionHeader("Details")
-                        WeaveDetailGroup {
+                        WeaveDetailGroup(Modifier.testTag("weave-detail-card")) {
                             row("Paid to", "कुमार ट्रेडर्स · Kumar Traders")
                             row("Method", "UPI · HDFC ••9012", mono = true)
                             row("Amount", "₹18,500", emphasis = true)
@@ -873,7 +873,7 @@ class WeaveDetailScreenTest {
                         WeaveSectionHeader("Notes")
                         WeaveMarkdown(
                             "Waiting on the **countertop quote** before ordering cabinets.\n\n- Measure the window wall again",
-                            Modifier.padding(horizontal = Weave.space.space4),
+                            Modifier.padding(horizontal = Weave.space.screenGutter),
                         )
                     }
                 }
@@ -996,7 +996,7 @@ class WeaveDetailScreenTest {
                 hero = { WeaveHeroHeader("Diwali home renovation", subtitle = "Kumar Traders · ₹18,500") },
                 content = {
                     item(key = "details") {
-                        Column(Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter)) {
                             WeaveSectionHeader("Details")
                             WeaveDetailGroup {
                                 row("Paid to", "Kumar Traders", modifier = Modifier.testTag("loaded-detail-row-0"))
@@ -1011,7 +1011,7 @@ class WeaveDetailScreenTest {
                         }
                     }
                     item(key = "extra") {
-                        WeaveDetailGroup {
+                        WeaveDetailGroup(Modifier.padding(horizontal = Weave.space.screenGutter)) {
                             row("Method", "UPI · HDFC ••9012", modifier = Modifier.testTag("loaded-detail-row-3"), mono = true)
                         }
                     }
@@ -1043,7 +1043,7 @@ class WeaveDetailScreenTest {
                 hero = { WeaveHeroHeader("Expense", subtitle = "Kumar Traders · ₹18,500") },
                 content = {
                     item(key = "details") {
-                        Column(Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter)) {
                             WeaveSectionHeader("Details", Modifier.testTag("real-section-header"))
                             WeaveDetailGroup {
                                 row("Paid to", "Kumar Traders")
@@ -1055,7 +1055,7 @@ class WeaveDetailScreenTest {
         }
         compose.waitForIdle()
         val skeleton = compose.onNodeWithTag("weave-detail-section-skeleton", useUnmergedTree = true).getBoundsInRoot()
-        val skeletonTitle = compose.onNodeWithTag("weave-detail-section-title-skeleton", useUnmergedTree = true).getBoundsInRoot()
+        val skeletonTitle = compose.onNodeWithTag("weave-skeleton-section-header-title", useUnmergedTree = true).getBoundsInRoot()
         status = WeaveScreenStatus.Content
         compose.waitForIdle()
         val real = compose.onNodeWithTag("real-section-header").getBoundsInRoot()
@@ -1064,5 +1064,34 @@ class WeaveDetailScreenTest {
         assertEquals("skeleton bottom", real.bottom.value, skeleton.bottom.value, 4f)
         assertEquals("skeleton height", real.height.value, skeleton.height.value, 4f)
         assertEquals("skeleton text start", realTitle.left.value, skeletonTitle.left.value, 4f)
+    }
+
+    /** Every card sits exactly on the screen gutter in the loaded content and in the loading skeleton. */
+    @Test
+    fun detailCardsSitOnTheScreenGutterInContentAndSkeleton() {
+        var status by mutableStateOf(WeaveScreenStatus.Loading)
+        var gutter = 0f
+        compose.setWeaveContent(reduceMotion = true) {
+            gutter = Weave.space.screenGutter.value
+            Box(Modifier.testTag("page")) { DetailVisual(status) }
+        }
+        compose.waitForIdle()
+        val page = compose.onNodeWithTag("page").getBoundsInRoot()
+        fun assertCardOnGutter(tag: String) {
+            val card = compose.onNodeWithTag(tag).getBoundsInRoot()
+            assertEquals("$tag left edge", page.left.value + gutter, card.left.value, 1f)
+            assertEquals("$tag right edge", page.right.value - gutter, card.right.value, 1f)
+        }
+        assertCardOnGutter("weave-detail-skeleton-group-0")
+        assertCardOnGutter("weave-detail-skeleton-group-1")
+
+        status = WeaveScreenStatus.Content
+        compose.waitForIdle()
+        assertCardOnGutter("weave-detail-card")
+        val detailsTitle = compose.onNodeWithText("Details", useUnmergedTree = true).getBoundsInRoot()
+        val rowLabel = compose.onNodeWithText("Paid to", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals("a section header above a card aligns with the card's text", rowLabel.left.value, detailsTitle.left.value, 1f)
+        val notesTitle = compose.onNodeWithText("Notes", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals("a section header above prose sits on the gutter", page.left.value + gutter, notesTitle.left.value, 1f)
     }
 }

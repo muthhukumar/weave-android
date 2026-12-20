@@ -91,7 +91,7 @@ public fun WeaveDetailGroup(
 ) {
     val rows = DetailRows().apply(content).rows
     CompositionLocalProvider(LocalWeaveDetailLayout provides layout) {
-        WeaveGroup(modifier, separator = WeaveGroupSeparator.Divider, dividerInset = Weave.space.space4) {
+        WeaveGroup(modifier, separator = WeaveGroupSeparator.Divider) {
             rows.forEachIndexed { index, row ->
                 item(index) {
                     WeaveDetailRow(

@@ -42,7 +42,8 @@ class WeavePermissionScreenRecipeTest {
 
         compose.onNodeWithText("Granted").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Permission granted. You're all set.").assertExists()
+        compose.onNodeWithText("Permission granted").assertExists()
+        compose.onNodeWithText("You're all set.").assertExists()
         compose.onNodeWithText("Open settings").assertDoesNotExist()
         compose.onNodeWithText("Not now").assertDoesNotExist()
 
@@ -58,13 +59,15 @@ class WeavePermissionScreenRecipeTest {
         compose.waitForIdle()
         compose.onNodeWithText("Allow").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Permission granted. You're all set.").assertExists()
+        compose.onNodeWithText("Permission granted").assertExists()
+        compose.onNodeWithText("You're all set.").assertExists()
 
         compose.onNodeWithText("Blocked").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Open settings").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Permission granted. You're all set.").assertExists()
+        compose.onNodeWithText("Permission granted").assertExists()
+        compose.onNodeWithText("You're all set.").assertExists()
         assertEquals(
             "the recipe has no real permission dialog or system settings activity",
             0,

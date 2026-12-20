@@ -60,10 +60,11 @@ shows a settings screen for Ananya Iyer:
 
 ```kotlin
 var query by remember { mutableStateOf("") }
+val firstTop = Weave.space.space0
 WeaveSettingsScreen(title = "Settings", onBack = onBack, query = query, onQueryChange = { query = it }) {
     val matches = "Ananya Iyer".contains(query.trim(), ignoreCase = true)
     if (matches) {
-        weaveSection(key = "account", title = "Account") {
+        weaveSection(key = "account", title = "Account", topSpace = firstTop) {
             weaveGroup(key = "account-rows", items = listOf("account"), itemKey = { it }) {
                 WeaveListRow("Ananya Iyer", subtitle = "98765 43210", chevron = true, onClick = {})
             }

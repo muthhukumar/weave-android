@@ -2244,7 +2244,7 @@ Since 0.1.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 |---|---|---|---|
 | `modifier` | `Modifier` | `Modifier` | applied to the group. |
 | `separator` | `WeaveGroupSeparator?` | `null` | a gap between rows, or hairline dividers; null uses the theme's (dividers under Borders, gaps otherwise). |
-| `dividerInset` | `Dp` | `Dp.Unspecified` | start inset of dividers; `Dp.Unspecified` (the default) lines every divider up with the rows' text automatically (past a leading icon or avatar, `space4` when no row has one, one start for a mixed group). Pass a value to force one. |
+| `dividerInset` | `Dp` | `Dp.Unspecified` | start inset of dividers; `Dp.Unspecified` (the default) starts each divider at the text start of the row below it (past that row's leading icon or avatar, `space4` when it has none). Pass a value to force one. |
 | `content` | `WeaveGroupScope.() -> Unit` | — | the rows, each in `item { }`. |
 
 ```kotlin
@@ -2864,12 +2864,15 @@ Since 0.5.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 ```kotlin
 WeavePreview {
     WeaveSkeletonGroup {
-        WeaveSkeletonHeader()
-        WeaveGroup {
-            item { WeaveSkeletonRow(index = 0) }
-            item { WeaveSkeletonRow(index = 1) }
+        Column {
+            WeaveSkeletonHeader()
+            WeaveSkeletonSectionHeader()
+            WeaveGroup {
+                item { WeaveSkeletonRow(index = 0) }
+                item { WeaveSkeletonRow(index = 1) }
+            }
+            WeaveSkeletonText(Modifier.padding(horizontal = Weave.space.screenGutter), lines = 3)
         }
-        WeaveSkeletonText(lines = 3)
     }
 }
 ```
@@ -2899,12 +2902,15 @@ Since 0.5.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 ```kotlin
 WeavePreview {
     WeaveSkeletonGroup {
-        WeaveSkeletonHeader()
-        WeaveGroup {
-            item { WeaveSkeletonRow(index = 0) }
-            item { WeaveSkeletonRow(index = 1) }
+        Column {
+            WeaveSkeletonHeader()
+            WeaveSkeletonSectionHeader()
+            WeaveGroup {
+                item { WeaveSkeletonRow(index = 0) }
+                item { WeaveSkeletonRow(index = 1) }
+            }
+            WeaveSkeletonText(Modifier.padding(horizontal = Weave.space.screenGutter), lines = 3)
         }
-        WeaveSkeletonText(lines = 3)
     }
 }
 ```
@@ -2930,12 +2936,44 @@ Since 0.5.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 ```kotlin
 WeavePreview {
     WeaveSkeletonGroup {
-        WeaveSkeletonHeader()
-        WeaveGroup {
-            item { WeaveSkeletonRow(index = 0) }
-            item { WeaveSkeletonRow(index = 1) }
+        Column {
+            WeaveSkeletonHeader()
+            WeaveSkeletonSectionHeader()
+            WeaveGroup {
+                item { WeaveSkeletonRow(index = 0) }
+                item { WeaveSkeletonRow(index = 1) }
+            }
+            WeaveSkeletonText(Modifier.padding(horizontal = Weave.space.screenGutter), lines = 3)
         }
-        WeaveSkeletonText(lines = 3)
+    }
+}
+```
+
+### WeaveSkeletonSectionHeader
+
+One loading section header shaped like a [WeaveSectionHeader]: a short title bar at the header's inset and line
+height, with its [topSpace] above it. Put it in the loading area's [WeaveSkeletonGroup] with its rows, so the
+loaded section header replaces it in the same frame.
+
+Since 0.5.0 · `components/src/main/kotlin/com/muthukumar/weave/components/WeaveSkeleton.kt`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `modifier` | `Modifier` | `Modifier` | applied to the header. |
+| `topSpace` | `Dp` | `Weave.space.space5` | space above the heading, `space5` by default; pass `space0` when the skeleton header is the first thing on a page or in a sheet, matching the [WeaveSectionHeader] it stands in for. |
+
+```kotlin
+WeavePreview {
+    WeaveSkeletonGroup {
+        Column {
+            WeaveSkeletonHeader()
+            WeaveSkeletonSectionHeader()
+            WeaveGroup {
+                item { WeaveSkeletonRow(index = 0) }
+                item { WeaveSkeletonRow(index = 1) }
+            }
+            WeaveSkeletonText(Modifier.padding(horizontal = Weave.space.screenGutter), lines = 3)
+        }
     }
 }
 ```
@@ -2956,12 +2994,15 @@ Since 0.5.0 · `components/src/main/kotlin/com/muthukumar/weave/components/Weave
 ```kotlin
 WeavePreview {
     WeaveSkeletonGroup {
-        WeaveSkeletonHeader()
-        WeaveGroup {
-            item { WeaveSkeletonRow(index = 0) }
-            item { WeaveSkeletonRow(index = 1) }
+        Column {
+            WeaveSkeletonHeader()
+            WeaveSkeletonSectionHeader()
+            WeaveGroup {
+                item { WeaveSkeletonRow(index = 0) }
+                item { WeaveSkeletonRow(index = 1) }
+            }
+            WeaveSkeletonText(Modifier.padding(horizontal = Weave.space.screenGutter), lines = 3)
         }
-        WeaveSkeletonText(lines = 3)
     }
 }
 ```
@@ -4275,8 +4316,12 @@ sections; an optional sticky action bar; and Loading, Empty, Error, Content and 
 The template puts finished parts together and adds no look of its own. [content] is a [LazyListScope]: each item
 you add is one section, separated from the next by `Weave.space.sectionGap`. The list, the hero and the states are
 capped at `Weave.size.contentMaxWidth` and centred from Medium width on while the screen's ground fills the window.
-Items with no horizontal inset of their own (prose, plain rows) carry `Modifier.padding(horizontal = Weave.space.screenGutter)`;
-components such as `WeaveDetailGroup`, `WeaveSectionHeader` and `WeaveListRow` bring their own.
+[content] is handed the full width. Everything in the content carries `screenGutter`: give each item that shows
+content `Modifier.padding(horizontal = Weave.space.screenGutter)` so prose, meta chips, titles, stats, buttons and
+the outer edges of every card or group start and end on the gutter. Full-bleed media, such as a cover, is the one
+thing that takes the full width. A `WeaveSectionHeader` above a card goes inside the same gutter padding as the
+card, so its text lines up with the text inside the card's rows (gutter + `space4`); a header above prose sits on
+the gutter with the prose below it (its own start inset is the gutter, so the header needs no extra padding).
 
 With a [hero], the bar's title is hidden from TalkBack while the hero's own heading (for example a
 `WeaveHeroHeader`'s title) is on screen and fades in once that heading has scrolled under the bar; beside a hero
@@ -4327,7 +4372,24 @@ WeavePreview {
             WeaveBottomBarPreview()
         },
         content = {
-            item(key = "intro") { WeaveText("Waiting on the countertop quote.", Modifier.padding(horizontal = Weave.space.screenGutter)) }
+            item(key = "details") {
+                Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter)) {
+                    WeaveSectionHeader("Details")
+                    WeaveDetailGroup {
+                        row("Paid to", "Kumar Traders")
+                        row("Amount", "₹18,500", emphasis = true)
+                    }
+                }
+            }
+            item(key = "intro") {
+                Column(Modifier.fillMaxWidth()) {
+                    WeaveSectionHeader("Notes")
+                    WeaveText(
+                        "Waiting on the countertop quote.",
+                        Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter),
+                    )
+                }
+            }
         },
     )
 }

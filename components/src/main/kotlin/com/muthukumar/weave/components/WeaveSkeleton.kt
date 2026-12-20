@@ -202,6 +202,9 @@ private fun SkeletonCover(shape: Shape, modifier: Modifier) {
 }
 
 
+/** The test tag of the section-header skeleton's title bar. */
+internal const val WEAVE_SKELETON_SECTION_HEADER_TITLE_TAG = "weave-skeleton-section-header-title"
+
 /** The test tags of the header skeleton's avatar, title, stat and action shapes. */
 internal const val WEAVE_SKELETON_HEADER_AVATAR_TAG = "weave-skeleton-header-avatar"
 internal const val WEAVE_SKELETON_HEADER_TITLE_TAG = "weave-skeleton-header-title"
@@ -350,7 +353,7 @@ public fun WeaveSkeletonRow(
         val labelWidth = when (slot % 3) { 0 -> 0.28f; 1 -> 0.42f; else -> 0.20f }
         val valueWidth = when (slot % 3) { 0 -> 0.62f; 1 -> 0.48f; else -> 0.74f }
         Column(
-            modifier.fillMaxWidth().padding(horizontal = space.space4, vertical = space.space3),
+            modifier.fillMaxWidth().padding(horizontal = space.space4, vertical = space.space3).weaveTextStart(),
         ) {
             Box(Modifier.fillMaxWidth(labelWidth).height(captionLineHeight), contentAlignment = Alignment.CenterStart) {
                 Box(Modifier.fillMaxWidth().height(space.space2).weaveSkeletonFill(Weave.shapes.pill))
@@ -373,7 +376,7 @@ public fun WeaveSkeletonRow(
         if (leading) {
             Box(Modifier.size(space.space10).weaveSkeletonFill(Weave.shapes.control))
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(space.space05)) {
+        Column(Modifier.weight(1f).weaveTextStart(), verticalArrangement = Arrangement.spacedBy(space.space05)) {
             Box(
                 Modifier.fillMaxWidth(SKELETON_TITLE_WIDTHS[slot]).height(titleLineHeight),
                 contentAlignment = Alignment.CenterStart,
@@ -389,6 +392,40 @@ public fun WeaveSkeletonRow(
                 }
             }
         }
+    }
+}
+
+/**
+ * One loading section header shaped like a [WeaveSectionHeader]: a short title bar at the header's inset and line
+ * height, with its [topSpace] above it. Put it in the loading area's [WeaveSkeletonGroup] with its rows, so the
+ * loaded section header replaces it in the same frame.
+ *
+ * @param modifier applied to the header.
+ * @param topSpace space above the heading, `space5` by default; pass `space0` when the skeleton header is the
+ *   first thing on a page or in a sheet, matching the [WeaveSectionHeader] it stands in for.
+ */
+@WeaveComponent(WeaveCategory.Feedback, since = "0.5.0", keywords = ["skeleton", "loading", "section header", "heading", "placeholder"])
+@Composable
+public fun WeaveSkeletonSectionHeader(
+    modifier: Modifier = Modifier,
+    topSpace: Dp = Weave.space.space5,
+) {
+    val insets = rememberSectionHeaderInsets(topSpace)
+    val label = if (Weave.style.uppercaseHeaders) Weave.type.overline else Weave.type.label
+    val labelHeight = with(LocalDensity.current) {
+        if (label.lineHeight.isSp) label.lineHeight.toDp() else Weave.space.space4
+    }
+    Box(
+        modifier
+            .fillMaxWidth()
+            .padding(start = insets.start, end = insets.end, top = insets.top, bottom = insets.bottom)
+            .height(labelHeight),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        WeaveSkeletonText(
+            Modifier.fillMaxWidth(0.22f).testTag(WEAVE_SKELETON_SECTION_HEADER_TITLE_TAG),
+            lines = 1,
+        )
     }
 }
 
@@ -599,12 +636,15 @@ private fun WeaveSkeletonPreview() {
 private fun WeaveSkeletonShapesPreview() {
     WeavePreview {
         WeaveSkeletonGroup {
-            WeaveSkeletonHeader()
-            WeaveGroup {
-                item { WeaveSkeletonRow(index = 0) }
-                item { WeaveSkeletonRow(index = 1) }
+            Column {
+                WeaveSkeletonHeader()
+                WeaveSkeletonSectionHeader()
+                WeaveGroup {
+                    item { WeaveSkeletonRow(index = 0) }
+                    item { WeaveSkeletonRow(index = 1) }
+                }
+                WeaveSkeletonText(Modifier.padding(horizontal = Weave.space.screenGutter), lines = 3)
             }
-            WeaveSkeletonText(lines = 3)
         }
     }
 }

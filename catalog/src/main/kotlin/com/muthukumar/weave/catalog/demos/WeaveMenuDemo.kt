@@ -2,6 +2,7 @@ package com.muthukumar.weave.catalog.demos
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -15,7 +16,12 @@ internal fun WeaveMenuDemo() {
     var open by remember { mutableStateOf(false) }
     Box {
         WeaveIconButton(Weave.icons.more, "More", { open = true })
-        WeaveMenu(open, { open = false }) {
+        WeaveMenu(
+            open,
+            { open = false },
+            anchor = WeaveMenuAnchor.FlatIconButton,
+            alignment = Alignment.End,
+        ) {
             WeaveMenuItem("Rename", { open = false }, icon = Weave.icons.edit, shortcut = "Ctrl+R")
             WeaveMenuItem("Duplicate", { open = false }, icon = Weave.icons.copy)
             WeaveMenuItem("Sort by date", { open = false }, icon = Weave.icons.sort, selected = true)

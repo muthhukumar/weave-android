@@ -30,13 +30,13 @@ import com.muthukumar.weave.WeavePreview
  * @param modifier applied to the group.
  * @param separator a gap between rows, or hairline dividers; null uses the theme's (dividers under Borders,
  *   gaps otherwise).
- * @param dividerInset start inset of dividers; `Dp.Unspecified` (the default) lines every divider up with the
- *   rows' text automatically (past a leading icon or avatar, `space4` when no row has one, one start for a mixed
- *   group). Pass a value to force one.
+ * @param dividerInset start inset of dividers; `Dp.Unspecified` (the default) starts each divider at the text start
+ *   of the row below it (past that row's leading icon or avatar, `space4` when it has none). Pass a value to force
+ *   one.
  * @param content the rows, each in `item { }`.
  */
 @WeaveComponent(WeaveCategory.Layout, since = "0.1.0")
-@WeaveChanged("0.5.0", "Default separator follows the theme (dividers under Borders, gaps otherwise), dividers align with the rows' text start automatically unless dividerInset is set, and a gap draws separate cards at space2 apart with full corners.")
+@WeaveChanged("0.5.0", "Default separator follows the theme (dividers under Borders, gaps otherwise), each divider aligns with the text start of the row below it automatically unless dividerInset is set, and a gap draws separate cards at space2 apart with full corners.")
 @Composable
 public fun WeaveGroup(
     modifier: Modifier = Modifier,

@@ -1,5 +1,6 @@
 package com.muthukumar.weave.components
 
+import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedContent
@@ -776,7 +777,7 @@ private fun CollapsingSection(
  * snapshot state, so the pin follows them without recomposing the bar.
  */
 @Stable
-private class SearchInUse(private val view: android.view.View) {
+private class SearchInUse(private val view: View) {
     var focused by mutableStateOf(false)
     var hasText by mutableStateOf(false)
 

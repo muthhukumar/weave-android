@@ -49,6 +49,7 @@ import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.components.internal.weaveTextStart
 import com.muthukumar.weave.weaveItemShape
 import com.muthukumar.weave.weaveLiveRegion
 import kotlin.math.roundToInt
@@ -178,7 +179,7 @@ public fun WeaveConnectionRow(
         }
     }
     val words: @Composable () -> Unit = {
-        Column {
+        Column(Modifier.weaveTextStart()) {
             if (name.isNotBlank()) {
                 WeaveText(name, style = Weave.type.bodyStrong, color = c.text)
             }

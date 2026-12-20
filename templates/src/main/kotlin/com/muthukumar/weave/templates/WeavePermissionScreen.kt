@@ -62,8 +62,9 @@ private const val DENIED_EXPLANATION = "Allow it now, or continue without it."
 /** The explanation shown when Android will no longer ask and the permission can only be turned on in Settings. */
 private const val DENIED_FOREVER_EXPLANATION = "Permission is off. Turn it on in Settings."
 
-/** The short confirmation shown when access was granted; the app moves on by itself. */
-private const val GRANTED_CONFIRMATION = "Permission granted. You're all set."
+/** The confirmation shown when access was granted; the app moves on by itself. */
+private const val GRANTED_TITLE = "Permission granted"
+private const val GRANTED_MESSAGE = "You're all set."
 
 private const val OPEN_SETTINGS_LABEL = "Open settings"
 
@@ -287,7 +288,8 @@ private fun PermissionBody(
     if (state == WeavePermissionState.Granted) {
         WeaveStatePage(Modifier.fillMaxSize().testTag("weave-permission-scroll")) {
             WeaveSuccessState(
-                title = GRANTED_CONFIRMATION,
+                title = GRANTED_TITLE,
+                message = GRANTED_MESSAGE,
                 modifier = Modifier.fillMaxWidth().weaveLiveRegion(),
                 celebrate = false,
             )

@@ -934,8 +934,9 @@ private fun SettingsSample() {
     var notifications by remember { mutableStateOf(true) }
     var quietHours by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
+    val firstTop = Weave.space.space0
     WeaveSettingsScreen(title = "Settings", onBack = {}, query = query, onQueryChange = { query = it }) {
-        weaveSection(key = "notifications", title = "Notifications") {
+        weaveSection(key = "notifications", title = "Notifications", topSpace = firstTop) {
             weaveGroup(
                 key = "notification-rows",
                 items = listOf("notifications", "quiet"),

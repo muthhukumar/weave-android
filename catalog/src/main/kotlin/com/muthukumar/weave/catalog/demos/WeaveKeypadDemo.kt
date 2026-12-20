@@ -40,7 +40,7 @@ internal fun WeaveKeypadDemo() {
                 modifier = Modifier.testTag("demo-keypad-biometric"),
                 leftKey = {
                     WeaveIconButton(
-                        icon = com.muthukumar.weave.Weave.icons.fingerprint,
+                        icon = Weave.icons.fingerprint,
                         contentDescription = "Use fingerprint",
                         onClick = { message = "Fingerprint requested" },
                         ground = false,

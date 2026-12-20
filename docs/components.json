@@ -2078,7 +2078,7 @@
         "category": "Templates",
         "kind": "Detail",
         "since": "0.2.0",
-        "summary": "A detail page: a top bar with Back, the screen's actions and an overflow menu; an optional hero; lazily laid out\nsections; an optional sticky action bar; and Loading, Empty, Error, Content and Offline states.\n\nThe template puts finished parts together and adds no look of its own. [content] is a [LazyListScope]: each item\nyou add is one section, separated from the next by `Weave.space.sectionGap`. The list, the hero and the states are\ncapped at `Weave.size.contentMaxWidth` and centred from Medium width on while the screen's ground fills the window.\nItems with no horizontal inset of their own (prose, plain rows) carry `Modifier.padding(horizontal = Weave.space.screenGutter)`;\ncomponents such as `WeaveDetailGroup`, `WeaveSectionHeader` and `WeaveListRow` bring their own.\n\nWith a [hero], the bar's title is hidden from TalkBack while the hero's own heading (for example a\n`WeaveHeroHeader`'s title) is on screen and fades in once that heading has scrolled under the bar; beside a hero\nwith no heading the bar always shows it. It fades out again when the hero returns, so\nTalkBack says the title once; what else the hero holds stays reachable. Without a [hero] the title is there from the\nstart. The bar is the same node in every status and Back works in every status. When [menu] is given, a \"More\nactions\" icon button opens it; call the `dismiss` passed to [menu] before the action runs.\n\nThe screen states show, in order:\n- Loading: [skeleton] fills the content; the bar, its title and Back are there; [bottomBar] is hidden.\n- Empty: \"Nothing here yet\" with \"This page has no content yet.\"\n- Error: \"Couldn't load this page\" with \"Check your connection and try again.\" and [onRetry].\n- Offline: the loaded content stays readable with a warning banner above it; scroll position is kept across\nContent, Offline, Content.\n- Content: [hero] (when given) and [content].\n\nChanging between Loading, Empty, Error and Content cross-fades. [bottomBar] is shown only while there is content\nto act on (Content and Offline); it sits above the navigation bar and keyboard, and the last section scrolls\nclear of it. Safe-drawing horizontal insets and, when the bar is absent, bottom and keyboard insets are applied\nonce around the content.",
+        "summary": "A detail page: a top bar with Back, the screen's actions and an overflow menu; an optional hero; lazily laid out\nsections; an optional sticky action bar; and Loading, Empty, Error, Content and Offline states.\n\nThe template puts finished parts together and adds no look of its own. [content] is a [LazyListScope]: each item\nyou add is one section, separated from the next by `Weave.space.sectionGap`. The list, the hero and the states are\ncapped at `Weave.size.contentMaxWidth` and centred from Medium width on while the screen's ground fills the window.\n[content] is handed the full width. Everything in the content carries `screenGutter`: give each item that shows\ncontent `Modifier.padding(horizontal = Weave.space.screenGutter)` so prose, meta chips, titles, stats, buttons and\nthe outer edges of every card or group start and end on the gutter. Full-bleed media, such as a cover, is the one\nthing that takes the full width. A `WeaveSectionHeader` above a card goes inside the same gutter padding as the\ncard, so its text lines up with the text inside the card's rows (gutter + `space4`); a header above prose sits on\nthe gutter with the prose below it (its own start inset is the gutter, so the header needs no extra padding).\n\nWith a [hero], the bar's title is hidden from TalkBack while the hero's own heading (for example a\n`WeaveHeroHeader`'s title) is on screen and fades in once that heading has scrolled under the bar; beside a hero\nwith no heading the bar always shows it. It fades out again when the hero returns, so\nTalkBack says the title once; what else the hero holds stays reachable. Without a [hero] the title is there from the\nstart. The bar is the same node in every status and Back works in every status. When [menu] is given, a \"More\nactions\" icon button opens it; call the `dismiss` passed to [menu] before the action runs.\n\nThe screen states show, in order:\n- Loading: [skeleton] fills the content; the bar, its title and Back are there; [bottomBar] is hidden.\n- Empty: \"Nothing here yet\" with \"This page has no content yet.\"\n- Error: \"Couldn't load this page\" with \"Check your connection and try again.\" and [onRetry].\n- Offline: the loaded content stays readable with a warning banner above it; scroll position is kept across\nContent, Offline, Content.\n- Content: [hero] (when given) and [content].\n\nChanging between Loading, Empty, Error and Content cross-fades. [bottomBar] is shown only while there is content\nto act on (Content and Offline); it sits above the navigation bar and keyboard, and the last section scrolls\nclear of it. Safe-drawing horizontal insets and, when the bar is absent, bottom and keyboard insets are applied\nonce around the content.",
         "keywords": [
             "detail screen",
             "detail page",
@@ -2157,7 +2157,7 @@
                 "description": "the lazy sections of the loaded page, each separated by `sectionGap`."
             }
         ],
-        "example": "WeavePreview {\n    WeaveDetailScreen(\n        title = \"Kitchen renovation\",\n        onBack = {},\n        actions = { WeaveIconButton(Weave.icons.edit, \"Edit\", {}) },\n        menu = { dismiss ->\n            WeaveMenuItem(\"Delete\", { dismiss() }, icon = Weave.icons.delete, danger = true)\n        },\n        bottomBar = {\n            WeaveBottomBarPreview()\n        },\n        content = {\n            item(key = \"intro\") { WeaveText(\"Waiting on the countertop quote.\", Modifier.padding(horizontal = Weave.space.screenGutter)) }\n        },\n    )\n}"
+        "example": "WeavePreview {\n    WeaveDetailScreen(\n        title = \"Kitchen renovation\",\n        onBack = {},\n        actions = { WeaveIconButton(Weave.icons.edit, \"Edit\", {}) },\n        menu = { dismiss ->\n            WeaveMenuItem(\"Delete\", { dismiss() }, icon = Weave.icons.delete, danger = true)\n        },\n        bottomBar = {\n            WeaveBottomBarPreview()\n        },\n        content = {\n            item(key = \"details\") {\n                Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter)) {\n                    WeaveSectionHeader(\"Details\")\n                    WeaveDetailGroup {\n                        row(\"Paid to\", \"Kumar Traders\")\n                        row(\"Amount\", \"₹18,500\", emphasis = true)\n                    }\n                }\n            }\n            item(key = \"intro\") {\n                Column(Modifier.fillMaxWidth()) {\n                    WeaveSectionHeader(\"Notes\")\n                    WeaveText(\n                        \"Waiting on the countertop quote.\",\n                        Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter),\n                    )\n                }\n            }\n        },\n    )\n}"
     },
     {
         "name": "WeaveDialog",
@@ -2984,7 +2984,7 @@
                 "name": "dividerInset",
                 "type": "Dp",
                 "default": "Dp.Unspecified",
-                "description": "start inset of dividers; `Dp.Unspecified` (the default) lines every divider up with the\nrows' text automatically (past a leading icon or avatar, `space4` when no row has one, one start for a mixed\ngroup). Pass a value to force one."
+                "description": "start inset of dividers; `Dp.Unspecified` (the default) starts each divider at the text start\nof the row below it (past that row's leading icon or avatar, `space4` when it has none). Pass a value to force\none."
             },
             {
                 "name": "content",
@@ -6978,7 +6978,7 @@
                 "description": "the skeleton shapes: [WeaveSkeletonRow]s, [WeaveSkeletonText] blocks or a [WeaveSkeletonHeader]."
             }
         ],
-        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        WeaveSkeletonHeader()\n        WeaveGroup {\n            item { WeaveSkeletonRow(index = 0) }\n            item { WeaveSkeletonRow(index = 1) }\n        }\n        WeaveSkeletonText(lines = 3)\n    }\n}"
+        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        Column {\n            WeaveSkeletonHeader()\n            WeaveSkeletonSectionHeader()\n            WeaveGroup {\n                item { WeaveSkeletonRow(index = 0) }\n                item { WeaveSkeletonRow(index = 1) }\n            }\n            WeaveSkeletonText(Modifier.padding(horizontal = Weave.space.screenGutter), lines = 3)\n        }\n    }\n}"
     },
     {
         "name": "WeaveSkeletonHeader",
@@ -7039,7 +7039,7 @@
                 "description": "true adds the small meta line between the subtitle and the stats."
             }
         ],
-        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        WeaveSkeletonHeader()\n        WeaveGroup {\n            item { WeaveSkeletonRow(index = 0) }\n            item { WeaveSkeletonRow(index = 1) }\n        }\n        WeaveSkeletonText(lines = 3)\n    }\n}"
+        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        Column {\n            WeaveSkeletonHeader()\n            WeaveSkeletonSectionHeader()\n            WeaveGroup {\n                item { WeaveSkeletonRow(index = 0) }\n                item { WeaveSkeletonRow(index = 1) }\n            }\n            WeaveSkeletonText(Modifier.padding(horizontal = Weave.space.screenGutter), lines = 3)\n        }\n    }\n}"
     },
     {
         "name": "WeaveSkeletonRow",
@@ -7087,7 +7087,37 @@
                 "description": "true draws a stacked detail-group row (a caption label line over a body value line at the detail\nrow's inset and heights) instead of a list row; [leading] and [twoLine] do not apply."
             }
         ],
-        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        WeaveSkeletonHeader()\n        WeaveGroup {\n            item { WeaveSkeletonRow(index = 0) }\n            item { WeaveSkeletonRow(index = 1) }\n        }\n        WeaveSkeletonText(lines = 3)\n    }\n}"
+        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        Column {\n            WeaveSkeletonHeader()\n            WeaveSkeletonSectionHeader()\n            WeaveGroup {\n                item { WeaveSkeletonRow(index = 0) }\n                item { WeaveSkeletonRow(index = 1) }\n            }\n            WeaveSkeletonText(Modifier.padding(horizontal = Weave.space.screenGutter), lines = 3)\n        }\n    }\n}"
+    },
+    {
+        "name": "WeaveSkeletonSectionHeader",
+        "category": "Feedback",
+        "kind": null,
+        "since": "0.5.0",
+        "summary": "One loading section header shaped like a [WeaveSectionHeader]: a short title bar at the header's inset and line\nheight, with its [topSpace] above it. Put it in the loading area's [WeaveSkeletonGroup] with its rows, so the\nloaded section header replaces it in the same frame.",
+        "keywords": [
+            "skeleton",
+            "loading",
+            "section header",
+            "heading",
+            "placeholder"
+        ],
+        "file": "components/src/main/kotlin/com/muthukumar/weave/components/WeaveSkeleton.kt",
+        "parameters": [
+            {
+                "name": "modifier",
+                "type": "Modifier",
+                "default": "Modifier",
+                "description": "applied to the header."
+            },
+            {
+                "name": "topSpace",
+                "type": "Dp",
+                "default": "Weave.space.space5",
+                "description": "space above the heading, `space5` by default; pass `space0` when the skeleton header is the\nfirst thing on a page or in a sheet, matching the [WeaveSectionHeader] it stands in for."
+            }
+        ],
+        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        Column {\n            WeaveSkeletonHeader()\n            WeaveSkeletonSectionHeader()\n            WeaveGroup {\n                item { WeaveSkeletonRow(index = 0) }\n                item { WeaveSkeletonRow(index = 1) }\n            }\n            WeaveSkeletonText(Modifier.padding(horizontal = Weave.space.screenGutter), lines = 3)\n        }\n    }\n}"
     },
     {
         "name": "WeaveSkeletonText",
@@ -7117,7 +7147,7 @@
                 "description": "how many text lines to suggest; at least one."
             }
         ],
-        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        WeaveSkeletonHeader()\n        WeaveGroup {\n            item { WeaveSkeletonRow(index = 0) }\n            item { WeaveSkeletonRow(index = 1) }\n        }\n        WeaveSkeletonText(lines = 3)\n    }\n}"
+        "example": "WeavePreview {\n    WeaveSkeletonGroup {\n        Column {\n            WeaveSkeletonHeader()\n            WeaveSkeletonSectionHeader()\n            WeaveGroup {\n                item { WeaveSkeletonRow(index = 0) }\n                item { WeaveSkeletonRow(index = 1) }\n            }\n            WeaveSkeletonText(Modifier.padding(horizontal = Weave.space.screenGutter), lines = 3)\n        }\n    }\n}"
     },
     {
         "name": "WeaveSlider",

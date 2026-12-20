@@ -46,13 +46,14 @@ changed (compared with 0.4), and what to check in your app.
 - **Cards and thumbnails:** use the shared tonal press wash, with press travel capped at 3dp; thumbnails pad
   the caption with the shared card inset and pair title and meta closely.
 - **Groups and `weaveGroup`:** the default separator follows the theme (dividers under Borders, gaps
-  otherwise). `dividerInset` now defaults to `Dp.Unspecified`: dividers align automatically with the rows'
-  text start (past a leading icon or avatar, `space4` when no row has one, one start for mixed groups). Pass
-  a value to force one. A gap group draws separate cards at `space2` apart with full corners.
+  otherwise). `dividerInset` now defaults to `Dp.Unspecified`: each divider starts at the text start of the row
+  below it (past that row's leading icon, avatar or checkbox, `space4` when it has none), so a mixed group follows
+  each row in turn. Pass a value to force one start. A gap group draws separate cards at `space2` apart with full
+  corners.
 - **Section header and lazy sections:** `WeaveSectionHeader` and `weaveSection` take `topSpace`
   (default `space5`); pass `Weave.space.space0` when the header is the first thing on a page or in a sheet.
-- **Skeletons:** `WeaveSkeletonGroup`, `WeaveSkeletonRow`, `WeaveSkeletonText` and `WeaveSkeletonHeader`
-  are new building blocks with one shared sweep; `WeaveListRow` subtitle rows are 64dp tall.
+- **Skeletons:** `WeaveSkeletonGroup`, `WeaveSkeletonRow`, `WeaveSkeletonText`, `WeaveSkeletonSectionHeader`
+  and `WeaveSkeletonHeader` are new building blocks with one shared sweep; `WeaveListRow` subtitle rows are 64dp tall.
 - **Calendar:** `WeaveCalendarMonth` adds an `enabled` date rule, shows adjacent-month days, keeps a fixed
   six-week height and draws event dots inside the day circle. Check disabled dates and calendar screenshots.
 - **Copy button:** `WeaveCopyButton` keeps one width when it flips between its labels.
@@ -95,11 +96,9 @@ must be rebuilt against 0.5. `templates`, `testing` and `themes/northstar` ABI d
 - Foundation: `WeaveOverlayTier`, `WeaveOverlayEdgesKt.weaveMovingTopCorners`,
   `Modifier.weavePressScale`, `WeaveMotion.calmFade()`, `WeaveMotion.settleVelocity(distance, velocity)`,
   `WeaveOpacity.spinnerMin`, `WeaveStroke.tick`, `WeaveSize.rowTwoLine`, `WeaveSize.stateTextMaxWidth`,
-  `WeaveGroupDividerState` (`reportTextStart`, `forgetTextStart`, `resolvedInset`) and
-  `LocalWeaveGroupDivider`.
+  `WeaveTextStartLine` and `WeaveGroupItemLayout`.
 - Components: `WeaveHighlightLook`, `WeaveMenuAnchor`, `WeaveSkeletonGroup`, `WeaveSkeletonHeader`,
-  `WeaveSkeletonRow`, `WeaveSkeletonText`, `WeaveSectionHeaderMetrics`,
-  `rememberWeaveSectionHeaderMetrics`, `WeaveTabRowMetrics` and `rememberWeaveTabRowMetrics`.
+  `WeaveSkeletonRow`, `WeaveSkeletonText` and `WeaveSkeletonSectionHeader`.
 - Components-extended: the `WeavePageDots(state: PagerState, modifier)` overload.
 - Components-data: none beyond the new chart parameters below.
 
@@ -133,10 +132,12 @@ must be rebuilt against 0.5. `templates`, `testing` and `themes/northstar` ABI d
 
 ### Added types and overloads in the ABI
 
-- `WeaveGroupDividerState` (foundation): `retainReportsOnDispose`, `reportTextStart(key, start: Dp)`,
-  `forgetTextStart(key)`, `resolvedInset(explicit: Dp, fallback: Dp)`, plus `LocalWeaveGroupDivider`.
-- `WeaveSectionHeaderMetrics` (`start`, `end`, `top`, `bottom`) and `WeaveTabRowMetrics`
-  (`minHeight`) data classes in components.
+- `WeaveTextStartLine` (foundation): the vertical alignment line where a row's text starts; a row provides it, and a
+  group reads it while laying out the divider above the row.
+- `WeaveGroupItemLayout(showDivider, modifier, dividerInset, content)` (foundation): the shared item layout that places
+  a group's divider from the row's line.
+- `WeaveSkeletonSectionHeader(modifier, topSpace)` (components): the loading shape of `WeaveSectionHeader`, sharing
+  its insets.
 - The `WeavePageDots(state: PagerState, modifier: Modifier)` overload in components-extended.
 
 ## What to check
@@ -148,7 +149,11 @@ must be rebuilt against 0.5. `templates`, `testing` and `themes/northstar` ABI d
   full-width actions share its height.
 - Check layouts that assumed the old button heights, group separator, divider inset or card spacing. Groups
   with leading icons/avatars no longer need a manual `dividerInset`; remove forced insets unless you want a
-  specific start.
+  specific start. Each divider follows the row below it, so a mixed group's dividers start at different insets.
+- `WeaveDetailScreen` still hands `content` items the full width, so existing apps do not change. Give every item
+  that shows content `Modifier.padding(horizontal = Weave.space.screenGutter)`: card and group edges sit on the
+  gutter, a section header above a card lines up with the text inside the card (gutter + `space4`), a header above
+  prose sits on the gutter with the prose, and only full-bleed media takes the full width.
 - Check text sizes and line breaks around inline code and code blocks, unread rows, and state pages.
 - Check custom overlays that use `WeaveScrimAndPanel` or `WeavePopup` against Weave's own sheets and menus.
 - Check any custom handling of loading, search highlighting, chart accessibility or reorder actions against

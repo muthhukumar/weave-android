@@ -22,6 +22,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -75,7 +76,7 @@ import kotlinx.coroutines.launch
 public class WeaveScrollBehavior internal constructor(
     private val collapsible: Boolean,
     private val hideOnScroll: Boolean,
-    private val scope: kotlinx.coroutines.CoroutineScope,
+    private val scope: CoroutineScope,
     motion: WeaveMotion,
     defaultDistancePx: Float,
 ) {
@@ -322,7 +323,7 @@ internal fun scrollBehaviorSaver(
     hideOnScroll: Boolean,
     motion: WeaveMotion,
     distancePx: Float,
-    scope: kotlinx.coroutines.CoroutineScope,
+    scope: CoroutineScope,
 ): Saver<WeaveScrollBehavior, Any> = listSaver(
     save = { it.saveState() },
     restore = { saved ->

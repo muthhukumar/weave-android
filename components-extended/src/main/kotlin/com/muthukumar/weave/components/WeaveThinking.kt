@@ -23,6 +23,8 @@ import com.muthukumar.weave.WeaveAxis
 import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeavePreview
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlinx.coroutines.delay
 
 /**
@@ -78,7 +80,7 @@ public fun WeaveThinking(
 private fun swell(t: Float): Float {
     val local = t.mod(1f) / SWELL_SHARE
     if (local >= 1f) return 0f
-    return (1f - kotlin.math.cos(local * 2f * kotlin.math.PI.toFloat())) / 2f
+    return (1f - cos(local * 2f * PI.toFloat())) / 2f
 }
 
 /** The share of a cycle one dot is in motion for. */

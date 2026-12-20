@@ -32,9 +32,8 @@ import com.muthukumar.weave.WeaveCategory
 import com.muthukumar.weave.WeaveChanged
 import com.muthukumar.weave.WeaveComponent
 import com.muthukumar.weave.WeaveElevation
+import com.muthukumar.weave.WeaveGroupItemLayout
 import com.muthukumar.weave.WeaveGroupPosition
-import com.muthukumar.weave.LocalWeaveGroupDivider
-import com.muthukumar.weave.WeaveGroupDividerState
 import com.muthukumar.weave.WeaveGroupSeparator
 import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.WeaveZ
@@ -89,12 +88,12 @@ private const val SECTION_HEADER_TYPE = "weave-section-header"
  * @param items the rows, in order.
  * @param itemKey a key for one element, unique inside this group and stable across updates (an id, never the index).
  * @param separator a gap between rows, or hairline dividers, exactly as in [WeaveGroup]; null uses the theme's.
- * @param dividerInset start inset of dividers; `Dp.Unspecified` (the default) lines every divider up with the
- *   rows' text automatically, as in [WeaveGroup]. Pass a value to force one.
+ * @param dividerInset start inset of dividers; `Dp.Unspecified` (the default) starts each divider at the text start
+ *   of the row below it, as in [WeaveGroup]. Pass a value to force one.
  * @param itemContent one row. The group animates its place already: don't add `Modifier.animateWeaveItem`.
  */
 @WeaveComponent(WeaveCategory.Layout, since = "0.2.0", keywords = ["grouped list", "lazy list", "group", "rows", "sections"])
-@WeaveChanged("0.5.0", "Default separator follows the theme (dividers under Borders, gaps otherwise), dividers align with the rows' text start automatically unless dividerInset is set, and a gap draws separate cards at space2 apart with full corners.")
+@WeaveChanged("0.5.0", "Default separator follows the theme (dividers under Borders, gaps otherwise), each divider aligns with the text start of the row below it automatically unless dividerInset is set, and a gap draws separate cards at space2 apart with full corners.")
 public fun <T> LazyListScope.weaveGroup(
     key: Any,
     items: List<T>,
@@ -103,11 +102,10 @@ public fun <T> LazyListScope.weaveGroup(
     dividerInset: Dp = Dp.Unspecified,
     itemContent: @Composable LazyItemScope.(T) -> Unit,
 ) {
-    val dividerState = WeaveGroupDividerState(retainReportsOnDispose = true)
     items.forEachIndexed { index, item ->
         val rowKey = rowKey(key, itemKey(item))
         item(key = rowKey, contentType = GROUP_ITEM_TYPE) {
-            WeaveGroupRow(index, items.size, separator, dividerInset, dividerState, rowKey) { itemContent(item) }
+            WeaveGroupRow(index, items.size, separator, dividerInset) { itemContent(item) }
         }
     }
 }
@@ -122,15 +120,12 @@ private fun LazyItemScope.WeaveGroupRow(
     count: Int,
     separator: WeaveGroupSeparator?,
     dividerInset: Dp,
-    dividerState: WeaveGroupDividerState,
-    reportKey: String,
     content: @Composable () -> Unit,
 ) {
     val motion = Weave.motion
     val container = Weave.shapes.container
     val bordered = Weave.style.elevation == WeaveElevation.Borders
     val sep = separator ?: if (bordered) WeaveGroupSeparator.Divider else WeaveGroupSeparator.Gap
-    val fallbackInset = Weave.space.space4
     val borderColor = Weave.colors.border
     val isGap = sep == WeaveGroupSeparator.Gap
     val position = if (isGap) WeaveGroupPosition.Single else groupPosition(index, count)
@@ -190,14 +185,11 @@ private fun LazyItemScope.WeaveGroupRow(
             }.then(borderModifier),
             ground = Weave.colors.surface,
         ) {
-            Column {
-                if (index > 0 && !isGap) WeaveGroupDividerLine(dividerState, dividerInset, fallbackInset)
-                CompositionLocalProvider(
-                    LocalGroupPosition provides position,
-                    LocalWeaveGroupDivider provides dividerState,
-                ) {
-                    CompositionLocalProvider(LocalGroupRowReportKey provides reportKey) { content() }
-                }
+            WeaveGroupItemLayout(
+                showDivider = index > 0 && !isGap,
+                dividerInset = dividerInset,
+            ) {
+                CompositionLocalProvider(LocalGroupPosition provides position) { content() }
             }
         }
     }

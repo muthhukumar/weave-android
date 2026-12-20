@@ -43,6 +43,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import com.muthukumar.weave.Weave
 import com.muthukumar.weave.WeaveAxis
@@ -53,6 +54,7 @@ import com.muthukumar.weave.WeaveSurface
 import com.muthukumar.weave.components.WeaveBadge
 import com.muthukumar.weave.components.WeaveButton
 import com.muthukumar.weave.components.WeaveButtonKind
+import com.muthukumar.weave.components.WeaveButtonSize
 import com.muthukumar.weave.components.WeaveCard
 import com.muthukumar.weave.components.WeaveDialog
 import com.muthukumar.weave.components.WeaveGroup
@@ -60,6 +62,7 @@ import com.muthukumar.weave.components.WeaveIconButton
 import com.muthukumar.weave.components.WeaveIconTile
 import com.muthukumar.weave.components.WeaveListRow
 import com.muthukumar.weave.components.WeaveMenu
+import com.muthukumar.weave.components.WeaveMenuAnchor
 import com.muthukumar.weave.components.WeaveMenuItem
 import com.muthukumar.weave.components.WeaveRollingNumber
 import com.muthukumar.weave.components.WeaveScaffold
@@ -201,7 +204,7 @@ private val motionDemos: Map<String, @Composable (played: Boolean) -> Unit> = ma
     "spin" to {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Weave.space.space5)) {
             WeaveSpinner(size = Weave.size.iconLg)
-            WeaveButton("Saving", {}, kind = WeaveButtonKind.Secondary, size = com.muthukumar.weave.components.WeaveButtonSize.Small, loading = true)
+            WeaveButton("Saving", {}, kind = WeaveButtonKind.Secondary, size = WeaveButtonSize.Small, loading = true)
         }
     },
     "shimmer" to { WeaveSkeleton(loading = true, Modifier.fillMaxWidth()) { WeaveText("Placeholder line one\nline two") } },
@@ -241,10 +244,10 @@ private fun SpecDemo(name: String, played: Boolean) {
     val motion = Weave.motion
     val tokens = Weave.theme.motion
     val (spec, spring) = when (name) {
-        "snappy" -> motion.snappy<androidx.compose.ui.unit.Dp>() to tokens.snappy
-        "bouncy" -> motion.bouncy<androidx.compose.ui.unit.Dp>() to tokens.bouncy
-        "drag" -> motion.drag<androidx.compose.ui.unit.Dp>() to tokens.drag
-        else -> motion.gentle<androidx.compose.ui.unit.Dp>() to tokens.gentle
+        "snappy" -> motion.snappy<Dp>() to tokens.snappy
+        "bouncy" -> motion.bouncy<Dp>() to tokens.bouncy
+        "drag" -> motion.drag<Dp>() to tokens.drag
+        else -> motion.gentle<Dp>() to tokens.gentle
     }
     val track = Weave.colors.border
     val accent = Weave.colors.accent
@@ -323,7 +326,7 @@ private fun ScreenPushDemo(played: Boolean) {
                 Column(Modifier.padding(Weave.space.space3), verticalArrangement = Arrangement.spacedBy(Weave.space.space2)) {
                     WeaveText("Pay electricity bill", style = Weave.type.title, maxLines = 1)
                     WeaveText("Today · ₹1,240", style = Weave.type.callout, color = Weave.colors.textSecondary)
-                    WeaveButton("Mark paid", {}, size = com.muthukumar.weave.components.WeaveButtonSize.Small)
+                    WeaveButton("Mark paid", {}, size = WeaveButtonSize.Small)
                 }
             }
         } else {
@@ -473,7 +476,12 @@ private fun PopoverDemo(played: Boolean) {
     var open by remember(played) { mutableStateOf(played) }
     Box(Modifier.fillMaxSize().padding(Weave.space.space2), contentAlignment = Alignment.TopEnd) {
         WeaveIconButton(Weave.icons.more, "More", { open = true })
-        WeaveMenu(open, { open = false }) {
+        WeaveMenu(
+            open,
+            { open = false },
+            anchor = WeaveMenuAnchor.FlatIconButton,
+            alignment = Alignment.End,
+        ) {
             WeaveMenuItem("Rename", { open = false }, icon = Weave.icons.edit)
             WeaveMenuItem("Duplicate", { open = false }, icon = Weave.icons.copy)
             WeaveMenuItem("Delete", { open = false }, icon = Weave.icons.delete, danger = true)
@@ -586,7 +594,7 @@ private fun CountdownDemo(played: Boolean) {
         val stroke = line.toPx()
         val inset = stroke / 2
         val arc = size.copy(width = size.width - stroke, height = size.height - stroke)
-        drawArc(track, 0f, 360f, false, androidx.compose.ui.geometry.Offset(inset, inset), arc, style = Stroke(stroke))
-        drawArc(ring, -90f, 360f * remaining.value, false, androidx.compose.ui.geometry.Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
+        drawArc(track, 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(stroke))
+        drawArc(ring, -90f, 360f * remaining.value, false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
     }
 }

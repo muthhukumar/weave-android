@@ -186,7 +186,7 @@ class WeaveLazyGroupTest {
         }
         compose.waitForIdle()
         assertEquals("leading icons align the lazy group's dividers with the group", 0, imageOf("lazy").changesFrom(imageOf("eager")))
-        // A parent recomposition hands the lazy group a fresh divider state; rows re-report their cached text start.
+        // A parent recomposition leaves the dividers on each row's text start.
         tick = 1
         compose.waitForIdle()
         assertEquals("the lazy group still matches the group after recomposition", 0, imageOf("lazy").changesFrom(imageOf("eager")))

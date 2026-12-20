@@ -359,21 +359,11 @@ public final class com/muthukumar/weave/WeaveFormat {
 	public final fun time (Ljava/time/LocalTime;Z)Ljava/lang/String;
 }
 
-public final class com/muthukumar/weave/WeaveGroupDividerState {
-	public static final field $stable I
-	public fun <init> ()V
-	public fun <init> (Z)V
-	public synthetic fun <init> (ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun forgetTextStart (Ljava/lang/Object;)V
-	public final fun getRetainReportsOnDispose ()Z
-	public final fun reportTextStart-3ABfNKs (Ljava/lang/Object;F)V
-	public final fun resolvedInset-faJWi8g (FF)F
-}
-
 public final class com/muthukumar/weave/WeaveGroupKt {
+	public static final fun WeaveGroupItemLayout-942rkJo (ZLandroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WeaveGroupLayout-942rkJo (Landroidx/compose/ui/Modifier;Lcom/muthukumar/weave/WeaveGroupSeparator;FLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 	public static final fun getLocalGroupPosition ()Landroidx/compose/runtime/ProvidableCompositionLocal;
-	public static final fun getLocalWeaveGroupDivider ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getWeaveTextStartLine ()Landroidx/compose/ui/layout/VerticalAlignmentLine;
 	public static final fun weaveItemShape (Landroidx/compose/ui/graphics/Shape;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/graphics/Shape;
 }
 

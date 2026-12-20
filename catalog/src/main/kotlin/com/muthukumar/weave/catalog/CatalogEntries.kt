@@ -155,6 +155,7 @@ internal val catalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry("WeaveSkeleton", WeaveCategory.Feedback) { WeaveSkeletonDemo() },
     CatalogEntry("WeaveSkeletonGroup", WeaveCategory.Feedback) { WeaveSkeletonDemo() },
     CatalogEntry("WeaveSkeletonRow", WeaveCategory.Feedback) { WeaveSkeletonDemo() },
+    CatalogEntry("WeaveSkeletonSectionHeader", WeaveCategory.Feedback) { WeaveSkeletonDemo() },
     CatalogEntry("WeaveSkeletonText", WeaveCategory.Feedback) { WeaveSkeletonDemo() },
     CatalogEntry("WeaveSkeletonHeader", WeaveCategory.Feedback) { WeaveSkeletonDemo() },
     CatalogEntry("WeaveThinking", WeaveCategory.Feedback) { WeaveThinkingDemo() },

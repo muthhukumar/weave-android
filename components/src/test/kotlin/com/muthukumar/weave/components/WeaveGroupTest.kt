@@ -141,7 +141,7 @@ class WeaveGroupTest {
     }
 
     @Test
-    fun dividersFollowTheTextStartOfLeadingSlotsAndMixedGroupsUseOneStart() {
+    fun dividersFollowTheTextStartOfTheRowBelowInPlainLeadingAndMixedGroups() {
         var divider = Color.Unspecified
         compose.setContent {
             NorthstarTheme(reduceMotion = true) {
@@ -180,13 +180,13 @@ class WeaveGroupTest {
         val plain = dividerStart("plain", "Plain one", "plain-1", "plain-2", divider, density)
         val leading = dividerStart("leading", "Icon one", "leading-1", "leading-2", divider, density)
         val mixed1 = dividerStart("mixed", "Mix two", "mixed-1", "mixed-2", divider, density)
-        val mixed2 = dividerStart("mixed", "Mix two", "mixed-2", "mixed-3", divider, density)
+        val mixed2 = dividerStart("mixed", "Mix three", "mixed-2", "mixed-3", divider, density)
         assertEquals("plain rows keep the space4 start", 16f * density, plain, 1.5f)
-        val leadingTitle = titleStart("leading", "Icon one", density)
+        val leadingTitle = titleStart("leading", "Icon two", density)
         assertTrue("a leading slot moves text past space4", leadingTitle > 20f)
-        assertEquals("a leading icon moves the divider under the text", leadingTitle * density, leading, 1.5f)
-        assertEquals("mixed groups use one start for every divider", leading, mixed1, 1.5f)
-        assertEquals("the other divider of the mixed group uses the same start", leading, mixed2, 1.5f)
+        assertEquals("a leading icon moves the divider under the row below's text", leadingTitle * density, leading, 1.5f)
+        assertEquals("the mixed group's divider follows the leading row below it", leading, mixed1, 1.5f)
+        assertEquals("the mixed group's next divider follows the plain row below it", plain, mixed2, 1.5f)
     }
 
     /** Where the divider above the second row starts inside [tag]'s picture, in pixels. */

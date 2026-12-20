@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -32,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import com.muthukumar.weave.Weave
@@ -44,6 +42,7 @@ import com.muthukumar.weave.components.WeaveBanner
 import com.muthukumar.weave.components.WeaveBottomActionBar
 import com.muthukumar.weave.components.WeaveButton
 import com.muthukumar.weave.components.WeaveButtonKind
+import com.muthukumar.weave.components.WeaveDetailGroup
 import com.muthukumar.weave.components.WeaveEmptyState
 import com.muthukumar.weave.components.WeaveErrorState
 import com.muthukumar.weave.components.WeaveGroup
@@ -52,15 +51,16 @@ import com.muthukumar.weave.components.WeaveMenu
 import com.muthukumar.weave.components.WeaveMenuAnchor
 import com.muthukumar.weave.components.WeaveMenuItem
 import com.muthukumar.weave.components.WeaveScaffold
+import com.muthukumar.weave.components.WeaveSectionHeader
 import com.muthukumar.weave.components.WeaveSkeletonGroup
 import com.muthukumar.weave.components.WeaveSkeletonHeader
 import com.muthukumar.weave.components.WeaveSkeletonRow
+import com.muthukumar.weave.components.WeaveSkeletonSectionHeader
 import com.muthukumar.weave.components.WeaveSkeletonText
 import com.muthukumar.weave.components.WeaveText
 import com.muthukumar.weave.components.WeaveTone
 import com.muthukumar.weave.components.WeaveTopBar
 import com.muthukumar.weave.components.WeaveVisible
-import com.muthukumar.weave.components.rememberWeaveSectionHeaderMetrics
 import com.muthukumar.weave.rememberWeaveScrollBehavior
 import com.muthukumar.weave.weaveContentWidth
 import com.muthukumar.weave.weaveHidden
@@ -72,8 +72,12 @@ import com.muthukumar.weave.weaveHidden
  * The template puts finished parts together and adds no look of its own. [content] is a [LazyListScope]: each item
  * you add is one section, separated from the next by `Weave.space.sectionGap`. The list, the hero and the states are
  * capped at `Weave.size.contentMaxWidth` and centred from Medium width on while the screen's ground fills the window.
- * Items with no horizontal inset of their own (prose, plain rows) carry `Modifier.padding(horizontal = Weave.space.screenGutter)`;
- * components such as `WeaveDetailGroup`, `WeaveSectionHeader` and `WeaveListRow` bring their own.
+ * [content] is handed the full width. Everything in the content carries `screenGutter`: give each item that shows
+ * content `Modifier.padding(horizontal = Weave.space.screenGutter)` so prose, meta chips, titles, stats, buttons and
+ * the outer edges of every card or group start and end on the gutter. Full-bleed media, such as a cover, is the one
+ * thing that takes the full width. A `WeaveSectionHeader` above a card goes inside the same gutter padding as the
+ * card, so its text lines up with the text inside the card's rows (gutter + `space4`); a header above prose sits on
+ * the gutter with the prose below it (its own start inset is the gutter, so the header needs no extra padding).
  *
  * With a [hero], the bar's title is hidden from TalkBack while the hero's own heading (for example a
  * `WeaveHeroHeader`'s title) is on screen and fades in once that heading has scrolled under the bar; beside a hero
@@ -288,9 +292,9 @@ private fun DetailLoading(skeleton: (@Composable () -> Unit)?) {
                     verticalArrangement = Arrangement.spacedBy(Weave.space.sectionGap),
                 ) {
                     WeaveSkeletonHeader(cover = false, leading = false, stats = 0, actions = 0)
-                    Column(Modifier.fillMaxWidth()) {
-                        DetailSectionHeaderSkeleton()
-                        WeaveGroup {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter)) {
+                        WeaveSkeletonSectionHeader(Modifier.testTag("weave-detail-section-skeleton"))
+                        WeaveGroup(Modifier.testTag("weave-detail-skeleton-group-0")) {
                             item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-0"), index = 0, leading = false, detail = true) }
                             item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-1"), index = 1, leading = false, detail = true) }
                             item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-2"), index = 2, leading = false, detail = true) }
@@ -300,32 +304,14 @@ private fun DetailLoading(skeleton: (@Composable () -> Unit)?) {
                         Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter),
                         lines = 3,
                     )
-                    WeaveGroup {
-                        item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-3"), index = 3, leading = false, detail = true) }
+                    Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter)) {
+                        WeaveGroup(Modifier.testTag("weave-detail-skeleton-group-1")) {
+                            item { WeaveSkeletonRow(Modifier.testTag("weave-detail-skeleton-row-3"), index = 3, leading = false, detail = true) }
+                        }
                     }
                 }
             }
         }
-    }
-}
-
-/** The height and insets of a [WeaveSectionHeader], taken from its shared metrics so the two cannot drift. */
-@Composable
-private fun DetailSectionHeaderSkeleton() {
-    val metrics = rememberWeaveSectionHeaderMetrics()
-    val label = if (Weave.style.uppercaseHeaders) Weave.type.overline else Weave.type.label
-    val labelHeight = with(LocalDensity.current) {
-        if (label.lineHeight.isSp) label.lineHeight.toDp() else Weave.space.space4
-    }
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .testTag("weave-detail-section-skeleton")
-            .padding(start = metrics.start, end = metrics.end, top = metrics.top, bottom = metrics.bottom)
-            .height(labelHeight),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        WeaveSkeletonText(Modifier.fillMaxWidth(0.22f).testTag("weave-detail-section-title-skeleton"), lines = 1)
     }
 }
 
@@ -353,7 +339,24 @@ private fun WeaveDetailScreenPreview() {
                 WeaveBottomBarPreview()
             },
             content = {
-                item(key = "intro") { WeaveText("Waiting on the countertop quote.", Modifier.padding(horizontal = Weave.space.screenGutter)) }
+                item(key = "details") {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter)) {
+                        WeaveSectionHeader("Details")
+                        WeaveDetailGroup {
+                            row("Paid to", "Kumar Traders")
+                            row("Amount", "₹18,500", emphasis = true)
+                        }
+                    }
+                }
+                item(key = "intro") {
+                    Column(Modifier.fillMaxWidth()) {
+                        WeaveSectionHeader("Notes")
+                        WeaveText(
+                            "Waiting on the countertop quote.",
+                            Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter),
+                        )
+                    }
+                }
             },
         )
     }

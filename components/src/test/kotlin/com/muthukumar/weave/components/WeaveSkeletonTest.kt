@@ -309,9 +309,12 @@ class WeaveSkeletonTest {
         WeaveSkeletonGroup {
             Column(Modifier.fillMaxWidth()) {
                 WeaveSkeletonHeader()
-                WeaveGroup {
-                    item { WeaveSkeletonRow(index = 0) }
-                    item { WeaveSkeletonRow(index = 1) }
+                Column(Modifier.fillMaxWidth().padding(horizontal = Weave.space.screenGutter)) {
+                    WeaveSkeletonSectionHeader(topSpace = Weave.space.space0)
+                    WeaveGroup {
+                        item { WeaveSkeletonRow(index = 0) }
+                        item { WeaveSkeletonRow(index = 1) }
+                    }
                 }
                 WeaveSkeletonText(
                     Modifier.padding(horizontal = Weave.space.screenGutter, vertical = Weave.space.space4),

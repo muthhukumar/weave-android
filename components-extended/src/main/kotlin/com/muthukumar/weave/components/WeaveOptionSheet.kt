@@ -28,6 +28,7 @@ import com.muthukumar.weave.WeaveIndication
 import com.muthukumar.weave.WeavePreview
 import com.muthukumar.weave.WeaveSelectRole
 import com.muthukumar.weave.WeaveSurface
+import com.muthukumar.weave.components.internal.weaveTextStart
 import com.muthukumar.weave.animateWeaveItem
 import com.muthukumar.weave.rememberWeaveSelection
 import com.muthukumar.weave.weaveItemShape
@@ -172,7 +173,7 @@ private fun OptionRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Weave.space.space3),
         ) {
-            WeaveText(text, Modifier.weight(1f), style = Weave.textStyle, maxLines = 2)
+            WeaveText(text, Modifier.weight(1f).weaveTextStart(), style = Weave.textStyle, maxLines = 2)
             WeaveIcon(Weave.icons.check, contentDescription = null, tint = { checkColor() })
         }
     }

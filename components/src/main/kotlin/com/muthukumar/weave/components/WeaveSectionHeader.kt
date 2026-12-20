@@ -128,9 +128,9 @@ public fun WeaveSectionHeader(
     }
 }
 
-/** The room a [WeaveSectionHeader] takes around its row, shared with skeletons that stand in for one. */
+/** The room a [WeaveSectionHeader] takes around its row, shared with [WeaveSkeletonSectionHeader]. */
 @Immutable
-public data class WeaveSectionHeaderMetrics(
+internal data class SectionHeaderInsets(
     /** Start inset from the header's leading edge to its content. */
     val start: Dp,
     /** End inset from the header's trailing edge to its content. */
@@ -141,15 +141,12 @@ public data class WeaveSectionHeaderMetrics(
     val bottom: Dp,
 )
 
-/**
- * The metrics of a [WeaveSectionHeader] with [topSpace]: read them to draw a skeleton that starts where the real
- * header will, instead of copying its paddings by hand.
- */
+/** The insets of a [WeaveSectionHeader] with [topSpace], shared with its skeleton. */
 @Composable
-public fun rememberWeaveSectionHeaderMetrics(topSpace: Dp = Weave.space.space5): WeaveSectionHeaderMetrics {
+internal fun rememberSectionHeaderInsets(topSpace: Dp = Weave.space.space5): SectionHeaderInsets {
     val space = Weave.space
     return remember(topSpace, space) {
-        WeaveSectionHeaderMetrics(
+        SectionHeaderInsets(
             start = space.space4,
             end = space.space2,
             top = topSpace,
@@ -173,7 +170,7 @@ private fun SectionHeaderRow(
     topSpace: Dp,
 ) {
     val collapsible = collapsed != null
-    val metrics = rememberWeaveSectionHeaderMetrics(topSpace)
+    val metrics = rememberSectionHeaderInsets(topSpace)
     Row(
         modifier.fillMaxWidth().padding(start = metrics.start, end = metrics.end, top = metrics.top, bottom = metrics.bottom),
         verticalAlignment = Alignment.CenterVertically,

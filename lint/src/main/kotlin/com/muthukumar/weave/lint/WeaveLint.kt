@@ -4,11 +4,16 @@ import com.android.tools.lint.detector.api.Category
 import com.android.tools.lint.detector.api.Detector
 import com.android.tools.lint.detector.api.Implementation
 import com.android.tools.lint.detector.api.Issue
+import com.android.tools.lint.detector.api.JavaContext
 import com.android.tools.lint.detector.api.Scope
 import com.android.tools.lint.detector.api.Severity
 import com.intellij.psi.PsiClassOwner
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiMember
+import com.intellij.psi.PsiMethod
+import org.jetbrains.kotlin.psi.KtCallElement
+import org.jetbrains.kotlin.psi.KtLambdaArgument
+import org.jetbrains.uast.UCallExpression
 import org.jetbrains.uast.getContainingUClass
 import org.jetbrains.uast.toUElement
 
@@ -47,7 +52,7 @@ internal fun ownerClassName(e: PsiElement): String? =
         ?: e.toUElement()?.getContainingUClass()?.qualifiedName
 
 /** Kotlin source name of a method: compiled value-class signatures are mangled (`Text-Nvy7gAk`). */
-internal val com.intellij.psi.PsiMethod.sourceName: String get() = name.substringBefore('-')
+internal val PsiMethod.sourceName: String get() = name.substringBefore('-')
 
 /**
  * Names of the parameters a call passes. Lint's argument mapping is wrong for compiled composable
@@ -56,11 +61,11 @@ internal val com.intellij.psi.PsiMethod.sourceName: String get() = name.substrin
  * to the last parameter. Compose's synthetic `$composer`/`$changed` parameters are ignored.
  */
 internal fun passedParameters(
-    context: com.android.tools.lint.detector.api.JavaContext,
-    call: org.jetbrains.uast.UCallExpression,
-    method: com.intellij.psi.PsiMethod,
+    context: JavaContext,
+    call: UCallExpression,
+    method: PsiMethod,
 ): Set<String> {
-    val kt = call.sourcePsi as? org.jetbrains.kotlin.psi.KtCallElement
+    val kt = call.sourcePsi as? KtCallElement
         ?: return context.evaluator.computeArgumentMapping(call, method).values.map { it.name }.toSet()
     val params = method.parameterList.parameters.map { it.name }.filter { !it.startsWith("$") }
     val passed = mutableSetOf<String>()
@@ -68,7 +73,7 @@ internal fun passedParameters(
         val named = arg.getArgumentName()?.asName?.identifier
         when {
             named != null -> passed += named
-            arg is org.jetbrains.kotlin.psi.KtLambdaArgument -> {}
+            arg is KtLambdaArgument -> {}
             i < params.size -> passed += params[i]
         }
     }
@@ -82,7 +87,7 @@ internal fun String.inPackage(pkg: String): Boolean = this == pkg || startsWith(
  * text primitives are the plumbing Weave components are built from. The catalog app is not exempt, and
  * `weaveAppCheck` fails if an app declares a Weave package to get this exemption.
  */
-internal fun isWeaveLibrary(context: com.android.tools.lint.detector.api.JavaContext): Boolean {
+internal fun isWeaveLibrary(context: JavaContext): Boolean {
     val pkg = context.uastFile?.packageName ?: return false
     return pkg.inPackage("com.muthukumar.weave") && !pkg.inPackage("com.muthukumar.weave.catalog")
 }
