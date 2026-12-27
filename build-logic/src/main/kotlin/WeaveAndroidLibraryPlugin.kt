@@ -30,8 +30,8 @@ class WeaveAndroidLibraryPlugin : Plugin<Project> {
                 consumerProguardFiles("consumer-rules.pro")
             }
             compileOptions {
-                sourceCompatibility = JavaVersion.VERSION_17
-                targetCompatibility = JavaVersion.VERSION_17
+                sourceCompatibility = JavaVersion.VERSION_25
+                targetCompatibility = JavaVersion.VERSION_25
             }
             buildFeatures { compose = true }
             testOptions { unitTests.isIncludeAndroidResources = true }
@@ -44,10 +44,10 @@ class WeaveAndroidLibraryPlugin : Plugin<Project> {
                 disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
             }
         }
-        // Robolectric's Android 36 sandbox needs Java 21; the build itself stays on 17.
+        // Every module builds and tests on JDK 25.
         val toolchains = extensions.getByType(JavaToolchainService::class.java)
         tasks.withType(Test::class.java).configureEach {
-            javaLauncher.set(toolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
+            javaLauncher.set(toolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
         }
         // Weave's promises to the apps that use it. An app's own theme module is nobody's library.
         if (rootProject.pluginManager.hasPlugin("weave.root")) {
@@ -56,7 +56,7 @@ class WeaveAndroidLibraryPlugin : Plugin<Project> {
         }
         extensions.configure<KotlinAndroidProjectExtension> {
             explicitApi()
-            compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+            compilerOptions { jvmTarget.set(JvmTarget.JVM_25) }
         }
     }
 }

@@ -4,7 +4,7 @@ plugins {
     alias(libs.plugins.android.lint)
 }
 
-kotlin { jvmToolchain(17) }
+kotlin { jvmToolchain(25) }
 
 dependencies {
     compileOnly(libs.lint.api)

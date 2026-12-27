@@ -20,7 +20,7 @@ compileSdk = "37"
 compileSdkMinor = "1"
 minSdk = "26"
 targetSdk = "37"
-jvmTarget = "17"
+jvmTarget = "25"
 
 [libraries]
 # Weave itself, for apps. Weave's own modules use project(":…") instead.

@@ -8,8 +8,7 @@ pluginManagement {
 }
 
 plugins {
-    // Lets Gradle download the JDK 21 that Robolectric needs for tests (Android SDK 36 sandbox),
-    // without changing the machine's default Java.
+    // Lets Gradle download the JDK 25 toolchain when the machine doesn't have one installed.
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 

@@ -12,7 +12,7 @@ val weaveProperties = Properties().apply { file("../gradle.properties").inputStr
 group = weaveProperties.getProperty("weave.group")
 version = providers.gradleProperty("weave.version").getOrElse(weaveProperties.getProperty("weave.version"))
 
-kotlin { jvmToolchain(17) }
+kotlin { jvmToolchain(25) }
 
 /**
  * The tests read repo files outside this included build: every theme under `tokens/` (TokenParserTest) and the

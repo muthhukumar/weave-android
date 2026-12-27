@@ -24,8 +24,8 @@ android {
         versionName = System.getenv("VERSION_NAME")?.takeIf { it.isNotBlank() } ?: property("weave.version") as String
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_25
+        targetCompatibility = JavaVersion.VERSION_25
     }
     buildFeatures { compose = true }
     testOptions { unitTests.isIncludeAndroidResources = true }
@@ -62,9 +62,9 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
-// Robolectric's Android 36 sandbox needs Java 21 for the smoke test; the build itself stays on 17.
+// Tests run on JDK 25 too.
 tasks.withType<Test>().configureEach {
-    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
     // DocSamplesTest reads the guide pages, generated docs and component sources from the repo root, and its own
     // source text. Declare them so a docs or component change runs the catalog tests.
     val repo = rootProject.layout.projectDirectory
