@@ -9,3 +9,14 @@ captures/
 *.keystore
 keystore.properties
 __pycache__/
+
+# Internal notes and local agent files (kept local, not published)
+AGENTS.md
+CLAUDE.md
+FEEDBACK.md
+INTENT.md
+PROGRESS.md
+SPEC.md
+.claude/
+opencode.json
+docs/program/

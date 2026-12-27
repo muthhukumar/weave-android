@@ -6,8 +6,14 @@ looks right, and the rules that keep it that way.
 
 ## Install
 
-Weave comes from GitHub Packages, `https://maven.pkg.github.com/muthhukumar/weave-android`,
-group `com.muthukumar.weave`:
+The simplest way for a fork is to build Weave from a local checkout beside the app (clone
+`https://github.com/muthhukumar/weave-android.git` as `../weave`; set `weave.local=true` or
+`weave.dir=<path>` in `local.properties` if it lives elsewhere), as Braine's
+`settings.gradle.kts` does. The workflows below use the published packages instead.
+
+Weave is also published to GitHub Packages, `https://maven.pkg.github.com/muthhukumar/weave-android`,
+group `com.muthukumar.weave`. Reading GitHub Packages needs a token with `read:packages` even when
+the repository is public:
 
 | Artifact | What |
 |---|---|
@@ -33,10 +39,12 @@ Copy `settings.gradle.kts` from the app template. It does three things:
    it as `libs` too. Libraries only the app needs go in as plain coordinates.
 3. It can build in local mode: with `weave.local=true` in `local.properties` (and
    `weave.dir=<path>` when the checkout is not `../weave`) the app builds against
-   the Weave sources instead of the packages.
+   the Weave sources instead of the packages; alternatively omit `weave.local`
+   and place the checkout at `../weave`.
 
 Never put the plaintext token in `~/.gradle/gradle.properties`: the file source
-above is the supported local path.
+above is the supported local path. When building from a local Weave checkout no
+token is needed.
 
 The Weave parts of that file; the template has the same repository in
 `pluginManagement` too, for the app plugin:

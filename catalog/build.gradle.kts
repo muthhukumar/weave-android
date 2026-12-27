@@ -8,7 +8,7 @@ plugins {
 }
 
 // The catalog's own key, from the git-ignored keystore.properties. Without it (another checkout, a worktree) a
-// release build is debug-signed: good for a look on the emulator, but Parcel can't update the phone with it.
+// release build is debug-signed: good for a look on the emulator, but not for installing over a release build.
 val keystoreFile = rootProject.file("keystore.properties")
 val keystoreProps = Properties().apply { if (keystoreFile.exists()) keystoreFile.inputStream().use { load(it) } }
 

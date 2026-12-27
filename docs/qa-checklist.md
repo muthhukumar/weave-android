@@ -9,7 +9,7 @@ in both **Light and Dark modes**, and at **Font Scale 1.0 and 2.0**.
 - [ ] Wash pixels stay **strictly** inside the component's exact corner radius and size (no square
       corners on pills/circles/rounded cards); a quick tap still shows the wash before it fades.
 - [ ] Wash color matches the component's content/ink color at the theme's pressed opacity and is legible in both light & dark mode.
-- [ ] Haptics follow SPEC.md › Haptic Grammar: one per change, none on a tap that changes nothing, none on rows,
+- [ ] Haptics follow the Weave haptic grammar: one per change, none on a tap that changes nothing, none on rows,
       buttons, Back or cancel, and none at all with `hapticsEnabled = false`.
 - [ ] **No wash** on `WeaveSwitch`, `WeaveCheckbox`, `WeaveChip`, `WeaveSegmented`, `WeaveTabs`, `WeaveNavBar`,
       `WeaveNavRail`, `WeaveDayPicker`, `WeaveSwatchPicker` and calendar/day cells; segmented, tab and nav cells scale

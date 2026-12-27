@@ -1,6 +1,5 @@
-# The catalog app on the phone: a signed release APK as a GitHub Release, which Parcel installs.
-# Made from Parcel's release-apk.yml. What differs: it runs only for tags "catalog-v…" (tags "v…" publish the
-# libraries, see ci.yml), from any branch, and it builds :catalog.
+# The catalog app on the phone: a signed release APK as a GitHub Release. It runs only for tags
+# "catalog-v…" (tags "v…" publish the libraries, see ci.yml), from any branch, and it builds :catalog.
 #
 #   git tag catalog-v0.2.0-preview1 && git push origin catalog-v0.2.0-preview1
 #
@@ -57,7 +56,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           if [[ -z "$KEYSTORE_B64" ]]; then
-            echo "::error::RELEASE_KEYSTORE_BASE64 is not set. Parcel can't install APKs signed with another key."
+            echo "::error::RELEASE_KEYSTORE_BASE64 is not set. Installed apps must be signed with the same key."
             exit 1
           fi
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
